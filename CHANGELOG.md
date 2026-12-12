@@ -10,6 +10,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ## [Unreleased]
 
+### Added
+
+- **An Ask button on every page.** A round button in the bottom-right corner
+  opens the Ask panel from anywhere in Studio except the workflow canvas. The
+  suggestion chips under the Trust page's summary now open Ask with their
+  question already typed. Ask cannot answer yet: the box is ready, and
+  sending turns on in a later release. Nothing to do.
+
 ## [0.2.0] - 2026-12-12
 
 ### Changed

@@ -34,7 +34,9 @@ import {
 } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 
+import { AskBubble } from '../ask/AskBubble';
 import { AskDrawer } from '../ask/AskDrawer';
+import type { AskRequest } from '../ask/request';
 import { extensionSettingsSections } from '../ext/registry';
 import { TamtreeMark } from '../components/brand/TamtreeMark';
 import { UserAvatar } from '../components/UserAvatar';
@@ -306,7 +308,7 @@ export function usePageHeader(state: PageHeaderState) {
  * are the first caller, not the only one; the Ask sidebar adds
  * more entry points on top of this same context.
  */
-export const AskDrawerContext = createContext<() => void>(() => {});
+export const AskDrawerContext = createContext<(request?: AskRequest) => void>(() => {});
 
 export function useAskDrawer() {
   return useContext(AskDrawerContext);
@@ -754,6 +756,7 @@ export function AppShell() {
   const ThemeIcon = theme === 'dark' ? Sun : Moon;
   const [pageHeader, setPageHeader] = useState<PageHeaderState | null>(null);
   const [askOpen, setAskOpen] = useState(false);
+  const [askRequest, setAskRequest] = useState<AskRequest | undefined>(undefined);
   const [searchOpen, setSearchOpen] = useState(false);
   /* ⌘K / Ctrl-K opens global search everywhere but the canvas, which keeps
      the key for its own command palette. */
@@ -786,7 +789,12 @@ export function AppShell() {
     location.pathname,
   );
   const shownGroups = visibleGroups(user?.permissions);
-  const openAsk = useCallback(() => setAskOpen(true), []);
+  /* A fresh object every open, so the drawer re-reads the question even
+     when the same chip is clicked twice. */
+  const openAsk = useCallback((request?: AskRequest) => {
+    setAskRequest(request ? { ...request } : undefined);
+    setAskOpen(true);
+  }, []);
   const leaveGuardRef = useRef<((e: React.MouseEvent) => void) | null>(null);
   const setLeaveGuard = useCallback((guard: ((e: React.MouseEvent) => void) | null) => {
     leaveGuardRef.current = guard;
@@ -1042,7 +1050,10 @@ export function AppShell() {
           <div className="flex min-h-full flex-col px-2.5 pt-3.5 pb-5">{renderRail(false)}</div>
         </SlidePanel>
       )}
-      <AskDrawer isOpen={askOpen} onClose={() => setAskOpen(false)} />
+      {/* Only in the full shell: the canvas keeps the corner for its own
+          controls, and a focus page has asked for nothing around it. */}
+      {!askOpen && shellMode === 'full' && <AskBubble onOpen={() => openAsk()} />}
+      <AskDrawer isOpen={askOpen} onClose={() => setAskOpen(false)} request={askRequest} />
       <GlobalSearch
         open={searchOpen}
         onClose={() => {

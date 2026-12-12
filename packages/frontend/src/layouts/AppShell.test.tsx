@@ -530,3 +530,24 @@ describe('AppShell navigation drawer', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull());
   });
 });
+
+describe('AppShell Ask bubble', () => {
+  it('shows the bubble on an ordinary page and opens Ask from it', async () => {
+    mountShell('/flows');
+    await screen.findByRole('link', { name: 'Workflows' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Ask' }));
+    expect(screen.getByRole('dialog', { name: 'Ask about Tamtree' })).toBeInTheDocument();
+    // The bubble steps aside while the drawer it opened is showing.
+    expect(screen.queryByRole('button', { name: 'Open Ask' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: 'Open Ask' })).toBeInTheDocument();
+  });
+
+  it('leaves the canvas corner to the editor', async () => {
+    mountShell('/flows/flow-1/edit');
+    await screen.findByRole('link', { name: 'Workflows' });
+    expect(screen.queryByRole('button', { name: 'Open Ask' })).not.toBeInTheDocument();
+  });
+});

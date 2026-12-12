@@ -10,14 +10,39 @@ describe('AskDrawer', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('opens with the coming-soon line and nothing else — no thread, no input', () => {
+  it('opens with the coming-soon line and a composer whose Send stays off', () => {
     render(<AskDrawer isOpen onClose={vi.fn()} />);
 
     const dialog = screen.getByRole('dialog', { name: 'Ask about Tamtree' });
     expect(dialog.getAttribute('aria-modal')).toBe('false'); // non-modal's contract
     expect(screen.getByText('Ask is coming soon.')).toBeTruthy();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe('');
+    // No assistant behind it yet, so it must not look like it answers.
+    expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("puts the opener's question in the composer and shows what it is about", () => {
+    render(
+      <AskDrawer
+        isOpen
+        onClose={vi.fn()}
+        request={{ question: 'Go through my policies', context: 'Trust summary, last 7 days' }}
+      />,
+    );
+
+    expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe(
+      'Go through my policies',
+    );
+    expect(screen.getByText('About: Trust summary, last 7 days')).toBeTruthy();
+  });
+
+  it('replaces a leftover draft with the new question on the next open', () => {
+    const { rerender } = render(<AskDrawer isOpen onClose={vi.fn()} request={{ question: 'First' }} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), { target: { value: 'edited' } });
+
+    rerender(<AskDrawer isOpen={false} onClose={vi.fn()} request={{ question: 'First' }} />);
+    rerender(<AskDrawer isOpen onClose={vi.fn()} request={{ question: 'Second' }} />);
+    expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe('Second');
   });
 
   it('closes on Escape', () => {
