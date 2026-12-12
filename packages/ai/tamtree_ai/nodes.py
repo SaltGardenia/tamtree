@@ -651,8 +651,12 @@ class AgentStepNode:
       tool and on the record, that it may act unattended;
     - `memory_mode` and `allow_general_subagents` — both crew-only. A pipeline
       step has no end-user to recall memories for and no subagents to permit;
-    - knowledge, conversation history, human-in-the-loop — a step is one call
-      in a graph, not a conversation.
+    - conversation history and human-in-the-loop — a step is one call in a
+      graph, not a conversation.
+
+    Knowledge is offered: an agent with knowledge bases carries the search tool
+    (1.8), and the passages it returns are numbered as the crew harness numbers
+    them, so the reply's `[n]` resolve to `citations` on the output (5.4).
 
     `dry_run` turns the step into a pass-through that emits the input it would
     have sent instead of calling the model. Building a pipeline is mostly
@@ -806,6 +810,9 @@ class AgentStepNode:
             ]
 
             schema = output_schema(ctx.param("output_schema", item=item))
+            from tamtree_ai.harness import CitationBook
+
+            book = CitationBook()
             reply, tokens_in, tokens_out, structured = await _run_tool_loop(
                 as_run_context(ctx),
                 routers,
@@ -814,7 +821,10 @@ class AgentStepNode:
                 tools=tools,
                 budget=_tool_budget(ctx, item),
                 schema=schema,
+                citations=book,
             )
+            # 5.4: the passages the reply cites, by the numbers it was shown.
+            cited = book.resolve(reply.text or "")
             sent.add(_llm_sent(reply.profile, messages))
             if structured is not None:
                 # CE14: the answer's fields are the item, for `$json["field"]`.
@@ -828,6 +838,7 @@ class AgentStepNode:
                             "agent_id": agent_id,
                             "model_profile": reply.profile.name,
                             "usage": {"tokens_in": tokens_in, "tokens_out": tokens_out},
+                            **({"citations": cited} if cited else {}),
                         }
                     }
                 )
@@ -850,6 +861,7 @@ async def _run_tool_loop(
     tools: list[ToolSpec],
     budget: int,
     schema: dict[str, Any] | None = None,
+    citations: Any = None,
 ) -> tuple[_Reply, int, int, dict[str, Any] | None]:
     """The bounded function-calling loop (D2). Offer the agent's permitted
     tools, execute whatever the model asks for through `ctx.run_tool`, feed the
@@ -952,7 +964,9 @@ async def _run_tool_loop(
                 {
                     "role": "tool",
                     "tool_call_id": call["id"],
-                    "content": await _call_tool(ctx, by_id, call, iteration=turn),
+                    "content": await _call_tool(
+                        ctx, by_id, call, iteration=turn, citations=citations
+                    ),
                 }
             )
             spent += 1
@@ -995,6 +1009,7 @@ async def _call_tool(
     call: dict[str, str],
     *,
     iteration: int,
+    citations: Any = None,
 ) -> str:
     """Execute one requested call and serialize the result as the tool message.
 
@@ -1030,8 +1045,18 @@ async def _call_tool(
             payload = json.dumps({"error": f"could not read the tool arguments: {error}"})
         else:
             result = await ctx.run_tool(spec, arguments)
+            output = result.output
+            if (
+                citations is not None
+                and result.ok
+                and spec.config.get("cites")
+                and isinstance(output, dict)
+            ):
+                # 5.4: the platform's numbers, written where the model reads
+                # them, exactly as the crew harness does (knowledge-plugins E2).
+                output = citations.number(output)
             payload = (
-                json.dumps({"output": result.output, "deduplicated": result.deduplicated})
+                json.dumps({"output": output, "deduplicated": result.deduplicated})
                 if result.ok
                 else json.dumps({"error": result.error})
             )

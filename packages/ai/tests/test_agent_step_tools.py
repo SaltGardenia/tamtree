@@ -620,3 +620,61 @@ async def test_no_schema_keeps_the_text_item(monkeypatch: pytest.MonkeyPatch) ->
 
     assert outputs["main"][0].json_["text"] == "There are 2 rows."
     assert script.offered[0] == []
+
+
+KNOWLEDGE_TOOL = {
+    "id": "knowledge_search",
+    "kind": "native",
+    "side_effecting": False,
+    "config": {"cites": True},
+}
+
+
+async def test_knowledge_passages_are_numbered_and_the_reply_cites_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """5.4: the step numbers a citing tool's passages as the crew harness
+    does, and the reply's [n] come back as `citations` on the output; a
+    number the model was never shown resolves to nothing."""
+    script = Script(
+        [
+            [
+                _call_fragment(
+                    call_id="c1", name="knowledge_search", args='{"input": {"query": "leave"}}'
+                )
+            ],
+            [_content("Leave is 25 days [1]. Also [7].")],
+        ]
+    ).install(monkeypatch)
+    runtime = RecordingToolRuntime(
+        [
+            ToolResult(
+                ok=True,
+                output={
+                    "chunks": [
+                        {"id": "c-leave", "document_id": "d1", "text": "Leave is 25 days."},
+                        {"id": "c-other", "document_id": "d2", "text": "Expenses in 30 days."},
+                    ]
+                },
+                error=None,
+                duration_ms=1,
+            )
+        ]
+    )
+    ctx = _ctx(tools=[KNOWLEDGE_TOOL], tool_runtime=runtime)
+
+    [item] = (await AgentStepNode().execute(ctx))["main"]
+
+    tool_message = script.messages[1][-1]
+    assert '"n": 1' in tool_message["content"] and '"n": 2' in tool_message["content"]
+    [citation] = item.json_["citations"]
+    assert (citation["n"], citation["chunk_id"], citation["document_id"]) == (1, "c-leave", "d1")
+
+
+async def test_a_reply_that_cites_nothing_carries_no_citations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Script([[_content("No tools needed.")]]).install(monkeypatch)
+    ctx = _ctx(tools=[KNOWLEDGE_TOOL], tool_runtime=RecordingToolRuntime())
+    [item] = (await AgentStepNode().execute(ctx))["main"]
+    assert "citations" not in item.json_

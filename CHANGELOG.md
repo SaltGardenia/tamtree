@@ -127,6 +127,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
   the "whole knowledge base as context" mode, test-question drafting and the
   coming passage browser need. Plugin authors: `ClientCache` (contracts
   2.16.0) is the shared, bounded client cache.
+- **An Agent step's answer carries its citations.** When an agent in a
+  workflow searches its knowledge, the passages are numbered as they are in a
+  crew, and the step's output lists the ones the answer cites (`citations`:
+  number, passage, document and snippet), so a later step can show or check
+  its sources.
 - **Knowledge base polish.** Rename a knowledge base and edit its
   description on its page: click the description under the title, or use
   Settings › About. The setup wizard asks for an optional description. Its
