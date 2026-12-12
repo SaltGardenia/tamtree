@@ -33,7 +33,7 @@ from tamtree_kernel.breaker import BreakerStatus
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.extension_manifest import extension_manifest_of
 from tamtree_plugin_sdk.manifest import ParamField
-from tamtree_plugin_sdk.vectorstore import ConnectionConfigurable
+from tamtree_plugin_sdk.vectorstore import DEFAULT_DISTANCE_METRIC, ConnectionConfigurable
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.db.tenant import set_tenant
@@ -555,4 +555,142 @@ async def connection_health_check(
         breakers=host_breakers(deps.registry),
         budget=host_budget(deps.registry),
         refresh=refresh,
+    )
+
+
+# -- 4.8 (3.3): does an embedding model fit this store? ------------------------
+
+
+class FitCheckIn(BaseModel):
+    #: The embedding profile's name; empty is the workspace default.
+    embed_profile: str = ""
+    distance_metric: str = DEFAULT_DISTANCE_METRIC
+
+
+class FitCheckOut(BaseModel):
+    """Whether vectors from `embed_profile` fit this connection's store.
+
+    `ok` is `None` when a side could not be read (no embedding model, or a
+    store that offers no probe): then `message` says what is unknown, and
+    nothing is refused on a guess."""
+
+    ok: bool | None
+    dim: int | None = None
+    max_dims: int | None = None
+    metric: str
+    metrics: list[str] = Field(default_factory=list)
+    connection_name: str
+    message: str
+
+
+#: What the embedding model is asked to embed to learn its width. A few tokens.
+_FIT_PROBE_TEXT = "dimension check"
+
+
+@connections_router.post("/{connection_id}/fit")
+async def connection_fit_check(
+    connection_id: str, body: FitCheckIn, ctx: WorkspaceDep, deps: DepsDep
+) -> FitCheckOut:
+    """4.8 (3.3): "Ready to index: 1536-d cosine into *Qdrant prod*", or why
+    not. The width comes from embedding one short text with the profile (the
+    only way to know it for a remote model); the store's limits come from its
+    probe, run with the saved configuration."""
+    async with deps.db.begin() as conn:
+        await set_tenant(conn, ctx.workspace_id)
+        row = (await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": connection_id})).first()
+    if row is None:
+        raise ApiError(404, "not_found", f"connection {connection_id} not found")
+    name = str(row.name)
+    metric = body.distance_metric or DEFAULT_DISTANCE_METRIC
+
+    dim, dim_problem = await _embedding_width(deps, ctx.workspace_id, body.embed_profile)
+    max_dims, metrics, store_problem = await _store_limits(deps, ctx.workspace_id, row)
+
+    def out(ok: bool | None, message: str) -> FitCheckOut:
+        return FitCheckOut(
+            ok=ok,
+            dim=dim,
+            max_dims=max_dims,
+            metric=metric,
+            metrics=metrics,
+            connection_name=name,
+            message=message,
+        )
+
+    if dim is not None and max_dims is not None and dim > max_dims:
+        return out(
+            False,
+            f"This embedding model makes {dim}-dimension vectors, and {name} holds at most "
+            f"{max_dims}. Choose a smaller model or another store.",
+        )
+    if metrics and metric not in metrics:
+        return out(
+            False,
+            f"{name} doesn't support the {metric} distance metric; it offers {', '.join(metrics)}.",
+        )
+    if dim is None:
+        return out(None, dim_problem or "Couldn't tell how wide this model's vectors are.")
+    if store_problem:
+        return out(None, f"Ready to index {dim}-d {metric}; {store_problem}")
+    return out(True, f"Ready to index: {dim}-d {metric} into {name}.")
+
+
+async def _embedding_width(
+    deps: V1Deps, workspace_id: str, embed_profile: str
+) -> tuple[int | None, str]:
+    """The profile's vector width, by embedding one short text."""
+    from tamtree_ai.embeddings import embed_texts
+
+    from tamtree_server.modelresolver import PostgresModelResolver
+
+    if deps.crypto is None:
+        return None, "This instance cannot read model credentials."
+    models = PostgresModelResolver(deps.db, deps.crypto)
+    profile = (
+        await models.resolve_profile(workspace_id, embed_profile)
+        if embed_profile
+        else await models.resolve_builtin(workspace_id, "embedding")
+    )
+    if profile is None:
+        return None, (
+            f"The embedding model {embed_profile!r} was not found."
+            if embed_profile
+            else "No embedding model is set up yet. Add one under Models."
+        )
+    try:
+        batch = await embed_texts(
+            profile, [_FIT_PROBE_TEXT], registry=deps.registry, timeout=20.0, num_retries=0
+        )
+    except Exception as error:  # the model's own failure, said plainly
+        return None, f"The embedding model didn't answer: {error}"
+    vectors = getattr(batch, "vectors", None) or []
+    return (len(vectors[0]), "") if vectors else (None, "The embedding model returned nothing.")
+
+
+async def _store_limits(
+    deps: V1Deps, workspace_id: str, row: Any
+) -> tuple[int | None, list[str], str]:
+    """The store's widest vectors and its metrics, from its probe."""
+    implementation = deps.registry.vector_stores().get(str(row.provider))
+    manifest = extension_manifest_of(implementation) if implementation is not None else None
+    probe = getattr(implementation, "probe", None)
+    if manifest is None or not manifest.supports_probe or not callable(probe):
+        return None, [], "this store can't report its limits, so they were not checked."
+    credential: dict[str, str] | None = None
+    host = deps.registry.host
+    if row.credential_id is not None and host is not None:
+        credential = await host.credential(workspace_id, str(row.credential_id))
+    try:
+        params = connection_params(row)
+        await guard_store_params(params)
+        result = await probe(params, credential=credential)
+    except Exception as error:
+        return None, [], f"the store's limits couldn't be read ({error})."
+    data = result if isinstance(result, dict) else {}
+    raw_max = data.get("max_dims")
+    raw_metrics = data.get("metrics")
+    return (
+        int(raw_max) if isinstance(raw_max, int) else None,
+        [str(m) for m in raw_metrics] if isinstance(raw_metrics, list) else [],
+        "" if data.get("ok", True) else f"the store's probe failed: {data.get('detail') or ''}",
     )

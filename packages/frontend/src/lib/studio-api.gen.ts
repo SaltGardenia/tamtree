@@ -6563,6 +6563,29 @@ export interface paths {
         patch: operations["update_connection_api_vector_store_connections__connection_id__patch"];
         trace?: never;
     };
+    "/api/vector-store-connections/{connection_id}/fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connection Fit Check
+         * @description 4.8 (3.3): "Ready to index: 1536-d cosine into *Qdrant prod*", or why
+         *     not. The width comes from embedding one short text with the profile (the
+         *     only way to know it for a remote model); the store's limits come from its
+         *     probe, run with the saved configuration.
+         */
+        post: operations["connection_fit_check_api_vector_store_connections__connection_id__fit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vector-store-connections/{connection_id}/health": {
         parameters: {
             query?: never;
@@ -10145,6 +10168,43 @@ export interface components {
             sample_values: string[];
             /** Type Guess */
             type_guess: string;
+        };
+        /** FitCheckIn */
+        FitCheckIn: {
+            /**
+             * Distance Metric
+             * @default cosine
+             */
+            distance_metric: string;
+            /**
+             * Embed Profile
+             * @default
+             */
+            embed_profile: string;
+        };
+        /**
+         * FitCheckOut
+         * @description Whether vectors from `embed_profile` fit this connection's store.
+         *
+         *     `ok` is `None` when a side could not be read (no embedding model, or a
+         *     store that offers no probe): then `message` says what is unknown, and
+         *     nothing is refused on a guess.
+         */
+        FitCheckOut: {
+            /** Connection Name */
+            connection_name: string;
+            /** Dim */
+            dim?: number | null;
+            /** Max Dims */
+            max_dims?: number | null;
+            /** Message */
+            message: string;
+            /** Metric */
+            metric: string;
+            /** Metrics */
+            metrics?: string[];
+            /** Ok */
+            ok: boolean | null;
         };
         /** FlowCaseOut */
         FlowCaseOut: {
@@ -28868,6 +28928,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connection_fit_check_api_vector_store_connections__connection_id__fit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FitCheckOut"];
                 };
             };
             /** @description Validation Error */

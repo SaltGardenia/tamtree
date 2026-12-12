@@ -73,6 +73,7 @@ import {
   providerConfigOf,
   type ProviderChoice,
 } from '../components/knowledge/ProviderPicker';
+import { StoreFitNotice } from '../components/knowledge/StoreFitNotice';
 import { StoragePicker, type StorageChoice } from '../components/knowledge/StoragePicker';
 import { WizardStep, type WizardStepState } from '../components/knowledge/WizardStep';
 import { Dropzone, type StagedFile } from '../components/upload/Dropzone';
@@ -211,6 +212,7 @@ export function KnowledgeNewPage() {
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [staged, setStaged] = useState<StagedFile[]>([]);
   const [embedProfile, setEmbedProfile] = useState(WORKSPACE_DEFAULT);
+  const [fit, setFit] = useState<boolean | null>(null);
   const [touchedEmbed, setTouchedEmbed] = useState(false);
   // ADR D1: no default store — the person connects one.
   const [storage, setStorage] = useState<StorageChoice>({
@@ -670,7 +672,9 @@ export function KnowledgeNewPage() {
         'error',
       ),
   });
-  const canFinish = done.every(Boolean) && !finish.isPending && !uploading;
+  // 4.8: a model too wide for the store, or a metric it lacks, holds Finish.
+  const canFinish =
+    done.every(Boolean) && !finish.isPending && !uploading && !(backing === 'vector_store' && fit === false);
 
   /* ---- leaving ------------------------------------------------------------- */
 
@@ -917,7 +921,15 @@ export function KnowledgeNewPage() {
                   ))}
                 </div>
                 {backing === 'vector_store' ? (
-                  <StoragePicker value={storage} onChange={setStorage} idPrefix="kb" />
+                  <>
+                    <StoragePicker value={storage} onChange={setStorage} idPrefix="kb" />
+                    {/* 4.8: the chosen model against the chosen store. */}
+                    <StoreFitNotice
+                      connectionId={storage.vector_store_connection_id}
+                      embedProfile={embedProfile === WORKSPACE_DEFAULT ? '' : embedProfile}
+                      onVerdict={setFit}
+                    />
+                  </>
                 ) : (
                   <ProviderPicker value={providerChoice} onChange={setProviderChoice} />
                 )}
@@ -1156,6 +1168,13 @@ export function KnowledgeNewPage() {
                           }}
                         />
                       </Field>
+                      {backing === 'vector_store' && (
+                        <StoreFitNotice
+                          connectionId={storage.vector_store_connection_id}
+                          embedProfile={embedProfile === WORKSPACE_DEFAULT ? '' : embedProfile}
+                          onVerdict={setFit}
+                        />
+                      )}
                     </div>
                   </Section>
                 </Disclosure>

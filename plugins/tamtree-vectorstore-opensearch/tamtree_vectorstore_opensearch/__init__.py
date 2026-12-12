@@ -281,6 +281,21 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
                 ),
                 display_options={"show": {"verify_certs": [True]}},
             ),
+            # 4.8 (3.4): the PEM itself, for a Tamtree that cannot be handed a
+            # file (hosted, or a container with no volume for it). A CA is
+            # public, so it is a parameter, not a credential; the one
+            # credential a connection carries stays the auth mode's.
+            ParamField(
+                name="ca_cert_pem",
+                label="CA certificate (PEM)",
+                # `code`: several lines, kept as pasted.
+                type="code",
+                description=(
+                    "Or paste the PEM bundle itself, from -----BEGIN CERTIFICATE----- "
+                    "on. Used instead of the path when both are set."
+                ),
+                display_options={"show": {"verify_certs": [True]}},
+            ),
             ParamField(
                 name="verify_certs",
                 label="Verify the TLS certificate",
@@ -354,6 +369,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
         credential: dict[str, str] | None = None,
         verify_certs: bool = True,
         ca_cert_path: str = "",
+        ca_cert_pem: str = "",
     ) -> None:
         self._url = url.rstrip("/")
         self._auth_mode = auth_mode
@@ -361,6 +377,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
         self._credential = dict(credential or {})
         self._verify_certs = verify_certs
         self._ca_cert_path = ca_cert_path
+        self._ca_cert_pem = ca_cert_pem.strip()
 
     # -- configuration (D-K12) ------------------------------------------------
 
@@ -395,6 +412,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
             # as well as the declared default.
             verify_certs=params.get("verify_certs", True) is not False,
             ca_cert_path=str(params.get("ca_cert_path") or ""),
+            ca_cert_pem=str(params.get("ca_cert_pem") or ""),
         )
 
     async def probe(
@@ -432,6 +450,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
             credential=credential or {},
             verify_certs=config.get("verify_certs", True) is not False,
             ca_cert_path=str(config.get("ca_cert_path") or ""),
+            ca_cert_pem=str(config.get("ca_cert_pem") or ""),
         )
         # 3.3 (`StoreProbe`): what a knowledge base needs, not just an answer.
         # OpenSearch's k-NN takes up to 16,000 dimensions and these metrics.
@@ -530,6 +549,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
                 # it off.
                 str(self._verify_certs),
                 self._ca_cert_path,
+                self._ca_cert_pem,
             ]
             + [f"{key}={self._credential[key]}" for key in sorted(self._credential)]
         )
@@ -562,7 +582,12 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
             # because the manifest field already says so, in the form, at the
             # moment the choice is made.
             kwargs["ssl_show_warn"] = False
-            if self._verify_certs and self._ca_cert_path:
+            if self._verify_certs and self._ca_cert_pem:
+                # 4.8: the pasted bundle wins over a path.
+                import ssl
+
+                kwargs["ssl_context"] = ssl.create_default_context(cadata=self._ca_cert_pem)
+            elif self._verify_certs and self._ca_cert_path:
                 kwargs["ca_certs"] = self._ca_cert_path
         if self._auth_mode == AUTH_BASIC:
             kwargs["http_auth"] = (

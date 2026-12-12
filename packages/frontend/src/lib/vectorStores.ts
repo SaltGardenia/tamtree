@@ -187,3 +187,21 @@ export function degradedNotice(
     .filter((notice) => notice !== '')
     .join(' ');
 }
+
+/** 4.8: whether an embedding model's vectors fit a connection's store. `ok` is
+ *  `null` when a side could not be read; nothing is refused on a guess. */
+export interface StoreFit {
+  ok: boolean | null;
+  dim: number | null;
+  max_dims: number | null;
+  metric: string;
+  metrics: string[];
+  connection_name: string;
+  message: string;
+}
+
+export const checkStoreFit = (
+  connectionId: string,
+  body: { embed_profile: string; distance_metric?: string },
+) =>
+  api<StoreFit>(`/api/vector-store-connections/${connectionId}/fit`, { method: 'POST', body });

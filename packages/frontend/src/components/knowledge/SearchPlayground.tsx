@@ -41,9 +41,23 @@ import { ApiError } from '../../lib/api';
 import { safeHref } from '../../lib/safe-href';
 import { cn } from '../../lib/utils';
 import { AnswerPreview } from './AnswerPreview';
+import { CompareResults } from './CompareResults';
 import { UsedSummary } from './SearchUsed';
 import { FilterBuilder, type FilterMap } from './FilterBuilder';
 import { Badge, Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from '../ui';
+
+/** 4.8: what the second search changes. */
+type CompareChoice = 'off' | RetrieverMode | 'rerank_on' | 'rerank_off';
+const COMPARE_CHOICES: CompareChoice[] = ['off', ...RETRIEVER_MODES, 'rerank_on', 'rerank_off'];
+const COMPARE_LABEL: Record<CompareChoice, string> = {
+  off: 'Nothing',
+  ...(Object.fromEntries(RETRIEVER_MODES.map((mode) => [mode, RETRIEVER_MODE_LABEL[mode]])) as Record<
+    RetrieverMode,
+    string
+  >),
+  rerank_on: 'Re-ranked',
+  rerank_off: 'Not re-ranked',
+};
 
 /** Escape a query term before it goes into a `RegExp` — a query is free text,
  *  and `c++` or `a(b` would otherwise throw rather than highlight. */
@@ -324,6 +338,20 @@ export function SearchPlayground({
     mutationFn: () => searchKnowledgeBase(kb.id, request()),
     onSuccess: () => setRecent(rememberRecent(kb.id, query.trim())),
   });
+  // 4.8: the same question a second way, beside the first.
+  const [compare, setCompare] = useState<CompareChoice>('off');
+  const compareRequest = (): KnowledgeSearchRequest => {
+    const base = request();
+    if (compare === 'rerank_on') return { ...base, rerank: true };
+    if (compare === 'rerank_off') return { ...base, rerank: false };
+    // A balance only applies to hybrid, so another mode is sent without one.
+    const next: KnowledgeSearchRequest = { ...base, mode: compare as RetrieverMode };
+    if (compare !== 'hybrid') delete next.alpha;
+    return next;
+  };
+  const compared = useMutation({
+    mutationFn: () => searchKnowledgeBase(kb.id, compareRequest()),
+  });
   const federated = alsoSearch.length > 0;
 
   const chunks = search.data?.chunks ?? [];
@@ -341,7 +369,10 @@ export function SearchPlayground({
   const floorRemoved = floorStage ? floorStage.input_count - floorStage.output_count : 0;
 
   const submit = () => {
-    if (canSearch) search.mutate();
+    if (!canSearch) return;
+    search.mutate();
+    if (compare !== 'off') compared.mutate();
+    else compared.reset();
   };
 
   // 4.1: a full-width tab of its own, no longer a 320px rail widget. The
@@ -371,6 +402,21 @@ export function SearchPlayground({
             <Button disabled={!canSearch} onClick={submit}>
               {search.isPending ? 'Searching…' : 'Search'}
             </Button>
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-xs text-ink-3">Compare with</span>
+            <Select value={compare} onValueChange={(next) => setCompare(next as CompareChoice)}>
+              <SelectTrigger aria-label="Compare with" className="h-7 w-48 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {COMPARE_CHOICES.map((choice) => (
+                  <SelectItem key={choice} value={choice}>
+                    {COMPARE_LABEL[choice]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           {recent.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Recent questions">
@@ -508,6 +554,19 @@ export function SearchPlayground({
                 </p>
               )}
               <UsedSummary used={search.data.used} nameOf={nameOf} />
+              {compare !== 'off' && compared.isError && (
+                <p className="mt-2 text-sm text-danger-ink" role="alert">
+                  The comparison search failed: {searchErrorCopy(compared.error)}
+                </p>
+              )}
+              {compare !== 'off' && compared.data && (
+                <CompareResults
+                  a={chunks}
+                  b={compared.data.chunks}
+                  labelA="As set"
+                  labelB={COMPARE_LABEL[compare]}
+                />
+              )}
               {canManage && matches.length > 0 && !federated && (
                 <AnswerPreview kbId={kb.id} request={request} />
               )}

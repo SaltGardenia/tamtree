@@ -661,3 +661,39 @@ def test_a_probe_failure_never_echoes_the_clients_raw_text() -> None:
     detail = _probe_failure(ConnectionError("dial tcp 10.0.3.7:9200: refused; body=<secret>"))
     assert "10.0.3.7" not in detail and "secret" not in detail
     assert "ConnectionError" in detail
+
+
+def _first_trusted_pem() -> str:
+    """A real CA certificate to load: the first one in certifi's bundle."""
+    from pathlib import Path
+
+    import certifi
+
+    bundle = Path(certifi.where()).read_text(encoding="ascii")
+    end = "-----END CERTIFICATE-----"
+    start = bundle.index("-----BEGIN CERTIFICATE-----")
+    return bundle[start : bundle.index(end, start) + len(end)]
+
+
+def test_a_pasted_ca_bundle_is_trusted_and_wins_over_a_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """4.8 (3.4): a Tamtree that cannot be handed a file can still trust a
+    private CA, by pasting the PEM into the connection."""
+    import ssl
+
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(
+        "opensearchpy.AsyncOpenSearch", lambda **kwargs: captured.update(kwargs) or object()
+    )
+    OpenSearchAdapter().for_connection(
+        params={
+            "url": "https://os.internal",
+            "auth_mode": "basic",
+            "ca_cert_path": "/etc/ignored.pem",
+            "ca_cert_pem": _first_trusted_pem(),
+        },
+        credential=BASIC,
+    )._build_client()
+    assert isinstance(captured["ssl_context"], ssl.SSLContext)
+    assert "ca_certs" not in captured

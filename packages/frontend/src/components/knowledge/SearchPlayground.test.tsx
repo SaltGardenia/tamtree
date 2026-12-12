@@ -127,6 +127,27 @@ afterEach(() => {
 });
 
 describe('SearchPlayground', () => {
+  it('compares the same question searched another way (4.8)', async () => {
+    // Radix Select reaches for pointer capture and scrolling, which jsdom lacks.
+    Object.assign(Element.prototype, {
+      hasPointerCapture: () => false,
+      releasePointerCapture: () => undefined,
+      scrollIntoView: () => undefined,
+    });
+    searchMock.mockResolvedValue(result());
+    renderPlayground();
+    fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Compare with' }), {
+      button: 0,
+      pointerType: 'mouse',
+    });
+    fireEvent.click(await screen.findByRole('option', { name: 'Not re-ranked' }));
+    await runSearch();
+    await waitFor(() => expect(searchMock).toHaveBeenCalledTimes(2));
+    expect(searchMock.mock.calls[0][1]).not.toHaveProperty('rerank');
+    expect(searchMock.mock.calls[1][1]).toMatchObject({ query: 'refunds', rerank: false });
+    expect(await screen.findByTestId('compare-results')).toBeInTheDocument();
+  });
+
   it('renders the card and cannot search on an empty question', () => {
     renderPlayground();
     expect(screen.getByText('Test a question')).toBeInTheDocument();

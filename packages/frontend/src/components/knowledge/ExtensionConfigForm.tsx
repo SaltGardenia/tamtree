@@ -12,13 +12,15 @@
  * A vendor is therefore a manifest. Adding one ships no frontend code.
  */
 
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { Label, Switch } from '../ui';
+import { Label, Notice, Switch, Textarea } from '../ui';
 import { CONTROL_CLASS, toText } from '../../editor/controls';
 import type { CredentialRequirement, ParamField } from '../../editor/types';
 import type { Extension, ProbeResult } from '../../lib/extensions';
 import { probeExtension } from '../../lib/extensions';
+import { listCredentialTypes } from '../../lib/credentials';
 import { safeHref } from '../../lib/safe-href';
 import { cn } from '../../lib/utils';
 import {
@@ -153,6 +155,20 @@ function ParamControl({
   if (field.type === 'credential') {
     return <CredentialControl value={value} onChange={onChange} label={field.label} />;
   }
+  if (field.type === 'code') {
+    // 4.8: several lines kept as typed, such as a pasted PEM bundle, which a
+    // single-line box would flatten.
+    return (
+      <Textarea
+        aria-label={field.label}
+        rows={6}
+        spellCheck={false}
+        className="font-mono text-xs"
+        value={toText(value)}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+  }
   return (
     <input
       aria-label={field.label}
@@ -168,6 +184,13 @@ function ParamControl({
 }
 
 export function ExtensionConfigForm({ extension, value, onChange, readOnlyProbe }: Props) {
+  // 4.8 (3.4): a slot with no label of its own is named by its credential
+  // type's display name from the registry, never by the raw type key.
+  const credentialTypes = useQuery({ queryKey: ['credential-types'], queryFn: listCredentialTypes });
+  const credentialLabel = (requirement: CredentialRequirement) =>
+    requirement.label ||
+    credentialTypes.data?.items.find((kind) => kind.type === requirement.type)?.display_name ||
+    requirement.type;
   const { manifest } = extension;
   const docsUrl = safeHref(manifest.docs_url);
   const service = manifest.requires_service ?? null;
@@ -233,7 +256,14 @@ export function ExtensionConfigForm({ extension, value, onChange, readOnlyProbe 
 
       {manifest.params
         .filter((field) => isFieldVisible(field, value.config, manifest.params))
-        .map((field) => (
+        .map((field) =>
+          // 4.8 (3.4): a notice is something to read, not a value to set, so
+          // it is a callout rather than a labelled, empty control.
+          field.type === 'notice' ? (
+            <Notice key={field.name} tone="info" title={field.label}>
+              {field.description}
+            </Notice>
+          ) : (
           <div key={field.name} className="flex flex-col gap-1.5">
             <Label>
               {field.label}
@@ -252,19 +282,20 @@ export function ExtensionConfigForm({ extension, value, onChange, readOnlyProbe 
             />
             {field.description && <p className="text-sm text-ink-3">{field.description}</p>}
           </div>
-        ))}
+          ),
+        )}
 
       {visibleCredentials(extension, value.config).map((requirement) => (
         <div key={requirement.type} className="flex flex-col gap-1.5">
           <Label>
-            {requirement.label || requirement.type}
+            {credentialLabel(requirement)}
             {(requirement.required ?? true) && <span className="ml-0.5 text-danger-ink">*</span>}
           </Label>
           <CredentialControl
             value={value.credentials[requirement.type] ?? ''}
             onChange={(next) => setCredential(requirement, String(next))}
             credentialType={requirement.type}
-            label={requirement.label || requirement.type}
+            label={credentialLabel(requirement)}
           />
         </div>
       ))}

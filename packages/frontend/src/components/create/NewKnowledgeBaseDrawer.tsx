@@ -81,6 +81,20 @@ export function NewKnowledgeBaseDrawer({
             : null
         }
       />
+      {/* 4.8: the quick path stays here, so the picker keeps its place; the
+          full wizard (splitting, pipeline, sources) opens beside it. */}
+      <p className="mt-4 text-sm text-ink-2">
+        Need more options, such as how documents are split or where they come from?{' '}
+        <a
+          href="/knowledge/new"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-brand-ink hover:underline"
+        >
+          Set it up in the full wizard
+        </a>
+        . It opens in a new tab, and this page stays as it is.
+      </p>
     </SlidePanel>
   );
 }

@@ -133,6 +133,20 @@ section as the GitHub Release notes (see `RELEASING.md`).
   picks the right one. The "only answer for people allowed to see each passage"
   setting is offered only where a source can tell who may see what (a provider
   that declares it), or where it is already on.
+- **The new knowledge base wizard checks the embedding model against the
+  store.** Once storage and a model are chosen, it says "Ready to index:
+  1536-d cosine into *your connection*", or that the model's vectors are too
+  wide for the store or use a metric it lacks, and holds Finish until that
+  is fixed. Adds `POST /api/vector-store-connections/{id}/fit`.
+- **Compare two searches in the Test tab.** "Compare with" runs the same
+  question with another search mode, or with re-ranking switched, and shows
+  both ranked lists side by side, marking what moved and what only one
+  found.
+- **Vector store connection form.** Notes from the store are shown as notes,
+  not as empty fields. A credential slot is named by its type's display
+  name. OpenSearch accepts the CA certificate pasted in as PEM, for a server
+  that cannot be handed a file. When adding a knowledge base from an agent,
+  a link opens the full wizard in a new tab.
 - **Search, then answer, in a workflow.** A Knowledge search step connected
   to a model step (Chat, Agent, Classify, Extract) now hands it one item with
   every passage, rather than one item per passage, unless you chose the

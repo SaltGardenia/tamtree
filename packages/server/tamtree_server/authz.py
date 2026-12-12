@@ -576,6 +576,8 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("DELETE", "/api/vector-store-connections/{connection_id}"): Rule("write:knowledge"),
     # B5: a probe reads nothing private and changes nothing, so viewers may ask.
     ("POST", "/api/vector-store-connections/{connection_id}/health"): Rule("read:workspace"),
+    # 4.8: embeds one short text and probes the store, so an editor's action.
+    ("POST", "/api/vector-store-connections/{connection_id}/fit"): Rule("write:knowledge"),
     # Knowledge indexing 3.4/2.4: drops the store refused, and forgetting one
     # (someone removed the collection by hand), an editor's action.
     ("GET", "/api/vector-store-connections/pending-drops"): Rule("read:workspace"),

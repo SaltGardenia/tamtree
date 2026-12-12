@@ -792,3 +792,58 @@ async def test_a_bound_adapter_is_reused_until_the_connection_changes(
     third = await bind()
     assert third is not first
     assert third.params["shards"] == 2
+
+
+# -- 4.8: does an embedding model fit the store? -------------------------------
+
+
+@pytest.mark.parametrize(
+    ("dim", "limits", "metric", "ok", "says"),
+    [
+        (1536, (4096, ["cosine", "dot"]), "cosine", True, "Ready to index: 1536-d cosine into"),
+        (3072, (2048, ["cosine"]), "cosine", False, "holds at most 2048"),
+        (768, (4096, ["cosine"]), "l2", False, "doesn't support the l2 distance metric"),
+        (None, (4096, ["cosine"]), "cosine", None, "No embedding model"),
+    ],
+)
+async def test_the_fit_check_says_whether_vectors_fit_the_store(
+    api: httpx.AsyncClient,
+    admin_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    dim: int | None,
+    limits: tuple[int, list[str]],
+    metric: str,
+    ok: bool | None,
+    says: str,
+) -> None:
+    from tamtree_server import vector_store_connections as module
+
+    async def width(*_: Any) -> tuple[int | None, str]:
+        return dim, "" if dim else "No embedding model is set up yet."
+
+    async def store(*_: Any) -> tuple[int | None, list[str], str]:
+        return limits[0], limits[1], ""
+
+    monkeypatch.setattr(module, "_embedding_width", width)
+    monkeypatch.setattr(module, "_store_limits", store)
+    created = await _connection(api, admin_engine)
+    assert created.status_code == 201, created.text
+
+    response = await api.post(
+        f"/api/vector-store-connections/{created.json()['id']}/fit",
+        json={"embed_profile": "", "distance_metric": metric},
+        headers=CSRF,
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["ok"] is ok
+    assert says in body["message"]
+    assert body["connection_name"] == "Team store"
+
+
+async def test_the_fit_check_on_an_unknown_connection_is_a_404(api: httpx.AsyncClient) -> None:
+    response = await api.post(
+        f"/api/vector-store-connections/{uuid.uuid4()}/fit", json={}, headers=CSRF
+    )
+    assert response.status_code == 404
