@@ -16,13 +16,14 @@
  * the sidebar's whole reason for the mount-point contract.
  */
 
-import { Send, Sparkles, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Sparkles, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import { Button, Textarea } from '../components/ui';
+import type { PageHint } from '../lib/assistant';
 
 import { useFocusTrap } from '../lib/focus-trap';
 import { useBodyScrollLock } from '../lib/scroll-lock';
+import { AskChat } from './AskChat';
 import type { AskRequest } from './request';
 
 export interface AskDrawerProps {
@@ -30,16 +31,11 @@ export interface AskDrawerProps {
   onClose: () => void;
   /** What the opener asked for; a new object each time Ask is opened. */
   request?: AskRequest;
+  /** The page behind the drawer, sent with each message as a hint. */
+  page?: PageHint;
 }
 
-export function AskDrawer({ isOpen, onClose, request }: AskDrawerProps) {
-  // The opener's question lands in the composer each time Ask is opened,
-  // replacing whatever was left there, so "Ask about this" always shows
-  // the question that was clicked.
-  const [draft, setDraft] = useState('');
-  useEffect(() => {
-    if (isOpen) setDraft(request?.question ?? '');
-  }, [isOpen, request]);
+export function AskDrawer({ isOpen, onClose, request, page }: AskDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   useBodyScrollLock(isOpen);
@@ -99,34 +95,15 @@ export function AskDrawer({ isOpen, onClose, request }: AskDrawerProps) {
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 text-sm text-ink-3">
-          {request?.context && (
-            <p className="mb-3 inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-ink">
-              About: {request.context}
-            </p>
-          )}
-          <p>Ask is coming soon.</p>
-        </div>
-        {/* The composer is real; sending waits for the assistant behind it,
-            so Send stays off and says why rather than pretending to answer. */}
-        <form
-          className="border-t border-line p-3"
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <Textarea
-            aria-label="Your question"
-            placeholder="Ask anything about this workspace"
-            rows={3}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="text-xs text-ink-3">Answers arrive when the assistant is switched on.</span>
-            <Button type="submit" size="sm" disabled aria-label="Send">
-              <Send className="h-4 w-4" aria-hidden />
-            </Button>
-          </div>
-        </form>
+        {request?.context && (
+          <p className="mx-4 mt-3 inline-flex self-start rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-ink">
+            About: {request.context}
+          </p>
+        )}
+        <AskChat
+          question={request?.question}
+          page={page ? { path: page.path, title: request?.context ?? page.title } : undefined}
+        />
       </div>
     </>
   );

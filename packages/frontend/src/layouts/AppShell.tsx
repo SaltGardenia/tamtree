@@ -1053,7 +1053,12 @@ export function AppShell() {
       {/* Only in the full shell: the canvas keeps the corner for its own
           controls, and a focus page has asked for nothing around it. */}
       {!askOpen && shellMode === 'full' && <AskBubble onOpen={() => openAsk()} />}
-      <AskDrawer isOpen={askOpen} onClose={() => setAskOpen(false)} request={askRequest} />
+      <AskDrawer
+        isOpen={askOpen}
+        onClose={() => setAskOpen(false)}
+        request={askRequest}
+        page={{ path: location.pathname }}
+      />
       <GlobalSearch
         open={searchOpen}
         onClose={() => {

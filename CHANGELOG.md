@@ -12,11 +12,25 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Added
 
-- **An Ask button on every page.** A round button in the bottom-right corner
-  opens the Ask panel from anywhere in Studio except the workflow canvas. The
-  suggestion chips under the Trust page's summary now open Ask with their
-  question already typed. Ask cannot answer yet: the box is ready, and
-  sending turns on in a later release. Nothing to do.
+- **Ask: your own assistant, on every page.** A round button in the
+  bottom-right corner opens Ask anywhere in Studio except the workflow canvas.
+  Ask answers in topics: **New topic** (or type `/new`) starts a fresh one,
+  and `/resume` goes back to the last. Type `@` to hand work to one of your
+  published agents by name; each agent remembers its own earlier work with
+  you. Published flow tools you may run are available to it too. Ask knows
+  which page you are on, so "why did this run fail?" needs no pasting. Its
+  turns are ordinary runs: they show in **Runs**, count against your budgets,
+  and ask for approval like any crew. The suggestion chips under the Trust
+  page's summary open Ask with their question typed in.
+- **Crew members can remember their earlier work.** A crew's lead has a new
+  setting, **Members remember**: *Nothing* (the default, as before) or
+  *Their earlier work in this crew*, which gives each member one ongoing
+  thread across turns and chats. A member then takes one task at a time.
+
+### Upgrading
+
+- One database migration adds the tables Ask uses. It only adds; the
+  previous release keeps working against it during a rolling upgrade.
 
 ## [0.2.0] - 2026-12-12
 

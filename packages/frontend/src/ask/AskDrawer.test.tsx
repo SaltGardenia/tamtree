@@ -1,28 +1,34 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { useState, type ReactElement } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AskDrawer } from './AskDrawer';
 
+// The chat inside reads the assistant and its topics; nothing here is about it.
+vi.mock('../lib/assistant', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/assistant')>()),
+  getAssistant: vi.fn(() => new Promise(() => {})),
+  listAssistantSessions: vi.fn(() => new Promise(() => {})),
+}));
+
+beforeEach(() => {
+  vi.stubGlobal('EventSource', class {} as unknown as typeof EventSource);
+});
+
+function renderDrawer(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
 describe('AskDrawer', () => {
   it('renders nothing when closed', () => {
-    render(<AskDrawer isOpen={false} onClose={vi.fn()} />);
+    renderDrawer(<AskDrawer isOpen={false} onClose={vi.fn()} />);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('opens with the coming-soon line and a composer whose Send stays off', () => {
-    render(<AskDrawer isOpen onClose={vi.fn()} />);
-
-    const dialog = screen.getByRole('dialog', { name: 'Ask about Tamtree' });
-    expect(dialog.getAttribute('aria-modal')).toBe('false'); // non-modal's contract
-    expect(screen.getByText('Ask is coming soon.')).toBeTruthy();
-    expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe('');
-    // No assistant behind it yet, so it must not look like it answers.
-    expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it("puts the opener's question in the composer and shows what it is about", () => {
-    render(
+  it('opens non-modal, with the chat and the question it was opened with', () => {
+    renderDrawer(
       <AskDrawer
         isOpen
         onClose={vi.fn()}
@@ -30,24 +36,17 @@ describe('AskDrawer', () => {
       />,
     );
 
+    const dialog = screen.getByRole('dialog', { name: 'Ask about Tamtree' });
+    expect(dialog.getAttribute('aria-modal')).toBe('false'); // non-modal's contract
+    expect(screen.getByText('About: Trust summary, last 7 days')).toBeTruthy();
     expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe(
       'Go through my policies',
     );
-    expect(screen.getByText('About: Trust summary, last 7 days')).toBeTruthy();
-  });
-
-  it('replaces a leftover draft with the new question on the next open', () => {
-    const { rerender } = render(<AskDrawer isOpen onClose={vi.fn()} request={{ question: 'First' }} />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), { target: { value: 'edited' } });
-
-    rerender(<AskDrawer isOpen={false} onClose={vi.fn()} request={{ question: 'First' }} />);
-    rerender(<AskDrawer isOpen onClose={vi.fn()} request={{ question: 'Second' }} />);
-    expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe('Second');
   });
 
   it('closes on Escape', () => {
     const onClose = vi.fn();
-    render(<AskDrawer isOpen onClose={onClose} />);
+    renderDrawer(<AskDrawer isOpen onClose={onClose} />);
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -55,7 +54,7 @@ describe('AskDrawer', () => {
 
   it('closes on a scrim click, not on a click inside the panel', () => {
     const onClose = vi.fn();
-    render(<AskDrawer isOpen onClose={onClose} />);
+    renderDrawer(<AskDrawer isOpen onClose={onClose} />);
 
     fireEvent.click(screen.getByRole('dialog'));
     expect(onClose).not.toHaveBeenCalled();
@@ -66,14 +65,14 @@ describe('AskDrawer', () => {
 
   it('closes on the Close button', () => {
     const onClose = vi.fn();
-    render(<AskDrawer isOpen onClose={onClose} />);
+    renderDrawer(<AskDrawer isOpen onClose={onClose} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('moves focus into the panel on open and restores it on close', () => {
-    render(<AskDrawerHarness />);
+    renderDrawer(<AskDrawerHarness />);
 
     const opener = screen.getByRole('button', { name: 'Open' });
     opener.focus();
