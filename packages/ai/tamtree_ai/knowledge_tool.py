@@ -87,6 +87,9 @@ def knowledge_tool_spec(bases: list[dict[str, str]]) -> dict[str, Any]:
             "cites": True,
             # G2: the run's end user, for restricted bases.
             "pass_principal": True,
+            # 5.8: the agent's own model profile, so results are packed to
+            # the window of the model that will read them.
+            "pass_budget_profile": True,
         },
         "description": (
             "Search the attached knowledge bases and return the matching passages,"
@@ -128,7 +131,17 @@ def knowledge_addendum(bases: list[dict[str, str]]) -> str:
     two bases needs their names. So that is exactly what this says and all it
     says — the pairing of id to name, and nothing about the shape of the call,
     which the schema now carries."""
-    listed = ", ".join(f"{base['name']} ({base['id']})" for base in bases)
+    # 5.8: a base's description says what is in it, which is what choosing
+    # between two of them needs; a name alone often does not.
+    listed = ", ".join(
+        f"{base['name']} ({base['id']})"
+        + (
+            f" — {base['description'].strip()}"
+            if str(base.get("description") or "").strip()
+            else ""
+        )
+        for base in bases
+    )
     return (
         f"You can search these knowledge bases with the {KNOWLEDGE_TOOL_ID} tool: {listed}."
         " Leave kb_ids out to search all of them at once. Each passage it returns has a"

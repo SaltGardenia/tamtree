@@ -822,6 +822,7 @@ class AgentStepNode:
                 budget=_tool_budget(ctx, item),
                 schema=schema,
                 citations=book,
+                budget_profile=profile_name,
             )
             # 5.4: the passages the reply cites, by the numbers it was shown.
             cited = book.resolve(reply.text or "")
@@ -862,6 +863,7 @@ async def _run_tool_loop(
     budget: int,
     schema: dict[str, Any] | None = None,
     citations: Any = None,
+    budget_profile: str | None = None,
 ) -> tuple[_Reply, int, int, dict[str, Any] | None]:
     """The bounded function-calling loop (D2). Offer the agent's permitted
     tools, execute whatever the model asks for through `ctx.run_tool`, feed the
@@ -965,7 +967,12 @@ async def _run_tool_loop(
                     "role": "tool",
                     "tool_call_id": call["id"],
                     "content": await _call_tool(
-                        ctx, by_id, call, iteration=turn, citations=citations
+                        ctx,
+                        by_id,
+                        call,
+                        iteration=turn,
+                        citations=citations,
+                        budget_profile=budget_profile,
                     ),
                 }
             )
@@ -1010,6 +1017,7 @@ async def _call_tool(
     *,
     iteration: int,
     citations: Any = None,
+    budget_profile: str | None = None,
 ) -> str:
     """Execute one requested call and serialize the result as the tool message.
 
@@ -1044,6 +1052,11 @@ async def _call_tool(
         except ValueError as error:  # includes JSONDecodeError
             payload = json.dumps({"error": f"could not read the tool arguments: {error}"})
         else:
+            if spec.config.get("pass_budget_profile"):
+                # 5.8: the agent's own model, never the model's argument.
+                arguments = {k: v for k, v in arguments.items() if k != "budget_profile"}
+                if budget_profile:
+                    arguments["budget_profile"] = budget_profile
             result = await ctx.run_tool(spec, arguments)
             output = result.output
             if (

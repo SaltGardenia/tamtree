@@ -1204,6 +1204,7 @@ def runtime_tool(
     park: bool = False,
     key_scope: str = "",
     principal: str | None = None,
+    budget_profile: str | None = None,
 ) -> BaseTool:
     """A langchain tool that executes through the `ToolRuntime` (§17.6) —
     never directly. The idempotency key `"{run_id}:{turn}:{tool_call_id}"`
@@ -1238,6 +1239,12 @@ def runtime_tool(
             input = {key: value for key, value in input.items() if key != "principal"}
             if principal:
                 input["principal"] = principal
+        if spec.config.get("pass_budget_profile"):
+            # 5.8: the model that will read the results, from the run's own
+            # configuration — never from the model's arguments.
+            input = {key: value for key, value in input.items() if key != "budget_profile"}
+            if budget_profile:
+                input["budget_profile"] = budget_profile
         if park:
             answer = interrupt(
                 tool_interrupt(
@@ -2174,6 +2181,7 @@ class CrewSegmentRunner:
         *,
         park: bool = False,
         key_scope: str = "",
+        budget_profile: str | None = None,
     ) -> list[BaseTool]:
         """Materialize a list of `ToolSpec`s into langchain tools through the
         `ToolRuntime` seam (§17.6) — shared by the lead and every member (CW3),
@@ -2202,6 +2210,7 @@ class CrewSegmentRunner:
                     park=park and not run.simulate,
                     key_scope=key_scope,
                     principal=run.end_user_id,
+                    budget_profile=budget_profile,
                 )
             )
         return tools
@@ -2229,6 +2238,7 @@ class CrewSegmentRunner:
                 runtime,
                 binary_sink,
                 park=True,  # S3: the workflow runs them as `run_tool` activities
+                budget_profile=config.model_profile or None,
             ),
         ]
 
@@ -2493,6 +2503,8 @@ class CrewSegmentRunner:
                 binary_sink,
                 park=True,
                 key_scope=key_scope,
+                # The model this member actually routes to reads the results.
+                budget_profile=str((member_profile or {}).get("name") or "") or None,
             ),
             think_tool(),  # crew segment resilience C1
         ]

@@ -119,6 +119,12 @@ class KnowledgeSearchRuntime:
                     if tool.config.get("pass_principal")
                     else None
                 ),
+                # 5.8: pack for the agent's own model, as the harness says.
+                budget_profile=(
+                    str(input.get("budget_profile") or "") or None
+                    if tool.config.get("pass_budget_profile")
+                    else None
+                ),
             )
         except KnowledgeBaseNotFoundError as error:
             return self._fail(str(error), start)

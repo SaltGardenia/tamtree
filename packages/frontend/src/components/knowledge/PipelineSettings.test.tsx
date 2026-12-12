@@ -163,4 +163,23 @@ describe('PipelineSettings (knowledge-plugins F2)', () => {
     expect(storedQueryPipeline(DEFAULT_QUERY_PIPELINE)).toBeNull();
     expect(storedPipeline({ ...DEFAULT_PIPELINE, on_error: 'fail' })).not.toBeNull();
   });
+
+  it('offers restriction only where it can work, or where it is already on (5.8)', async () => {
+    const label = 'Only answer for people allowed to see each passage';
+    const draft = (restricted: boolean): PipelineDraft => ({
+      pipeline: DEFAULT_PIPELINE,
+      query: DEFAULT_QUERY_PIPELINE,
+      restricted,
+    });
+    const view = (restricted: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <PipelineSettings kb={kb()} value={draft(restricted)} onChange={vi.fn()} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(false));
+    await screen.findByText('Before searching');
+    expect(screen.queryByText(label)).toBeNull();
+    rerender(view(true));
+    expect(screen.getByText(label)).toBeTruthy();
+  });
 });

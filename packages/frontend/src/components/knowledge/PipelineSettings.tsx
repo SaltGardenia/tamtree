@@ -412,7 +412,15 @@ export function PipelineSettings({
     />
   );
 
-  const restrictedToggle = value.restricted !== undefined && (
+  // 5.8: restriction needs a source that knows who may see each passage — a
+  // provider declaring `acl`. Until a store-side source records that, the
+  // toggle is offered only there, or where it is already on (to turn off).
+  const aclProvider =
+    kb.backing === 'provider' &&
+    Boolean(
+      (providers.data?.items ?? []).find((p) => p.name === kb.provider)?.capabilities?.acl,
+    );
+  const restrictedToggle = value.restricted !== undefined && (value.restricted || aclProvider) && (
     <Checkbox
       label="Only answer for people allowed to see each passage"
       description="Agents search this knowledge base on behalf of the person they are talking to, and see only passages that person may see. Without someone to search for, it answers nothing."

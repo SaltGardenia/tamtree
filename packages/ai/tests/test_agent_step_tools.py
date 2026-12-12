@@ -157,13 +157,14 @@ def _ctx(
     tools: list[dict[str, Any]] | None = None,
     tool_runtime: Any = None,
     params: dict[str, Any] | None = None,
+    model_profile: str | None = None,
 ) -> FakeRunContext:
     profile = _fake_profile()
     return FakeRunContext(
         params={"agent_id": "a1", "prompt": "What is in the knowledge base?", **(params or {})},
         inputs={"main": [Item()]},
         model_profiles={profile["name"]: profile},
-        agents={"a1": _agent(tools=tools or [])},
+        agents={"a1": _agent(tools=tools or [], model_profile=model_profile)},
         tool_runtime=tool_runtime,
     )
 
@@ -678,3 +679,30 @@ async def test_a_reply_that_cites_nothing_carries_no_citations(
     ctx = _ctx(tools=[KNOWLEDGE_TOOL], tool_runtime=RecordingToolRuntime())
     [item] = (await AgentStepNode().execute(ctx))["main"]
     assert "citations" not in item.json_
+
+
+async def test_the_knowledge_tool_packs_for_the_agents_own_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """5.8: the step passes its agent's model profile as `budget_profile`,
+    and a value the model put in the arguments is not the one that goes."""
+    Script(
+        [
+            [
+                _call_fragment(
+                    call_id="c1",
+                    name="knowledge_search",
+                    args='{"input": {"query": "leave", "budget_profile": "huge-window"}}',
+                )
+            ],
+            [_content("Done.")],
+        ]
+    ).install(monkeypatch)
+    runtime = RecordingToolRuntime()
+    tool = {**KNOWLEDGE_TOOL, "config": {"cites": True, "pass_budget_profile": True}}
+    ctx = _ctx(tools=[tool], tool_runtime=runtime, model_profile="fake default")
+
+    await AgentStepNode().execute(ctx)
+
+    [(_spec, arguments)] = runtime.calls
+    assert arguments == {"query": "leave", "budget_profile": "fake default"}

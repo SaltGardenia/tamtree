@@ -151,3 +151,16 @@ def test_with_knowledge_is_idempotent_and_inert_without_bases() -> None:
     again = with_knowledge(tools, instructions, BASES)
     assert again == (tools, instructions)
     assert with_knowledge([{"id": "lookup"}], "Brief.", []) == ([{"id": "lookup"}], "Brief.")
+
+
+def test_the_line_says_what_each_base_holds() -> None:
+    """5.8: choosing between two bases needs what is in them, not only names."""
+    assert "Support docs (kb-1) — Refunds." in LINE
+    assert "Product specs (kb-2)," not in LINE or "Product specs (kb-2)." in LINE
+    assert "Product specs (kb-2) —" not in LINE
+
+
+def test_the_tool_asks_for_the_agents_model_to_pack_for() -> None:
+    from tamtree_ai.knowledge_tool import knowledge_tool_spec
+
+    assert knowledge_tool_spec(BASES)["config"]["pass_budget_profile"] is True

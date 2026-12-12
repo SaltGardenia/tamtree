@@ -699,3 +699,35 @@ async def test_an_agent_is_told_the_base_is_still_indexing_not_that_nothing_matc
     assert result.output["chunks"] == []
     assert result.output["degraded"] == ["kb_indexing"]
     assert "still indexing" in result.output["note"]
+
+
+async def test_budget_profile_is_forwarded_only_for_a_tool_that_asks(
+    admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
+) -> None:
+    """5.8: an agent's searches are packed for its own model, which the
+    harness passes; a plain tool's model-supplied value goes nowhere."""
+    ws, kb = await _seed_and_ingest(admin_engine, engine_role_engine, registry)
+    runtime = KnowledgeSearchRuntime(
+        engine=engine_role_engine, registry=registry, models=FakeModels()
+    )
+    seen: list[str | None] = []
+    real = runtime._retrieval.search
+
+    async def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.append(kwargs.get("budget_profile"))
+        return await real(*args, **kwargs)
+
+    runtime._retrieval.search = spy  # type: ignore[method-assign]
+    asking = ToolSpec(
+        id="kb", kind="native", entrypoint=ENTRYPOINT, config={"pass_budget_profile": True}
+    )
+    for spec in (asking, _SPEC):
+        result = await runtime.execute(
+            spec,
+            {"kb_id": kb, "query": "banana", "budget_profile": "writer"},
+            workspace_id=ws,
+            idempotency_key=None,
+            limits=_LIMITS,
+        )
+        assert result.ok, result.error
+    assert seen == ["writer", None]
