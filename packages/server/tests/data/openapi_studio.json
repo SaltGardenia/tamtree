@@ -2906,6 +2906,269 @@
         "title": "AssetTrashPage",
         "type": "object"
       },
+      "AssistantMessageAccepted": {
+        "properties": {
+          "disposition": {
+            "description": "How the message was handled: `started` (it began a turn), `resumed` (it answered the turn waiting on it) or `queued` (it waits behind the turn still running, as a turn of its own, `run_id`). An open set \u2014 treat an unknown value like `queued`.",
+            "title": "Disposition",
+            "type": "string"
+          },
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "session": {
+            "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+          }
+        },
+        "required": [
+          "run_id",
+          "message_id",
+          "disposition",
+          "session"
+        ],
+        "title": "AssistantMessageAccepted",
+        "type": "object"
+      },
+      "AssistantMessageIn": {
+        "properties": {
+          "client_message_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Message Id"
+          },
+          "content": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Content",
+            "type": "string"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "edit",
+                  "reject",
+                  "respond"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "edited_args": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited Args"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageHint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AssistantMessageIn",
+        "type": "object"
+      },
+      "AssistantOut": {
+        "properties": {
+          "agent_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Ids"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/RosterAgent"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "flow_id": {
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/RosterFlow"
+            },
+            "title": "Flows",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "model_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Profile"
+          },
+          "model_tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Tier"
+          },
+          "tool_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Ids"
+          }
+        },
+        "required": [
+          "id",
+          "flow_id",
+          "instructions",
+          "model_profile",
+          "model_tier",
+          "agent_ids",
+          "tool_ids",
+          "agents",
+          "flows"
+        ],
+        "title": "AssistantOut",
+        "type": "object"
+      },
+      "AssistantPatch": {
+        "properties": {
+          "agent_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Ids"
+          },
+          "all_agents": {
+            "default": false,
+            "title": "All Agents",
+            "type": "boolean"
+          },
+          "all_flows": {
+            "default": false,
+            "title": "All Flows",
+            "type": "boolean"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "model_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Profile"
+          },
+          "model_tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Tier"
+          },
+          "tool_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Ids"
+          }
+        },
+        "title": "AssistantPatch",
+        "type": "object"
+      },
       "AttachmentRef": {
         "description": "A stored upload the chat harness turns into model input.\nRefs, not payloads \u2014 only this small descriptor rides Temporal\nhistory and the `human_input` signal; the bytes stay in the object store\nunder `key`, fetched activity-side by the harness at segment build. The\ncontent type is validated against the server-side allowlist before a ref\nis ever minted, so the harness trusts it to pick the model-input shape.",
         "properties": {
@@ -16212,6 +16475,33 @@
         "title": "PackageSetPage",
         "type": "object"
       },
+      "PageHint": {
+        "description": "Where the person is in Studio when they ask.",
+        "properties": {
+          "path": {
+            "maxLength": 500,
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "PageHint",
+        "type": "object"
+      },
       "ParamField": {
         "additionalProperties": false,
         "properties": {
@@ -18851,6 +19141,62 @@
         "title": "RolloutOut",
         "type": "object"
       },
+      "RosterAgent": {
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "handle": {
+            "title": "Handle",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "handle"
+        ],
+        "title": "RosterAgent",
+        "type": "object"
+      },
+      "RosterFlow": {
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "flow_id": {
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_id",
+          "flow_id",
+          "name"
+        ],
+        "title": "RosterFlow",
+        "type": "object"
+      },
       "RunAssetOut": {
         "description": "An asset as `/v1` shows it: what an app needs to label and fetch it.\n`run_id` is the run it was listed under \u2014 a deduped asset is listed under\nevery run that saved it, not only the one that first wrote the bytes.",
         "properties": {
@@ -20329,27 +20675,38 @@
         "title": "SessionIn",
         "type": "object"
       },
-      "SessionOut": {
+      "SessionPatch": {
         "properties": {
-          "expires_in": {
-            "title": "Expires In",
-            "type": "integer"
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "closed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           },
-          "token": {
-            "title": "Token",
-            "type": "string"
-          },
-          "visitor_id": {
-            "title": "Visitor Id",
-            "type": "string"
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
-        "required": [
-          "token",
-          "visitor_id",
-          "expires_in"
-        ],
-        "title": "SessionOut",
+        "title": "SessionPatch",
         "type": "object"
       },
       "SettingsOut": {
@@ -26694,6 +27051,50 @@
         "title": "TestConnectionResult",
         "type": "object"
       },
+      "tamtree_server__assistant_api__SessionOut": {
+        "properties": {
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_active_at": {
+            "format": "date-time",
+            "title": "Last Active At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "title",
+          "status",
+          "created_at",
+          "last_active_at"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
       "tamtree_server__credentials_api__TestConnectionResult": {
         "properties": {
           "latency_ms": {
@@ -26953,6 +27354,29 @@
           "items"
         ],
         "title": "SkillPage",
+        "type": "object"
+      },
+      "tamtree_server__widget_runtime__SessionOut": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "visitor_id": {
+            "title": "Visitor Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "visitor_id",
+          "expires_in"
+        ],
+        "title": "SessionOut",
         "type": "object"
       }
     }
@@ -28902,6 +29326,202 @@
           }
         },
         "summary": "Restore Asset"
+      }
+    },
+    "/api/assistant": {
+      "get": {
+        "description": "The caller's assistant and who it can hand work to; created on first\nuse.",
+        "operationId": "get_assistant_api_assistant_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Assistant"
+      },
+      "patch": {
+        "description": "Change the assistant's own instructions, model, or who it may use.\n`agent_ids`/`tool_ids` pick; `all_agents`/`all_flows` go back to\neverything published.",
+        "operationId": "patch_assistant_api_assistant_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Assistant"
+      }
+    },
+    "/api/assistant/sessions": {
+      "get": {
+        "description": "The caller's topics, most recent first.",
+        "operationId": "list_sessions_api_assistant_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+                  },
+                  "title": "Response List Sessions Api Assistant Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sessions"
+      },
+      "post": {
+        "description": "A new topic: a fresh conversation, so the main agent starts with an\nempty thread. Members keep theirs.",
+        "operationId": "create_session_api_assistant_sessions_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Create Session"
+      }
+    },
+    "/api/assistant/sessions/{session_id}": {
+      "patch": {
+        "description": "Rename a topic, or close it (archive) and reopen it.",
+        "operationId": "patch_session_api_assistant_sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Session"
+      }
+    },
+    "/api/assistant/sessions/{session_id}/message": {
+      "post": {
+        "description": "Send a message in a topic. The roster is refreshed into the flow\nfirst, `@handles` and the page become context lines, then the message\ngoes through the conversation routing every chat uses.",
+        "operationId": "post_session_message_api_assistant_sessions__session_id__message_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantMessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantMessageAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Session Message"
       }
     },
     "/api/audit": {

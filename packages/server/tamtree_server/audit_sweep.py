@@ -77,6 +77,8 @@ HANDLER_OWNED: frozenset[tuple[str, str]] = frozenset(
         # messages that *start* a run (a signal into a live run is input,
         # not a trigger) — the sweep's per-2xx row would double-count.
         ("POST", "/api/conversations/{conversation_id}/message"),
+        # Ask: the same shared handler audits a message that starts a run.
+        ("POST", "/api/assistant/sessions/{session_id}/message"),
         # Answer delivery: the retry handler audits its own `run.trigger`,
         # with the run it replays.
         ("POST", "/api/conversations/{conversation_id}/turns/{run_id}/retry"),
@@ -151,6 +153,7 @@ ACTION_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
         "change_proposal",
     ),
     ("POST", "/api/conversations/{conversation_id}/message"): ("run.trigger", "conversation"),
+    ("POST", "/api/assistant/sessions/{session_id}/message"): ("run.trigger", "conversation"),
     ("POST", "/api/eval-suites/{suite_id}/cases/from-run/{run_id}"): (
         "eval_suite_case.seed_from_run",
         "eval_suite_case",

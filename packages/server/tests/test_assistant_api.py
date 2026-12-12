@@ -1,0 +1,262 @@
+"""Ask: the member's own assistant (`/api/assistant`).
+
+Pure helpers first (handles, mentions, context lines, the generated crew), then
+the real vertical: a signed-in member's assistant is created on first use as a
+hidden crew flow, a topic is a conversation on it, and a message runs a turn
+through the ordinary conversation routing with the roster, the `@handle` and the
+page folded in by code."""
+
+import json
+import uuid
+from collections.abc import AsyncIterator
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
+from tamtree_engine import TQ_CREW
+from tamtree_engine.temporal import create_worker
+from tamtree_kernel import PluginRegistry
+from tamtree_plugin_sdk.groups import GROUP_NODES
+from tamtree_server.assistant_api import (
+    CONTEXT_CLOSE,
+    CONTEXT_OPEN,
+    PageHint,
+    RosterAgent,
+    RosterFlow,
+    build_definition,
+    handle_for,
+    mentioned,
+    title_from,
+    with_context,
+)
+from tamtree_server.auth import AuthDeps
+from temporalio.contrib.pydantic import pydantic_data_converter
+from temporalio.testing import WorkflowEnvironment
+
+from .test_conversations import AgentRootNode, AnswerImmediatelyRunner, _stack
+from .test_webhook import CSRF
+
+
+@pytest.fixture(scope="module")
+async def temporal_env() -> AsyncIterator[WorkflowEnvironment]:
+    environment = await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    )
+    try:
+        yield environment
+    finally:
+        await environment.shutdown()
+
+
+@pytest.fixture(scope="module")
+def registry() -> PluginRegistry:
+    reg = PluginRegistry()
+    reg.discover()
+    root = AgentRootNode()
+    reg.register(GROUP_NODES, root.manifest.name, root, plugin="test-plugin")
+    return reg
+
+
+# -- pure helpers ---------------------------------------------------------------
+
+
+def test_handles_are_short_lowercase_and_unique() -> None:
+    taken: set[str] = set()
+    assert handle_for("Billing Specialist", taken) == "billing-specialist"
+    assert handle_for("billing specialist!", taken) == "billing-specialist-2"
+    assert handle_for("???", taken) == "agent"
+    assert len(handle_for("x" * 90, taken)) == 40
+
+
+def test_only_roster_handles_count_as_mentions() -> None:
+    handles = {"research", "billing"}
+    text_ = "@Research look, then @billing, @research again, @nobody, me@research.io"
+    assert mentioned(text_, handles) == ["research", "billing"]
+
+
+def test_context_lines_are_added_only_when_there_are_some() -> None:
+    assert with_context("hi", handles=[], page=None) == "hi"
+    content = with_context(
+        "why did it fail?",
+        handles=["research"],
+        page=PageHint(path="/runs/r-1", title="Run r-1"),
+    )
+    body, block = content.split("\n\n", 1)
+    assert body == "why did it fail?"
+    assert block.startswith(CONTEXT_OPEN) and block.endswith(CONTEXT_CLOSE)
+    assert "Routing: hand this to member `research`." in block
+    assert "Page: the person is looking at Run r-1 (/runs/r-1)." in block
+
+
+def test_titles_come_from_the_first_message() -> None:
+    assert title_from("  find   the invoice ") == "find the invoice"
+    long = title_from("word " * 40)
+    assert len(long) == 60 and long.endswith("…")
+
+
+def test_the_generated_crew_names_its_roster_and_remembers_per_member() -> None:
+    assistant = SimpleNamespace(instructions="Be brief.", model_profile=None, model_tier="fast")
+    definition = build_definition(
+        assistant,
+        [RosterAgent(id="a-1", name="Research", handle="research", description="Finds things")],
+        [RosterFlow(tool_id="t-1", flow_id="f-1", name="Refund", description="Refunds")],
+    )
+    params = definition["nodes"][0]["params"]
+    assert definition["flow_type"] == "crew"
+    assert params["members"] == [
+        {"name": "research", "description": "Finds things", "agent_id": "a-1"}
+    ]
+    assert params["member_threads"] == "persistent"
+    assert params["overrides"] == {"tool_ids": ["t-1"]}
+    assert params["model_tier"] == "fast" and "model_profile" not in params
+    assert "Be brief." in params["instructions"]
+    assert "- research: Finds things" in params["instructions"]
+    assert "- Refund: Refunds" in params["instructions"]
+
+
+# -- the vertical ------------------------------------------------------------------
+
+
+async def _publish_agent(admin: AsyncEngine, workspace_id: str, name: str) -> str:
+    agent_id, version_id = str(uuid.uuid4()), str(uuid.uuid4())
+    async with admin.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO agents (id, workspace_id, name, description)"
+                " VALUES (:id, :ws, :name, 'Digs into questions')"
+            ),
+            {"id": agent_id, "ws": workspace_id, "name": name},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO agent_versions (id, workspace_id, agent_id, version, instructions)"
+                " VALUES (:id, :ws, :aid, 1, 'Research.')"
+            ),
+            {"id": version_id, "ws": workspace_id, "aid": agent_id},
+        )
+        await conn.execute(
+            text("UPDATE agents SET active_version_id = :vid WHERE id = :id"),
+            {"vid": version_id, "id": agent_id},
+        )
+    return agent_id
+
+
+async def test_a_member_talks_to_their_assistant_in_topics(
+    temporal_env: WorkflowEnvironment,
+    registry: PluginRegistry,
+    engine_role_engine: AsyncEngine,
+    app_engine: AsyncEngine,
+    admin_engine: AsyncEngine,
+) -> None:
+    runner = AnswerImmediatelyRunner()
+    app, worker_ctx = _stack(
+        temporal_env,
+        registry,
+        engine_role_engine,
+        str(uuid.uuid4()),  # overridden per request by the session
+        runner,
+        auth=AuthDeps(db=app_engine, jwt_secret="assistant-test-secret-0123456789abcdef"),
+    )
+    async with (
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as api,
+        create_worker(temporal_env.client, worker_ctx, TQ_CREW),
+    ):
+        register = await api.post(
+            "/api/auth/register",
+            json={
+                "name": "Ask Tester",
+                "email": f"ask-{uuid.uuid4().hex[:10]}@example.com",
+                "password": "correct horse ok",
+            },
+            headers=CSRF,
+        )
+        assert register.status_code == 201, register.text
+        workspace_id = str(register.json()["workspace_id"])
+        agent_id = await _publish_agent(admin_engine, workspace_id, "Research")
+
+        # Created on first use, with the published agent on its roster.
+        assistant = await api.get("/api/assistant")
+        assert assistant.status_code == 200, assistant.text
+        body = assistant.json()
+        assert [a["handle"] for a in body["agents"]] == ["research"]
+        assert body["agents"][0]["id"] == agent_id
+        assert body["agent_ids"] is None  # "everything published"
+        # The same assistant on the next call, not a second one.
+        again = (await api.get("/api/assistant")).json()
+        assert again["id"] == body["id"]
+
+        # Its flow is generated, never listed with the authored ones.
+        flows = (await api.get("/api/flows")).json()
+        assert body["flow_id"] not in {f["id"] for f in flows["items"]}
+        found = await api.get("/api/search", params={"q": "Ask assistant"})
+        assert found.status_code == 200, found.text
+        assert body["flow_id"] not in json.dumps(found.json())
+
+        session = await api.post("/api/assistant/sessions", headers=CSRF)
+        assert session.status_code == 201, session.text
+        session_id = session.json()["id"]
+        assert session.json()["title"] == "New topic"
+
+        sent = await api.post(
+            f"/api/assistant/sessions/{session_id}/message",
+            json={"content": "@research find the March invoice", "page": {"path": "/runs/abc"}},
+            headers=CSRF,
+        )
+        assert sent.status_code == 202, sent.text
+        accepted = sent.json()
+        assert accepted["disposition"] == "started"
+        assert accepted["session"]["title"] == "@research find the March invoice"
+        conversation_id = accepted["session"]["conversation_id"]
+        await temporal_env.client.get_workflow_handle(
+            f"conv-{conversation_id}-{accepted['run_id']}"
+        ).result()
+
+        # Code, not the model, routed the mention and named the page.
+        message = runner.calls[0]["resume_value"]
+        assert message.startswith("@research find the March invoice\n\n<ask-context>")
+        assert "Routing: hand this to member `research`." in message
+        assert "Page: the person is looking at /runs/abc." in message
+
+        # The turn ran the generated crew: the agent as a member that remembers.
+        async with admin_engine.begin() as conn:
+            draft = (
+                await conn.execute(
+                    text("SELECT draft_definition FROM flows WHERE id = :id"),
+                    {"id": body["flow_id"]},
+                )
+            ).scalar_one()
+        params = (draft if isinstance(draft, dict) else json.loads(draft))["nodes"][0]["params"]
+        assert params["members"][0]["agent_id"] == agent_id
+        assert params["member_threads"] == "persistent"
+
+        # Topics: listed newest first, renamed, closed.
+        listed = (await api.get("/api/assistant/sessions")).json()
+        assert [s["id"] for s in listed] == [session_id]
+        renamed = await api.patch(
+            f"/api/assistant/sessions/{session_id}",
+            json={"title": "March invoice", "status": "closed"},
+            headers=CSRF,
+        )
+        assert renamed.status_code == 200, renamed.text
+        assert (renamed.json()["title"], renamed.json()["status"]) == ("March invoice", "closed")
+
+        # Narrowing the roster drops the agent from the next turn's crew.
+        narrowed = await api.patch("/api/assistant", json={"agent_ids": []}, headers=CSRF)
+        assert narrowed.status_code == 200, narrowed.text
+        assert narrowed.json()["agents"] == []
+        widened = await api.patch("/api/assistant", json={"all_agents": True}, headers=CSRF)
+        assert [a["handle"] for a in widened.json()["agents"]] == ["research"]
+
+        # Somebody else's (or no) topic is a 404, never a peek.
+        missing = await api.post(
+            f"/api/assistant/sessions/{uuid.uuid4()}/message",
+            json={"content": "hi"},
+            headers=CSRF,
+        )
+        assert missing.status_code == 404
+        bad = await api.patch(
+            "/api/assistant/sessions/not-a-uuid", json={"title": "x"}, headers=CSRF
+        )
+        assert bad.status_code == 404

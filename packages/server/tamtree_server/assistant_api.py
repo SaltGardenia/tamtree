@@ -1,0 +1,598 @@
+"""Workspace Assistant: Ask's main agent and its topic sessions (`/api/assistant`).
+
+Each user has one assistant per workspace. It runs as a crew flow of its own,
+marked `flows.owner_kind = 'assistant'` so the Workflows list, search and Git
+sync leave it out. The flow's draft is generated from the `assistants` row on
+every message (`_sync_definition`):
+
+- the lead is the main agent: short instructions, plus the roster as a
+  catalog (one line per agent and flow);
+- each published workspace agent the user may use is a member, by `agent_id`,
+  addressed by a handle (`@billing-specialist`);
+- each published flow tool is a lead tool (pipeline-as-tool);
+- members keep one thread each (`member_threads: persistent`), so a member
+  picks up its own earlier work across turns and sessions.
+
+A session is one topic: a conversation on that flow. A message goes through
+the conversation routing every chat uses (`post_conversation_message`), on the
+`studio` surface: the same channel and trust as the editor's Try-it chat. A
+signed-in member talking to their own assistant in Studio; no new trusted
+trigger. Its runs are ordinary runs: they show in Runs, count against budgets,
+and park on approvals like any crew's.
+
+Code, not the model, reads the message first. An `@handle` becomes a routing
+line, and the page the person is on becomes a context line, both appended in
+an `<ask-context>` block that the drawer strips from the transcript.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import uuid
+from dataclasses import replace
+from datetime import datetime
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection
+from tamtree_engine import TQ_CREW, HumanDecision
+from tamtree_kernel.hooks import WorkspaceContext
+from tamtree_kernel.ids import uuid7
+
+from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.authz import Authz, AuthzDep, resolve_ref
+from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.v1 import (
+    ApiError,
+    ConversationMessageAccepted,
+    DepsDep,
+    MessageIn,
+    V1Deps,
+    post_conversation_message,
+)
+
+assistant_router = APIRouter(prefix="/api/assistant", dependencies=[Depends(require_workspace)])
+
+#: The node type of a crew's lead (the Agent root).
+LEAD_NODE_TYPE = "tamtree.agent"
+
+#: What the main agent is told before the person's own instructions.
+BASE_INSTRUCTIONS = (
+    "You are Ask, the assistant for this Tamtree workspace. You talk with one"
+    " person, who may be on any page of Studio. Answer short and plainly.\n"
+    "When a member below fits the request, hand the work to it with the task"
+    " tool and pass on its answer; do not redo its work. When a flow tool fits,"
+    " run it. When nothing fits, say so and suggest what could be built.\n"
+    "Members remember their own earlier work with this person, so a request"
+    " like 'continue' goes to the member that did the work.\n"
+    "Lines inside <ask-context> come from Studio, not the person: a routing"
+    " line names the member to use, and a page line says what they are looking at."
+)
+
+#: A session's title, from its first message.
+TITLE_CHARS = 60
+
+#: The block the server appends and the drawer strips (`stripAskContext`).
+CONTEXT_OPEN, CONTEXT_CLOSE = "<ask-context>", "</ask-context>"
+
+_MENTION = re.compile(r"(?<![\w@])@([a-z0-9][a-z0-9-]{0,39})\b")
+
+
+# -- models -------------------------------------------------------------------
+
+
+class RosterAgent(BaseModel):
+    id: str
+    name: str
+    handle: str
+    description: str = ""
+
+
+class RosterFlow(BaseModel):
+    tool_id: str
+    flow_id: str
+    name: str
+    description: str = ""
+
+
+class AssistantOut(BaseModel):
+    id: str
+    flow_id: str
+    instructions: str
+    model_profile: str | None
+    model_tier: str | None
+    #: None: every published agent (or flow tool) this person may use.
+    agent_ids: list[str] | None
+    tool_ids: list[str] | None
+    agents: list[RosterAgent]
+    flows: list[RosterFlow]
+
+
+class AssistantPatch(BaseModel):
+    instructions: str | None = Field(default=None, max_length=8000)
+    model_profile: str | None = None
+    model_tier: str | None = None
+    agent_ids: list[str] | None = None
+    tool_ids: list[str] | None = None
+    #: Explicit "back to everything", since `None` above means "unchanged".
+    all_agents: bool = False
+    all_flows: bool = False
+
+
+class SessionOut(BaseModel):
+    id: str
+    conversation_id: str
+    title: str
+    status: Literal["open", "closed"]
+    created_at: datetime
+    last_active_at: datetime
+
+
+class SessionPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    status: Literal["open", "closed"] | None = None
+
+
+class PageHint(BaseModel):
+    """Where the person is in Studio when they ask."""
+
+    path: str = Field(max_length=500)
+    title: str | None = Field(default=None, max_length=200)
+
+
+class AssistantMessageIn(BaseModel):
+    content: str = Field(default="", max_length=20_000)
+    decision: HumanDecision | None = None
+    edited_args: dict[str, Any] | None = None
+    client_message_id: str | None = Field(default=None, min_length=1, max_length=200)
+    page: PageHint | None = None
+
+
+class AssistantMessageAccepted(ConversationMessageAccepted):
+    session: SessionOut
+
+
+# -- pure helpers ---------------------------------------------------------------
+
+
+def handle_for(name: str, taken: set[str]) -> str:
+    """`name` as an `@handle`: lowercase letters, digits and `-`, at most 40
+    characters, unique within `taken` (which it joins)."""
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40].strip("-") or "agent"
+    handle, n = base, 2
+    while handle in taken:
+        suffix = f"-{n}"
+        handle = f"{base[: 40 - len(suffix)]}{suffix}"
+        n += 1
+    taken.add(handle)
+    return handle
+
+
+def mentioned(content: str, handles: set[str]) -> list[str]:
+    """The roster handles `content` names with `@`, in order, once each."""
+    found: list[str] = []
+    for match in _MENTION.finditer(content.lower()):
+        handle = match.group(1)
+        if handle in handles and handle not in found:
+            found.append(handle)
+    return found
+
+
+def with_context(content: str, *, handles: list[str], page: PageHint | None) -> str:
+    """`content` with the lines code adds for the main agent, or unchanged
+    when there are none. A decision's message (approve/reject) is never
+    given one: it answers a gate, not the assistant."""
+    lines = [f"Routing: hand this to member `{handle}`." for handle in handles]
+    if page is not None:
+        where = f"{page.title} ({page.path})" if page.title else page.path
+        lines.append(f"Page: the person is looking at {where}.")
+    if not lines:
+        return content
+    return f"{content}\n\n{CONTEXT_OPEN}\n" + "\n".join(lines) + f"\n{CONTEXT_CLOSE}"
+
+
+def title_from(content: str) -> str:
+    words = " ".join(content.split())
+    if len(words) <= TITLE_CHARS:
+        return words or "New topic"
+    return words[: TITLE_CHARS - 1].rstrip() + "…"
+
+
+def build_definition(
+    assistant: Any, agents: list[RosterAgent], flows: list[RosterFlow]
+) -> dict[str, Any]:
+    """The assistant's crew flow, from its row and its resolved roster."""
+    catalog: list[str] = []
+    if agents:
+        catalog.append("Members:")
+        catalog += [f"- {a.handle}: {a.description or a.name}" for a in agents]
+    if flows:
+        catalog.append("Flow tools:")
+        catalog += [f"- {f.name}: {f.description or 'runs this flow'}" for f in flows]
+    if not catalog:
+        catalog.append("No members or flow tools yet: answer from what you know.")
+    instructions = "\n\n".join(
+        part
+        for part in (BASE_INSTRUCTIONS, (assistant.instructions or "").strip(), "\n".join(catalog))
+        if part
+    )
+    params: dict[str, Any] = {
+        "instructions": instructions,
+        "members": [
+            {"name": a.handle, "description": a.description or a.name, "agent_id": a.id}
+            for a in agents
+        ],
+        "member_threads": "persistent",
+        "memory_mode": "long_term",
+    }
+    if assistant.model_profile:
+        params["model_profile"] = assistant.model_profile
+    if assistant.model_tier:
+        params["model_tier"] = assistant.model_tier
+    if flows:
+        params["overrides"] = {"tool_ids": [f.tool_id for f in flows]}
+    return {
+        "flow_type": "crew",
+        "nodes": [{"id": "lead", "type": LEAD_NODE_TYPE, "position": [0.0, 0.0], "params": params}],
+        "connections": [],
+        "nodes_in_order": ["lead"],
+    }
+
+
+# -- data access ----------------------------------------------------------------
+
+
+def _user_id(ctx: WorkspaceContext) -> str:
+    if not ctx.principal.startswith("user:"):
+        raise ApiError(403, "forbidden", "Ask is for signed-in members")
+    return ctx.principal.removeprefix("user:")
+
+
+_ASSISTANT_COLUMNS = "id, flow_id, instructions, model_profile, model_tier, agent_ids, tool_ids"
+
+
+async def _ensure_assistant(conn: AsyncConnection, workspace_id: str, user_id: str) -> Any:
+    """The caller's assistant, created with its flow on first use."""
+    select = text(
+        f"SELECT {_ASSISTANT_COLUMNS} FROM assistants WHERE user_id = :user AND scope = 'user'"
+    )
+    row = (await conn.execute(select, {"user": user_id})).first()
+    if row is not None:
+        return row
+    flow_id = str(uuid7())
+    await conn.execute(
+        text(
+            "INSERT INTO flows (id, workspace_id, name, flow_type, task_queue,"
+            " draft_definition, description, owner_kind)"
+            " VALUES (:id, :ws, :name, 'crew', :queue, CAST(:definition AS jsonb),"
+            " :description, 'assistant')"
+        ),
+        {
+            "id": flow_id,
+            "ws": workspace_id,
+            # Unique per workspace, and never shown: the lists leave it out.
+            "name": f"Ask assistant {user_id}",
+            "queue": TQ_CREW,
+            "definition": json.dumps(build_definition(_Blank(), [], [])),
+            "description": "Generated by Ask. Edit it from the Ask panel, not the canvas.",
+        },
+    )
+    await conn.execute(
+        text(
+            "INSERT INTO assistants (workspace_id, user_id, flow_id)"
+            " VALUES (:ws, :user, :flow) ON CONFLICT (workspace_id, user_id, scope) DO NOTHING"
+        ),
+        {"ws": workspace_id, "user": user_id, "flow": flow_id},
+    )
+    row = (await conn.execute(select, {"user": user_id})).first()
+    assert row is not None
+    return row
+
+
+class _Blank:
+    instructions = ""
+    model_profile = None
+    model_tier = None
+
+
+async def _roster(
+    conn: AsyncConnection, assistant: Any, authz: Authz
+) -> tuple[list[RosterAgent], list[RosterFlow]]:
+    """Published agents and flow tools this person may use, narrowed to the
+    assistant's picks when it has any. A flow the person may not run is left
+    out, so the assistant can never run it for them."""
+    agent_rows = (
+        await conn.execute(
+            text(
+                "SELECT id, name, COALESCE(description, '') AS description FROM agents"
+                " WHERE active_version_id IS NOT NULL"
+                " AND (CAST(:ids AS uuid[]) IS NULL OR id = ANY(CAST(:ids AS uuid[])))"
+                " ORDER BY name"
+            ),
+            {"ids": _uuid_list(assistant.agent_ids)},
+        )
+    ).all()
+    taken: set[str] = set()
+    agents = [
+        RosterAgent(
+            id=str(r.id), name=r.name, handle=handle_for(r.name, taken), description=r.description
+        )
+        for r in agent_rows
+    ]
+    flow_rows = (
+        await conn.execute(
+            text(
+                "SELECT t.id, t.flow_id, t.name, t.description FROM tools t"
+                " JOIN flows f ON f.id = t.flow_id"
+                " WHERE f.active_version_id IS NOT NULL AND f.owner_kind IS NULL"
+                " AND t.review_status = 'approved'"
+                " AND (CAST(:ids AS uuid[]) IS NULL OR t.id = ANY(CAST(:ids AS uuid[])))"
+                " ORDER BY t.name"
+            ),
+            {"ids": _uuid_list(assistant.tool_ids)},
+        )
+    ).all()
+    flows: list[RosterFlow] = []
+    for r in flow_rows:
+        scoped = authz.resource_scoped and not authz.wide("run:flow")
+        if scoped and not authz.can_on("run:flow", await resolve_ref(conn, "flow", str(r.flow_id))):
+            continue
+        flows.append(
+            RosterFlow(
+                tool_id=str(r.id), flow_id=str(r.flow_id), name=r.name, description=r.description
+            )
+        )
+    return agents, flows
+
+
+def _uuid_list(ids: Any) -> list[str] | None:
+    return None if ids is None else [str(i) for i in ids]
+
+
+async def _sync_definition(
+    conn: AsyncConnection, assistant: Any, authz: Authz
+) -> tuple[list[RosterAgent], list[RosterFlow]]:
+    """Regenerate the assistant's flow draft from its row and roster, so a
+    newly published agent or a changed pick counts from the next message."""
+    agents, flows = await _roster(conn, assistant, authz)
+    await conn.execute(
+        text("UPDATE flows SET draft_definition = CAST(:d AS jsonb) WHERE id = :id"),
+        {"d": json.dumps(build_definition(assistant, agents, flows)), "id": assistant.flow_id},
+    )
+    return agents, flows
+
+
+def _assistant_out(row: Any, agents: list[RosterAgent], flows: list[RosterFlow]) -> AssistantOut:
+    return AssistantOut(
+        id=str(row.id),
+        flow_id=str(row.flow_id),
+        instructions=row.instructions,
+        model_profile=row.model_profile,
+        model_tier=row.model_tier,
+        agent_ids=_uuid_list(row.agent_ids),
+        tool_ids=_uuid_list(row.tool_ids),
+        agents=agents,
+        flows=flows,
+    )
+
+
+_SESSION_COLUMNS = "id, conversation_id, title, status, created_at, last_active_at"
+
+
+def _session_out(row: Any) -> SessionOut:
+    return SessionOut(
+        id=str(row.id),
+        conversation_id=str(row.conversation_id),
+        title=row.title,
+        status=row.status,
+        created_at=row.created_at,
+        last_active_at=row.last_active_at,
+    )
+
+
+async def _own_session(conn: AsyncConnection, session_id: str, user_id: str) -> Any:
+    try:
+        session_id = str(uuid.UUID(session_id))
+    except ValueError:
+        raise ApiError(404, "not_found", f"session {session_id} not found") from None
+    row = (
+        await conn.execute(
+            text(
+                "SELECT s.id, s.conversation_id, s.title, s.status, s.created_at,"
+                " s.last_active_at, a.flow_id"
+                " FROM assistant_sessions s JOIN assistants a ON a.id = s.assistant_id"
+                " WHERE s.id = :id AND a.user_id = :user"
+            ),
+            {"id": session_id, "user": user_id},
+        )
+    ).first()
+    if row is None:
+        raise ApiError(404, "not_found", f"session {session_id} not found")
+    return row
+
+
+async def _new_session(conn: AsyncConnection, workspace_id: str, assistant: Any) -> Any:
+    conversation_id = str(uuid7())
+    await conn.execute(
+        text(
+            "INSERT INTO conversations (id, workspace_id, flow_id, preview_untrusted)"
+            " VALUES (:id, :ws, :flow, false)"
+        ),
+        {"id": conversation_id, "ws": workspace_id, "flow": assistant.flow_id},
+    )
+    return (
+        await conn.execute(
+            text(
+                "INSERT INTO assistant_sessions (workspace_id, assistant_id, conversation_id)"
+                f" VALUES (:ws, :assistant, :conversation) RETURNING {_SESSION_COLUMNS}"
+            ),
+            {"ws": workspace_id, "assistant": assistant.id, "conversation": conversation_id},
+        )
+    ).first()
+
+
+# -- routes ---------------------------------------------------------------------
+
+
+@assistant_router.get("")
+async def get_assistant(ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep) -> AssistantOut:
+    """The caller's assistant and who it can hand work to; created on first
+    use."""
+    user_id = _user_id(ctx)
+    async with _tx(deps, ctx.workspace_id) as conn:
+        row = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        agents, flows = await _roster(conn, row, authz)
+    return _assistant_out(row, agents, flows)
+
+
+@assistant_router.patch("")
+async def patch_assistant(
+    body: AssistantPatch, ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep
+) -> AssistantOut:
+    """Change the assistant's own instructions, model, or who it may use.
+    `agent_ids`/`tool_ids` pick; `all_agents`/`all_flows` go back to
+    everything published."""
+    user_id = _user_id(ctx)
+    sets: dict[str, Any] = {}
+    for field in ("instructions", "model_profile", "model_tier"):
+        if field in body.model_fields_set:
+            value = getattr(body, field)
+            sets[field] = value if field == "instructions" else (value or None)
+    if sets.get("instructions") is None:
+        sets.pop("instructions", None)
+    if body.all_agents:
+        sets["agent_ids"] = None
+    elif body.agent_ids is not None:
+        sets["agent_ids"] = _checked_uuids(body.agent_ids, "agent_ids")
+    if body.all_flows:
+        sets["tool_ids"] = None
+    elif body.tool_ids is not None:
+        sets["tool_ids"] = _checked_uuids(body.tool_ids, "tool_ids")
+    async with _tx(deps, ctx.workspace_id) as conn:
+        row = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        if sets:
+            assignments = ", ".join(
+                f"{key} = CAST(:{key} AS uuid[])" if key.endswith("_ids") else f"{key} = :{key}"
+                for key in sets
+            )
+            await conn.execute(
+                text(f"UPDATE assistants SET {assignments}, updated_at = now() WHERE id = :id"),
+                {**sets, "id": row.id},
+            )
+            row = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        agents, flows = await _sync_definition(conn, row, authz)
+    return _assistant_out(row, agents, flows)
+
+
+def _checked_uuids(ids: list[str], field: str) -> list[str]:
+    try:
+        return [str(uuid.UUID(i)) for i in ids]
+    except ValueError:
+        raise ApiError(422, "validation_error", f"{field} must be ids") from None
+
+
+@assistant_router.get("/sessions")
+async def list_sessions(ctx: WorkspaceDep, deps: DepsDep) -> list[SessionOut]:
+    """The caller's topics, most recent first."""
+    user_id = _user_id(ctx)
+    async with _tx(deps, ctx.workspace_id) as conn:
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        rows = (
+            await conn.execute(
+                text(
+                    f"SELECT {_SESSION_COLUMNS} FROM assistant_sessions"
+                    " WHERE assistant_id = :a ORDER BY last_active_at DESC LIMIT 50"
+                ),
+                {"a": assistant.id},
+            )
+        ).all()
+    return [_session_out(r) for r in rows]
+
+
+@assistant_router.post("/sessions", status_code=201)
+async def create_session(ctx: WorkspaceDep, deps: DepsDep) -> SessionOut:
+    """A new topic: a fresh conversation, so the main agent starts with an
+    empty thread. Members keep theirs."""
+    user_id = _user_id(ctx)
+    async with _tx(deps, ctx.workspace_id) as conn:
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        row = await _new_session(conn, ctx.workspace_id, assistant)
+    return _session_out(row)
+
+
+@assistant_router.patch("/sessions/{session_id}")
+async def patch_session(
+    session_id: str, body: SessionPatch, ctx: WorkspaceDep, deps: DepsDep
+) -> SessionOut:
+    """Rename a topic, or close it (archive) and reopen it."""
+    user_id = _user_id(ctx)
+    async with _tx(deps, ctx.workspace_id) as conn:
+        row = await _own_session(conn, session_id, user_id)
+        updated = (
+            await conn.execute(
+                text(
+                    "UPDATE assistant_sessions SET title = COALESCE(CAST(:title AS text), title),"
+                    " status = COALESCE(CAST(:status AS text), status)"
+                    f" WHERE id = :id RETURNING {_SESSION_COLUMNS}"
+                ),
+                {"title": body.title, "status": body.status, "id": row.id},
+            )
+        ).first()
+    return _session_out(updated)
+
+
+@assistant_router.post("/sessions/{session_id}/message", status_code=202)
+async def post_session_message(
+    session_id: str,
+    body: AssistantMessageIn,
+    ctx: WorkspaceDep,
+    deps: DepsDep,
+    authz: AuthzDep,
+) -> AssistantMessageAccepted:
+    """Send a message in a topic. The roster is refreshed into the flow
+    first, `@handles` and the page become context lines, then the message
+    goes through the conversation routing every chat uses."""
+    user_id = _user_id(ctx)
+    async with _tx(deps, ctx.workspace_id) as conn:
+        row = await _own_session(conn, session_id, user_id)
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        agents, _ = await _sync_definition(conn, assistant, authz)
+        first = row.title == "New topic" and body.decision is None and body.content.strip()
+        await conn.execute(
+            text(
+                "UPDATE assistant_sessions SET last_active_at = now(), status = 'open',"
+                " title = COALESCE(CAST(:title AS text), title) WHERE id = :id"
+            ),
+            {"title": title_from(body.content) if first else None, "id": row.id},
+        )
+    content = body.content
+    if body.decision is None and content.strip():
+        handles = mentioned(content, {a.handle for a in agents})
+        content = with_context(content, handles=handles, page=body.page)
+    accepted = await post_conversation_message(
+        str(row.conversation_id),
+        MessageIn(
+            content=content,
+            decision=body.decision,
+            edited_args=body.edited_args,
+            client_message_id=body.client_message_id,
+        ),
+        _scoped(deps, ctx.workspace_id),
+        ctx,
+    )
+    async with _tx(deps, ctx.workspace_id) as conn:
+        session = (
+            await conn.execute(
+                text(f"SELECT {_SESSION_COLUMNS} FROM assistant_sessions WHERE id = :id"),
+                {"id": row.id},
+            )
+        ).first()
+    return AssistantMessageAccepted(**accepted.model_dump(), session=_session_out(session))
+
+
+def _scoped(deps: V1Deps, workspace_id: str) -> V1Deps:
+    """Session workspace scopes the call; `/v1` stays bootstrap-fixed."""
+    return replace(deps, workspace_id=workspace_id)

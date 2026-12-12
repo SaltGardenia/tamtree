@@ -194,6 +194,18 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("GET", "/api/admin/plugin-set"): Rule("write:settings"),
     ("POST", "/api/admin/plugin-set"): Rule("declare:plugins"),
     ("GET", "/api/admin/plugin-set/rollout"): Rule("write:settings"),
+    # -- Ask: the member's own assistant -------------------------------------
+    # Each route acts only on the caller's own assistant and its topics (the
+    # handler joins on `assistants.user_id`). Talking to it starts runs, so
+    # every route needs `run:flow`, as a Try-it chat does. The roster leaves
+    # out flows the caller may not run, so a project member gets their
+    # projects' flow tools only.
+    ("GET", "/api/assistant"): Rule("run:flow", partial="handler"),
+    ("PATCH", "/api/assistant"): Rule("run:flow", partial="handler"),
+    ("GET", "/api/assistant/sessions"): Rule("run:flow", partial="handler"),
+    ("POST", "/api/assistant/sessions"): Rule("run:flow", partial="handler"),
+    ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow", partial="handler"),
+    ("POST", "/api/assistant/sessions/{session_id}/message"): Rule("run:flow", partial="handler"),
     # -- agents (P-AGENTS) ----------------------------------------------------
     ("GET", "/api/agents"): Rule("read:workspace"),
     ("POST", "/api/agents"): Rule("write:agents"),

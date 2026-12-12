@@ -1299,7 +1299,8 @@ async def list_flows(
     hierarchy need the whole catalog. With it, a keyset page over
     `(updated_at, id)`; `next_cursor` continues it."""
     scope, params = folder_filter(authz, "read:workspace", "f.folder_id")
-    where = f" WHERE f.workspace_id = :ws AND {scope}"
+    # Ask's own flows (`owner_kind`) are generated, not authored: never listed.
+    where = f" WHERE f.workspace_id = :ws AND f.owner_kind IS NULL AND {scope}"
     params["ws"] = ctx.workspace_id
     if folder_id is not None:
         where += " AND f.folder_id = :folder_id"
@@ -1350,7 +1351,7 @@ _PREV_START = "((now() AT TIME ZONE 'UTC')::date - (:days2 - 1))"
 _ROLLUP_FLOWS_TOTALS = (
     "SELECT count(*) AS flows_total,"
     " count(*) filter (where created_at >= date_trunc('month', now())) AS added_this_month"
-    " FROM flows f WHERE f.workspace_id = :ws AND {flow_scope}"
+    " FROM flows f WHERE f.workspace_id = :ws AND f.owner_kind IS NULL AND {flow_scope}"
 )
 
 _ROLLUP_FLOW_RUN_COUNTS = (
@@ -1401,7 +1402,7 @@ _ROLLUP_FLOW_RUN_TOTALS = (
     " FROM flows f"
     " LEFT JOIN flow_run_days d ON d.workspace_id = f.workspace_id AND d.flow_id = f.id"
     f"   AND d.day >= {_WINDOW_START}"
-    " WHERE f.workspace_id = :ws AND {flow_scope}"
+    " WHERE f.workspace_id = :ws AND f.owner_kind IS NULL AND {flow_scope}"
     " GROUP BY f.id"
     " ORDER BY f.id"
 )
@@ -1421,7 +1422,7 @@ _ROLLUP_FLOW_RUNS_BY_DAY = (
     " FROM flows f"
     " CROSS JOIN day_series d"
     " LEFT JOIN run_days rd ON rd.flow_id = f.id AND rd.day = d.day"
-    " WHERE f.workspace_id = :ws AND {flow_scope}"
+    " WHERE f.workspace_id = :ws AND f.owner_kind IS NULL AND {flow_scope}"
     " ORDER BY f.id, d.day"
 )
 

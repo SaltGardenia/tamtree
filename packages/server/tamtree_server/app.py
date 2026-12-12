@@ -44,6 +44,7 @@ from tamtree_server.application import (
 )
 from tamtree_server.apps_api import apps_router, apps_v1_router
 from tamtree_server.assets_api import assets_router, assets_v1_router
+from tamtree_server.assistant_api import assistant_router
 from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.audit_sweep import audit_sweep_middleware
 from tamtree_server.auth import (
@@ -652,6 +653,7 @@ def create_app(
         app_runtime_router,  # per-workspace App Runtime status + provisioning
         apps_router,  # the deployable unit: Apps and their immutable versions (batch 6)
         composer_router,  # workflow-composer chat turns
+        assistant_router,  # Ask: the member's own main agent and its topics
         budgets_router,  # budgets + usage summary
         credentials_router,  # credentials store
         functions_router,  # Cloud Function step: function picker + AWS setup

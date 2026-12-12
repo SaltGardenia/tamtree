@@ -652,6 +652,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Assistant
+         * @description The caller's assistant and who it can hand work to; created on first
+         *     use.
+         */
+        get: operations["get_assistant_api_assistant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Assistant
+         * @description Change the assistant's own instructions, model, or who it may use.
+         *     `agent_ids`/`tool_ids` pick; `all_agents`/`all_flows` go back to
+         *     everything published.
+         */
+        patch: operations["patch_assistant_api_assistant_patch"];
+        trace?: never;
+    };
+    "/api/assistant/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description The caller's topics, most recent first.
+         */
+        get: operations["list_sessions_api_assistant_sessions_get"];
+        put?: never;
+        /**
+         * Create Session
+         * @description A new topic: a fresh conversation, so the main agent starts with an
+         *     empty thread. Members keep theirs.
+         */
+        post: operations["create_session_api_assistant_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Session
+         * @description Rename a topic, or close it (archive) and reopen it.
+         */
+        patch: operations["patch_session_api_assistant_sessions__session_id__patch"];
+        trace?: never;
+    };
+    "/api/assistant/sessions/{session_id}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Session Message
+         * @description Send a message in a topic. The roster is refreshed into the flow
+         *     first, `@handles` and the page become context lines, then the message
+         *     goes through the conversation routing every chat uses.
+         */
+        post: operations["post_session_message_api_assistant_sessions__session_id__message_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audit": {
         parameters: {
             query?: never;
@@ -7374,6 +7468,80 @@ export interface components {
             /** Total Files */
             total_files: number;
         };
+        /** AssistantMessageAccepted */
+        AssistantMessageAccepted: {
+            /**
+             * Disposition
+             * @description How the message was handled: `started` (it began a turn), `resumed` (it answered the turn waiting on it) or `queued` (it waits behind the turn still running, as a turn of its own, `run_id`). An open set — treat an unknown value like `queued`.
+             */
+            disposition: string;
+            /** Message Id */
+            message_id: string;
+            /** Run Id */
+            run_id: string;
+            session: components["schemas"]["tamtree_server__assistant_api__SessionOut"];
+        };
+        /** AssistantMessageIn */
+        AssistantMessageIn: {
+            /** Client Message Id */
+            client_message_id?: string | null;
+            /**
+             * Content
+             * @default
+             */
+            content: string;
+            /** Decision */
+            decision?: ("approve" | "edit" | "reject" | "respond") | null;
+            /** Edited Args */
+            edited_args?: {
+                [key: string]: unknown;
+            } | null;
+            page?: components["schemas"]["PageHint"] | null;
+        };
+        /** AssistantOut */
+        AssistantOut: {
+            /** Agent Ids */
+            agent_ids: string[] | null;
+            /** Agents */
+            agents: components["schemas"]["RosterAgent"][];
+            /** Flow Id */
+            flow_id: string;
+            /** Flows */
+            flows: components["schemas"]["RosterFlow"][];
+            /** Id */
+            id: string;
+            /** Instructions */
+            instructions: string;
+            /** Model Profile */
+            model_profile: string | null;
+            /** Model Tier */
+            model_tier: string | null;
+            /** Tool Ids */
+            tool_ids: string[] | null;
+        };
+        /** AssistantPatch */
+        AssistantPatch: {
+            /** Agent Ids */
+            agent_ids?: string[] | null;
+            /**
+             * All Agents
+             * @default false
+             */
+            all_agents: boolean;
+            /**
+             * All Flows
+             * @default false
+             */
+            all_flows: boolean;
+            /** Instructions */
+            instructions?: string | null;
+            /** Model Profile */
+            model_profile?: string | null;
+            /** Model Tier */
+            model_tier?: string | null;
+            /** Tool Ids */
+            tool_ids?: string[] | null;
+        };
         /**
          * AttachmentRef
          * @description A stored upload the chat harness turns into model input.
@@ -12513,6 +12681,16 @@ export interface components {
              */
             items: components["schemas"]["PackageSetOut"][];
         };
+        /**
+         * PageHint
+         * @description Where the person is in Studio when they ask.
+         */
+        PageHint: {
+            /** Path */
+            path: string;
+            /** Title */
+            title?: string | null;
+        };
         /** ParamField */
         ParamField: {
             /** Default */
@@ -13642,6 +13820,34 @@ export interface components {
             /** Desired Set Hash */
             desired_set_hash: string;
         };
+        /** RosterAgent */
+        RosterAgent: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Handle */
+            handle: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** RosterFlow */
+        RosterFlow: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Flow Id */
+            flow_id: string;
+            /** Name */
+            name: string;
+            /** Tool Id */
+            tool_id: string;
+        };
         /**
          * RunAssetOut
          * @description An asset as `/v1` shows it: what an app needs to label and fetch it.
@@ -14280,14 +14486,12 @@ export interface components {
             /** Visitor Id */
             visitor_id?: string | null;
         };
-        /** SessionOut */
-        SessionOut: {
-            /** Expires In */
-            expires_in: number;
-            /** Token */
-            token: string;
-            /** Visitor Id */
-            visitor_id: string;
+        /** SessionPatch */
+        SessionPatch: {
+            /** Status */
+            status?: ("open" | "closed") | null;
+            /** Title */
+            title?: string | null;
         };
         /**
          * SettingsOut
@@ -16810,6 +17014,30 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** SessionOut */
+        tamtree_server__assistant_api__SessionOut: {
+            /** Conversation Id */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Active At
+             * Format: date-time
+             */
+            last_active_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "closed";
+            /** Title */
+            title: string;
+        };
         /** TestConnectionResult */
         tamtree_server__credentials_api__TestConnectionResult: {
             /** Latency Ms */
@@ -16912,6 +17140,15 @@ export interface components {
         tamtree_server__v1_authoring__SkillPage: {
             /** Items */
             items: components["schemas"]["tamtree_server__v1_authoring__SkillOut"][];
+        };
+        /** SessionOut */
+        tamtree_server__widget_runtime__SessionOut: {
+            /** Expires In */
+            expires_in: number;
+            /** Token */
+            token: string;
+            /** Visitor Id */
+            visitor_id: string;
         };
     };
     responses: never;
@@ -18113,6 +18350,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assistant_api_assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantOut"];
+                };
+            };
+        };
+    };
+    patch_assistant_api_assistant_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_assistant_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tamtree_server__assistant_api__SessionOut"][];
+                };
+            };
+        };
+    };
+    create_session_api_assistant_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tamtree_server__assistant_api__SessionOut"];
+                };
+            };
+        };
+    };
+    patch_session_api_assistant_sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tamtree_server__assistant_api__SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_session_message_api_assistant_sessions__session_id__message_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantMessageAccepted"];
                 };
             };
             /** @description Validation Error */

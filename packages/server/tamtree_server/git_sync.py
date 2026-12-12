@@ -254,7 +254,10 @@ async def export_workspace(conn: AsyncConnection, registry: PluginRegistry) -> W
     from tamtree_server.agents_api import _SELECT as _AGENT_SELECT
 
     agent_rows = await _all(f"{_AGENT_SELECT} ORDER BY a.name")
-    flow_rows = await _all("SELECT id, name, draft_definition, managed_by FROM flows ORDER BY name")
+    flow_rows = await _all(
+        "SELECT id, name, draft_definition, managed_by FROM flows"
+        " WHERE owner_kind IS NULL ORDER BY name"
+    )
 
     persona_name = {str(r.id): r.name for r in persona_rows}
     policy_name = {str(r.id): r.name for r in policy_rows}

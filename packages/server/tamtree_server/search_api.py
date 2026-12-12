@@ -182,6 +182,8 @@ WITH p AS (
           OR (p.prefix_q IS NOT NULL AND d.tsv @@ p.prefix_q)
           OR :q <% d.title)
      AND (d.kind <> 'flow' OR {flow_scope})
+     AND (d.kind <> 'flow' OR NOT EXISTS (
+          SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT NULL))
 ), ranked AS (
   SELECT h.*,
          row_number() OVER (PARTITION BY kind ORDER BY score DESC, updated_at DESC, entity_id)
@@ -533,6 +535,8 @@ SELECT ri.kind, ri.entity_id, ri.opened_at, d.title, d.subtitle, d.url, d.meta
  WHERE ri.workspace_id = CAST(:ws AS uuid) AND ri.user_id = CAST(:user AS uuid)
    AND ri.kind = ANY(CAST(:kinds AS text[]))
    AND (d.kind <> 'flow' OR {flow_scope})
+   AND (d.kind <> 'flow' OR NOT EXISTS (
+        SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT NULL))
  ORDER BY ri.opened_at DESC
  LIMIT :limit
 """
