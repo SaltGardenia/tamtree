@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button, Checkbox, Choice, Field, Input, Modal, fieldClass } from '../ui';
+import { ChooseKnowledgeStorage } from './ChooseKnowledgeStorage';
 import { ApiError } from '../../lib/api';
 import { publishFlow } from '../../lib/flows';
 import { listCredentials } from '../../lib/credentials';
@@ -547,6 +548,7 @@ export function ImportWizard({
         <div className="space-y-4">
           <p className="text-sm font-semibold text-ink">Before it works here</p>
           <ImportChecklist items={installed.checklist ?? []} result={installed} />
+          <ChooseKnowledgeStorage kbIds={Object.values(installed.knowledge_bases)} />
         </div>
       </Modal>
     );
@@ -585,6 +587,7 @@ export function ImportWizard({
       >
         <div className="space-y-4">
           <p className="text-sm text-ink-2">Installed {counts}.</p>
+          <ChooseKnowledgeStorage kbIds={Object.values(installed.knowledge_bases)} />
           <ul className="space-y-1.5">
             {flows.map(([slug, id]) => (
               <li key={id}>

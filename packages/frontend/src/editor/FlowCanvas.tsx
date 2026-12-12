@@ -312,6 +312,7 @@ import { CaseScopeBand } from './CaseScopeBand';
 import { RunDataBand } from './RunDataBand';
 import { caseEditHref } from './CaseUnfitDialog';
 import { useCaseStepConfig } from './use-case-step-config';
+import { isModelStep, searchParamsFeedingModel } from './knowledge-shape';
 import { effectiveParams, pinDrift, pinNote } from './case-pins';
 import { CasePinNote } from './steppanel/CasePinEdit';
 
@@ -4211,6 +4212,29 @@ function FlowCanvasInner({
     [toast, frozen, isCrew, nodes, screenToFlowPosition],
   );
 
+  /* 5.7: a search step connected to a model step hands it one item rather
+     than one per passage, unless its author chose a shape (knowledge-shape.ts).
+     Runs inside the same handler as the edge, so it is the same undo entry. */
+  const shapeSearchFeedingModel = useCallback(
+    (sourceId: string, target: NodeManifest | string) => {
+      setNodes((current) => {
+        const manifest =
+          typeof target === 'string'
+            ? current.find((node) => node.id === target)?.data.manifest
+            : target;
+        if (!isModelStep(manifest)) return current;
+        return current.map((node) => {
+          if (node.id !== sourceId || !node.data.instance) return node;
+          const params = searchParamsFeedingModel(node.data.instance, manifest);
+          return params
+            ? { ...node, data: { ...node.data, instance: { ...node.data.instance, params } } }
+            : node;
+        });
+      });
+    },
+    [setNodes],
+  );
+
   const onConnect = useCallback(
     (connection: RFConnection) => {
       if (frozen) return; // soft freeze (§20.3)
@@ -4238,9 +4262,10 @@ function FlowCanvasInner({
       });
       // `type: 'data'` — same renderer as every edge from `flowToGraph`.
       setEdges((current) => addEdge({ ...connection, id, type: 'data' }, current));
+      shapeSearchFeedingModel(connection.source, connection.target);
       pendingCommit.current = true;
     },
-    [setEdges, frozen, editChildDoc],
+    [setEdges, frozen, editChildDoc, shapeSearchFeedingModel],
   );
 
   /**
@@ -4374,10 +4399,11 @@ function FlowCanvasInner({
             targetHandle: 'in-main',
           },
         ]);
+        shapeSearchFeedingModel(anchor.id, manifest);
       }
       pendingCommit.current = true;
     },
-    [nodes, setNodes, setEdges],
+    [nodes, setNodes, setEdges, shapeSearchFeedingModel],
   );
 
   /* The picked step for a port dropped on empty canvas: placed where the drag
@@ -4413,10 +4439,11 @@ function FlowCanvasInner({
             type: 'data' as const,
           },
         ]);
+        shapeSearchFeedingModel(drop.source, manifest);
       }
       pendingCommit.current = true;
     },
-    [frozen, nodes, setNodes, setEdges],
+    [frozen, nodes, setNodes, setEdges, shapeSearchFeedingModel],
   );
 
   /* Splice a step into an existing connection, as **one** undo entry.
@@ -4468,6 +4495,9 @@ function FlowCanvasInner({
         },
       ]);
       setEdges((current) => spliceEdges(current, target, instance.id, ports));
+      // 5.7: either half of the splice may be a search feeding a model.
+      shapeSearchFeedingModel(from.id, manifest);
+      if (ports.out) shapeSearchFeedingModel(instance.id, target.target);
       pendingCommit.current = true;
 
       /* No `main` output — an If, a Switch, an Approval. The old connection is
@@ -4480,7 +4510,7 @@ function FlowCanvasInner({
           : { nodeId: instance.id, targetId: target.target, name: manifest.display_name },
       );
     },
-    [frozen, nodes, edges, setNodes, setEdges],
+    [frozen, nodes, edges, setNodes, setEdges, shapeSearchFeedingModel],
   );
 
   /* Pan to a step and select it — ⌘K's "go to step". The framing is the Focus

@@ -31,6 +31,7 @@ node, `vectorstore_upsert`/`vectorstore_query`) was specced and cut before it wa
 built; do not re-add it.
 """
 
+import dataclasses
 from typing import Any, ClassVar
 
 from tamtree_plugin_sdk import (
@@ -309,6 +310,27 @@ _DEGRADED_WORDS = {
 }
 
 
+def citation_json(citation: Any, document_title: str = "") -> dict[str, Any]:
+    """5.7: where a passage came from, as a node's output carries it: the
+    store's citation (title, uri, page, …) with empty fields left out, and the
+    document's title when the store recorded nothing better."""
+    data: dict[str, Any] = {}
+    if citation is not None:
+        fields = (
+            dataclasses.asdict(citation)
+            if dataclasses.is_dataclass(citation) and not isinstance(citation, type)
+            else vars(citation)
+        )
+        data = {
+            key: list(value) if isinstance(value, tuple) else value
+            for key, value in fields.items()
+            if value not in ("", None)
+        }
+    if not data.get("title") and document_title:
+        data["title"] = document_title
+    return data
+
+
 def _degraded_words(codes: list[str]) -> str:
     return "; ".join(_DEGRADED_WORDS.get(code, code) for code in codes)
 
@@ -369,7 +391,10 @@ def _shape(
                     "json": {
                         "query": query,
                         "kb_id": kb_id,
-                        "chunks": [_chunk_json(chunk, federated) for chunk in payload.chunks],
+                        "chunks": [
+                            _chunk_json(chunk, federated, n)
+                            for n, chunk in enumerate(payload.chunks, start=1)
+                        ],
                         "chunk_ids": list(payload.chunk_ids),
                         "used": used,
                     },
@@ -382,19 +407,24 @@ def _shape(
             {
                 "json": {
                     "kb_id": kb_id,
-                    **_chunk_json(chunk, federated),
+                    **_chunk_json(chunk, federated, n),
                     "query": query,
                     "used": used,
                 },
                 "binary": item.binary,
             }
         )
-        for chunk in payload.chunks
+        for n, chunk in enumerate(payload.chunks, start=1)
     ]
 
 
-def _chunk_json(chunk: Any, federated: bool = False) -> dict[str, Any]:
+def _chunk_json(chunk: Any, federated: bool = False, n: int | None = None) -> dict[str, Any]:
     payload: dict[str, Any] = {
+        # 5.7: the passage's number in this search, so a prompt can label it
+        # `[n]` and the answer's `[n]` can be traced back, and where it came
+        # from, for showing that source.
+        **({"n": n} if n is not None else {}),
+        "citation": citation_json(getattr(chunk, "citation", None), chunk.document_title),
         "text": chunk.text,
         "score": chunk.score,
         "metadata": dict(chunk.metadata),

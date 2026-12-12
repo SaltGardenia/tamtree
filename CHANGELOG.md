@@ -133,6 +133,22 @@ section as the GitHub Release notes (see `RELEASING.md`).
   picks the right one. The "only answer for people allowed to see each passage"
   setting is offered only where a source can tell who may see what (a provider
   that declares it), or where it is already on.
+- **Search, then answer, in a workflow.** A Knowledge search step connected
+  to a model step (Chat, Agent, Classify, Extract) now hands it one item with
+  every passage, rather than one item per passage, unless you chose the
+  shape yourself. Each passage in a search step's output carries its number
+  (`n`) and where it came from (`citation`: title, link, page), so a prompt
+  can label passages `[n]` and a later step can show the source. A new
+  gallery template, *Answer questions from your documents*, wires a webhook,
+  a Knowledge search and a Chat step together. After installing a template
+  whose knowledge base has no storage yet, the install screen asks where it
+  should live. The low-level *Search Knowledge* (`tamtree.retrieve`) and
+  *Embed* steps are no longer offered when adding a step; workflows that use
+  them keep working.
+- **Answer citations no longer send passage text over the run stream.** The
+  `citations` event, which the chat widget and `/v1` streams also carry,
+  keeps each source's number, title, link, page and snippet. The whole
+  passage stays on the run's result for the groundedness check.
 - **A knowledge search reads as one in the run trace.** When an agent
   searches its knowledge, the trace row says "Searched Policies for “refund
   time”" and how many passages it found. Opened, it lists each passage's

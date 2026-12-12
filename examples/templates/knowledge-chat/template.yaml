@@ -1,0 +1,36 @@
+apiVersion: tamtree.dev/v1
+kind: Template
+metadata:
+  name: knowledge-chat
+  version: 1.0.0
+  description: >-
+    Answer a question from your own documents. A webhook receives the
+    question, a Knowledge search step finds the passages that answer it, and a
+    Chat step writes the answer, citing each passage as [n]. The knowledge base
+    arrives empty and with no storage: choose where it lives and add documents
+    after installing.
+  catalog:
+    title: Answer questions from your documents
+    category: customer-support
+    integrations: [webhook]
+    primitives: [pipeline, knowledge]
+    tags: [rag, knowledge-base, chat, citations, support]
+    summary: >-
+      A question comes in, the best passages from your knowledge base are
+      found, and a Chat step answers from them with [n] citations. Choose
+      where the knowledge lives and add documents after installing.
+    setup_minutes: 8
+spec:
+  requires:
+    plugins:
+      - name: tamtree-nodes
+        contracts:
+          plugin: "^0.1"
+      - name: tamtree-ai
+        contracts:
+          plugin: "^0.1"
+  resources:
+    # The knowledge base first: the search step names it, and the installer
+    # resolves that name to whatever id the base is created under.
+    - knowledge/documents.yaml
+    - flows/knowledge-chat.yaml

@@ -53,12 +53,12 @@ __all__ = [
     "fresh_updates",
     "map_stream_chunk",
     "observe_fields",
-    "retrieval_of",
     "reset_capture_sink",
     "reset_delegation",
     "reset_result_writer",
     "reset_token_sink",
     "result_payload",
+    "retrieval_of",
     "set_capture_sink",
     "set_delegation",
     "set_result_writer",
@@ -922,10 +922,17 @@ class CrewEventEmitter:
         )
 
     async def on_citations(self, citations: list[dict[str, Any]]) -> None:
-        """E2: the sources behind the final answer, after its tokens."""
-        await self._publish(
-            CitationsEvent(run_id=self._run_id, seq=0, ts=_now(), citations=citations)
-        )
+        """E2: the sources behind the final answer, after its tokens.
+
+        5.7: without the passage `text`. The run stream reaches the public
+        widget and `/v1` alike, and what a reader needs to see a source is its
+        title, place and snippet. The whole passage stays on the result, where
+        the groundedness check reads it (G3)."""
+        public = [
+            {key: value for key, value in citation.items() if key != "text"}
+            for citation in citations
+        ]
+        await self._publish(CitationsEvent(run_id=self._run_id, seq=0, ts=_now(), citations=public))
 
     async def on_token_delta(self, delta: str) -> None:
         if not delta:

@@ -240,6 +240,7 @@ async def test_knowledge_search_delegates_bound_to_this_runs_workspace() -> None
             "document_id": "doc-1",
             "ord": 0,
             "metadata": {"lang": "en"},
+            "document_title": "alpha.txt",  # 5.7: what an answer cites
         }
     ]
     assert retriever.calls == [

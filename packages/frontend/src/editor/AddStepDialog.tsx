@@ -39,6 +39,7 @@ import { NodeIcon } from './node-icons';
 import { groupByCategory } from './palette-mode';
 import { tileFor } from './tiles';
 import type { NodeManifest } from './types';
+import { HIDDEN_FROM_PALETTE } from './knowledge-shape';
 
 /** The curated agentic collection, which is a collection and not a category —
  *  see `agentic-collection.ts`. It gets its own row because the agent story
@@ -116,7 +117,11 @@ export function AddStepDialog({
   initialQuery,
 }: AddStepDialogProps) {
   const offered = useMemo(
-    () => [...manifests.values()].filter((manifest) => !excludeTypes?.has(manifest.name)),
+    () =>
+      [...manifests.values()].filter(
+        // 5.7: low-level steps still run where used, but are not offered.
+        (manifest) => !excludeTypes?.has(manifest.name) && !HIDDEN_FROM_PALETTE.has(manifest.name),
+      ),
     [manifests, excludeTypes],
   );
 

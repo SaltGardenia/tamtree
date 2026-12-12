@@ -269,8 +269,9 @@ def _event(event: Any) -> dict[str, Any]:
         raw.pop(volatile, None)
     # Additive since the recording (conversation debugging T6b), and set only
     # with capture on, which no scenario turns on: unset, they are absent.
-    # `said` (B1) likewise: unset on every event the recording has.
-    for later in ("arguments", "result_ref", "said"):
+    # `said` (B1) likewise: unset on every event the recording has. And
+    # `retrieval` (knowledge indexing 5.6), set only for a knowledge search.
+    for later in ("arguments", "result_ref", "said", "retrieval"):
         if raw.get(later) is None:
             raw.pop(later, None)
     return raw

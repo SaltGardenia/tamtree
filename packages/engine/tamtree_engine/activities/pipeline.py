@@ -8,6 +8,7 @@ deterministic per-(run, node) keys so retries stay idempotent.
 import asyncio
 import contextlib
 import contextvars
+import dataclasses
 import functools
 import hashlib
 import json
@@ -4920,6 +4921,9 @@ class _NodeExecutionContext:
                 "ord": chunk.ord,
                 "metadata": dict(chunk.metadata),
                 **({"kb_id": chunk.kb_id} if federated else {}),
+                # 5.7: what a model's answer cites — additive keys.
+                "document_title": chunk.document_title,
+                **({"citation": _citation_dict(chunk.citation)} if chunk.citation else {}),
             }
             for chunk in payload.chunks
             if not chunk.is_context
@@ -5096,3 +5100,9 @@ class _NodeExecutionContext:
         payload = json.dumps({"tool": tool.id, "input": input}, sort_keys=True, default=str)
         digest = hashlib.sha256(payload.encode()).hexdigest()[:16]
         return f"{self.run_id}:{self.node_id}:{self._tool_calls}:{digest}"
+
+
+def _citation_dict(citation: Any) -> dict[str, Any]:
+    """5.7: a chunk's citation as plain JSON, empty fields left out."""
+    data = dataclasses.asdict(citation)
+    return {key: value for key, value in data.items() if value not in ("", None)}

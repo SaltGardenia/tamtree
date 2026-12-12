@@ -6746,7 +6746,10 @@ async def test_an_answers_citation_markers_resolve_to_the_passages_it_was_shown(
     assert cited["n"] == 1 and cited["chunk_id"] == "c1"
     assert cited["snippet"] == "Refunds take 5 business days."
     published = [e for e in events.lifecycle if isinstance(e, CitationsEvent)]
-    assert [e.citations for e in published] == [result["citations"]]
+    # 5.7: the stream carries the citations without the passage text.
+    public = [{k: v for k, v in c.items() if k != "text"} for c in result["citations"]]
+    assert [e.citations for e in published] == [public]
+    assert result["citations"][0]["text"]
 
 
 def test_the_citation_book_keeps_first_numbers_and_ignores_unknown_markers() -> None:
@@ -7067,7 +7070,6 @@ def test_a_knowledge_reply_moves_its_retrieval_digest_off_the_models_page() -> N
     and rides on the tool message's artifact, with the numbered hits added and
     no passage text."""
     from langchain_core.messages import ToolMessage
-
     from tamtree_ai.harness import CitationBook, tool_reply
 
     output = {
@@ -7126,9 +7128,8 @@ async def test_a_knowledge_search_observe_event_carries_its_retrieval_card() -> 
     """5.6: the recorder copies the digest onto the `observe` event, whatever
     the capture setting."""
     from langchain_core.messages import ToolMessage
-    from tamtree_kernel.events import ObserveEvent
-
     from tamtree_ai.events import CrewEventEmitter
+    from tamtree_kernel.events import ObserveEvent
 
     events = RecordingEvents()
     emitter = CrewEventEmitter(run_id="run-1", workspace_id="ws-1", sink=events)
@@ -7139,3 +7140,18 @@ async def test_a_knowledge_search_observe_event_carries_its_retrieval_card() -> 
     await emitter.on_tool_message(ToolMessage(content="{}", tool_call_id="call-2"))
     observed = [e for e in events.lifecycle if isinstance(e, ObserveEvent)]
     assert [e.retrieval for e in observed] == [digest, None]
+
+
+async def test_the_citations_event_never_carries_passage_text() -> None:
+    """5.7: the stream reaches the public widget, so the cited passages go out
+    as title, place and snippet; the whole text stays on the result."""
+    from tamtree_ai.events import CrewEventEmitter
+    from tamtree_kernel.events import CitationsEvent
+
+    events = RecordingEvents()
+    emitter = CrewEventEmitter(run_id="run-1", workspace_id="ws-1", sink=events)
+    cited = [{"n": 1, "title": "Policy", "snippet": "Refunds…", "text": "Refunds take 5 days."}]
+    await emitter.on_citations(cited)
+    (event,) = [e for e in events.lifecycle if isinstance(e, CitationsEvent)]
+    assert event.citations == [{"n": 1, "title": "Policy", "snippet": "Refunds…"}]
+    assert cited[0]["text"] == "Refunds take 5 days."  # the caller's copy is untouched

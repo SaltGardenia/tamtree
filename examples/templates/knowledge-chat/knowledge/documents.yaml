@@ -1,0 +1,15 @@
+apiVersion: tamtree.dev/v1
+kind: KnowledgeBase
+metadata:
+  name: documents
+  display_name: Documents
+spec:
+  # Config only: no documents travel with a package (§17.9), and no storage
+  # either (ADR D1). Choose where it lives, then add documents.
+  description: >-
+    The documents questions are answered from. Ships empty and with no
+    storage: choose where it lives, then add your documents.
+  retriever_mode: hybrid
+  retriever_top_k: 5
+  chunk_target_tokens: 800
+  chunk_overlap_pct: 15

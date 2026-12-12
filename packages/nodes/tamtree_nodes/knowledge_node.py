@@ -166,6 +166,24 @@ class RetrieveNode:
                     " It may have been deleted; choose another."
                 ) from error
             chunk_ids = [str(hit["id"]) for hit in hits]
+            # 5.7: each passage's number and source, for a prompt to label and
+            # an answer to cite.
+            hits = [
+                {
+                    **hit,
+                    "n": n,
+                    "citation": {
+                        **(hit.get("citation") or {}),
+                        **(
+                            {"title": hit["document_title"]}
+                            if hit.get("document_title")
+                            and not (hit.get("citation") or {}).get("title")
+                            else {}
+                        ),
+                    },
+                }
+                for n, hit in enumerate(hits, start=1)
+            ]
             if shape == _CHUNKS_ON_ITEM:
                 out.append(_item({**item.json_, "chunks": hits, "chunk_ids": chunk_ids}, item))
                 continue
@@ -173,6 +191,8 @@ class RetrieveNode:
                 out.append(
                     _item(
                         {
+                            "n": hit["n"],
+                            "citation": hit["citation"],
                             "chunk_id": hit["id"],
                             "text": hit["text"],
                             "score": hit["score"],
