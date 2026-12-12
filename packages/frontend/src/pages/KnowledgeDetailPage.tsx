@@ -36,6 +36,12 @@ import {
   storeLabel,
 } from '../lib/vectorStores';
 import { PipelineSettings } from '../components/knowledge/PipelineSettings';
+import { ProviderSettings, providerChoiceOf } from '../components/knowledge/ProviderSettings';
+import {
+  ProviderPicker,
+  providerConfigOf,
+  type ProviderChoice,
+} from '../components/knowledge/ProviderPicker';
 import { StoragePicker, type StorageChoice } from '../components/knowledge/StoragePicker';
 import {
   createDocument,
@@ -136,6 +142,17 @@ const EMPTY_DOC = {
   sourceKind: '',
 };
 
+/** 4.8: where documents can come from, one tab each. Service and Folder
+ *  show only where one is installed or allowed. */
+type SourceTab = 'upload' | 'link' | 'service' | 'folder' | 'paste';
+const SOURCE_TABS: { key: SourceTab; label: string }[] = [
+  { key: 'upload', label: 'Upload' },
+  { key: 'link', label: 'Link or site' },
+  { key: 'service', label: 'Service' },
+  { key: 'folder', label: 'Folder' },
+  { key: 'paste', label: 'Paste' },
+];
+
 /** The kinds this page builds a form for itself. Everything else in the
  *  inventory is an extension source and renders from its own manifest. */
 const BUILTIN_SOURCE_KINDS = ['upload', 'url', 'crawl', 'local_volume'];
@@ -220,6 +237,8 @@ export interface SettingsDraft {
   chunk_overlap_pct: string;
   embed_profile: string;
   storage: StorageChoice;
+  /** 4.8: a provider-backed base's provider and its settings. */
+  provider: ProviderChoice;
   sync_frequency: SyncFrequency;
   prep: PrepConfig;
   /** F2: the ingest and query pipelines, filled out to their full shape. */
@@ -249,6 +268,7 @@ export function draftFromKb(kb: KnowledgeBase): SettingsDraft {
       vector_store: kb.vector_store,
       vector_store_connection_id: kb.vector_store_connection_id,
     },
+    provider: providerChoiceOf(kb.provider, kb.provider_config ?? {}),
     sync_frequency: kb.sync_frequency as SyncFrequency,
     prep: {
       redact: kb.prep.redact ?? false,
@@ -386,6 +406,12 @@ export function patchFromDraft(kb: KnowledgeBase, draft: SettingsDraft): Knowled
   if (changed('storage')) {
     patch.backing = 'vector_store';
     patch.vector_store_connection_id = draft.storage.vector_store_connection_id;
+  }
+  if (changed('provider') && draft.provider.provider) {
+    // 4.8: a provider's settings, or an unbound base given a provider.
+    patch.backing = 'provider';
+    patch.provider = draft.provider.provider;
+    patch.provider_config = providerConfigOf(draft.provider);
   }
   if (changed('sync_frequency')) patch.sync_frequency = draft.sync_frequency;
   if (changed('prep')) patch.prep = draft.prep;
@@ -1472,6 +1498,8 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   <RetrievalSettings kb={kb} draft={draft} onChange={edit} />
                 </Section>
 
+                {/* 4.8: a provider splits what it is given itself. */}
+                {kb.backing !== 'provider' && (
                 <Section
                   density="page"
                   icon={Scissors}
@@ -1500,7 +1528,21 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                     />
                   </div>
                 </Section>
+                )}
 
+                {kb.backing === 'provider' ? (
+                  <Section
+                    density="page"
+                    icon={Database}
+                    title="Provider"
+                    description="The service that holds this knowledge base's index. Its settings and credential are here; changing them takes effect on the next search and ingest."
+                  >
+                    <ProviderSettings
+                      value={draft.provider}
+                      onChange={(provider) => edit({ provider })}
+                    />
+                  </Section>
+                ) : (
                 <Section
                   density="page"
                   icon={Database}
@@ -1508,7 +1550,21 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   description="What turns text into vectors, and where those vectors live. Both are identity: saving a change to either on a base with documents rebuilds the index, and search keeps using the current one until that is done."
                 >
                   <EmbeddingSettings kb={kb} draft={draft} onChange={edit} />
+                  {kb.backing === null && (
+                    // 4.8: an unbound base (a template's) can be given a
+                    // provider instead of a vector store, as the banner says.
+                    <div className="border-t border-line-2 p-5" id="kb-provider">
+                      <p className="mb-2 text-sm font-medium text-ink">
+                        Or let a knowledge provider hold it
+                      </p>
+                      <ProviderPicker
+                        value={draft.provider}
+                        onChange={(provider) => edit({ provider })}
+                      />
+                    </div>
+                  )}
                 </Section>
+                )}
 
                 <Section
                   density="page"
@@ -1799,9 +1855,18 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
     (item) => !BUILTIN_SOURCE_KINDS.includes(item.name),
   );
   const selectedSource = extensionSources.find((item) => item.name === form.sourceKind) ?? null;
+  // 4.8: one source at a time, chosen by tab. The form used to stack every
+  // source and pick one by precedence, so a link typed and then forgotten
+  // could quietly win over the text pasted under it.
+  const [tab, setTab] = useState<SourceTab>('upload');
+  const tabs = SOURCE_TABS.filter(
+    (entry) =>
+      (entry.key !== 'service' || extensionSources.length > 0) &&
+      (entry.key !== 'folder' || serverFolderEnabled),
+  );
 
   const payload = (): DocumentCreate => {
-    if (selectedSource !== null) {
+    if (tab === 'service' && selectedSource !== null) {
       return {
         source_kind: selectedSource.name,
         config: extensionConfig.config,
@@ -1817,12 +1882,12 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
     // First, because it is the most specific thing the form can hold: a person
     // who typed a server path has said what they want more precisely than the
     // empty link box says anything.
-    if (serverFolderEnabled && path !== '') {
+    if (tab === 'folder' && serverFolderEnabled && path !== '') {
       const glob = form.glob.trim();
       return { source_kind: 'local_volume', path, ...(glob !== '' ? { glob } : {}) };
     }
     const url = form.url.trim();
-    if (url !== '') {
+    if (tab === 'link' && url !== '') {
       const selector = form.contentSelector.trim();
       const excludes = splitSelectors(form.excludeSelectors);
       // Omitted when blank, never sent as '' or []: the server hashes this
@@ -1869,9 +1934,11 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
   // the same case for the same reason: its members are not known until the walk
   // runs, and the server refuses the preview outright.
   const format =
-    form.crawl || form.path.trim() !== ''
-      ? null
-      : structuredFormat(form.url.trim() || form.filename.trim());
+    tab === 'link' && !form.crawl
+      ? structuredFormat(form.url.trim())
+      : tab === 'paste'
+        ? structuredFormat(form.filename.trim())
+        : null;
 
   const loadPreview = useMutation({
     mutationFn: () => previewDocument(kbId, payload()),
@@ -1890,7 +1957,7 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
       // Uploaded files take a batch path — each staged file is its own
       // document, same as the create-knowledge-base wizard — while every
       // other source still resolves to the single document `payload()` builds.
-      if (pendingFiles.length > 0) {
+      if (tab === 'upload') {
         // 1.6: each file settles on its own and says why, so one unreadable
         // file in a batch of twenty is named rather than counted, and a file
         // already in the base is a question rather than a failure.
@@ -1980,11 +2047,15 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
   });
 
   const canAdd =
-    pendingFiles.length > 0 ||
-    selectedSource !== null ||
-    form.url.trim() !== '' ||
-    form.text.trim() !== '' ||
-    (serverFolderEnabled && form.path.trim() !== '');
+    tab === 'upload'
+      ? pendingFiles.length > 0
+      : tab === 'service'
+        ? selectedSource !== null
+        : tab === 'link'
+          ? form.url.trim() !== ''
+          : tab === 'folder'
+            ? serverFolderEnabled && form.path.trim() !== ''
+            : form.text.trim() !== '';
   // Once the picker is open, adding with nothing to search on would quietly
   // fall back to prose and look like the picker did nothing.
   const mappingIncomplete = preview !== null && embedKeys.length === 0;
@@ -1998,6 +2069,24 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
         addDoc.mutate();
       }}
     >
+      <Tabs
+        value={tab}
+        onValueChange={(next) => {
+          setTab(next as SourceTab);
+          setPreview(null);
+          setPicks({});
+        }}
+      >
+        <TabsList aria-label="Where the documents come from">
+          {tabs.map((entry) => (
+            <TabsTrigger key={entry.key} value={entry.key}>
+              {entry.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
+      {tab === 'upload' && (
       <div className="flex flex-col gap-1.5">
         <Label>Upload files</Label>
         <Dropzone
@@ -2014,14 +2103,15 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
           for 24 hours.
         </p>
       </div>
+      )}
 
-      {extensionSources.length > 0 && (
+      {tab === 'service' && extensionSources.length > 0 && (
         // P7.2 (D-K9): the declarative tier's payoff, visible. The picker lists
         // whatever is installed and the form below is rendered from that
         // source's own manifest — there is no per-source React here, and adding
         // a source ships none.
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="doc-source-kind">Add from a service</Label>
+          <Label htmlFor="doc-source-kind">Service</Label>
           <Select
             value={form.sourceKind || 'none'}
             onValueChange={(value) => {
@@ -2053,8 +2143,9 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
         </div>
       )}
 
+      {tab === 'link' && (
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="doc-url">Add from a link</Label>
+        <Label htmlFor="doc-url">Page or site address</Label>
         <Input
           id="doc-url"
           placeholder="https://example.com/handbook.md"
@@ -2062,8 +2153,9 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
           onChange={(event) => edit({ url: event.target.value })}
         />
       </div>
+      )}
 
-      {form.url.trim() !== '' && (
+      {tab === 'link' && form.url.trim() !== '' && (
         // P6.2: only once there is a link to apply them to. Shown inline rather
         // than behind the disclosure because "one page or the whole site" is the
         // choice that changes what gets created, and it is not an advanced one.
@@ -2143,12 +2235,12 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
         </div>
       )}
 
-      {serverFolderEnabled && (
+      {tab === 'folder' && serverFolderEnabled && (
         // P7.1: shown only where the source registered. An operator who never
         // set TAMTREE_KB_VOLUME_ROOTS has no folder source, so there is nothing
         // here to explain or to disable.
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="doc-path">…or a folder on this server</Label>
+          <Label htmlFor="doc-path">A folder on this server</Label>
           <Input
             id="doc-path"
             placeholder="/srv/knowledge/handbook"
@@ -2175,8 +2267,10 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
         </div>
       )}
 
+      {tab === 'paste' && (
+      <>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="doc-text">…or paste text</Label>
+        <Label htmlFor="doc-text">Text to index</Label>
         <textarea
           id="doc-text"
           rows={4}
@@ -2202,6 +2296,8 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
           on.
         </p>
       </div>
+      </>
+      )}
 
       {format !== null && preview === null && (
         <div className="rounded border border-line-2 bg-surface p-3">

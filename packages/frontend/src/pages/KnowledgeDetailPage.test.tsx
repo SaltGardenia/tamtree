@@ -8,7 +8,7 @@ import { ToastProvider } from '../components/ui';
 
 import acmeTickets from '../components/__fixtures__/acme-tickets.extension.json';
 import type { DocumentPreview, KbDocument, KnowledgeBase } from '../lib/knowledge';
-import { KnowledgeDetailPage } from './KnowledgeDetailPage';
+import { draftFromKb, KnowledgeDetailPage, patchFromDraft } from './KnowledgeDetailPage';
 import { HeaderHarness } from '../test/header-harness';
 
 const KB_ID = '01980000-0000-7000-8000-000000000001';
@@ -187,6 +187,18 @@ async function openAddDocument() {
   fireEvent.click(await screen.findByRole('button', { name: /Add documents/ }));
 }
 
+/** 4.8: the add form shows one source at a time, by tab. */
+async function chooseSource(name: string) {
+  const tab = await screen.findByRole('tab', { name });
+  fireEvent.mouseDown(tab, { button: 0 });
+  fireEvent.click(tab);
+}
+
+async function sourceField(tab: string, label: string) {
+  await chooseSource(tab);
+  return screen.findByLabelText(label);
+}
+
 /** 4.1: the page opens on Documents; a test about settings or the playground
  *  mounts on the tab it is about, as a link to `?tab=` would. */
 function mount(tab?: 'test' | 'settings') {
@@ -252,11 +264,65 @@ describe('KnowledgeDetailPage', () => {
     expect(await screen.findByText('Novel Store')).toBeTruthy();
   });
 
+  it('saves a provider base\'s settings as the provider\'s, keeping its credential (4.8)', () => {
+    const base = kb({
+      backing: 'provider',
+      provider: 'acme-rag',
+      provider_config: { region: 'eu', credential_id: 'cred-1' },
+    });
+    const draft = draftFromKb(base);
+    expect(patchFromDraft(base, draft)).toEqual({});
+    const edited = {
+      ...draft,
+      provider: {
+        ...draft.provider,
+        config: { config: { region: 'us' }, credentials: { acme_key: 'cred-1' } },
+      },
+    };
+    expect(patchFromDraft(base, edited)).toEqual({
+      backing: 'provider',
+      provider: 'acme-rag',
+      provider_config: { region: 'us', credential_id: 'cred-1' },
+    });
+  });
+
+  it('shows a provider base its provider, not splitting or a vector store (4.8)', async () => {
+    stubApi([kb({ backing: 'provider', provider: 'acme-rag', provider_config: {} })], []);
+    mount('settings');
+    expect(await screen.findByRole('heading', { name: /Provider/ })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Splitting/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Storage & embedding/ })).toBeNull();
+  });
+
+  it('adds what the chosen tab holds, not a link left in another (4.8)', async () => {
+    const fetchMock = stubApi([kb({ document_count: 0, chunk_count: 0 })], []);
+    mount();
+    await openAddDocument();
+    fireEvent.change(await sourceField('Link or site', 'Page or site address'), {
+      target: { value: 'https://example.com/forgotten.md' },
+    });
+    fireEvent.change(await sourceField('Paste', 'Text to index'), {
+      target: { value: 'Leave is 25 days.' },
+    });
+    fireEvent.click(screen.getByText('Add document'));
+
+    const post = await vi.waitFor(() => {
+      const call = fetchMock.mock.calls.find(
+        ([u, init]) =>
+          String(u).endsWith('/documents') && (init as RequestInit)?.method === 'POST',
+      );
+      if (!call) throw new Error('no POST yet');
+      return call;
+    });
+    const body = JSON.parse(String((post[1] as RequestInit).body));
+    expect(body).toMatchObject({ source_kind: 'upload', text: 'Leave is 25 days.' });
+  });
+
   it('adds a url document through the form', async () => {
     const fetchMock = stubApi([kb({ document_count: 0, chunk_count: 0 })], []);
     mount();
     await openAddDocument();
-    fireEvent.change(await screen.findByLabelText('Add from a link'), {
+    fireEvent.change(await sourceField('Link or site', 'Page or site address'), {
       target: { value: 'https://example.com/new.md' },
     });
     fireEvent.click(screen.getByText('Add document'));
@@ -512,7 +578,7 @@ describe('KnowledgeDetailPage', () => {
 
   const nameAsCsv = async () => {
     await openAddDocument();
-    fireEvent.change(await screen.findByLabelText('…or paste text'), {
+    fireEvent.change(await sourceField('Paste', 'Text to index'), {
       target: { value: 'sku,name\nA1,Kettle\n' },
     });
     fireEvent.change(screen.getByLabelText('File name (optional)'), {
@@ -524,7 +590,7 @@ describe('KnowledgeDetailPage', () => {
     stubApi([kb({})], []);
     mount();
     await openAddDocument();
-    fireEvent.change(await screen.findByLabelText('…or paste text'), {
+    fireEvent.change(await sourceField('Paste', 'Text to index'), {
       target: { value: 'just prose' },
     });
     expect(screen.queryByText('Choose fields')).toBeNull();
@@ -702,7 +768,7 @@ describe('KnowledgeDetailPage', () => {
     const fetchMock = stubApi([kb({ document_count: 0, chunk_count: 0 })], []);
     mount();
     await openAddDocument();
-    fireEvent.change(await screen.findByLabelText('Add from a link'), {
+    fireEvent.change(await sourceField('Link or site', 'Page or site address'), {
       target: { value: 'https://docs.test/' },
     });
     fireEvent.click(await screen.findByLabelText('Index the whole site'));
@@ -739,7 +805,7 @@ describe('KnowledgeDetailPage', () => {
     const fetchMock = stubApi([kb({ document_count: 0, chunk_count: 0 })], []);
     mount();
     await openAddDocument();
-    fireEvent.change(await screen.findByLabelText('Add from a link'), {
+    fireEvent.change(await sourceField('Link or site', 'Page or site address'), {
       target: { value: 'https://docs.test/page' },
     });
     fireEvent.click(screen.getByText('Add document'));
@@ -762,7 +828,7 @@ describe('KnowledgeDetailPage', () => {
     stubApi([kb({ document_count: 0, chunk_count: 0 })], []);
     mount();
     await openAddDocument();
-    await screen.findByLabelText('Add from a link');
+    await sourceField('Link or site', 'Page or site address');
     expect(screen.queryByLabelText('Index the whole site')).toBeNull();
   });
 
@@ -924,8 +990,8 @@ describe('KnowledgeDetailPage', () => {
     stubApi([kb({})], []);
     mount();
     await openAddDocument();
-    await screen.findByLabelText('Add from a link');
-    expect(screen.queryByLabelText('…or a folder on this server')).toBeNull();
+    await sourceField('Link or site', 'Page or site address');
+    expect(screen.queryByRole('tab', { name: 'Folder' })).toBeNull();
   });
 
   it('adds a server folder document when the source is registered', async () => {
@@ -937,7 +1003,7 @@ describe('KnowledgeDetailPage', () => {
     mount();
     await openAddDocument();
 
-    const field = await screen.findByLabelText('…or a folder on this server');
+    const field = await sourceField('Folder', 'A folder on this server');
     fireEvent.change(field, { target: { value: '/srv/knowledge/handbook' } });
     fireEvent.change(screen.getByLabelText('Files to include (optional)'), {
       target: { value: '**/*.md' },
@@ -1010,6 +1076,7 @@ describe('KnowledgeDetailPage', () => {
     // Radix opens on keyboard as well as pointer, and keyboard is the one that
     // works in jsdom without a pointer-capture shim.
     await openAddDocument();
+    await chooseSource('Service');
     fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Add from a service' }), {
       key: 'ArrowDown',
     });
@@ -1043,7 +1110,7 @@ describe('KnowledgeDetailPage', () => {
     stubApi([kb({})], [], PREVIEW, ['local_volume']);
     mount();
     await openAddDocument();
-    fireEvent.change(await screen.findByLabelText('…or a folder on this server'), {
+    fireEvent.change(await sourceField('Folder', 'A folder on this server'), {
       target: { value: '/srv/knowledge/records.csv' },
     });
     expect(screen.queryByText('Choose fields')).toBeNull();

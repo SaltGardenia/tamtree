@@ -138,6 +138,17 @@ section as the GitHub Release notes (see `RELEASING.md`).
   1536-d cosine into *your connection*", or that the model's vectors are too
   wide for the store or use a metric it lacks, and holds Finish until that
   is fixed. Adds `POST /api/vector-store-connections/{id}/fit`.
+- **Adding documents is one source at a time.** The knowledge base's add
+  form has tabs: Upload, Link or site, Service, Folder and Paste (Service and
+  Folder only where one is installed or allowed). What is added is what the
+  open tab holds; a link typed in one tab no longer wins over text pasted in
+  another.
+- **Provider-backed knowledge bases get their own settings.** Settings shows
+  a Provider section with the provider's configuration and credential, which
+  could only be set in the wizard before, and no longer shows splitting or
+  vector-store storage, which the provider handles itself. A knowledge base
+  with no storage yet (from a template) can be given a provider from its
+  page.
 - **Answer as an agent in the Test tab.** "Answer with a model or an agent"
   can now answer as one of your agents: its persona, instructions and model,
   from the same passages (its tools are not run), so you can see what that
