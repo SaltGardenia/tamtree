@@ -200,12 +200,12 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     # every route needs `run:flow`, as a Try-it chat does. The roster leaves
     # out flows the caller may not run, so a project member gets their
     # projects' flow tools only.
-    ("GET", "/api/assistant"): Rule("run:flow", partial="handler"),
-    ("PATCH", "/api/assistant"): Rule("run:flow", partial="handler"),
-    ("GET", "/api/assistant/sessions"): Rule("run:flow", partial="handler"),
-    ("POST", "/api/assistant/sessions"): Rule("run:flow", partial="handler"),
-    ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow", partial="handler"),
-    ("POST", "/api/assistant/sessions/{session_id}/message"): Rule("run:flow", partial="handler"),
+    ("GET", "/api/assistant"): Rule("run:flow"),
+    ("PATCH", "/api/assistant"): Rule("run:flow"),
+    ("GET", "/api/assistant/sessions"): Rule("run:flow"),
+    ("POST", "/api/assistant/sessions"): Rule("run:flow"),
+    ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow"),
+    ("POST", "/api/assistant/sessions/{session_id}/message"): Rule("run:flow"),
     # -- agents (P-AGENTS) ----------------------------------------------------
     ("GET", "/api/agents"): Rule("read:workspace"),
     ("POST", "/api/agents"): Rule("write:agents"),
@@ -861,6 +861,14 @@ HANDLER_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/triggers/attention"),
         ("POST", "/api/conversations"),
         ("GET", "/api/tools"),
+        # Ask: only the caller's own assistant and topics, and a roster
+        # narrowed to the flows they may run.
+        ("GET", "/api/assistant"),
+        ("PATCH", "/api/assistant"),
+        ("GET", "/api/assistant/sessions"),
+        ("POST", "/api/assistant/sessions"),
+        ("PATCH", "/api/assistant/sessions/{session_id}"),
+        ("POST", "/api/assistant/sessions/{session_id}/message"),
     }
 )
 # Not classified, so refused for a partial holder until a later task opens
@@ -1062,6 +1070,9 @@ PATH_PARAMS: dict[str, str | None] = {
     # caller's linked identities (checked against the session user in-handler).
     "provider_id": None,
     "identity_id": None,
+    # One of the caller's own Ask topics (checked against the session user
+    # in-handler, by joining on `assistants.user_id`).
+    "session_id": None,
 }
 
 

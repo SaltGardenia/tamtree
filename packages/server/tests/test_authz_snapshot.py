@@ -52,6 +52,13 @@ ADDED_AFTER_BASELINE: dict[str, list[str]] = {
     "POST /api/agents/{agent_id}/derive": ["editor", "admin", "owner"],
     # Second factor: only an owner resets a member's.
     "POST /api/workspaces/members/{user_id}/mfa/reset": ["owner"],
+    # Ask: talking to your own assistant starts runs, like a Try-it chat.
+    "GET /api/assistant": ["editor", "admin", "owner"],
+    "PATCH /api/assistant": ["editor", "admin", "owner"],
+    "GET /api/assistant/sessions": ["editor", "admin", "owner"],
+    "POST /api/assistant/sessions": ["editor", "admin", "owner"],
+    "PATCH /api/assistant/sessions/{session_id}": ["editor", "admin", "owner"],
+    "POST /api/assistant/sessions/{session_id}/message": ["editor", "admin", "owner"],
 }
 SNAPSHOT["api"].update(ADDED_AFTER_BASELINE)
 #: `/v1` routes mounted after the baseline, with the scope each declares.

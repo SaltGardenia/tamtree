@@ -32,9 +32,9 @@ import re
 import uuid
 from dataclasses import replace
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal, Protocol
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -42,17 +42,34 @@ from tamtree_engine import TQ_CREW, HumanDecision
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
+from tamtree_server.api_errors import ApiError
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, resolve_ref
+from tamtree_server.deps import V1Deps, base_deps
 from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.v1 import (
-    ApiError,
-    ConversationMessageAccepted,
-    DepsDep,
-    MessageIn,
-    V1Deps,
-    post_conversation_message,
-)
+
+#: The session's workspace is applied per call (`_scoped`), as the studio
+#: routes do.
+DepsDep = Annotated[V1Deps, Depends(base_deps)]
+
+
+class MessagePoster(Protocol):
+    """Hands a message to the conversation routing every chat uses. The
+    composition root (`app.py`) puts one on `app.state.assistant_message_poster`,
+    so this module imports neither route module (`test_studio_v1_importers`)."""
+
+    async def __call__(
+        self,
+        conversation_id: str,
+        *,
+        content: str,
+        decision: HumanDecision | None,
+        edited_args: dict[str, Any] | None,
+        client_message_id: str | None,
+        deps: V1Deps,
+        ctx: WorkspaceContext,
+    ) -> Any: ...
+
 
 assistant_router = APIRouter(prefix="/api/assistant", dependencies=[Depends(require_workspace)])
 
@@ -151,7 +168,12 @@ class AssistantMessageIn(BaseModel):
     page: PageHint | None = None
 
 
-class AssistantMessageAccepted(ConversationMessageAccepted):
+class AssistantMessageAccepted(BaseModel):
+    """`/api/conversations/{id}/message`'s answer, plus the topic."""
+
+    run_id: str
+    message_id: str | None = None
+    disposition: str | None = None
     session: SessionOut
 
 
@@ -251,7 +273,9 @@ def _user_id(ctx: WorkspaceContext) -> str:
     return ctx.principal.removeprefix("user:")
 
 
-_ASSISTANT_COLUMNS = "id, flow_id, instructions, model_profile, model_tier, agent_ids, tool_ids"
+_ASSISTANT_COLUMNS = (
+    "id, workspace_id, flow_id, instructions, model_profile, model_tier, agent_ids, tool_ids"
+)
 
 
 async def _ensure_assistant(conn: AsyncConnection, workspace_id: str, user_id: str) -> Any:
@@ -359,8 +383,15 @@ async def _sync_definition(
     newly published agent or a changed pick counts from the next message."""
     agents, flows = await _roster(conn, assistant, authz)
     await conn.execute(
-        text("UPDATE flows SET draft_definition = CAST(:d AS jsonb) WHERE id = :id"),
-        {"d": json.dumps(build_definition(assistant, agents, flows)), "id": assistant.flow_id},
+        text(
+            "UPDATE flows SET draft_definition = CAST(:d AS jsonb)"
+            " WHERE id = :id AND workspace_id = :ws"
+        ),
+        {
+            "d": json.dumps(build_definition(assistant, agents, flows)),
+            "id": assistant.flow_id,
+            "ws": assistant.workspace_id,
+        },
     )
     return agents, flows
 
@@ -479,8 +510,11 @@ async def patch_assistant(
                 for key in sets
             )
             await conn.execute(
-                text(f"UPDATE assistants SET {assignments}, updated_at = now() WHERE id = :id"),
-                {**sets, "id": row.id},
+                text(
+                    f"UPDATE assistants SET {assignments}, updated_at = now()"
+                    " WHERE id = :id AND workspace_id = :ws"
+                ),
+                {**sets, "id": row.id, "ws": ctx.workspace_id},
             )
             row = await _ensure_assistant(conn, ctx.workspace_id, user_id)
         agents, flows = await _sync_definition(conn, row, authz)
@@ -536,9 +570,10 @@ async def patch_session(
                 text(
                     "UPDATE assistant_sessions SET title = COALESCE(CAST(:title AS text), title),"
                     " status = COALESCE(CAST(:status AS text), status)"
-                    f" WHERE id = :id RETURNING {_SESSION_COLUMNS}"
+                    " WHERE id = :id AND workspace_id = :ws"
+                    f" RETURNING {_SESSION_COLUMNS}"
                 ),
-                {"title": body.title, "status": body.status, "id": row.id},
+                {"title": body.title, "status": body.status, "id": row.id, "ws": ctx.workspace_id},
             )
         ).first()
     return _session_out(updated)
@@ -548,6 +583,7 @@ async def patch_session(
 async def post_session_message(
     session_id: str,
     body: AssistantMessageIn,
+    request: Request,
     ctx: WorkspaceDep,
     deps: DepsDep,
     authz: AuthzDep,
@@ -564,24 +600,28 @@ async def post_session_message(
         await conn.execute(
             text(
                 "UPDATE assistant_sessions SET last_active_at = now(), status = 'open',"
-                " title = COALESCE(CAST(:title AS text), title) WHERE id = :id"
+                " title = COALESCE(CAST(:title AS text), title)"
+                " WHERE id = :id AND workspace_id = :ws"
             ),
-            {"title": title_from(body.content) if first else None, "id": row.id},
+            {
+                "title": title_from(body.content) if first else None,
+                "id": row.id,
+                "ws": ctx.workspace_id,
+            },
         )
     content = body.content
     if body.decision is None and content.strip():
         handles = mentioned(content, {a.handle for a in agents})
         content = with_context(content, handles=handles, page=body.page)
-    accepted = await post_conversation_message(
+    poster: MessagePoster = request.app.state.assistant_message_poster
+    accepted = await poster(
         str(row.conversation_id),
-        MessageIn(
-            content=content,
-            decision=body.decision,
-            edited_args=body.edited_args,
-            client_message_id=body.client_message_id,
-        ),
-        _scoped(deps, ctx.workspace_id),
-        ctx,
+        content=content,
+        decision=body.decision,
+        edited_args=body.edited_args,
+        client_message_id=body.client_message_id,
+        deps=_scoped(deps, ctx.workspace_id),
+        ctx=ctx,
     )
     async with _tx(deps, ctx.workspace_id) as conn:
         session = (
@@ -590,7 +630,12 @@ async def post_session_message(
                 {"id": row.id},
             )
         ).first()
-    return AssistantMessageAccepted(**accepted.model_dump(), session=_session_out(session))
+    return AssistantMessageAccepted(
+        run_id=accepted.run_id,
+        message_id=accepted.message_id,
+        disposition=accepted.disposition,
+        session=_session_out(session),
+    )
 
 
 def _scoped(deps: V1Deps, workspace_id: str) -> V1Deps:

@@ -7468,15 +7468,15 @@ export interface components {
             /** Total Files */
             total_files: number;
         };
-        /** AssistantMessageAccepted */
+        /**
+         * AssistantMessageAccepted
+         * @description `/api/conversations/{id}/message`'s answer, plus the topic.
+         */
         AssistantMessageAccepted: {
-            /**
-             * Disposition
-             * @description How the message was handled: `started` (it began a turn), `resumed` (it answered the turn waiting on it) or `queued` (it waits behind the turn still running, as a turn of its own, `run_id`). An open set — treat an unknown value like `queued`.
-             */
-            disposition: string;
+            /** Disposition */
+            disposition?: string | null;
             /** Message Id */
-            message_id: string;
+            message_id?: string | null;
             /** Run Id */
             run_id: string;
             session: components["schemas"]["tamtree_server__assistant_api__SessionOut"];

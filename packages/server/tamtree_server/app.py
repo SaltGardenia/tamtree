@@ -582,6 +582,32 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await owner_engine.dispose()
 
 
+async def _assistant_message_poster(
+    conversation_id: str,
+    *,
+    content: str,
+    decision: Any,
+    edited_args: Any,
+    client_message_id: str | None,
+    deps: Any,
+    ctx: Any,
+) -> Any:
+    """`assistant_api.MessagePoster`: `/api/conversations/{id}/message`'s handler."""
+    from tamtree_server.v1 import MessageIn, post_conversation_message
+
+    return await post_conversation_message(
+        conversation_id,
+        MessageIn(
+            content=content,
+            decision=decision,
+            edited_args=edited_args,
+            client_message_id=client_message_id,
+        ),
+        deps,
+        ctx,
+    )
+
+
 def create_app(
     deps: V1Deps | None = None,
     auth: AuthDeps | None = None,
@@ -700,6 +726,9 @@ def create_app(
     studio_routers.append(turn_try_router)  # try a crew turn on the draft
     if templates_router is not None:
         studio_routers.append(templates_router)  # template export/import + gallery
+    # Ask hands its messages to the conversation routing every chat uses;
+    # wired here, the composition root, so `assistant_api` imports no route module.
+    app.state.assistant_message_poster = _assistant_message_poster
     for router in studio_routers:
         app.include_router(router, dependencies=[Depends(enforce_studio_authz)])
     # Which edition is running: any signed-in member may ask, so it sits outside

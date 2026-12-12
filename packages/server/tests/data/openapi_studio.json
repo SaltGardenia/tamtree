@@ -2907,15 +2907,29 @@
         "type": "object"
       },
       "AssistantMessageAccepted": {
+        "description": "`/api/conversations/{id}/message`'s answer, plus the topic.",
         "properties": {
           "disposition": {
-            "description": "How the message was handled: `started` (it began a turn), `resumed` (it answered the turn waiting on it) or `queued` (it waits behind the turn still running, as a turn of its own, `run_id`). An open set \u2014 treat an unknown value like `queued`.",
-            "title": "Disposition",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disposition"
           },
           "message_id": {
-            "title": "Message Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
           },
           "run_id": {
             "title": "Run Id",
@@ -2927,8 +2941,6 @@
         },
         "required": [
           "run_id",
-          "message_id",
-          "disposition",
           "session"
         ],
         "title": "AssistantMessageAccepted",
