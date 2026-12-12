@@ -63,3 +63,24 @@ describe('reopenConversation usage', () => {
     expect(progress.usage).toBeNull();
   });
 });
+
+describe('reopenConversation citations (5.7)', () => {
+  it('gives a reopened answer back the sources it cited', () => {
+    const chat = {
+      ...conversation([turn('run-1', 'succeeded', 0, 0, 0)], [0, 0, 0]),
+      transcript: [
+        { run_id: 'run-1', turn: 1, kind: 'user', text: 'How long?', seq: 1 },
+        {
+          run_id: 'run-1',
+          turn: 1,
+          kind: 'answer',
+          text: 'Five days [1].',
+          citations: [{ n: 1, title: 'Refund policy' }, { title: 'no number' }],
+        },
+      ],
+    } as unknown as StudioConversation;
+    const { progress } = reopenConversation(chat);
+    const answer = progress.messages.find((item) => item.type === 'assistant');
+    expect(answer).toMatchObject({ content: 'Five days [1].', citations: [{ n: 1, title: 'Refund policy' }] });
+  });
+});

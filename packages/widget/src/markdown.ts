@@ -47,7 +47,10 @@ function inline(escaped: string, citations?: ReadonlyMap<number, string>): strin
     text = text.replace(/\[(\d{1,3})\](?!\()/g, (whole, n: string) => {
       const label = citations.get(Number(n));
       if (label === undefined) return whole;
-      return `<sup class="tt-cite" title="${escapeHtml(label)}">[${n}]</sup>`;
+      // 5.7: a button, so a click (or Enter) opens the source; the widget
+      // reads `data-cite` by event delegation.
+      const safe = escapeHtml(label);
+      return `<button type="button" class="tt-cite" data-cite="${n}" title="${safe}" aria-label="Source ${n}: ${safe}">[${n}]</button>`;
     });
   }
 

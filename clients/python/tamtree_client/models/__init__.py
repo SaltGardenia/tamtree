@@ -821,6 +821,7 @@ from .studio_test_run_out import StudioTestRunOut
 from .studio_test_run_out_error_type_0 import StudioTestRunOutErrorType0
 from .studio_test_run_out_metadata_type_0 import StudioTestRunOutMetadataType0
 from .studio_transcript_entry import StudioTranscriptEntry
+from .studio_transcript_entry_citations_type_0_item import StudioTranscriptEntryCitationsType0Item
 from .studio_transcript_entry_kind import StudioTranscriptEntryKind
 from .suite_import import SuiteImport
 from .suite_import_out import SuiteImportOut
@@ -1748,6 +1749,7 @@ __all__ = (
     "StudioTestRunOutErrorType0",
     "StudioTestRunOutMetadataType0",
     "StudioTranscriptEntry",
+    "StudioTranscriptEntryCitationsType0Item",
     "StudioTranscriptEntryKind",
     "SuiteImport",
     "SuiteImportOut",

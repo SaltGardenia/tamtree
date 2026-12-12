@@ -2398,6 +2398,7 @@ class CrewWorkflow:
         answer: str | None = None,
         binary: dict[str, BinaryRef] | None = None,
         structured: dict[str, Any] | None = None,
+        citations: list[dict[str, Any]] | None = None,
     ) -> RunOutput:
         """Terminal path (§6.4). A nested crew-as-node (P4.10b) shares the
         parent run row and has a synthetic thread, so it records no terminal
@@ -2427,6 +2428,8 @@ class CrewWorkflow:
                 cancel_reason=cancel_reason,
                 answer=answer,
                 structured=structured,
+                # 5.7: activity input only, like `answer` (A7).
+                citations=citations or None,
             ),
             inp.conversation_id,
         )
@@ -2743,7 +2746,13 @@ class CrewWorkflow:
                 AsyncGuardrailInput(run=run, text=answer, citations=citations)
             )
         return await self._finish(
-            inp, run, "succeeded", answer=answer, binary=binary, structured=structured
+            inp,
+            run,
+            "succeeded",
+            answer=answer,
+            binary=binary,
+            structured=structured,
+            citations=citations,
         )
 
     async def _wait_for_human(

@@ -4105,7 +4105,16 @@ class PipelineActivities:
         if self._ctx.object_store is None:
             return None
         ref = self._output_key(inp.run, CREW_ANSWER_NODE_ID)
-        payload = inp.structured if inp.structured is not None else {"answer": inp.answer}
+        payload: dict[str, Any] = (
+            inp.structured if inp.structured is not None else {"answer": inp.answer}
+        )
+        if inp.structured is None and inp.citations:
+            # 5.7: the answer's sources, kept with it. Without the passage
+            # text: this doc is what `/v1/runs/{id}/output` serves.
+            payload["citations"] = [
+                {key: value for key, value in citation.items() if key != "text"}
+                for citation in inp.citations
+            ]
         await self._store().put_json(ref, {"main": [{"json": payload}]})
         return ref
 

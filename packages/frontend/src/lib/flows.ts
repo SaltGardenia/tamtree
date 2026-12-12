@@ -390,6 +390,8 @@ export interface TranscriptEntry {
   created_at?: string | null;
   decision?: string | null;
   question_kind?: string | null;
+  /** 5.7: on an `answer`, the passages its `[n]` markers cite (no passage text). */
+  citations?: Array<{ n: number } & Record<string, unknown>> | null;
 }
 
 /** `GET /api/conversations/{id}` (A7): one page of turns, oldest first, with

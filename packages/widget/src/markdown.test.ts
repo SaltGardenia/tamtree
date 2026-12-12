@@ -58,9 +58,11 @@ describe('renderMarkdown — sanitizer (SEC-E4)', () => {
 describe('renderMarkdown — citation markers (knowledge-plugins E2)', () => {
   const cited = new Map([[1, 'Handbook, p. 4'], [2, '<b>"Policy"</b>']]);
 
-  it('turns a cited [n] into a superscript naming its source', () => {
+  it('turns a cited [n] into a marker naming its source, which a click opens (5.7)', () => {
     const html = renderMarkdown('Refunds take 5 days [1].', cited);
-    expect(html).toContain('<sup class="tt-cite" title="Handbook, p. 4">[1]</sup>');
+    expect(html).toContain(
+      '<button type="button" class="tt-cite" data-cite="1" title="Handbook, p. 4" aria-label="Source 1: Handbook, p. 4">[1]</button>',
+    );
   });
 
   it('leaves a number the run never cited as literal text', () => {

@@ -145,6 +145,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
   should live. The low-level *Search Knowledge* (`tamtree.retrieve`) and
   *Embed* steps are no longer offered when adding a step; workflows that use
   them keep working.
+- **A cited source opens on a click, and stays with the answer.** In a chat,
+  in Studio and in the widget, clicking an answer's `[1]` opens that source:
+  its name (a link when it has one), the snippet, and in Studio a link that
+  opens the document at that passage (`/knowledge/{id}?document=…&passage=…`).
+  The sources are now kept with the answer, so a chat reopened later, even
+  after its run trace has expired, still has them. A turn's output and the
+  conversation transcript gain an optional `citations` list (no passage
+  text); the Python and TypeScript clients are regenerated.
 - **Answer citations no longer send passage text over the run stream.** The
   `citations` event, which the chat widget and `/v1` streams also carry,
   keeps each source's number, title, link, page and snippet. The whole

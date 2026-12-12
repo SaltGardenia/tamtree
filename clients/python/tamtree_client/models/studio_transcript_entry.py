@@ -1,6 +1,6 @@
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, Union, cast
+from typing import TYPE_CHECKING, Any, TypeVar, Union, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -8,6 +8,10 @@ from dateutil.parser import isoparse
 
 from ..models.studio_transcript_entry_kind import StudioTranscriptEntryKind
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.studio_transcript_entry_citations_type_0_item import StudioTranscriptEntryCitationsType0Item
+
 
 T = TypeVar("T", bound="StudioTranscriptEntry")
 
@@ -27,6 +31,7 @@ class StudioTranscriptEntry:
             run_id (str):
             text (str):
             turn (int):
+            citations (Union[None, Unset, list['StudioTranscriptEntryCitationsType0Item']]):
             created_at (Union[None, Unset, datetime.datetime]):
             decision (Union[None, Unset, str]):
             question_kind (Union[None, Unset, str]):
@@ -37,6 +42,7 @@ class StudioTranscriptEntry:
     run_id: str
     text: str
     turn: int
+    citations: Union[None, Unset, list["StudioTranscriptEntryCitationsType0Item"]] = UNSET
     created_at: Union[None, Unset, datetime.datetime] = UNSET
     decision: Union[None, Unset, str] = UNSET
     question_kind: Union[None, Unset, str] = UNSET
@@ -51,6 +57,18 @@ class StudioTranscriptEntry:
         text = self.text
 
         turn = self.turn
+
+        citations: Union[None, Unset, list[dict[str, Any]]]
+        if isinstance(self.citations, Unset):
+            citations = UNSET
+        elif isinstance(self.citations, list):
+            citations = []
+            for citations_type_0_item_data in self.citations:
+                citations_type_0_item = citations_type_0_item_data.to_dict()
+                citations.append(citations_type_0_item)
+
+        else:
+            citations = self.citations
 
         created_at: Union[None, Unset, str]
         if isinstance(self.created_at, Unset):
@@ -88,6 +106,8 @@ class StudioTranscriptEntry:
                 "turn": turn,
             }
         )
+        if citations is not UNSET:
+            field_dict["citations"] = citations
         if created_at is not UNSET:
             field_dict["created_at"] = created_at
         if decision is not UNSET:
@@ -101,6 +121,8 @@ class StudioTranscriptEntry:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.studio_transcript_entry_citations_type_0_item import StudioTranscriptEntryCitationsType0Item
+
         d = dict(src_dict)
         kind = StudioTranscriptEntryKind(d.pop("kind"))
 
@@ -109,6 +131,30 @@ class StudioTranscriptEntry:
         text = d.pop("text")
 
         turn = d.pop("turn")
+
+        def _parse_citations(data: object) -> Union[None, Unset, list["StudioTranscriptEntryCitationsType0Item"]]:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                citations_type_0 = []
+                _citations_type_0 = data
+                for citations_type_0_item_data in _citations_type_0:
+                    citations_type_0_item = StudioTranscriptEntryCitationsType0Item.from_dict(
+                        citations_type_0_item_data
+                    )
+
+                    citations_type_0.append(citations_type_0_item)
+
+                return citations_type_0
+            except:  # noqa: E722
+                pass
+            return cast(Union[None, Unset, list["StudioTranscriptEntryCitationsType0Item"]], data)
+
+        citations = _parse_citations(d.pop("citations", UNSET))
 
         def _parse_created_at(data: object) -> Union[None, Unset, datetime.datetime]:
             if data is None:
@@ -159,6 +205,7 @@ class StudioTranscriptEntry:
             run_id=run_id,
             text=text,
             turn=turn,
+            citations=citations,
             created_at=created_at,
             decision=decision,
             question_kind=question_kind,

@@ -24682,6 +24682,21 @@
       "StudioTranscriptEntry": {
         "description": "One line of a conversation's transcript (A7), tagged with the turn it\nbelongs to. `user` is a person's message (`human_message`, so an approval\nverdict sets `decision`); `question` is the crew asking, mid-turn\n(`awaiting_human`, `question_kind` input or approval); `answer` is the\nturn's output; `error` is how a failed turn broke; `notice` is any other\nending (a cancel). `seq` orders entries within a turn and is null on the\nending, which always comes last.",
         "properties": {
+          "citations": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citations"
+          },
           "created_at": {
             "anyOf": [
               {

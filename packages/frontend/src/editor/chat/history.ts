@@ -30,6 +30,7 @@ import {
   applyRunEvent,
   continueRunProgress,
   idleChatProgress,
+  type AnswerCitation,
   type ChatItem,
   type RunProgress,
   type UsageState,
@@ -112,9 +113,22 @@ function entryItems(entries: readonly TranscriptEntry[], firstSeq = 1): ChatItem
         });
         return;
       }
-      case 'answer':
-        items.push({ id, seq, type: 'assistant', content: entry.text });
+      case 'answer': {
+        // 5.7: the sources were kept with the answer, so a reopened chat's
+        // `[n]` markers still open them.
+        const citations = (entry.citations ?? []).filter(
+          (citation): citation is AnswerCitation & Record<string, unknown> =>
+            typeof citation?.n === 'number',
+        );
+        items.push({
+          id,
+          seq,
+          type: 'assistant',
+          content: entry.text,
+          ...(citations.length > 0 ? { citations } : {}),
+        });
         return;
+      }
       case 'error':
         items.push({ id, seq, type: 'banner', status: 'failed', message: entry.text });
         return;

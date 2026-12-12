@@ -16358,6 +16358,10 @@ export interface components {
          *     ending, which always comes last.
          */
         StudioTranscriptEntry: {
+            /** Citations */
+            citations?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Created At */
             created_at?: string | null;
             /** Decision */

@@ -528,16 +528,40 @@ function AssistantMessage({ message }: { message: WidgetChatMessage }) {
       ),
     [message.content, citations],
   );
+  // 5.7: the cited source a marker click opened, shown under the answer.
+  const [opened, setOpened] = useState<number | null>(null);
+  const shown = opened === null ? undefined : citations?.find((c) => c.n === opened);
   const body = (
     <div
       class={`tt-msg tt-msg-assistant${message.streaming ? ' tt-streaming' : ''}`}
       dangerouslySetInnerHTML={{ __html: html }}
+      onClick={(event) => {
+        const marker = (event.target as Element | null)?.closest?.('[data-cite]');
+        if (!marker) return;
+        const n = Number(marker.getAttribute('data-cite'));
+        setOpened((current) => (current === n ? null : n));
+      }}
     />
   );
   if (!citations?.length) return body;
   return (
     <div class="tt-cited">
       {body}
+      {shown ? (
+        <div class="tt-cite-pop" role="note" aria-label={`Source ${shown.n}`}>
+          {safeLink(shown.uri) ? (
+            <a href={shown.uri} target="_blank" rel="noopener noreferrer nofollow">
+              {citationLabel(shown)}
+            </a>
+          ) : (
+            <strong>{citationLabel(shown)}</strong>
+          )}
+          {shown.snippet ? <p class="tt-source-snippet">{shown.snippet}</p> : null}
+          <button type="button" class="tt-cite-close" onClick={() => setOpened(null)}>
+            Close
+          </button>
+        </div>
+      ) : null}
       <details class="tt-sources">
         <summary>
           {citations.length === 1 ? '1 source' : `${citations.length} sources`}

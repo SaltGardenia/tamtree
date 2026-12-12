@@ -1723,3 +1723,31 @@ async def test_a_flow_declaring_no_variables_dispatches_an_empty_scope(client: C
     assert result.status == "succeeded"
     assert VarReadNode.seen["read"] == {}
     assert VarReadNode.resolved["read"] is None
+
+
+async def test_a_crew_answer_keeps_its_citations_without_passage_text() -> None:
+    """5.7: the turn's output keeps the passages its answer cited, so a chat
+    read back later still has its sources. Not their text: this document is
+    what `/v1/runs/{id}/output` serves."""
+    ctx, store = _runtime(CREW_NODE_FLOW)
+    activities = PipelineActivities(ctx)
+    cited = [{"n": 1, "title": "Refund policy", "snippet": "Five days.", "text": "Whole passage."}]
+    await activities._persist_run_answer(
+        FinalizeRunInput(
+            run=_run_input("run-cited"),
+            status="succeeded",
+            answer="Five days [1].",
+            citations=cited,
+        )
+    )
+    doc = await store.get_json(step_output_key("ws-1", "run-cited", "crew"))
+    assert doc == {
+        "main": [
+            {
+                "json": {
+                    "answer": "Five days [1].",
+                    "citations": [{"n": 1, "title": "Refund policy", "snippet": "Five days."}],
+                }
+            }
+        ]
+    }

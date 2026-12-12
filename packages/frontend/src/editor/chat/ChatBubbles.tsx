@@ -4,9 +4,10 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import { Markdown } from '../../components/templates/ReadmeMarkdown';
-import { Badge, Button, Input } from '../../components/ui';
+import { Badge, Button, Input, Popover, PopoverContent, PopoverTrigger } from '../../components/ui';
 import type { QueuedMessage } from '../../lib/conversations';
 import { retrievalHeadline, type RetrievalDigest } from '../../lib/retrieval';
 import { cn } from '../../lib/utils';
@@ -113,6 +114,48 @@ function isHttp(url: string | undefined): url is string {
   return typeof url === 'string' && /^https?:\/\//i.test(url);
 }
 
+/** Where a cited passage lives in Studio: its document, opened at it. */
+export function passageHref(citation: AnswerCitation): string | null {
+  if (!citation.kb_id || !citation.document_id) return null;
+  const params = new URLSearchParams({ document: citation.document_id });
+  if (citation.chunk_id) params.set('passage', citation.chunk_id);
+  return `/knowledge/${citation.kb_id}?${params.toString()}`;
+}
+
+/** 5.7: a cited `[n]`, which opens its source on a click: the name (a link
+ *  when it has a web address), the snippet, and the passage in its document. */
+function CitationMarker({ citation }: { citation: AnswerCitation }) {
+  const passage = passageHref(citation);
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="align-super text-xs text-brand-ink hover:underline"
+          aria-label={`Source ${citation.n}: ${citationLabel(citation)}`}
+        >
+          [{citation.n}]
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="flex flex-col gap-1.5 p-3 text-xs">
+        {isHttp(citation.uri) ? (
+          <a href={citation.uri} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline">
+            {citationLabel(citation)}
+          </a>
+        ) : (
+          <span className="font-medium text-ink">{citationLabel(citation)}</span>
+        )}
+        {citation.snippet && <p className="text-ink-2">{citation.snippet}</p>}
+        {passage && (
+          <Link to={passage} className="text-brand-ink hover:underline">
+            Open the passage
+          </Link>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** The answer with each cited `[n]` as a superscript naming its source; a
  *  number the run did not cite stays as typed. React nodes, never HTML. */
 function withCitationMarkers(content: string, citations: AnswerCitation[]): ReactNode[] {
@@ -123,11 +166,7 @@ function withCitationMarkers(content: string, citations: AnswerCitation[]): Reac
     const citation = byNumber.get(Number(match[1]));
     if (!citation || match.index === undefined) continue;
     out.push(content.slice(last, match.index));
-    out.push(
-      <sup key={match.index} title={citationLabel(citation)} className="cursor-help text-ink-2">
-        [{citation.n}]
-      </sup>,
-    );
+    out.push(<CitationMarker key={match.index} citation={citation} />);
     last = match.index + match[0].length;
   }
   out.push(content.slice(last));

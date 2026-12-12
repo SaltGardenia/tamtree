@@ -201,7 +201,10 @@ export const WIDGET_STYLES = `
   animation: tt-blink 1s steps(2, start) infinite;
 }
 @keyframes tt-blink { to { visibility: hidden; } }
-.tamtree-widget .tt-cite { font-size: 0.75em; line-height: 0; cursor: help; opacity: 0.8; }
+.tamtree-widget .tt-cite { font: inherit; font-size: 0.75em; line-height: 0; vertical-align: super; cursor: pointer; opacity: 0.8; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline dotted; }
+.tamtree-widget .tt-cite-pop { font-size: 12px; padding: 8px 10px; border: 1px solid rgba(127,127,127,0.35); border-radius: 8px; display: flex; flex-direction: column; gap: 2px; }
+.tamtree-widget .tt-cite-pop a { color: inherit; }
+.tamtree-widget .tt-cite-close { align-self: flex-end; font: inherit; font-size: 11px; background: none; border: 0; padding: 0; cursor: pointer; opacity: 0.7; color: inherit; text-decoration: underline; }
 .tamtree-widget .tt-cited { display: flex; flex-direction: column; gap: 4px; align-self: flex-start; max-width: 100%; }
 .tamtree-widget .tt-sources { font-size: 12px; opacity: 0.85; padding: 0 4px; }
 .tamtree-widget .tt-sources summary { cursor: pointer; }

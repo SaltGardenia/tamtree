@@ -1468,6 +1468,10 @@ class FinalizeRunInput(BaseModel):
     # on older histories, which then finalize exactly as they always did.
     answer: str | None = None
     structured: dict[str, Any] | None = None
+    # Knowledge indexing 5.7: the passages the answer's `[n]` markers cite,
+    # kept beside it so a turn read back later still has its sources.
+    # Append-only, like `answer`.
+    citations: list[dict[str, Any]] | None = None
 
     @property
     def message(self) -> str | None:

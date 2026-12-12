@@ -752,7 +752,12 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
       draft.distance_metric !== kb.distance_metric);
   // 4.3: the document drawer, and the passage to scroll to when a search
   // result opened it.
-  const [openDoc, setOpenDoc] = useState<{ id: string; chunkId?: string } | null>(null);
+  // 5.7: `?document=…&passage=…` opens a document at a passage, which is
+  // where an answer's citation links.
+  const [openDoc, setOpenDoc] = useState<{ id: string; chunkId?: string } | null>(() => {
+    const id = params.get('document');
+    return id ? { id, chunkId: params.get('passage') ?? undefined } : null;
+  });
 
   // 4.1: the rail is read-only facts, the same beside Documents and Settings.
   const rail = (

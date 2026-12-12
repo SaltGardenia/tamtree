@@ -902,3 +902,29 @@ async def test_a_crew_turn_counts_its_stored_tree_steps(
         if item["kind"] == "conversation" and item["conversation"]["conversation_id"] == chat
     )
     assert group["step_count"] == 9
+
+
+async def test_an_answer_keeps_its_citations_in_the_transcript(
+    api: httpx.AsyncClient, admin_engine: AsyncEngine, object_store: InMemoryObjectStore
+) -> None:
+    """5.7: the sources an answer cited are kept with it, so a chat reopened
+    after its events expired still opens its `[n]` markers."""
+    crew = await _flow(api, "support crew")
+    ws = await _workspace_of(admin_engine, crew["id"])
+    async with admin_engine.begin() as conn:
+        seed = Seed(conn, ws)
+        chat = await seed.conversation(crew["id"])
+        turn = await seed.run(crew["id"], at=1, conversation_id=chat)
+        ref = f"ws/{ws}/runs/{turn}/steps/crew/output.json"
+        cited = [{"n": 1, "title": "Refund policy", "snippet": "Five days."}]
+        await object_store.put_json(
+            ref, {"main": [{"json": {"answer": "Five days [1].", "citations": cited}}]}
+        )
+        await conn.execute(
+            text("UPDATE runs SET output_ref = :ref WHERE id = :id"), {"ref": ref, "id": turn}
+        )
+
+    body = (await api.get(f"/api/conversations/{chat}")).json()
+
+    (entry,) = body["transcript"]
+    assert entry["kind"] == "answer" and entry["citations"] == cited

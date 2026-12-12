@@ -904,6 +904,10 @@ class StudioTranscriptEntry(BaseModel):
     created_at: datetime | None = None
     decision: str | None = None
     question_kind: str | None = None
+    #: 5.7: on an `answer`, the passages its `[n]` markers cite, as the
+    #: turn's output kept them (number, title, link, page, snippet; never
+    #: the passage text). `None` on every other line, and on an older turn.
+    citations: list[dict[str, Any]] | None = None
 
 
 class StudioConversationOut(BaseModel):
@@ -6102,8 +6106,19 @@ async def _turn_ending(
     structured = not (isinstance(payload, dict) and isinstance(payload.get("answer"), str))
     schema = await _turn_answer_schema(deps, workspace_id, run) if structured else None
     text_ = _answer_text(payload, schema)
+    raw_citations = payload.get("citations") if isinstance(payload, dict) else None
+    citations = (
+        [entry for entry in raw_citations if isinstance(entry, dict)]
+        if isinstance(raw_citations, list) and not structured
+        else None
+    )
     return StudioTranscriptEntry(
-        run_id=run.id, turn=turn, kind="answer", text=text_, created_at=run.completed_at
+        run_id=run.id,
+        turn=turn,
+        kind="answer",
+        text=text_,
+        created_at=run.completed_at,
+        citations=citations or None,
     )
 
 

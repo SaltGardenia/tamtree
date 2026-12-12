@@ -167,6 +167,13 @@ describe('Widget chat (P8.2)', () => {
     const links = Array.from(sources?.querySelectorAll('a') ?? []);
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://help.example.com/refunds']);
     expect(sources?.textContent).toContain('Refunds are paid within five business days.');
+
+    // 5.7: a click on the marker opens that source under the answer.
+    (target.querySelector('.tt-cite') as HTMLElement).click();
+    await vi.waitFor(() => expect(target.querySelector('.tt-cite-pop')).not.toBeNull());
+    const pop = target.querySelector('.tt-cite-pop');
+    expect(pop?.textContent).toContain('Refund policy, p. 2');
+    expect(pop?.querySelector('a')?.getAttribute('href')).toBe('https://help.example.com/refunds');
   });
 
   it('shows an error and does not open a stream when the API is unreachable', async () => {

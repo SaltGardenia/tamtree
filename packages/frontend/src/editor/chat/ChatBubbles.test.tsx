@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import type { ChatItem } from '../run';
@@ -344,11 +345,35 @@ describe('AssistantBubble citations (knowledge-plugins E2)', () => {
         ]}
       />,
     );
-    const marker = container.querySelector('sup');
-    expect(marker?.getAttribute('title')).toBe('Refund policy, p. 2');
+    const marker = screen.getByRole('button', { name: 'Source 1: Refund policy, p. 2' });
+    expect(marker.textContent).toBe('[1]');
     expect(container.textContent).toContain('Not [4].');
     expect(screen.getByText('1 source')).toBeTruthy();
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(['https://help.example.com/refunds']);
+  });
+
+  it('opens a cited source on a click, with its snippet and passage (5.7)', async () => {
+    render(
+      <MemoryRouter>
+        <AssistantBubble
+          content="Five business days [1]."
+          citations={[
+            {
+              n: 1,
+              title: 'Refund policy',
+              snippet: 'Refunds are paid within five business days.',
+              kb_id: 'kb-1',
+              document_id: 'doc-1',
+              chunk_id: 'c-9',
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Source 1: Refund policy' }));
+    const link = await screen.findByRole('link', { name: 'Open the passage' });
+    expect(link.getAttribute('href')).toBe('/knowledge/kb-1?document=doc-1&passage=c-9');
+    expect(screen.getAllByText('Refunds are paid within five business days.').length).toBeGreaterThan(0);
   });
 });
