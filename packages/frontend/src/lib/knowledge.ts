@@ -913,6 +913,15 @@ export const reindexKnowledgeBase = (kbId: string) =>
 export const checkKnowledgeBaseHealth = (kbId: string) =>
   api<StoreHealthCheck>(`/api/knowledge-bases/${kbId}/health`, { method: 'POST' });
 
+/** 5.5: what uses a knowledge base right now (drafts left out). */
+export interface KnowledgeUsage {
+  agents: { id: string; name: string }[];
+  flows: { id: string; name: string; flow_type: string; via_agent: string | null }[];
+}
+
+export const getKnowledgeUsage = (kbId: string) =>
+  api<KnowledgeUsage>(`/api/knowledge-bases/${kbId}/usage`);
+
 /** 4.6: an answer written from a search, citing its passages as [n]. */
 export interface KnowledgeAnswer {
   answer: string;

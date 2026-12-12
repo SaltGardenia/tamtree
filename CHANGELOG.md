@@ -127,6 +127,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
   the "whole knowledge base as context" mode, test-question drafting and the
   coming passage browser need. Plugin authors: `ClientCache` (contracts
   2.16.0) is the shared, bounded client cache.
+- **A knowledge base shows what uses it.** Its page lists the agents that
+  attach it, and the crews and workflows that reach it through one of those
+  agents or search it in a step of their own, each a link. Deleting a
+  knowledge base that something uses names them, and asks you to type its
+  name first. Adds `GET /api/knowledge-bases/{kb_id}/usage`.
 - **An Agent step's answer carries its citations.** When an agent in a
   workflow searches its knowledge, the passages are numbered as they are in a
   crew, and the step's output lists the ones the answer cites (`citations`:

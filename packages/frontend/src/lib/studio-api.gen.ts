@@ -4406,6 +4406,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge-bases/{kb_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kb Usage
+         * @description 5.5: who would notice if this knowledge base changed or went away.
+         */
+        get: operations["kb_usage_api_knowledge_bases__kb_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mcp-servers": {
         parameters: {
             query?: never;
@@ -11935,6 +11955,37 @@ export interface components {
             sync_frequency?: string | null;
             /** Vector Store Connection Id */
             vector_store_connection_id?: string | null;
+        };
+        /** KbUsageFlow */
+        KbUsageFlow: {
+            /** Flow Type */
+            flow_type: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Via Agent */
+            via_agent?: string | null;
+        };
+        /** KbUsageItem */
+        KbUsageItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * KbUsageOut
+         * @description 5.5: what uses this knowledge base right now: agents whose current
+         *     version attaches it, and the crews and workflows whose live graph runs
+         *     one of those agents or searches or writes it in a step of their own.
+         *     Drafts are left out, as the agent page's usage leaves them out.
+         */
+        KbUsageOut: {
+            /** Agents */
+            agents: components["schemas"]["KbUsageItem"][];
+            /** Flows */
+            flows: components["schemas"]["KbUsageFlow"][];
         };
         /** KeyCreate */
         KeyCreate: {
@@ -25184,6 +25235,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kb_usage_api_knowledge_bases__kb_id__usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KbUsageOut"];
+                };
             };
             /** @description Validation Error */
             422: {

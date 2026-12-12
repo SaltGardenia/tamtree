@@ -13900,6 +13900,83 @@
         "title": "KbUpdate",
         "type": "object"
       },
+      "KbUsageFlow": {
+        "properties": {
+          "flow_type": {
+            "title": "Flow Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "via_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via Agent"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "flow_type"
+        ],
+        "title": "KbUsageFlow",
+        "type": "object"
+      },
+      "KbUsageItem": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "KbUsageItem",
+        "type": "object"
+      },
+      "KbUsageOut": {
+        "description": "5.5: what uses this knowledge base right now: agents whose current\nversion attaches it, and the crews and workflows whose live graph runs\none of those agents or searches or writes it in a step of their own.\nDrafts are left out, as the agent page's usage leaves them out.",
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/KbUsageItem"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/KbUsageFlow"
+            },
+            "title": "Flows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agents",
+          "flows"
+        ],
+        "title": "KbUsageOut",
+        "type": "object"
+      },
       "KeyCreate": {
         "properties": {
           "daily_quota": {

@@ -47,6 +47,7 @@ from tamtree_plugin_sdk.vectorstore import (
     VectorStoreAdapter,
 )
 
+from tamtree_server.agents_api import _AGENT_ID_REFS
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import AuthzDep
 from tamtree_server.declarative_extensions import resolve_knowledge_source
@@ -1051,6 +1052,91 @@ async def update_kb(kb_id: str, body: KbUpdate, ctx: WorkspaceDep, deps: DepsDep
             if applies_now:
                 await reset_generations(conn, kb_id)
         return await _load(conn, kb_id)
+
+
+class KbUsageItem(BaseModel):
+    id: str
+    name: str
+
+
+class KbUsageFlow(BaseModel):
+    id: str
+    name: str
+    #: `crew` or a workflow's own type.
+    flow_type: str
+    #: The agent it reaches this knowledge base through; `None` when a step of
+    #: its own names it.
+    via_agent: str | None = None
+
+
+class KbUsageOut(BaseModel):
+    """5.5: what uses this knowledge base right now: agents whose current
+    version attaches it, and the crews and workflows whose live graph runs
+    one of those agents or searches or writes it in a step of their own.
+    Drafts are left out, as the agent page's usage leaves them out."""
+
+    agents: list[KbUsageItem]
+    flows: list[KbUsageFlow]
+
+
+_KB_AGENTS = (
+    "SELECT a.id, a.name FROM agents a"
+    " JOIN agent_knowledge k ON k.agent_version_id = a.active_version_id"
+    " WHERE k.knowledge_base_id = :kb ORDER BY a.name"
+)
+_KB_FLOWS_VIA_AGENTS = (
+    "SELECT DISTINCT f.id, f.name, f.flow_type::text AS flow_type, ref.agent_id"
+    " FROM flows f JOIN flow_versions fv ON fv.id = f.active_version_id"
+    " CROSS JOIN LATERAL jsonb_array_elements("
+    "   CASE WHEN jsonb_typeof(fv.definition -> 'nodes') = 'array'"
+    "   THEN fv.definition -> 'nodes' ELSE '[]'::jsonb END) AS node"
+    f" CROSS JOIN LATERAL {_AGENT_ID_REFS}"
+    " WHERE ref.agent_id = ANY(:agents)"
+)
+_KB_FLOWS_DIRECT = (
+    "SELECT DISTINCT f.id, f.name, f.flow_type::text AS flow_type"
+    " FROM flows f JOIN flow_versions fv ON fv.id = f.active_version_id"
+    " CROSS JOIN LATERAL jsonb_array_elements("
+    "   CASE WHEN jsonb_typeof(fv.definition -> 'nodes') = 'array'"
+    "   THEN fv.definition -> 'nodes' ELSE '[]'::jsonb END) AS node"
+    " WHERE node -> 'params' ->> 'kb_id' = :kb"
+    "  OR (jsonb_typeof(node -> 'params' -> 'kb_ids') = 'array'"
+    "      AND node -> 'params' -> 'kb_ids' ? :kb)"
+)
+
+
+@knowledge_router.get("/{kb_id}/usage")
+async def kb_usage(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> KbUsageOut:
+    """5.5: who would notice if this knowledge base changed or went away."""
+    async with _tx(deps, ctx.workspace_id) as conn:
+        await _kb_exists(conn, kb_id)
+        agents = (await conn.execute(text(_KB_AGENTS), {"kb": kb_id})).all()
+        names = {str(row.id): str(row.name) for row in agents}
+        via = (
+            (await conn.execute(text(_KB_FLOWS_VIA_AGENTS), {"agents": list(names)})).all()
+            if names
+            else []
+        )
+        direct = (await conn.execute(text(_KB_FLOWS_DIRECT), {"kb": kb_id})).all()
+    flows: dict[str, KbUsageFlow] = {}
+    for row in direct:
+        flows[str(row.id)] = KbUsageFlow(
+            id=str(row.id), name=str(row.name), flow_type=str(row.flow_type)
+        )
+    for row in via:
+        flows.setdefault(
+            str(row.id),
+            KbUsageFlow(
+                id=str(row.id),
+                name=str(row.name),
+                flow_type=str(row.flow_type),
+                via_agent=names.get(str(row.agent_id)),
+            ),
+        )
+    return KbUsageOut(
+        agents=[KbUsageItem(id=key, name=value) for key, value in names.items()],
+        flows=sorted(flows.values(), key=lambda flow: flow.name.lower()),
+    )
 
 
 @knowledge_router.post("/{kb_id}/publish")

@@ -6676,6 +6676,37 @@ export interface components {
             /** Vector Store Connection Id */
             vector_store_connection_id?: string | null;
         };
+        /** KbUsageFlow */
+        KbUsageFlow: {
+            /** Flow Type */
+            flow_type: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Via Agent */
+            via_agent?: string | null;
+        };
+        /** KbUsageItem */
+        KbUsageItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * KbUsageOut
+         * @description 5.5: what uses this knowledge base right now: agents whose current
+         *     version attaches it, and the crews and workflows whose live graph runs
+         *     one of those agents or searches or writes it in a step of their own.
+         *     Drafts are left out, as the agent page's usage leaves them out.
+         */
+        KbUsageOut: {
+            /** Agents */
+            agents: components["schemas"]["KbUsageItem"][];
+            /** Flows */
+            flows: components["schemas"]["KbUsageFlow"][];
+        };
         /** KeyCreate */
         KeyCreate: {
             /** Daily Quota */

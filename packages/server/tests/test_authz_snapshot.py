@@ -64,6 +64,8 @@ ADDED_AFTER_BASELINE: dict[str, list[str]] = {
     "POST /api/knowledge-bases/{kb_id}/split-preview": ["editor", "admin", "owner"],
     # Knowledge indexing 4.6: the answer preview, an editor's (it spends tokens).
     "POST /api/knowledge-bases/{kb_id}/answer": ["editor", "admin", "owner"],
+    # Knowledge indexing 5.5: the used-by panel.
+    "GET /api/knowledge-bases/{kb_id}/usage": list(FIXED_ROLES),
     # Knowledge indexing 4.7: saved test questions.
     "GET /api/knowledge-bases/{kb_id}/test-questions": list(FIXED_ROLES),
     "POST /api/knowledge-bases/{kb_id}/test-questions": ["editor", "admin", "owner"],

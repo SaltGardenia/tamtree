@@ -538,6 +538,8 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     # Knowledge indexing 4.6: an answer preview spends model tokens, so it is
     # an editor's, unlike the search it runs first.
     ("POST", "/api/knowledge-bases/{kb_id}/answer"): Rule("write:knowledge"),
+    # Knowledge indexing 5.5: what uses a knowledge base, for anyone who can see it.
+    ("GET", "/api/knowledge-bases/{kb_id}/usage"): Rule("read:workspace"),
     # Knowledge indexing 4.7: saved test questions are configuration an editor
     # writes; reading them is anyone's, running them spends embeddings.
     ("GET", "/api/knowledge-bases/{kb_id}/test-questions"): Rule("read:workspace"),
@@ -815,6 +817,7 @@ WIDE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/guardrails/summary"),
         ("GET", "/api/guardrails/drift-alerts"),
         ("GET", "/api/agents/{agent_id}/usage"),
+        ("GET", "/api/knowledge-bases/{kb_id}/usage"),
         ("GET", "/api/mcp-servers/rollup"),
         ("GET", "/api/mcp-servers/{server_id}/usage"),
         ("GET", "/api/observability/status"),

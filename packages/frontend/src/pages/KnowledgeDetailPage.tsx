@@ -7,7 +7,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, CircleStop, Database, FileText, MoreHorizontal, Plus, RefreshCw, Upload, Scissors, Search, Settings2, Trash2, Wand2, Workflow } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleStop, Database, FileText, Link2, MoreHorizontal, Plus, RefreshCw, Upload, Scissors, Search, Settings2, Trash2, Wand2, Workflow } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -74,6 +74,7 @@ import {
   previewDocument,
   cancelRebuild,
   checkKnowledgeBaseHealth,
+  getKnowledgeUsage,
   getKnowledgeBase,
   startRebuild,
   swapRebuild,
@@ -522,6 +523,15 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
 
   const [adding, setAdding] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // 5.5: what depends on this base, for the rail and the delete confirmation.
+  const usage = useQuery({
+    queryKey: ['kb-usage', kb.id],
+    queryFn: () => getKnowledgeUsage(kb.id),
+  });
+  const usedAgents = usage.data?.agents ?? [];
+  const usedFlows = usage.data?.flows ?? [];
+  const usedBy = usedAgents.length + usedFlows.length;
+  const dependents = [...usedAgents.map((agent) => agent.name), ...usedFlows.map((flow) => flow.name)];
   const [confirmingDoc, setConfirmingDoc] = useState<KbDocument | null>(null);
   const { toast } = useToast();
 
@@ -747,6 +757,39 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
   // 4.1: the rail is read-only facts, the same beside Documents and Settings.
   const rail = (
     <div className={DETAIL_RAIL_SCROLLING}>
+      {/* 5.5: who would notice a change here, one click from each. */}
+      <RailWidget icon={Link2} label="Used by">
+        {usage.isLoading ? (
+          <Skeleton className="h-10 w-full" />
+        ) : usedBy === 0 ? (
+          <p className="text-sm text-ink-3">
+            No agent or workflow uses it yet. Attach it to an agent, or search it in a workflow
+            step.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-1.5 text-sm" aria-label="Used by">
+            {usedAgents.map((agent) => (
+              <li key={`agent-${agent.id}`}>
+                <Link to={`/agents/${agent.id}`} className="text-brand-ink hover:underline">
+                  {agent.name}
+                </Link>{' '}
+                <span className="text-ink-3">· agent</span>
+              </li>
+            ))}
+            {usedFlows.map((flow) => (
+              <li key={`flow-${flow.id}`}>
+                <Link to={`/flows/${flow.id}/edit`} className="text-brand-ink hover:underline">
+                  {flow.name}
+                </Link>{' '}
+                <span className="text-ink-3">
+                  · {flow.flow_type === 'crew' ? 'crew' : 'workflow'}
+                  {flow.via_agent ? `, through ${flow.via_agent}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </RailWidget>
       {/* 4.2: once there is something to search, say what to do with it. */}
       {counts.ready > 0 && (
         <RailWidget icon={ArrowRight} label="Next steps">
@@ -1518,7 +1561,14 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
       <ConfirmDialog
         isOpen={confirming}
         title={`Delete “${kb.name}”?`}
-        description="Its documents and everything indexed from them are removed. Agents attached to it lose access immediately."
+        description={
+          // 5.5: in use, the confirmation names what breaks and asks for the
+          // name, so it cannot be clicked through.
+          usedBy > 0
+            ? `Its documents and everything indexed from them are removed. ${dependents.join(', ')} ${usedBy === 1 ? 'uses' : 'use'} it and will lose access immediately.`
+            : 'Its documents and everything indexed from them are removed.'
+        }
+        requireTypedConfirmation={usedBy > 0 ? kb.name : undefined}
         confirmLabel="Delete"
         danger
         isConfirming={removeKb.isPending}

@@ -101,6 +101,7 @@ function stubApi(
   indexingRuns: Record<string, unknown>[] = [],
   // 1.4: what `/indexing-health` answers. Online unless a test says otherwise.
   workerHealth: 'online' | 'offline' | 'unknown' = 'online',
+  usage: Record<string, unknown> = { agents: [], flows: [] },
 ) {
   const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -132,6 +133,8 @@ function stubApi(
       return json({ keys: [{ name: 'country', sample_values: ['LK', 'AU'] }] });
     if (init?.method === 'POST' && url.endsWith('/sync')) return json({ items: [] });
     if (init?.method === 'POST' && url.endsWith('/reindex')) return json({ items: docs });
+    // 5.5: what uses the base. Nothing, unless a test says so.
+    if (url.endsWith('/usage')) return json(usage);
     // 2.3: the rebuild dialog's pre-flight, and starting one.
     if (url.endsWith('/rebuild/preflight'))
       return json({
@@ -1593,5 +1596,24 @@ describe('KnowledgeDetailPage — Pipeline section (knowledge-plugins F2)', () =
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ask it a question' }));
     expect(await screen.findByText('Test a question')).toBeTruthy();
+  });
+
+  it('lists what uses the base, and makes deleting it take the name (5.5)', async () => {
+    stubApi([kb({})], [doc({})], PREVIEW, [], [], [], 'online', {
+      agents: [{ id: 'a1', name: 'Support agent' }],
+      flows: [{ id: 'f1', name: 'Support crew', flow_type: 'crew', via_agent: 'Support agent' }],
+    });
+    mount();
+    const used = await screen.findByRole('list', { name: 'Used by' });
+    expect(within(used).getByRole('link', { name: 'Support agent' })).toHaveAttribute(
+      'href',
+      '/agents/a1',
+    );
+    expect(within(used).getByText(/crew, through Support agent/)).toBeTruthy();
+
+    openMenu(await screen.findByRole('button', { name: /More actions for Handbook/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    expect(await screen.findByText(/Support agent, Support crew use it/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
   });
 });

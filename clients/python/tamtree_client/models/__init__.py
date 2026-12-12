@@ -427,6 +427,9 @@ from .kb_update_backing_type_0 import KbUpdateBackingType0
 from .kb_update_draft_type_0 import KbUpdateDraftType0
 from .kb_update_provider_config_type_0 import KbUpdateProviderConfigType0
 from .kb_update_retriever_filters_type_0 import KbUpdateRetrieverFiltersType0
+from .kb_usage_flow import KbUsageFlow
+from .kb_usage_item import KbUsageItem
+from .kb_usage_out import KbUsageOut
 from .key_create import KeyCreate
 from .key_created import KeyCreated
 from .key_list import KeyList
@@ -1355,6 +1358,9 @@ __all__ = (
     "KbUpdateDraftType0",
     "KbUpdateProviderConfigType0",
     "KbUpdateRetrieverFiltersType0",
+    "KbUsageFlow",
+    "KbUsageItem",
+    "KbUsageOut",
     "KeyCreate",
     "KeyCreated",
     "KeyList",

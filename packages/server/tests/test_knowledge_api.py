@@ -3009,3 +3009,76 @@ async def test_test_questions_are_saved_and_scored_per_configuration(
         headers=CSRF,
     )
     assert wrong.status_code == 422
+
+
+async def test_usage_lists_agents_and_the_flows_that_reach_the_base(
+    api: httpx.AsyncClient, admin_engine: AsyncEngine
+) -> None:
+    """5.5: an agent attaching the base, a crew running that agent, and a
+    workflow whose own step searches it; a draft-only flow is not listed."""
+    import json as jsonlib
+
+    kb_id = await _create_kb(api, "Used KB")
+    agent = await api.post(
+        "/api/agents",
+        json={"name": "Support agent", "knowledge_base_ids": [kb_id]},
+        headers=CSRF,
+    )
+    assert agent.status_code == 201, agent.text
+    agent_id = agent.json()["id"]
+    async with admin_engine.connect() as conn:
+        workspace = str(
+            (
+                await conn.execute(
+                    text("SELECT workspace_id FROM knowledge_bases WHERE id = :id"), {"id": kb_id}
+                )
+            ).scalar_one()
+        )
+
+    async def flow(name: str, flow_type: str, nodes: list[dict[str, Any]] | None) -> None:
+        flow_id, version_id = str(uuid.uuid4()), str(uuid.uuid4())
+        async with admin_engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "INSERT INTO flows (id, workspace_id, name, flow_type)"
+                    " VALUES (:id, :ws, :name, CAST(:type AS flow_kind))"
+                ),
+                {"id": flow_id, "ws": workspace, "name": name, "type": flow_type},
+            )
+            if nodes is None:
+                return
+            await conn.execute(
+                text(
+                    "INSERT INTO flow_versions (id, workspace_id, flow_id, version, definition)"
+                    " VALUES (:id, :ws, :flow, 1, CAST(:def AS jsonb))"
+                ),
+                {
+                    "id": version_id,
+                    "ws": workspace,
+                    "flow": flow_id,
+                    "def": jsonlib.dumps({"nodes": nodes}),
+                },
+            )
+            await conn.execute(
+                text("UPDATE flows SET active_version_id = :v WHERE id = :id"),
+                {"v": version_id, "id": flow_id},
+            )
+
+    await flow(
+        "Support crew",
+        "crew",
+        [{"id": "root", "type": "ai_root", "params": {"agent_id": agent_id}}],
+    )
+    await flow(
+        "Answer workflow",
+        "pipeline",
+        [{"id": "s", "type": "tamtree.knowledge_search", "params": {"kb_id": kb_id}}],
+    )
+    await flow("Draft only", "pipeline", None)
+
+    usage = (await api.get(f"/api/knowledge-bases/{kb_id}/usage")).json()
+    assert [a["name"] for a in usage["agents"]] == ["Support agent"]
+    flows = {f["name"]: f for f in usage["flows"]}
+    assert set(flows) == {"Support crew", "Answer workflow"}
+    assert flows["Support crew"]["via_agent"] == "Support agent"
+    assert flows["Answer workflow"]["via_agent"] is None
