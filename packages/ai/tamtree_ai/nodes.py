@@ -1034,6 +1034,7 @@ async def _call_tool(
     and handing either to the model as text would invite it to work around
     them."""
     spec = by_id.get(call["name"])
+    retrieval: dict[str, Any] | None = None
     await ctx.emit_event(
         ActEvent(
             run_id=ctx.run_id,
@@ -1058,21 +1059,27 @@ async def _call_tool(
                 if budget_profile:
                     arguments["budget_profile"] = budget_profile
             result = await ctx.run_tool(spec, arguments)
-            output = result.output
-            if (
-                citations is not None
-                and result.ok
-                and spec.config.get("cites")
-                and isinstance(output, dict)
-            ):
+            if result.ok:
+                from tamtree_ai.harness import KNOWLEDGE_SEARCH_ENTRYPOINT, tool_reply
+
                 # 5.4: the platform's numbers, written where the model reads
                 # them, exactly as the crew harness does (knowledge-plugins E2).
-                output = citations.number(output)
-            payload = (
-                json.dumps({"output": output, "deduplicated": result.deduplicated})
-                if result.ok
-                else json.dumps({"error": result.error})
-            )
+                # 5.6: a search's trace digest comes off the same way.
+                reply = tool_reply(
+                    result.output,
+                    result.deduplicated,
+                    tool_call_id=str(call.get("id") or ""),
+                    tool_name=spec.id,
+                    citations=citations if spec.config.get("cites") else None,
+                    traces_retrieval=spec.entrypoint == KNOWLEDGE_SEARCH_ENTRYPOINT,
+                )
+                if isinstance(reply, str):
+                    payload = reply
+                else:
+                    payload = str(reply.content)
+                    retrieval = (reply.artifact or {}).get("retrieval")
+            else:
+                payload = json.dumps({"error": result.error})
     await ctx.emit_event(
         ObserveEvent(
             run_id=ctx.run_id,
@@ -1080,6 +1087,7 @@ async def _call_tool(
             ts=datetime.now(UTC),
             iteration=iteration,
             summary=_observe_summary(payload),
+            retrieval=retrieval,
         )
     )
     return payload

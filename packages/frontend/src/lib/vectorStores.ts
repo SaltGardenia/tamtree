@@ -153,6 +153,9 @@ export const DEGRADED_NOTICE: Record<string, string> = {
   full_context_unavailable:
     'The whole knowledge base could not be sent, so this searched it instead.',
   judge_unavailable: 'The follow-up judge was unavailable, so the search stopped early.',
+  // 5.3: found nothing because the base itself is not ready.
+  kb_empty: 'This knowledge base has no documents yet, so there was nothing to search.',
+  kb_indexing: 'This knowledge base is still indexing its documents; nothing is searchable yet.',
 };
 
 /** Tags that carry a name after the colon (D2/D3), worded with it. */

@@ -53,6 +53,7 @@ __all__ = [
     "fresh_updates",
     "map_stream_chunk",
     "observe_fields",
+    "retrieval_of",
     "reset_capture_sink",
     "reset_delegation",
     "reset_result_writer",
@@ -300,6 +301,14 @@ async def observe_fields(content: Any, call_id: str | None) -> tuple[str, str | 
     if writer is None or not capture_enabled():
         return summary, None
     return summary, await writer(call_id, text)
+
+
+def retrieval_of(message: Any) -> dict[str, Any] | None:
+    """5.6: the retrieval digest a knowledge search's tool message carries in
+    its `artifact` (`harness.tool_reply`), or `None`."""
+    artifact = getattr(message, "artifact", None)
+    value = artifact.get("retrieval") if isinstance(artifact, dict) else None
+    return value if isinstance(value, dict) else None
 
 
 def result_payload(text: str) -> bytes:
@@ -761,6 +770,7 @@ class CrewEventEmitter:
                 member=member,
                 call_id=call_id,
                 result_ref=result_ref,
+                retrieval=retrieval_of(message),
             )
         )
 
@@ -885,7 +895,13 @@ class CrewEventEmitter:
             )
         )
 
-    async def on_member_observe(self, member: str, content: Any, call_id: str | None) -> None:
+    async def on_member_observe(
+        self,
+        member: str,
+        content: Any,
+        call_id: str | None,
+        retrieval: dict[str, Any] | None = None,
+    ) -> None:
         delegation = _delegation.get()
         if not self._admit_member_event(delegation, member):
             return
@@ -901,6 +917,7 @@ class CrewEventEmitter:
                 delegation_id=delegation.delegation_id if delegation is not None else None,
                 call_id=call_id,
                 result_ref=result_ref,
+                retrieval=retrieval,
             )
         )
 

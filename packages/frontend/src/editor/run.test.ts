@@ -134,6 +134,16 @@ describe('applyRunEvent', () => {
     expect(progress.messages.map((item) => item.type)).toEqual(['think', 'act', 'observe']);
   });
 
+  it('keeps a knowledge search digest on its observe item (5.6)', () => {
+    const retrieval = { query: 'q', kbs: [{ id: 'kb', name: 'Docs' }], used: { mode: 'dense' }, hits: [{ n: 1 }] };
+    const progress = play([
+      { event: 'observe', iteration: 1, summary: '{}', retrieval },
+      { event: 'observe', iteration: 1, summary: 'plain' },
+    ]);
+    expect(progress.messages[0]).toMatchObject({ retrieval: { query: 'q', hits: [{ n: 1 }] } });
+    expect(progress.messages[1]).toMatchObject({ retrieval: null });
+  });
+
   it('does not say the lead’s text twice: a said think is the trace’s copy (B1)', () => {
     const progress = play([
       { event: 'token', step_id: 'crew', delta: 'It is Moby-Dick.' },

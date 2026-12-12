@@ -180,6 +180,12 @@ class ObserveEvent(_Base):
     # result when `summary` had to be cut. Set only with capture on; served by
     # the event's payload endpoint and reclaimed by the retention sweep.
     result_ref: str | None = None
+    # Additive (knowledge indexing 5.6): for a knowledge search, what the
+    # trace's retrieval card shows — the question, the bases, how it ran, what
+    # ran short, and each hit's number, source and score. Never passage text.
+    # Kept whatever the capture setting: it is the search's shape, not its
+    # content. `None` for every other tool.
+    retrieval: dict[str, Any] | None = None
 
 
 class AwaitingHumanEvent(_Base):

@@ -43,6 +43,7 @@ from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolS
 from tamtree_server.knowledge_retrieval import (
     KnowledgeBaseNotFoundError,
     KnowledgeRetrievalService,
+    UsedConfig,
 )
 from tamtree_server.retrieval_pipeline import MAX_FEDERATED_KBS
 
@@ -169,10 +170,64 @@ class KnowledgeSearchRuntime:
         if result.used.degradations:
             output["degraded"] = list(result.used.degradations)
             output["note"] = _degraded_note(result.used.degradations)
+        # 5.6: what the trace's retrieval card shows. The harness takes this
+        # out before the model reads the result and carries it on the
+        # `observe` event instead, so it costs the model nothing.
+        output["retrieval"] = _retrieval_digest(tool, query, kb_ids, result.used)
         return ToolResult(ok=True, output=output, error=None, duration_ms=_elapsed_ms(start))
 
     def _fail(self, message: str, start: float) -> ToolResult:
         return ToolResult(ok=False, output=None, error=message, duration_ms=_elapsed_ms(start))
+
+
+#: 5.6: a rewritten question kept in the trace digest, at most this long, and
+#: at most this many of them. A HyDE draft is a paragraph; the card needs a line.
+_DIGEST_QUERY_CHARS = 200
+_DIGEST_QUERIES = 5
+
+
+def _retrieval_digest(
+    tool: ToolSpec, query: str, kb_ids: list[str], used: UsedConfig
+) -> dict[str, Any]:
+    """5.6: the small, structured account of one search for the run trace:
+    the question, the bases by name, how it ran and what ran short. Passage
+    text is never in it; the hits are added by the harness once numbered."""
+    names = {
+        str(kb.get("id")): str(kb.get("name") or "")
+        for kb in (tool.config.get("kbs") or [])
+        if isinstance(kb, dict)
+    }
+    stages: list[dict[str, Any]] = []
+    for stage in used.stages:
+        entry: dict[str, Any] = {
+            "name": stage.name,
+            "duration_ms": stage.duration_ms,
+            "input_count": stage.input_count,
+            "output_count": stage.output_count,
+            "detail": {},
+        }
+        queries = stage.detail.get("queries") if stage.name == "transform" else None
+        if isinstance(queries, list):
+            entry["detail"] = {
+                "queries": [str(q)[:_DIGEST_QUERY_CHARS] for q in queries[:_DIGEST_QUERIES]]
+            }
+        stages.append(entry)
+    return {
+        "query": query[:_DIGEST_QUERY_CHARS],
+        "kbs": [{"id": kb_id, "name": names.get(kb_id, "")} for kb_id in kb_ids],
+        "used": {
+            "mode": used.mode,
+            "k": used.k,
+            "alpha": used.alpha,
+            "distance_metric": used.distance_metric,
+            "embed_profile": used.embed_profile,
+            "vector_store": used.vector_store,
+            "neighbor_radius": used.neighbor_radius,
+            "reranked": used.reranked,
+            "degraded": ",".join(used.degradations) or used.degraded,
+            "stages": stages,
+        },
+    }
 
 
 def _degraded_note(degradations: list[str]) -> str:

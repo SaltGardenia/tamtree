@@ -731,3 +731,29 @@ async def test_budget_profile_is_forwarded_only_for_a_tool_that_asks(
         )
         assert result.ok, result.error
     assert seen == ["writer", None]
+
+
+async def test_a_search_returns_a_retrieval_digest_for_the_trace(
+    admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
+) -> None:
+    """5.6: the tool output carries a small digest for the run trace (the
+    question, the bases by name, how it ran) and never passage text in it."""
+    ws, fruit = await _seed_and_ingest(admin_engine, engine_role_engine, registry)
+    spec = ToolSpec(
+        id="knowledge_search",
+        kind="native",
+        entrypoint=ENTRYPOINT,
+        config={"kb_ids": [fruit], "kbs": [{"id": fruit, "name": "Fruit facts"}]},
+    )
+    result = await _runtime(engine_role_engine, registry).execute(
+        spec, {"query": "banana"}, workspace_id=ws, idempotency_key=None, limits=_LIMITS
+    )
+    assert result.ok, result.error
+    assert result.output is not None
+    digest = result.output["retrieval"]
+    assert digest["query"] == "banana"
+    assert digest["kbs"] == [{"id": fruit, "name": "Fruit facts"}]
+    assert digest["used"]["mode"] and digest["used"]["k"] > 0
+    assert isinstance(digest["used"]["stages"], list)
+    texts = [chunk["text"] for chunk in result.output["chunks"]]
+    assert texts and not any(text in str(digest) for text in texts)

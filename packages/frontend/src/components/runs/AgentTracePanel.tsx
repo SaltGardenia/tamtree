@@ -42,7 +42,9 @@ import { Disclosure } from '../ui/disclosure';
 import { ExpandableText } from '../ui/expandable-text';
 import { IconChip } from '../ui/icon-chip';
 import { LogBlock } from '../ui/log-block';
+import { RetrievalCard } from '../knowledge/RetrievalCard';
 import { getRunEventPayload, type RunEventOut, type StepOut } from '../../lib/flows';
+import { retrievalHeadline, retrievalOf } from '../../lib/retrieval';
 import {
   actionOutcome,
   actionTone,
@@ -707,6 +709,19 @@ export function TraceRow({ runId, event }: { runId: string; event: RunEventOut }
     // A member's returned work (it carries the member, not a delegation of
     // its own) reads as what it is; anything else is a result without its call.
     const returned = Boolean(member) && !stringField(event, 'delegation_id');
+    const retrieval = retrievalOf(event.payload);
+    if (retrieval && !returned) {
+      // 5.6: a search without its call (an Agent step's trace) still reads as one.
+      return (
+        <div className="border-l-2 border-line-2 pl-2">
+          <p className="text-sm text-ink-2">
+            {label}
+            {retrievalHeadline(retrieval)}
+          </p>
+          <RetrievalCard digest={retrieval} />
+        </div>
+      );
+    }
     return returned ? (
       <ReturnedBlock event={event} runId={runId} />
     ) : (
@@ -870,8 +885,15 @@ export function ToolCallRow({ call, runId }: { call: ToolCall; runId?: string })
   const view = call.result ? readToolResult(summaryOf(call.result)) : null;
   const outcome = view ? view.outcome : 'pending';
   const { icon: Icon, tone, label } = OUTCOME[outcome];
-  const subject = view?.url ? shortUrl(view.url) : (view?.title ?? null);
-  const status = view?.status ?? null;
+  // 5.6: a knowledge search reads as what it asked and found, not as JSON.
+  const retrieval = call.result ? retrievalOf(call.result.payload) : null;
+  const found = retrieval ? retrieval.hits.filter((hit) => !hit.is_context).length : 0;
+  const subject = retrieval
+    ? retrievalHeadline(retrieval)
+    : view?.url
+      ? shortUrl(view.url)
+      : (view?.title ?? null);
+  const status = retrieval ? `${found} found` : (view?.status ?? null);
   return (
     <Disclosure
       dense
@@ -907,6 +929,8 @@ export function ToolCallRow({ call, runId }: { call: ToolCall; runId?: string })
 export function ToolResultBody({ call, runId }: { call: ToolCall; runId?: string }) {
   const view = call.result ? readToolResult(summaryOf(call.result)) : null;
   if (!view) return <p className="text-sm text-ink-3">No result was recorded for this call.</p>;
+  const retrieval = call.result ? retrievalOf(call.result.payload) : null;
+  if (retrieval) return <RetrievalCard digest={retrieval} />;
   return (
     <>
       {view.title && view.url && <p className="mb-1 text-sm font-medium text-ink">{view.title}</p>}

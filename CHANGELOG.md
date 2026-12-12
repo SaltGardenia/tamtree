@@ -133,6 +133,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
   picks the right one. The "only answer for people allowed to see each passage"
   setting is offered only where a source can tell who may see what (a provider
   that declares it), or where it is already on.
+- **A knowledge search reads as one in the run trace.** When an agent
+  searches its knowledge, the trace row says "Searched Policies for “refund
+  time”" and how many passages it found. Opened, it lists each passage's
+  citation number, document and score, how the search ran (mode, re-ranking,
+  rewritten questions, each stage) and anything that ran short, in the words
+  the Test tab uses. This is there whether or not prompt capture is on: it
+  holds no passage text. Run events gain an optional `retrieval` field on
+  `observe`.
 - **A knowledge base shows what uses it.** Its page lists the agents that
   attach it, and the crews and workflows that reach it through one of those
   agents or search it in a step of their own, each a link. Deleting a

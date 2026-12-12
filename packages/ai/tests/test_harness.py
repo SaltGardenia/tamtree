@@ -7060,3 +7060,82 @@ async def test_allow_autonomous_opts_an_egress_tool_out() -> None:
     result = await _drive(runner, _segment(untrusted=False), heartbeat=_noop_heartbeat)
     assert result["kind"] == "final_answer"
     assert len(runtime.executions) == 2
+
+
+def test_a_knowledge_reply_moves_its_retrieval_digest_off_the_models_page() -> None:
+    """5.6: the digest a search returns is taken out of what the model reads
+    and rides on the tool message's artifact, with the numbered hits added and
+    no passage text."""
+    from langchain_core.messages import ToolMessage
+
+    from tamtree_ai.harness import CitationBook, tool_reply
+
+    output = {
+        "chunks": [
+            {
+                "id": "c1",
+                "text": "Refunds take 5 business days.",
+                "score": 0.91,
+                "document_id": "d1",
+                "citation": {"title": "Refund policy", "page": 2},
+            },
+            {
+                "id": "c2",
+                "text": "Nearby text.",
+                "score": 0.4,
+                "document_id": "d1",
+                "is_context": True,
+            },
+        ],
+        "retrieval": {
+            "query": "refund time",
+            "kbs": [{"id": "kb-1", "name": "Policies"}],
+            "used": {},
+        },
+    }
+    reply = tool_reply(
+        output,
+        False,
+        tool_call_id="call-kb",
+        tool_name="knowledge_search",
+        citations=CitationBook(),
+        traces_retrieval=True,
+    )
+    assert isinstance(reply, ToolMessage)
+    assert "retrieval" not in json.loads(str(reply.content))["output"]
+    digest = reply.artifact["retrieval"]
+    assert digest["query"] == "refund time"
+    assert digest["hits"] == [
+        {
+            "n": 1,
+            "chunk_id": "c1",
+            "document_id": "d1",
+            "title": "Refund policy",
+            "page": 2,
+            "score": 0.91,
+        },
+        {"n": 2, "chunk_id": "c2", "document_id": "d1", "score": 0.4, "is_context": True},
+    ]
+    assert "Refunds take" not in json.dumps(digest)
+    # Any other tool's output is left exactly as it was.
+    plain = tool_reply(output, False, tool_call_id="c", tool_name="other")
+    assert isinstance(plain, str) and '"retrieval"' in plain
+
+
+async def test_a_knowledge_search_observe_event_carries_its_retrieval_card() -> None:
+    """5.6: the recorder copies the digest onto the `observe` event, whatever
+    the capture setting."""
+    from langchain_core.messages import ToolMessage
+    from tamtree_kernel.events import ObserveEvent
+
+    from tamtree_ai.events import CrewEventEmitter
+
+    events = RecordingEvents()
+    emitter = CrewEventEmitter(run_id="run-1", workspace_id="ws-1", sink=events)
+    digest = {"query": "q", "kbs": [], "used": {}, "hits": []}
+    await emitter.on_tool_message(
+        ToolMessage(content="{}", tool_call_id="call-1", artifact={"retrieval": digest})
+    )
+    await emitter.on_tool_message(ToolMessage(content="{}", tool_call_id="call-2"))
+    observed = [e for e in events.lifecycle if isinstance(e, ObserveEvent)]
+    assert [e.retrieval for e in observed] == [digest, None]

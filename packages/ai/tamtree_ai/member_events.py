@@ -39,7 +39,7 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 from tamtree_kernel.errors import TamtreeRunError
 
-from tamtree_ai.events import Delegation, reset_delegation, set_delegation
+from tamtree_ai.events import Delegation, reset_delegation, retrieval_of, set_delegation
 from tamtree_ai.model_types import PROVIDER_FAILURE_CODES
 from tamtree_ai.reflection import THINK_TOOL
 
@@ -62,7 +62,13 @@ class MemberEventSink(Protocol):
 
     async def on_member_reflect(self, member: str, reflection: str) -> None: ...
 
-    async def on_member_observe(self, member: str, content: Any, call_id: str | None) -> None: ...
+    async def on_member_observe(
+        self,
+        member: str,
+        content: Any,
+        call_id: str | None,
+        retrieval: dict[str, Any] | None = None,
+    ) -> None: ...
 
 
 class DelegationScopeMiddleware(AgentMiddleware[Any, Any, Any]):
@@ -138,7 +144,10 @@ class MemberEventMiddleware(AgentMiddleware[Any, Any, Any]):
         message = _tool_message(result)
         if message is not None:
             await self._sink.on_member_observe(
-                self._member, message.content, request.tool_call.get("id")
+                self._member,
+                message.content,
+                request.tool_call.get("id"),
+                retrieval_of(message),  # 5.6: a search's retrieval card
             )
         return result
 

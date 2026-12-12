@@ -1225,6 +1225,7 @@ def runtime_tool(
     and never meet the lead's at the same turn number."""
 
     cites = bool(spec.config.get("cites"))
+    traces_retrieval = spec.entrypoint == KNOWLEDGE_SEARCH_ENTRYPOINT
 
     async def _run(
         input: dict[str, Any], tool_call_id: str, history: list[dict[str, str]] | None = None
@@ -1262,6 +1263,7 @@ def runtime_tool(
                 object_store=object_store,
                 binary_sink=binary_sink,
                 citations=clock.citations if cites else None,
+                traces_retrieval=traces_retrieval,
             )
         binary_store = (
             _CrewBinaryPutter(object_store, workspace_id, run_id)
@@ -1283,14 +1285,18 @@ def runtime_tool(
         )
         if not result.ok:
             return json.dumps({"error": result.error})
-        output = result.output
-        if cites and isinstance(output, dict):
-            # E2: number the passages so the answer can cite them as `[n]`.
-            output = clock.citations.number(output)
         if binary_sink is not None and result.binary:
             for name, ref in result.binary.items():
                 binary_sink[f"{tool_call_id}:{name}"] = ref
-        return json.dumps({"output": output, "deduplicated": result.deduplicated})
+        return tool_reply(
+            result.output,
+            result.deduplicated,
+            tool_call_id=tool_call_id,
+            tool_name=spec.id,
+            # E2: number the passages so the answer can cite them as `[n]`.
+            citations=clock.citations if cites else None,
+            traces_retrieval=traces_retrieval,
+        )
 
     async def _execute(
         input: dict[str, Any],
@@ -1408,6 +1414,7 @@ async def _parked_tool_reply(
     object_store: "ObjectStore | None",
     binary_sink: dict[str, BinaryRef] | None,
     citations: CitationBook | None = None,
+    traces_retrieval: bool = False,
 ) -> str | ToolMessage:
     """What the model reads for a call `run_tool` ran: the same JSON the
     in-process path returns. A result too big for workflow history comes back
@@ -1436,11 +1443,81 @@ async def _parked_tool_reply(
     if binary_sink is not None:
         for name, ref in binary.items():
             binary_sink[f"{tool_call_id}:{name}"] = BinaryRef.model_validate(ref)
-    output = result.get("output")
+    # E2: a parked call's passages are numbered like an in-process one's.
+    return tool_reply(
+        result.get("output"),
+        bool(result.get("deduplicated")),
+        tool_call_id=tool_call_id,
+        tool_name=tool_name,
+        citations=citations,
+        traces_retrieval=traces_retrieval,
+    )
+
+
+#: The entrypoint whose results carry a retrieval digest for the trace (5.6).
+KNOWLEDGE_SEARCH_ENTRYPOINT = "knowledge.search"
+#: 5.6: the most hits one retrieval card lists. A search returns far fewer.
+_TRACE_HITS_MAX = 50
+
+
+def tool_reply(
+    output: Any,
+    deduplicated: bool,
+    *,
+    tool_call_id: str,
+    tool_name: str,
+    citations: CitationBook | None = None,
+    traces_retrieval: bool = False,
+) -> str | ToolMessage:
+    """The tool result the model reads, as JSON text.
+
+    5.6: a knowledge search also returns a `retrieval` digest for the run
+    trace. It is taken out here, so the model never pays for it, and rides on
+    the `ToolMessage`'s `artifact` with the numbered hits added, where the
+    event recorder puts it on the `observe` event. No passage text is in it."""
+    retrieval: dict[str, Any] | None = None
+    if traces_retrieval and isinstance(output, dict) and isinstance(output.get("retrieval"), dict):
+        output = dict(output)
+        retrieval = output.pop("retrieval")
     if citations is not None and isinstance(output, dict):
-        # E2: a parked call's passages are numbered like an in-process one's.
         output = citations.number(output)
-    return json.dumps({"output": output, "deduplicated": bool(result.get("deduplicated"))})
+    content = json.dumps({"output": output, "deduplicated": deduplicated})
+    if retrieval is None:
+        return content
+    hits = retrieval_hits(output) if isinstance(output, dict) else []
+    return ToolMessage(
+        content=content,
+        tool_call_id=tool_call_id,
+        name=tool_name,
+        artifact={"retrieval": {**retrieval, "hits": hits}},
+    )
+
+
+def retrieval_hits(output: dict[str, Any]) -> list[dict[str, Any]]:
+    """5.6: each passage a search returned, as the trace lists it: its number,
+    where it came from and its score. Never its text."""
+    hits: list[dict[str, Any]] = []
+    for chunk in output.get("chunks") or []:
+        if not isinstance(chunk, dict):
+            continue
+        raw_citation = chunk.get("citation")
+        citation: dict[str, Any] = raw_citation if isinstance(raw_citation, dict) else {}
+        raw_meta = chunk.get("metadata")
+        meta: dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
+        hit = {
+            "n": chunk.get("n"),
+            "chunk_id": chunk.get("id"),
+            "document_id": chunk.get("document_id"),
+            "kb_id": chunk.get("kb_id"),
+            "title": citation.get("title") or meta.get("title") or meta.get("filename"),
+            "page": citation.get("page"),
+            "score": chunk.get("score"),
+            "is_context": bool(chunk.get("is_context")),
+        }
+        hits.append({key: value for key, value in hit.items() if value not in (None, "", False)})
+        if len(hits) == _TRACE_HITS_MAX:
+            break
+    return hits
 
 
 async def _interrupt_only(chunk: Any, on_interrupt: Callable[[], Awaitable[None]]) -> bool:

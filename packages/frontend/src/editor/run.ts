@@ -4,6 +4,7 @@
  * — the canvas rings, output drawer, and chat panel all read `RunProgress`.
  */
 
+import { retrievalOf, type RetrievalDigest } from '../lib/retrieval';
 import type { ProposedChange } from './composer/proposal';
 import type { FlowDefinition, RunStatus } from './types';
 
@@ -153,7 +154,14 @@ export type ChatItem =
   | (ChatItemBase & MemberStep & { type: 'think'; iteration: number; summary: string })
   | (ChatItemBase &
       MemberStep & { type: 'act'; iteration: number; actType: 'tool' | 'delegate'; target: string })
-  | (ChatItemBase & MemberStep & { type: 'observe'; iteration: number; summary: string })
+  | (ChatItemBase &
+      MemberStep & {
+        type: 'observe';
+        iteration: number;
+        summary: string;
+        /** 5.6: a knowledge search's digest, so the bubble can say what it found. */
+        retrieval?: RetrievalDigest | null;
+      })
   | (ChatItemBase & {
       type: 'guardrail';
       rule: string;
@@ -384,6 +392,7 @@ interface ObservePayload extends WirePayloadBase {
   event: 'observe';
   iteration: number;
   summary: string;
+  retrieval?: unknown; // 5.6: a knowledge search's digest
   member?: string | null; // CW5: the crew member this result is attributed to
   delegation_id?: string | null;
   call_id?: string | null;
@@ -925,6 +934,7 @@ function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgres
             type: 'observe',
             iteration: data.iteration,
             summary: data.summary,
+            retrieval: retrievalOf(data as unknown as Record<string, unknown>),
             member: data.member ?? null,
             delegationId: data.delegation_id ?? null,
             callId: data.call_id ?? null,

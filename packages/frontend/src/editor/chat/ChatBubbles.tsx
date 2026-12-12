@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Markdown } from '../../components/templates/ReadmeMarkdown';
 import { Badge, Button, Input } from '../../components/ui';
 import type { QueuedMessage } from '../../lib/conversations';
+import { retrievalHeadline, type RetrievalDigest } from '../../lib/retrieval';
 import { cn } from '../../lib/utils';
 import { CodeEditor } from '../CodeEditor';
 import type {
@@ -207,10 +208,14 @@ export function ActBubble({
 export function ObserveBubble({
   summary,
   member,
+  retrieval,
 }: {
   summary: string;
   member?: string | null;
+  /** 5.6: a knowledge search says what it asked and how much it found. */
+  retrieval?: RetrievalDigest | null;
 }) {
+  const found = retrieval ? retrieval.hits.filter((hit) => !hit.is_context).length : 0;
   return (
     <TraceBubble
       tag="SAW"
@@ -218,7 +223,9 @@ export function ObserveBubble({
     >
       {/* CW5: a member's returned result is chipped with the member's name. */}
       <MemberChip member={member} />
-      {summary}
+      {retrieval
+        ? `${retrievalHeadline(retrieval)} · ${found === 0 ? 'found nothing' : `found ${found}`}`
+        : summary}
     </TraceBubble>
   );
 }
@@ -786,7 +793,14 @@ export function ChatMessageList({
               />
             );
           case 'observe':
-            return <ObserveBubble key={item.id} summary={item.summary} member={item.member} />;
+            return (
+              <ObserveBubble
+                key={item.id}
+                summary={item.summary}
+                member={item.member}
+                retrieval={item.retrieval}
+              />
+            );
           case 'guardrail':
             if (item === firstSkipped) return <SkippedChecksNotice key={item.id} items={items} />;
             return (

@@ -119,6 +119,49 @@ describe('AgentTracePanel', () => {
     expect(screen.getByText('researcher')).toBeTruthy();
   });
 
+  it('reads a knowledge search as what it asked and found (5.6)', () => {
+    const retrieval = {
+      query: 'refund time',
+      kbs: [{ id: 'kb-1', name: 'Policies' }],
+      used: { mode: 'hybrid', k: 5, alpha: null, distance_metric: 'cosine', embed_profile: '', vector_store: '', neighbor_radius: 0, reranked: true, degraded: 'rerank_unavailable', stages: [] },
+      hits: [
+        { n: 1, chunk_id: 'c1', document_id: 'd1', title: 'Refund policy', score: 0.91 },
+        { n: 2, chunk_id: 'c2', document_id: 'd1', score: 0.4, is_context: true },
+      ],
+    };
+    mount([
+      event({ event: 'act', seq: 1, payload: { act_type: 'tool', target: 'knowledge_search', call_id: 'k1' } }),
+      event({ event: 'observe', seq: 2, payload: { summary: '{"output": {"chunks"…', call_id: 'k1', retrieval } }),
+    ]);
+
+    expect(screen.getByText('Searched Policies for “refund time”')).toBeTruthy();
+    expect(screen.getByText('1 found')).toBeTruthy();
+    fireEvent.click(screen.getByText('Searched Policies for “refund time”'));
+    expect(screen.getByText('Refund policy')).toBeTruthy();
+    expect(screen.getByText('[1]')).toBeTruthy();
+    expect(screen.getByText('context')).toBeTruthy();
+    // What ran short is said, in the playground's words.
+    expect(screen.getByText(/re-ranker was unavailable/)).toBeTruthy();
+    // Not the raw JSON.
+    expect(screen.queryByText(/"chunks"/)).toBeNull();
+  });
+
+  it('shows an Agent step search without its call as a card too (5.6)', () => {
+    mount([
+      event({
+        event: 'observe',
+        seq: 1,
+        payload: {
+          summary: '{}',
+          retrieval: { query: 'leave', kbs: [{ id: 'kb-1', name: 'HR' }], used: { mode: 'dense', k: 3, alpha: null, distance_metric: 'cosine', embed_profile: '', vector_store: '', neighbor_radius: 0, reranked: false, degraded: 'kb_empty' }, hits: [] },
+        },
+      }),
+    ]);
+    expect(screen.getByText(/Searched HR for “leave”/)).toBeTruthy();
+    expect(screen.getByText('Found nothing.')).toBeTruthy();
+    expect(screen.getByText(/has no documents yet/)).toBeTruthy();
+  });
+
   it('attributes an event to the crew member that produced it', () => {
     mount([
       event({ event: 'observe', seq: 1, member: 'researcher', payload: { summary: 'Found it.' } }),
