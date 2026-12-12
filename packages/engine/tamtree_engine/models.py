@@ -610,6 +610,11 @@ class CrewSpec(BaseModel):
     # the member step limit holds (no such field), so it replays to the old limit. Set by
     # `load_crew` for every run it loads.
     member_max_turns: int | None = Field(default=None, ge=1)
+    # Whether a member keeps one thread across delegations, turns and
+    # conversations (`persistent`), or starts fresh on each one (`per_call`).
+    # A history recorded before this field reads `per_call`, the old rule, so
+    # it replays unchanged. See `member_thread_id`.
+    member_threads: Literal["per_call", "persistent"] = "per_call"
 
 
 class UsageTotals(BaseModel):

@@ -2055,6 +2055,22 @@ async def _run_code_call(
 _MEMBER_STOPS = ("budget_exceeded", "cost_capped")
 
 
+def member_thread_id(
+    inp: CrewRunInput, crew: CrewSpec, member: str, turns: int, call_id: str
+) -> str:
+    """The thread one delegation's member runs on. The only place a member
+    thread id is built (`test_member_thread_id_has_one_builder`).
+
+    `per_call`: a fresh thread per delegation, under the conversation's, where
+    a privacy erase of the conversation finds it. `persistent`: one thread per
+    member of this crew flow, shared by every turn and every conversation on
+    it, so the member picks up its own earlier work. It sits under the flow,
+    not a conversation: deleting the flow's owner clears it."""
+    if crew.member_threads == "persistent":
+        return f"{inp.flow_id}/agent/{member}"
+    return f"{inp.conversation_id}/m/{inp.run_id}/{turns}/{call_id}"
+
+
 @workflow.defn
 class CrewMemberWorkflow:
     """Crew step mode: one delegation. The lead's `task` call parked as a
@@ -2272,6 +2288,8 @@ class CrewWorkflow:
         self._member_binary: dict[str, BinaryRef] = {}
         # S4b-3: members ask a person one at a time (one inbox).
         self._human_gate = asyncio.Lock()
+        # `member_threads: persistent`: one lock per member name.
+        self._member_locks: dict[str, asyncio.Lock] = {}
 
     @workflow.signal
     def human_input(self, msg: HumanMessage) -> None:
@@ -2845,7 +2863,15 @@ class CrewWorkflow:
         )
         child_id = f"{workflow.info().workflow_id}:m:{turns}:{call_id}"
         start_turns, resume, generation = 0, None, 0
-        async with gate:
+        # A member with one ongoing thread takes one task at a time: two
+        # children writing the same thread at once would fork its history.
+        # The lock is in-workflow state, so replay takes it in the same order.
+        busy = (
+            self._member_locks.setdefault(name, asyncio.Lock())
+            if crew.member_threads == "persistent"
+            else contextlib.nullcontext()
+        )
+        async with busy, gate:
             while True:
                 try:
                     reply: dict[str, Any] = await workflow.execute_child_workflow(
@@ -2853,7 +2879,7 @@ class CrewWorkflow:
                         CrewMemberInput(
                             run=_member_run(inp),
                             member=step,
-                            thread_id=f"{inp.conversation_id}/m/{inp.run_id}/{turns}/{call_id}",
+                            thread_id=member_thread_id(inp, crew, name, turns, call_id),
                             # The delegation's own limit; None in a
                             # history from before it, so the crew's.
                             max_turns=crew.member_max_turns or crew.max_iterations,
