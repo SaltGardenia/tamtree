@@ -11566,6 +11566,8 @@ export interface components {
         };
         /** KbAnswerOut */
         KbAnswerOut: {
+            /** Agent Name */
+            agent_name?: string | null;
             /** Answer */
             answer: string;
             /** Citations */
@@ -11579,6 +11581,8 @@ export interface components {
          * @description 4.6: a search, then an answer written from what it found.
          */
         KbAnswerRequest: {
+            /** Agent Id */
+            agent_id?: string | null;
             /** Alpha */
             alpha?: number | null;
             /** Also Search */

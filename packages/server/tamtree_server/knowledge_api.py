@@ -1532,6 +1532,9 @@ class KbAnswerRequest(KbSearchRequest):
 
     #: The chat model profile to answer with; `""` for the workspace default.
     profile: str = Field(default="", max_length=200)
+    #: 4.8: answer as this agent would instead: its persona, instructions and
+    #: model, from the same passages. Its tools are not run. Wins over `profile`.
+    agent_id: str | None = None
 
 
 class AnswerCitationOut(BaseModel):
@@ -1551,6 +1554,8 @@ class KbAnswerOut(BaseModel):
     #: Every passage the model was given, numbered from 1.
     passages: int
     search: KbSearchResponse
+    #: 4.8: the agent that answered, `None` when a model answered directly.
+    agent_name: str | None = None
 
 
 _ANSWER_SYSTEM = (
@@ -1571,7 +1576,7 @@ async def answer_kb(
     this knowledge base's query spend. Editors only: it spends model tokens."""
     search = await search_kb(
         kb_id,
-        KbSearchRequest.model_validate(body.model_dump(exclude={"profile"})),
+        KbSearchRequest.model_validate(body.model_dump(exclude={"profile", "agent_id"})),
         ctx,
         deps,
         authz,
@@ -1592,8 +1597,38 @@ async def answer_kb(
     )
     prompt = f"Question: {body.query}\n\n{wrap_untrusted(context, source='knowledge')}"
     model = _retrieval_service(deps).model_context(ctx.workspace_id, kb_id)
+    profile, system, agent_name = body.profile, _ANSWER_SYSTEM, None
+    if body.agent_id:
+        # 4.8: the agent's own voice and model over the same passages.
+        from tamtree_server.agentresolver import PostgresAgentResolver
+
+        try:
+            uuid.UUID(body.agent_id)
+        except ValueError as error:
+            raise ApiError(404, "not_found", f"agent {body.agent_id} not found") from error
+        async with _tx(deps, ctx.workspace_id) as conn:
+            agent_name = (
+                await conn.execute(
+                    text("SELECT name FROM agents WHERE id = CAST(:id AS uuid)"),
+                    {"id": body.agent_id},
+                )
+            ).scalar()
+        agent = (
+            await PostgresAgentResolver(deps.db).resolve_agent(ctx.workspace_id, body.agent_id)
+            if agent_name is not None
+            else None
+        )
+        if agent is None:
+            raise ApiError(404, "not_found", f"agent {body.agent_id} not found")
+        profile = str(agent.get("model_profile") or "")
+        voice = "\n\n".join(
+            part
+            for part in (str(agent.get("persona") or ""), str(agent.get("instructions") or ""))
+            if part
+        )
+        system = f"{voice}\n\n{_ANSWER_SYSTEM}" if voice else _ANSWER_SYSTEM
     try:
-        answer = await model.complete(prompt, profile=body.profile, system=_ANSWER_SYSTEM)
+        answer = await model.complete(prompt, profile=profile, system=system)
     except RuntimeError as error:
         raise ApiError(422, "validation_error", str(error)) from error
     except Exception as error:  # the provider's own error, in its words
@@ -1613,6 +1648,7 @@ async def answer_kb(
         ],
         passages=len(numbered),
         search=search,
+        agent_name=agent_name,
     )
 
 

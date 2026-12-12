@@ -12537,6 +12537,17 @@
       },
       "KbAnswerOut": {
         "properties": {
+          "agent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Name"
+          },
           "answer": {
             "title": "Answer",
             "type": "string"
@@ -12568,6 +12579,17 @@
       "KbAnswerRequest": {
         "description": "4.6: a search, then an answer written from what it found.",
         "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
           "alpha": {
             "anyOf": [
               {

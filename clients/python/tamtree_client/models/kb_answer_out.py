@@ -1,8 +1,10 @@
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, Union, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.answer_citation_out import AnswerCitationOut
@@ -20,12 +22,14 @@ class KbAnswerOut:
         citations (list['AnswerCitationOut']):
         passages (int):
         search (KbSearchResponse):
+        agent_name (Union[None, Unset, str]):
     """
 
     answer: str
     citations: list["AnswerCitationOut"]
     passages: int
     search: "KbSearchResponse"
+    agent_name: Union[None, Unset, str] = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -40,6 +44,12 @@ class KbAnswerOut:
 
         search = self.search.to_dict()
 
+        agent_name: Union[None, Unset, str]
+        if isinstance(self.agent_name, Unset):
+            agent_name = UNSET
+        else:
+            agent_name = self.agent_name
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -50,6 +60,8 @@ class KbAnswerOut:
                 "search": search,
             }
         )
+        if agent_name is not UNSET:
+            field_dict["agent_name"] = agent_name
 
         return field_dict
 
@@ -72,11 +84,21 @@ class KbAnswerOut:
 
         search = KbSearchResponse.from_dict(d.pop("search"))
 
+        def _parse_agent_name(data: object) -> Union[None, Unset, str]:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(Union[None, Unset, str], data)
+
+        agent_name = _parse_agent_name(d.pop("agent_name", UNSET))
+
         kb_answer_out = cls(
             answer=answer,
             citations=citations,
             passages=passages,
             search=search,
+            agent_name=agent_name,
         )
 
         kb_answer_out.additional_properties = d

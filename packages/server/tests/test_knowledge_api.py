@@ -2945,6 +2945,56 @@ async def test_an_answer_cites_the_passages_it_was_given(
     assert "untrusted" in seen["prompt"]
 
 
+async def test_an_agent_can_answer_in_its_own_voice_and_model(
+    api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """4.8: "Answer with" an agent: its instructions and model over the same
+    numbered passages; an agent from nowhere is a 404."""
+    from tamtree_server import agentresolver
+    from tamtree_server import knowledge_api as module
+
+    kb_id = await _create_kb(api)
+    created = await api.post("/api/agents", json={"name": "HR helper"}, headers=CSRF)
+    assert created.status_code == 201, created.text
+    agent_id = created.json()["id"]
+    seen: dict[str, str] = {}
+
+    class Model:
+        async def complete(self, prompt: str, *, profile: str = "", system: str = "") -> str:
+            seen.update(profile=profile, system=system)
+            return "Twenty five days [1]."
+
+    class Service:
+        def model_context(self, workspace_id: str, kb_id: str) -> Model:
+            return Model()
+
+    async def resolve(self: object, workspace_id: str, agent_id: str, **_: object) -> dict:
+        return {"instructions": "Answer warmly.", "persona": "", "model_profile": "hr-model"}
+
+    monkeypatch.setattr(agentresolver.PostgresAgentResolver, "resolve_agent", resolve)
+    monkeypatch.setattr(
+        module, "search_kb", _canned_search({"leave": [("d1", "Leave is 25 days.")]})
+    )
+    monkeypatch.setattr(module, "_retrieval_service", lambda deps: Service())
+
+    answered = await api.post(
+        f"/api/knowledge-bases/{kb_id}/answer",
+        json={"query": "leave", "profile": "ignored", "agent_id": agent_id},
+        headers=CSRF,
+    )
+    assert answered.status_code == 200, answered.text
+    assert answered.json()["agent_name"] == "HR helper"
+    assert seen["profile"] == "hr-model"
+    assert seen["system"].startswith("Answer warmly.")
+
+    missing = await api.post(
+        f"/api/knowledge-bases/{kb_id}/answer",
+        json={"query": "leave", "agent_id": str(uuid.uuid4())},
+        headers=CSRF,
+    )
+    assert missing.status_code == 404
+
+
 async def test_test_questions_are_saved_and_scored_per_configuration(
     api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

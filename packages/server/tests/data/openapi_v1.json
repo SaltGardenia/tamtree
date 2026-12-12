@@ -9076,6 +9076,87 @@
         "title": "FieldPreview",
         "type": "object"
       },
+      "FitCheckIn": {
+        "properties": {
+          "distance_metric": {
+            "default": "cosine",
+            "title": "Distance Metric",
+            "type": "string"
+          },
+          "embed_profile": {
+            "default": "",
+            "title": "Embed Profile",
+            "type": "string"
+          }
+        },
+        "title": "FitCheckIn",
+        "type": "object"
+      },
+      "FitCheckOut": {
+        "description": "Whether vectors from `embed_profile` fit this connection's store.\n\n`ok` is `None` when a side could not be read (no embedding model, or a\nstore that offers no probe): then `message` says what is unknown, and\nnothing is refused on a guess.",
+        "properties": {
+          "connection_name": {
+            "title": "Connection Name",
+            "type": "string"
+          },
+          "dim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dim"
+          },
+          "max_dims": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Dims"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok"
+          }
+        },
+        "required": [
+          "ok",
+          "metric",
+          "connection_name",
+          "message"
+        ],
+        "title": "FitCheckOut",
+        "type": "object"
+      },
       "FlowCaseOut": {
         "properties": {
           "assertions": {
@@ -12456,6 +12537,17 @@
       },
       "KbAnswerOut": {
         "properties": {
+          "agent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Name"
+          },
           "answer": {
             "title": "Answer",
             "type": "string"
@@ -12487,6 +12579,17 @@
       "KbAnswerRequest": {
         "description": "4.6: a search, then an answer written from what it found.",
         "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
           "alpha": {
             "anyOf": [
               {

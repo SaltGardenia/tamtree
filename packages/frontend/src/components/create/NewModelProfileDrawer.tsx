@@ -30,18 +30,23 @@ export function NewModelProfileDrawer({
   isOpen,
   onClose,
   onCreated,
+  modality,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (profile: ModelProfile) => void;
+  /** 4.8: start as this kind of model (the knowledge wizard asks for an
+   *  embedding model). The person can still change it. */
+  modality?: string;
 }) {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState(EMPTY_MODEL_PROFILE_FORM);
+  const initial = modality ? { ...EMPTY_MODEL_PROFILE_FORM, modality } : EMPTY_MODEL_PROFILE_FORM;
+  const [form, setForm] = useState(initial);
 
   const create = useMutation({
     mutationFn: () => createModelProfile(composeModelProfileBody(form)),
     onSuccess: (profile) => {
-      setForm(EMPTY_MODEL_PROFILE_FORM);
+      setForm(initial);
       void queryClient.invalidateQueries({ queryKey: ['models'] });
       void queryClient.invalidateQueries({ queryKey: ['model-profiles'] });
       onCreated(profile);
@@ -52,8 +57,12 @@ export function NewModelProfileDrawer({
     <SlidePanel
       isOpen={isOpen}
       onClose={onClose}
-      title="New model profile"
-      subtitle="A model your agents and workflows can use."
+      title={modality === 'embedding' ? 'New embedding model' : 'New model profile'}
+      subtitle={
+        modality === 'embedding'
+          ? 'The model that turns documents and questions into vectors.'
+          : 'A model your agents and workflows can use.'
+      }
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

@@ -934,11 +934,13 @@ export interface KnowledgeAnswer {
   }[];
   passages: number;
   search: KnowledgeSearchResult;
+  /** 4.8: the agent that answered, `null` when a model answered directly. */
+  agent_name?: string | null;
 }
 
 export const answerFromKnowledgeBase = (
   kbId: string,
-  body: KnowledgeSearchRequest & { profile?: string },
+  body: KnowledgeSearchRequest & { profile?: string; agent_id?: string },
 ) => api<KnowledgeAnswer>(`/api/knowledge-bases/${kbId}/answer`, { method: 'POST', body });
 
 /** 4.4: how a document would be cut into pieces, without indexing it. */

@@ -74,6 +74,7 @@ import {
   type ProviderChoice,
 } from '../components/knowledge/ProviderPicker';
 import { StoreFitNotice } from '../components/knowledge/StoreFitNotice';
+import { NewModelProfileDrawer } from '../components/create/NewModelProfileDrawer';
 import { StoragePicker, type StorageChoice } from '../components/knowledge/StoragePicker';
 import { WizardStep, type WizardStepState } from '../components/knowledge/WizardStep';
 import { Dropzone, type StagedFile } from '../components/upload/Dropzone';
@@ -213,6 +214,7 @@ export function KnowledgeNewPage() {
   const [staged, setStaged] = useState<StagedFile[]>([]);
   const [embedProfile, setEmbedProfile] = useState(WORKSPACE_DEFAULT);
   const [fit, setFit] = useState<boolean | null>(null);
+  const [addingModel, setAddingModel] = useState(false);
   const [touchedEmbed, setTouchedEmbed] = useState(false);
   // ADR D1: no default store — the person connects one.
   const [storage, setStorage] = useState<StorageChoice>({
@@ -1168,6 +1170,15 @@ export function KnowledgeNewPage() {
                           }}
                         />
                       </Field>
+                      {/* 4.8: no model yet, or one that doesn't fit the store:
+                          add one here rather than leaving for the Models page. */}
+                      <button
+                        type="button"
+                        className="self-start text-sm text-brand-ink hover:underline"
+                        onClick={() => setAddingModel(true)}
+                      >
+                        Add an embedding model
+                      </button>
                       {backing === 'vector_store' && (
                         <StoreFitNotice
                           connectionId={storage.vector_store_connection_id}
@@ -1190,6 +1201,18 @@ export function KnowledgeNewPage() {
               </div>
             </WizardStep>
           </div>
+
+          <NewModelProfileDrawer
+            isOpen={addingModel}
+            modality="embedding"
+            onClose={() => setAddingModel(false)}
+            onCreated={(profile) => {
+              setAddingModel(false);
+              setTouchedEmbed(true);
+              setEmbedProfile(profile.name);
+              void queryClient.invalidateQueries({ queryKey: ['model-profiles', 'embedding'] });
+            }}
+          />
 
           <div className={DETAIL_RAIL_SCROLLING}>
             <KnowledgeIndexedWithEmpty

@@ -4866,6 +4866,43 @@ export interface components {
             /** Type Guess */
             type_guess: string;
         };
+        /** FitCheckIn */
+        FitCheckIn: {
+            /**
+             * Distance Metric
+             * @default cosine
+             */
+            distance_metric: string;
+            /**
+             * Embed Profile
+             * @default
+             */
+            embed_profile: string;
+        };
+        /**
+         * FitCheckOut
+         * @description Whether vectors from `embed_profile` fit this connection's store.
+         *
+         *     `ok` is `None` when a side could not be read (no embedding model, or a
+         *     store that offers no probe): then `message` says what is unknown, and
+         *     nothing is refused on a guess.
+         */
+        FitCheckOut: {
+            /** Connection Name */
+            connection_name: string;
+            /** Dim */
+            dim?: number | null;
+            /** Max Dims */
+            max_dims?: number | null;
+            /** Message */
+            message: string;
+            /** Metric */
+            metric: string;
+            /** Metrics */
+            metrics?: string[];
+            /** Ok */
+            ok: boolean | null;
+        };
         /** FlowCaseOut */
         FlowCaseOut: {
             /** Assertions */
@@ -6226,6 +6263,8 @@ export interface components {
         };
         /** KbAnswerOut */
         KbAnswerOut: {
+            /** Agent Name */
+            agent_name?: string | null;
             /** Answer */
             answer: string;
             /** Citations */
@@ -6239,6 +6278,8 @@ export interface components {
          * @description 4.6: a search, then an answer written from what it found.
          */
         KbAnswerRequest: {
+            /** Agent Id */
+            agent_id?: string | null;
             /** Alpha */
             alpha?: number | null;
             /** Also Search */

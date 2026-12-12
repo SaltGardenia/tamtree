@@ -21,6 +21,7 @@ class KbAnswerRequest:
 
     Attributes:
         query (str):
+        agent_id (Union[None, Unset, str]):
         alpha (Union[None, Unset, float]):
         also_search (Union[Unset, list[str]]):
         budget_profile (Union[None, Unset, str]):
@@ -43,6 +44,7 @@ class KbAnswerRequest:
     """
 
     query: str
+    agent_id: Union[None, Unset, str] = UNSET
     alpha: Union[None, Unset, float] = UNSET
     also_search: Union[Unset, list[str]] = UNSET
     budget_profile: Union[None, Unset, str] = UNSET
@@ -68,6 +70,12 @@ class KbAnswerRequest:
         from ..models.kb_answer_request_filters_type_0 import KbAnswerRequestFiltersType0
 
         query = self.query
+
+        agent_id: Union[None, Unset, str]
+        if isinstance(self.agent_id, Unset):
+            agent_id = UNSET
+        else:
+            agent_id = self.agent_id
 
         alpha: Union[None, Unset, float]
         if isinstance(self.alpha, Unset):
@@ -177,6 +185,8 @@ class KbAnswerRequest:
                 "query": query,
             }
         )
+        if agent_id is not UNSET:
+            field_dict["agent_id"] = agent_id
         if alpha is not UNSET:
             field_dict["alpha"] = alpha
         if also_search is not UNSET:
@@ -224,6 +234,15 @@ class KbAnswerRequest:
 
         d = dict(src_dict)
         query = d.pop("query")
+
+        def _parse_agent_id(data: object) -> Union[None, Unset, str]:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(Union[None, Unset, str], data)
+
+        agent_id = _parse_agent_id(d.pop("agent_id", UNSET))
 
         def _parse_alpha(data: object) -> Union[None, Unset, float]:
             if data is None:
@@ -382,6 +401,7 @@ class KbAnswerRequest:
 
         kb_answer_request = cls(
             query=query,
+            agent_id=agent_id,
             alpha=alpha,
             also_search=also_search,
             budget_profile=budget_profile,

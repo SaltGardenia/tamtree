@@ -262,6 +262,8 @@ from .feedback_out import FeedbackOut
 from .feedback_page import FeedbackPage
 from .field_map_in import FieldMapIn
 from .field_preview import FieldPreview
+from .fit_check_in import FitCheckIn
+from .fit_check_out import FitCheckOut
 from .flow_case_out import FlowCaseOut
 from .flow_case_out_fixture_type_0 import FlowCaseOutFixtureType0
 from .flow_case_out_input import FlowCaseOutInput
@@ -1194,6 +1196,8 @@ __all__ = (
     "FeedbackPage",
     "FieldMapIn",
     "FieldPreview",
+    "FitCheckIn",
+    "FitCheckOut",
     "FlowCaseOut",
     "FlowCaseOutFixtureType0",
     "FlowCaseOutInput",

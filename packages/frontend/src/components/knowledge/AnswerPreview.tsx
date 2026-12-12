@@ -15,9 +15,21 @@ import { Fragment, useState } from 'react';
 
 import { ApiError } from '../../lib/api';
 import { answerFromKnowledgeBase, type KnowledgeSearchRequest } from '../../lib/knowledge';
+import { listAgents } from '../../lib/agents';
 import { listModelProfiles } from '../../lib/models';
 import { ProfileSelect } from '../models/ProfileSelect';
-import { Button, noticeBox, noticeInk } from '../ui';
+import {
+  Button,
+  noticeBox,
+  noticeInk,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui';
+
+const NO_AGENT = '__model__';
 
 const CITATION = /\[(\d+)\]/g;
 
@@ -60,19 +72,41 @@ export function AnswerPreview({
   request: () => KnowledgeSearchRequest;
 }) {
   const [profile, setProfile] = useState('');
+  // 4.8: answer as one of the workspace's agents, in its voice and model.
+  const [agentId, setAgentId] = useState(NO_AGENT);
   const models = useQuery({ queryKey: ['models'], queryFn: listModelProfiles });
+  const agents = useQuery({ queryKey: ['agents'], queryFn: listAgents });
   const answer = useMutation({
-    mutationFn: () => answerFromKnowledgeBase(kbId, { ...request(), profile }),
+    mutationFn: () =>
+      answerFromKnowledgeBase(kbId, {
+        ...request(),
+        ...(agentId === NO_AGENT ? { profile } : { agent_id: agentId }),
+      }),
   });
   const known = new Set((answer.data?.citations ?? []).map((citation) => citation.n));
 
   return (
     <section className="mt-4 flex flex-col gap-2 rounded border border-line-2 bg-nested p-3">
-      <h3 className="text-sm font-semibold text-ink">Answer with a model</h3>
+      <h3 className="text-sm font-semibold text-ink">Answer with a model or an agent</h3>
       <p className="text-xs text-ink-3">
-        What an agent would answer from these passages, citing them as it would.
+        What an agent would answer from these passages, citing them as it would. An agent answers
+        with its own instructions and model; its tools are not run.
       </p>
       <div className="flex flex-wrap items-center gap-2">
+        <Select value={agentId} onValueChange={setAgentId}>
+          <SelectTrigger aria-label="Answer as" className="w-56">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_AGENT}>A model</SelectItem>
+            {(agents.data?.items ?? []).map((agent) => (
+              <SelectItem key={agent.id} value={agent.id}>
+                {agent.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {agentId === NO_AGENT && (
         <ProfileSelect
           value={profile}
           onChange={setProfile}
@@ -82,6 +116,7 @@ export function AnswerPreview({
           ariaLabel="Answer with"
           className="w-64"
         />
+        )}
         <Button
           variant="secondary"
           disabled={answer.isPending}
@@ -99,6 +134,9 @@ export function AnswerPreview({
       )}
       {answer.data && (
         <div className="flex flex-col gap-2" data-testid="answer">
+          {answer.data.agent_name && (
+            <p className="text-xs text-ink-3">{answer.data.agent_name} answered:</p>
+          )}
           <Cited text={answer.data.answer} known={known} />
           {answer.data.citations.length > 0 && (
             <ol className="flex flex-col gap-1.5 border-t border-line-2 pt-2">

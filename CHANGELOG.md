@@ -138,6 +138,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
   1536-d cosine into *your connection*", or that the model's vectors are too
   wide for the store or use a metric it lacks, and holds Finish until that
   is fixed. Adds `POST /api/vector-store-connections/{id}/fit`.
+- **Answer as an agent in the Test tab.** "Answer with a model or an agent"
+  can now answer as one of your agents: its persona, instructions and model,
+  from the same passages (its tools are not run), so you can see what that
+  agent would say. `POST /api/knowledge-bases/{id}/answer` takes `agent_id`
+  and returns `agent_name`.
+- **Add an embedding model from the new knowledge base wizard.** When there
+  is none, or the chosen one doesn't fit the store, "Add an embedding model"
+  creates one in place and selects it.
 - **Compare two searches in the Test tab.** "Compare with" runs the same
   question with another search mode, or with re-ranking switched, and shows
   both ranked lists side by side, marking what moved and what only one
