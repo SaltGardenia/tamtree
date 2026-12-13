@@ -7479,7 +7479,7 @@ export interface components {
             message_id?: string | null;
             /** Run Id */
             run_id: string;
-            session: components["schemas"]["tamtree_server__assistant_api__SessionOut"];
+            session: components["schemas"]["AssistantSessionOut"];
         };
         /** AssistantMessageIn */
         AssistantMessageIn: {
@@ -7541,6 +7541,37 @@ export interface components {
             model_tier?: string | null;
             /** Tool Ids */
             tool_ids?: string[] | null;
+        };
+        /** AssistantSessionOut */
+        AssistantSessionOut: {
+            /** Conversation Id */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Active At
+             * Format: date-time
+             */
+            last_active_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "closed";
+            /** Title */
+            title: string;
+        };
+        /** AssistantSessionPatch */
+        AssistantSessionPatch: {
+            /** Status */
+            status?: ("open" | "closed") | null;
+            /** Title */
+            title?: string | null;
         };
         /**
          * AttachmentRef
@@ -14486,12 +14517,14 @@ export interface components {
             /** Visitor Id */
             visitor_id?: string | null;
         };
-        /** SessionPatch */
-        SessionPatch: {
-            /** Status */
-            status?: ("open" | "closed") | null;
-            /** Title */
-            title?: string | null;
+        /** SessionOut */
+        SessionOut: {
+            /** Expires In */
+            expires_in: number;
+            /** Token */
+            token: string;
+            /** Visitor Id */
+            visitor_id: string;
         };
         /**
          * SettingsOut
@@ -17014,30 +17047,6 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
-        /** SessionOut */
-        tamtree_server__assistant_api__SessionOut: {
-            /** Conversation Id */
-            conversation_id: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Id */
-            id: string;
-            /**
-             * Last Active At
-             * Format: date-time
-             */
-            last_active_at: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "closed";
-            /** Title */
-            title: string;
-        };
         /** TestConnectionResult */
         tamtree_server__credentials_api__TestConnectionResult: {
             /** Latency Ms */
@@ -17140,15 +17149,6 @@ export interface components {
         tamtree_server__v1_authoring__SkillPage: {
             /** Items */
             items: components["schemas"]["tamtree_server__v1_authoring__SkillOut"][];
-        };
-        /** SessionOut */
-        tamtree_server__widget_runtime__SessionOut: {
-            /** Expires In */
-            expires_in: number;
-            /** Token */
-            token: string;
-            /** Visitor Id */
-            visitor_id: string;
         };
     };
     responses: never;
@@ -18431,7 +18431,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["tamtree_server__assistant_api__SessionOut"][];
+                    "application/json": components["schemas"]["AssistantSessionOut"][];
                 };
             };
         };
@@ -18451,7 +18451,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["tamtree_server__assistant_api__SessionOut"];
+                    "application/json": components["schemas"]["AssistantSessionOut"];
                 };
             };
         };
@@ -18467,7 +18467,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SessionPatch"];
+                "application/json": components["schemas"]["AssistantSessionPatch"];
             };
         };
         responses: {
@@ -18477,7 +18477,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["tamtree_server__assistant_api__SessionOut"];
+                    "application/json": components["schemas"]["AssistantSessionOut"];
                 };
             };
             /** @description Validation Error */

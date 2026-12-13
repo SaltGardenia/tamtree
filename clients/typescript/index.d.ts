@@ -2473,6 +2473,111 @@ export interface components {
             total_files: number;
         };
         /**
+         * AssistantMessageAccepted
+         * @description `/api/conversations/{id}/message`'s answer, plus the topic.
+         */
+        AssistantMessageAccepted: {
+            /** Disposition */
+            disposition?: string | null;
+            /** Message Id */
+            message_id?: string | null;
+            /** Run Id */
+            run_id: string;
+            session: components["schemas"]["AssistantSessionOut"];
+        };
+        /** AssistantMessageIn */
+        AssistantMessageIn: {
+            /** Client Message Id */
+            client_message_id?: string | null;
+            /**
+             * Content
+             * @default
+             */
+            content: string;
+            /** Decision */
+            decision?: ("approve" | "edit" | "reject" | "respond") | null;
+            /** Edited Args */
+            edited_args?: {
+                [key: string]: unknown;
+            } | null;
+            page?: components["schemas"]["PageHint"] | null;
+        };
+        /** AssistantOut */
+        AssistantOut: {
+            /** Agent Ids */
+            agent_ids: string[] | null;
+            /** Agents */
+            agents: components["schemas"]["RosterAgent"][];
+            /** Flow Id */
+            flow_id: string;
+            /** Flows */
+            flows: components["schemas"]["RosterFlow"][];
+            /** Id */
+            id: string;
+            /** Instructions */
+            instructions: string;
+            /** Model Profile */
+            model_profile: string | null;
+            /** Model Tier */
+            model_tier: string | null;
+            /** Tool Ids */
+            tool_ids: string[] | null;
+        };
+        /** AssistantPatch */
+        AssistantPatch: {
+            /** Agent Ids */
+            agent_ids?: string[] | null;
+            /**
+             * All Agents
+             * @default false
+             */
+            all_agents: boolean;
+            /**
+             * All Flows
+             * @default false
+             */
+            all_flows: boolean;
+            /** Instructions */
+            instructions?: string | null;
+            /** Model Profile */
+            model_profile?: string | null;
+            /** Model Tier */
+            model_tier?: string | null;
+            /** Tool Ids */
+            tool_ids?: string[] | null;
+        };
+        /** AssistantSessionOut */
+        AssistantSessionOut: {
+            /** Conversation Id */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Active At
+             * Format: date-time
+             */
+            last_active_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "closed";
+            /** Title */
+            title: string;
+        };
+        /** AssistantSessionPatch */
+        AssistantSessionPatch: {
+            /** Status */
+            status?: ("open" | "closed") | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
          * AttachmentRef
          * @description A stored upload the chat harness turns into model input.
          *     Refs, not payloads — only this small descriptor rides Temporal
@@ -7611,6 +7716,16 @@ export interface components {
              */
             items: components["schemas"]["PackageSetOut"][];
         };
+        /**
+         * PageHint
+         * @description Where the person is in Studio when they ask.
+         */
+        PageHint: {
+            /** Path */
+            path: string;
+            /** Title */
+            title?: string | null;
+        };
         /** ParamField */
         ParamField: {
             /** Default */
@@ -8739,6 +8854,34 @@ export interface components {
             desired: components["schemas"]["PluginSetRevisionOut"] | null;
             /** Desired Set Hash */
             desired_set_hash: string;
+        };
+        /** RosterAgent */
+        RosterAgent: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Handle */
+            handle: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** RosterFlow */
+        RosterFlow: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Flow Id */
+            flow_id: string;
+            /** Name */
+            name: string;
+            /** Tool Id */
+            tool_id: string;
         };
         /**
          * RunAssetOut

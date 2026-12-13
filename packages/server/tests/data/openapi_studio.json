@@ -2936,7 +2936,7 @@
             "type": "string"
           },
           "session": {
-            "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+            "$ref": "#/components/schemas/AssistantSessionOut"
           }
         },
         "required": [
@@ -3179,6 +3179,84 @@
           }
         },
         "title": "AssistantPatch",
+        "type": "object"
+      },
+      "AssistantSessionOut": {
+        "properties": {
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_active_at": {
+            "format": "date-time",
+            "title": "Last Active At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "title",
+          "status",
+          "created_at",
+          "last_active_at"
+        ],
+        "title": "AssistantSessionOut",
+        "type": "object"
+      },
+      "AssistantSessionPatch": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "closed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "AssistantSessionPatch",
         "type": "object"
       },
       "AttachmentRef": {
@@ -20687,38 +20765,27 @@
         "title": "SessionIn",
         "type": "object"
       },
-      "SessionPatch": {
+      "SessionOut": {
         "properties": {
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "open",
-                  "closed"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
           },
-          "title": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "visitor_id": {
+            "title": "Visitor Id",
+            "type": "string"
           }
         },
-        "title": "SessionPatch",
+        "required": [
+          "token",
+          "visitor_id",
+          "expires_in"
+        ],
+        "title": "SessionOut",
         "type": "object"
       },
       "SettingsOut": {
@@ -27063,50 +27130,6 @@
         "title": "TestConnectionResult",
         "type": "object"
       },
-      "tamtree_server__assistant_api__SessionOut": {
-        "properties": {
-          "conversation_id": {
-            "title": "Conversation Id",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "last_active_at": {
-            "format": "date-time",
-            "title": "Last Active At",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "open",
-              "closed"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "conversation_id",
-          "title",
-          "status",
-          "created_at",
-          "last_active_at"
-        ],
-        "title": "SessionOut",
-        "type": "object"
-      },
       "tamtree_server__credentials_api__TestConnectionResult": {
         "properties": {
           "latency_ms": {
@@ -27366,29 +27389,6 @@
           "items"
         ],
         "title": "SkillPage",
-        "type": "object"
-      },
-      "tamtree_server__widget_runtime__SessionOut": {
-        "properties": {
-          "expires_in": {
-            "title": "Expires In",
-            "type": "integer"
-          },
-          "token": {
-            "title": "Token",
-            "type": "string"
-          },
-          "visitor_id": {
-            "title": "Visitor Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "token",
-          "visitor_id",
-          "expires_in"
-        ],
-        "title": "SessionOut",
         "type": "object"
       }
     }
@@ -29406,7 +29406,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+                    "$ref": "#/components/schemas/AssistantSessionOut"
                   },
                   "title": "Response List Sessions Api Assistant Sessions Get",
                   "type": "array"
@@ -29426,7 +29426,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+                  "$ref": "#/components/schemas/AssistantSessionOut"
                 }
               }
             },
@@ -29455,7 +29455,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SessionPatch"
+                "$ref": "#/components/schemas/AssistantSessionPatch"
               }
             }
           },
@@ -29466,7 +29466,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/tamtree_server__assistant_api__SessionOut"
+                  "$ref": "#/components/schemas/AssistantSessionOut"
                 }
               }
             },

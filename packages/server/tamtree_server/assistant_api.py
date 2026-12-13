@@ -139,7 +139,7 @@ class AssistantPatch(BaseModel):
     all_flows: bool = False
 
 
-class SessionOut(BaseModel):
+class AssistantSessionOut(BaseModel):
     id: str
     conversation_id: str
     title: str
@@ -148,7 +148,7 @@ class SessionOut(BaseModel):
     last_active_at: datetime
 
 
-class SessionPatch(BaseModel):
+class AssistantSessionPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     status: Literal["open", "closed"] | None = None
 
@@ -174,7 +174,7 @@ class AssistantMessageAccepted(BaseModel):
     run_id: str
     message_id: str | None = None
     disposition: str | None = None
-    session: SessionOut
+    session: AssistantSessionOut
 
 
 # -- pure helpers ---------------------------------------------------------------
@@ -413,8 +413,8 @@ def _assistant_out(row: Any, agents: list[RosterAgent], flows: list[RosterFlow])
 _SESSION_COLUMNS = "id, conversation_id, title, status, created_at, last_active_at"
 
 
-def _session_out(row: Any) -> SessionOut:
-    return SessionOut(
+def _session_out(row: Any) -> AssistantSessionOut:
+    return AssistantSessionOut(
         id=str(row.id),
         conversation_id=str(row.conversation_id),
         title=row.title,
@@ -529,7 +529,7 @@ def _checked_uuids(ids: list[str], field: str) -> list[str]:
 
 
 @assistant_router.get("/sessions")
-async def list_sessions(ctx: WorkspaceDep, deps: DepsDep) -> list[SessionOut]:
+async def list_sessions(ctx: WorkspaceDep, deps: DepsDep) -> list[AssistantSessionOut]:
     """The caller's topics, most recent first."""
     user_id = _user_id(ctx)
     async with _tx(deps, ctx.workspace_id) as conn:
@@ -547,7 +547,7 @@ async def list_sessions(ctx: WorkspaceDep, deps: DepsDep) -> list[SessionOut]:
 
 
 @assistant_router.post("/sessions", status_code=201)
-async def create_session(ctx: WorkspaceDep, deps: DepsDep) -> SessionOut:
+async def create_session(ctx: WorkspaceDep, deps: DepsDep) -> AssistantSessionOut:
     """A new topic: a fresh conversation, so the main agent starts with an
     empty thread. Members keep theirs."""
     user_id = _user_id(ctx)
@@ -559,8 +559,8 @@ async def create_session(ctx: WorkspaceDep, deps: DepsDep) -> SessionOut:
 
 @assistant_router.patch("/sessions/{session_id}")
 async def patch_session(
-    session_id: str, body: SessionPatch, ctx: WorkspaceDep, deps: DepsDep
-) -> SessionOut:
+    session_id: str, body: AssistantSessionPatch, ctx: WorkspaceDep, deps: DepsDep
+) -> AssistantSessionOut:
     """Rename a topic, or close it (archive) and reopen it."""
     user_id = _user_id(ctx)
     async with _tx(deps, ctx.workspace_id) as conn:
