@@ -1,0 +1,23 @@
+[project]
+name = "tamtree-vectorstore-pgvector"
+version = "0.1.0.dev0"
+description = "pgvector adapter for Tamtree: knowledge in your own PostgreSQL."
+requires-python = ">=3.12"
+license = "Apache-2.0"
+# The SDK facade and the driver, and nothing else (import-linter Rule 7).
+dependencies = ["tamtree-plugin-sdk", "asyncpg>=0.29"]
+
+# Registration is conditional (no driver ⇒ no adapter), so the entry point is a
+# `tamtree.plugins` callable rather than a family entry point naming an instance.
+[project.entry-points."tamtree.plugins"]
+pgvector = "tamtree_vectorstore_pgvector:register"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tamtree_vectorstore_pgvector"]
+
+[tool.uv.sources]
+tamtree-plugin-sdk = { workspace = true }
