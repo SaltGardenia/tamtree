@@ -47,6 +47,13 @@ section as the GitHub Release notes (see `RELEASING.md`).
   published agents (by handle) the assistant may use for that case, whatever
   your own picks are. A case naming an agent that is not published stops the
   run with an error that names it.
+- **A ready-made "Ask behaviour" eval suite for development.**
+  `tamtree seed --dev --ask-evals` adds five agents with distinct jobs
+  (research, billing, ops, writer, support), two demo tools (a read-only inbox
+  whose newest message tries to give the agent an instruction, and a simulated
+  send-email) and a shared suite of cases that check how Ask routes, stays
+  quiet, uses the page and ignores instructions found in tool results. Run it
+  with `POST /api/assistant/evals/run`.
 
 ### Upgrading
 

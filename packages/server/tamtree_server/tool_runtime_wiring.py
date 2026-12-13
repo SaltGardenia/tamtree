@@ -46,7 +46,12 @@ from tamtree_server.credential_types import merged_credential_types
 from tamtree_server.credentials import credential_auth_headers
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.dev_tools import DEV_ACTION_ENTRYPOINT, DevActionRuntime
+from tamtree_server.dev_tools import (
+    DEV_ACTION_ENTRYPOINT,
+    DEV_INBOX_ENTRYPOINT,
+    DevActionRuntime,
+    DevInboxRuntime,
+)
 from tamtree_server.idempotency import PostgresIdempotencyStore
 from tamtree_server.knowledge_search import ENTRYPOINT as KNOWLEDGE_SEARCH
 from tamtree_server.knowledge_search import KnowledgeSearchRuntime
@@ -267,6 +272,7 @@ def build_tool_runtime(
     # registered in production, and only the dev seed ever attaches it.
     if Settings().env != "prod":
         native_runtimes[DEV_ACTION_ENTRYPOINT] = DevActionRuntime()
+        native_runtimes[DEV_INBOX_ENTRYPOINT] = DevInboxRuntime()
     return CompositeToolRuntime(
         code_runtime=subprocess_runtime,
         app_runtime=app_runtime,
