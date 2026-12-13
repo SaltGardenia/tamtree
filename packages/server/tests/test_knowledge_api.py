@@ -2311,6 +2311,40 @@ async def test_an_upload_indexed_before_its_file_was_kept_still_needs_it(
     assert again.json()["status"] == "needs_reupload"
 
 
+async def test_a_rebuild_flags_what_it_cannot_read_again_rather_than_waiting_for_it(
+    api: httpx.AsyncClient, admin_engine: AsyncEngine, kb_object_store: InMemoryObjectStore
+) -> None:
+    """Journey review (2026-12-13): a document the rebuild could not read again
+    was skipped but left "ready", so it counted as still to come. The rebuild sat
+    at "1 of 2" for good, and the switch-over a failed document gets was never
+    offered. It is flagged now, as a single re-ingest flags it."""
+    kb_id = await _create_kb(api)
+    kept, lost = [
+        (
+            await api.post(
+                f"/api/knowledge-bases/{kb_id}/documents",
+                json={"source_kind": "upload", "text": body, "filename": name},
+                headers=CSRF,
+            )
+        ).json()
+        for name, body in (("kept.txt", "kept"), ("lost.txt", "lost"))
+    ]
+    await kb_object_store.delete(await _content_ref(admin_engine, lost["id"]))
+
+    started = await api.post(f"/api/knowledge-bases/{kb_id}/rebuild", headers=CSRF)
+    assert started.status_code == 200, started.text
+
+    docs = {
+        d["id"]: d["status"]
+        for d in (await api.get(f"/api/knowledge-bases/{kb_id}/documents")).json()["items"]
+    }
+    assert docs[lost["id"]] == "needs_reupload"
+    assert docs[kept["id"]] != "needs_reupload"
+    rebuild = (await api.get(f"/api/knowledge-bases/{kb_id}")).json()["index"]["rebuild"]
+    # Counted as failed, not as pending: nothing is left waiting on it.
+    assert rebuild["failed"] == 1
+
+
 async def test_deleting_a_document_deletes_its_kept_file(
     api: httpx.AsyncClient, admin_engine: AsyncEngine, kb_object_store: InMemoryObjectStore
 ) -> None:

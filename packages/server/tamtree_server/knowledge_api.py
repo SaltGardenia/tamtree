@@ -3716,6 +3716,18 @@ async def _start_rebuild(deps: V1Deps, workspace_id: str, kb_id: str) -> None:
     # ADR D1: only what can be fetched again is re-read. The rest keep
     # answering from the current generation until the swap.
     queued = [str(row.id) for row in rows if await _readable_again(deps, workspace_id, row)]
+    # A document that cannot be read again is flagged, as a single re-ingest
+    # flags it. Left "ready", it counted as still to come: the rebuild sat at
+    # "3 of 4" for good, never swapped, and never offered the switch-over a
+    # failed document gets (journey review, 2026-12-13). Workflow-written
+    # documents already count as unrebuildable without a flag.
+    unreadable = [
+        str(row.id)
+        for row in rows
+        if str(row.id) not in queued and str(row.source_kind) != "workflow"
+    ]
+    if unreadable:
+        await _mark_needs_reupload(deps, workspace_id, kb_id, unreadable)
     if queued:
         async with _tx(deps, workspace_id) as conn:
             await conn.execute(

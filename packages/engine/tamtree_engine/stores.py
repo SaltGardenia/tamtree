@@ -14,7 +14,7 @@ import json
 import re
 import secrets
 import shutil
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -1964,9 +1964,25 @@ class FileObjectStore:
         if any(not _KEY_SEGMENT.match(part) or set(part) == {"."} for part in parts):
             raise ValueError(f"invalid object key prefix {prefix!r}")
         base = self._root.joinpath(*parts) if parts else self._root
-        if not base.exists():
+        if base.is_dir():
+            candidates: Iterable[Path] = base.rglob("*")
+        elif parts and base.parent.is_dir():
+            # A prefix is a string prefix, as on S3, not a directory name. A full
+            # key (or a part of its last segment) names files *beside* it, stored
+            # as `<key>.bin`/`<key>.json`, so `base` itself never exists. Listing
+            # only an existing directory made every exact-key lookup come back
+            # empty: a kept upload original read as gone, and a rebuild skipped
+            # it (journey review, 2026-12-13). Look at the entries in the parent
+            # whose names start with the last segment; the filter below decides.
+            candidates = (
+                found
+                for entry in base.parent.iterdir()
+                if entry.name.startswith(parts[-1])
+                for found in ((entry,) if entry.is_file() else entry.rglob("*"))
+            )
+        else:
             return
-        for path in base.rglob("*"):
+        for path in candidates:
             if not path.is_file() or path.suffix not in (".json", ".bin"):
                 continue
             rel = path.relative_to(self._root)

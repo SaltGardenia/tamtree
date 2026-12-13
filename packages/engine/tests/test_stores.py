@@ -41,6 +41,23 @@ def store(tmp_path: Path) -> FileObjectStore:
     return FileObjectStore(tmp_path / "objects")
 
 
+async def test_iter_keys_takes_a_string_prefix_not_only_a_directory(
+    store: FileObjectStore,
+) -> None:
+    # An exact key is a prefix of itself, as on S3. The file store keeps it as
+    # `<key>.bin`, so listing only a directory named by the prefix found
+    # nothing, and a kept upload original read as gone (journey review).
+    await store.put_bytes("kb/w1/k1/doc-1", b"a")
+    await store.put_bytes("kb/w1/k1/doc-10", b"b")
+    await store.put_bytes("kb/w1/k1/other", b"c")
+    exact = sorted([key async for key, _ in store.iter_keys("kb/w1/k1/doc-1")])
+    assert exact == ["kb/w1/k1/doc-1", "kb/w1/k1/doc-10"]
+    assert [key async for key, _ in store.iter_keys("kb/w1/k1/nothing")] == []
+    # A directory prefix lists what is under it, as before.
+    whole = sorted([key async for key, _ in store.iter_keys("kb/w1/")])
+    assert whole == ["kb/w1/k1/doc-1", "kb/w1/k1/doc-10", "kb/w1/k1/other"]
+
+
 async def test_json_roundtrip(store: FileObjectStore) -> None:
     key = "ws/w1/runs/r1/steps/n1/output.json"
     assert await store.get_json(key) is None
