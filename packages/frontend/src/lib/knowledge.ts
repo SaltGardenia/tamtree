@@ -97,6 +97,29 @@ export function cardSyncLabel(
   return kb.sync_frequency && kb.sync_frequency !== 'manual' ? 'never synced' : null;
 }
 
+const FIELD_LABEL: Record<string, string> = {
+  filename: 'File name',
+  mime: 'File type',
+  mime_type: 'File type',
+  url: 'Address',
+  uri: 'Address',
+  headings_path: 'Section',
+  source_kind: 'Source',
+  title: 'Title',
+  page: 'Page',
+  path: 'Path',
+  asset_id: 'Asset',
+};
+
+/** A stored field name as a person reads it: `mime_type` is "File type", and a
+ *  field nobody named reads as a sentence-case phrase ("crawl_depth" → "Crawl
+ *  depth") rather than as a column name. */
+export function fieldLabel(key: string): string {
+  if (FIELD_LABEL[key]) return FIELD_LABEL[key];
+  const words = key.replace(/[_-]+/g, ' ').trim();
+  return words === '' ? key : words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function syncFrequencyLabel(frequency: string): string {
   return SYNC_FREQUENCY_LABEL[frequency as SyncFrequency] ?? frequency;
 }

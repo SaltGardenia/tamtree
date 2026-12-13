@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { DocumentDrawer } from '../components/knowledge/DocumentDrawer';
+import { PassageText } from '../components/knowledge/PassageText';
 import { RebuildBanner } from '../components/knowledge/RebuildBanner';
 import { RebuildDialog } from '../components/knowledge/RebuildDialog';
 import { SplitPreview } from '../components/knowledge/SplitPreview';
@@ -2015,7 +2016,7 @@ function AttachedPassages({ kbId }: { kbId: string }) {
               {String(point.metadata.title ?? point.document_id)}
             </p>
             <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-ink-2">
-              {point.text}
+              <PassageText text={point.text} />
             </p>
           </li>
         ))}

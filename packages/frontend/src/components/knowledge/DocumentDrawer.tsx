@@ -14,11 +14,13 @@ import { ApiError } from '../../lib/api';
 import {
   documentLabel,
   documentStatusLabel,
+  fieldLabel,
   getDocument,
   listDocumentChunks,
   type DocumentChunk,
 } from '../../lib/knowledge';
 import { cn } from '../../lib/utils';
+import { PassageText } from './PassageText';
 import { Button, noticeBox, noticeInk, Skeleton, SlidePanel, Timestamp } from '../ui';
 
 /** Pages fetched at most while looking for a passage a search result named. */
@@ -46,7 +48,9 @@ function Passage({ chunk, focused }: { chunk: DocumentChunk; focused: boolean })
         {heading && <span>{heading}</span>}
         {page !== undefined && page !== null && <span>page {String(page)}</span>}
       </div>
-      <p className="mt-1 text-sm whitespace-pre-wrap text-ink-2">{chunk.text}</p>
+      <p className="mt-1 text-sm whitespace-pre-wrap text-ink-2">
+        <PassageText text={chunk.text} />
+      </p>
     </li>
   );
 }
@@ -164,7 +168,7 @@ export function DocumentDrawer({
               <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
                 {source.map(([key, value]) => (
                   <div key={key} className="contents">
-                    <dt className="text-ink-3">{key}</dt>
+                    <dt className="text-ink-3">{fieldLabel(key)}</dt>
                     <dd className="break-all text-ink-2">
                       {typeof value === 'string' ? value : JSON.stringify(value)}
                     </dd>
@@ -175,7 +179,10 @@ export function DocumentDrawer({
           )}
           {doc.metadata_keys.length > 0 && (
             <p className="text-sm text-ink-3">
-              Filterable on: <span className="text-ink-2">{doc.metadata_keys.join(', ')}</span>
+              Filterable on:{' '}
+              <span className="text-ink-2">
+                {[...new Set(doc.metadata_keys.map(fieldLabel))].join(', ')}
+              </span>
             </p>
           )}
 

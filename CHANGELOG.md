@@ -418,6 +418,13 @@ section as the GitHub Release notes (see `RELEASING.md`).
   past its section into the side panel, its button counts the files chosen
   ("Add 2 documents"), and while it is open the header button reads "Cancel
   adding" (it closes the form and drops the files chosen).
+- **Passages read as text, not markdown.** Search results, the document panel
+  and an attached collection's points show a section heading as a bold line
+  instead of `## Carry-over`. The document panel names stored fields in words
+  ("File type", "Section") instead of `mime_type` and `headings_path`. "Also
+  search" and the storage picker get a box to find a knowledge base or
+  connection once there are more than a handful, and the test panel's labels
+  share one style.
 - **Knowledge bases of uploads no longer read as never synced.** "Never synced"
   and "Sync now" appear only where there is something to re-fetch (a web page,
   a crawl, a service) or a sync schedule; uploads have no origin to re-read.

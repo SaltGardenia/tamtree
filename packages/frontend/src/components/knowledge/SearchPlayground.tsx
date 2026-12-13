@@ -22,7 +22,7 @@
  */
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 
 import {
   kbReadiness,
@@ -42,6 +42,7 @@ import { safeHref } from '../../lib/safe-href';
 import { cn } from '../../lib/utils';
 import { AnswerPreview } from './AnswerPreview';
 import { CompareResults } from './CompareResults';
+import { PassageText } from './PassageText';
 import { UsedSummary } from './SearchUsed';
 import { FilterBuilder, type FilterMap } from './FilterBuilder';
 import { Badge, Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from '../ui';
@@ -49,6 +50,9 @@ import { Badge, Button, Input, Label, Select, SelectContent, SelectItem, SelectT
 /** 4.8: what the second search changes. */
 type CompareChoice = 'off' | RetrieverMode | 'rerank_on' | 'rerank_off';
 const COMPARE_CHOICES: CompareChoice[] = ['off', ...RETRIEVER_MODES, 'rerank_on', 'rerank_off'];
+/** Past this many other bases, "Also search" gets a box to narrow them. */
+const ALSO_SEARCH_FILTER_AT = 8;
+
 const COMPARE_LABEL: Record<CompareChoice, string> = {
   off: 'Nothing',
   ...(Object.fromEntries(RETRIEVER_MODES.map((mode) => [mode, RETRIEVER_MODE_LABEL[mode]])) as Record<
@@ -58,46 +62,6 @@ const COMPARE_LABEL: Record<CompareChoice, string> = {
   rerank_on: 'Re-ranked',
   rerank_off: 'Not re-ranked',
 };
-
-/** Escape a query term before it goes into a `RegExp` — a query is free text,
- *  and `c++` or `a(b` would otherwise throw rather than highlight. */
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/**
- * Highlight the query's terms inside a chunk, client-side.
- *
- * Deliberately not asking the server for offsets: the backend match is
- * stemmed/tokenized (`plainto_tsquery`) and a dense hit may share no literal
- * term at all, so any highlight is an approximation. Doing it here keeps that
- * honest — it is a reading aid over text the user can see in full, not a claim
- * about why the chunk matched. That claim is what the explain bars are for.
- */
-function Highlighted({ text, query }: { text: string; query: string }) {
-  const terms = query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((term) => term.length > 1)
-    .map(escapeRegExp);
-  if (terms.length === 0) return <>{text}</>;
-
-  const pattern = new RegExp(`(${terms.join('|')})`, 'gi');
-  return (
-    <>
-      {text.split(pattern).map((part, index) =>
-        // Split with a capture group puts the delimiters at odd indices.
-        index % 2 === 1 ? (
-          <mark key={index} className="rounded-sm bg-brand-soft-2 px-0.5 text-ink">
-            {part}
-          </mark>
-        ) : (
-          <Fragment key={index}>{part}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
 
 /** "Meaning rank #2 · Keyword rank #7", with an absent rank spelled out rather
  *  than hidden — "not matched by keywords" is the most informative thing the
@@ -327,6 +291,14 @@ export function SearchPlayground({
   const nameOf = (kbId: string) => names.get(kbId) ?? 'Another knowledge base';
   const searchable = (others.data?.items ?? []).filter(
     (base) => base.id !== kb.id && kbReadiness(base).usable,
+  );
+  const [alsoFilter, setAlsoFilter] = useState('');
+  const alsoNeedle = alsoFilter.trim().toLowerCase();
+  const alsoShown = searchable.filter(
+    (base) =>
+      alsoNeedle === '' ||
+      alsoSearch.includes(base.id) ||
+      base.name.toLowerCase().includes(alsoNeedle),
   );
 
   // 4.5: only what was changed is sent. Everything else is the base's own
@@ -572,7 +544,7 @@ export function SearchPlayground({
                             !isOpen && 'line-clamp-6',
                           )}
                         >
-                          <Highlighted text={chunk.text} query={query} />
+                          <PassageText text={chunk.text} query={query} />
                         </p>
                         <button
                           type="button"
@@ -782,8 +754,22 @@ export function SearchPlayground({
 
           {searchable.length > 0 && (
             <fieldset className="flex flex-col gap-1.5">
-              <legend className="mb-1 text-sm font-medium text-ink">Also search</legend>
-              {searchable.map((base) => (
+              <legend className="mb-1">
+                <Label as="span">Also search</Label>
+              </legend>
+              {/* A workspace can hold dozens of bases: past a handful, a box to
+                  narrow them, and the list scrolls rather than running the
+                  panel down the page. Ticked ones always stay in view. */}
+              {searchable.length > ALSO_SEARCH_FILTER_AT && (
+                <Input
+                  aria-label="Find a knowledge base to also search"
+                  placeholder="Find a knowledge base…"
+                  value={alsoFilter}
+                  onChange={(event) => setAlsoFilter(event.target.value)}
+                />
+              )}
+              <div className="flex max-h-48 flex-col gap-1.5 overflow-y-auto">
+              {alsoShown.map((base) => (
                 <label key={base.id} className="flex items-center gap-2 text-xs text-ink-2">
                   <input
                     type="checkbox"
@@ -799,6 +785,10 @@ export function SearchPlayground({
                   {base.name}
                 </label>
               ))}
+              {alsoShown.length === 0 && (
+                <p className="text-xs text-ink-3">No knowledge base matches “{alsoFilter}”.</p>
+              )}
+              </div>
               <p className="text-xs text-ink-3">
                 Searches these with this one and merges the matches, as an agent with several
                 knowledge bases attached would.
@@ -816,10 +806,10 @@ export function SearchPlayground({
           </label>
 
           {/* 4.6: what agents' searches can do beyond the ranking itself. */}
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-2">Question rewrites</span>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`pg-rewrites-${kb.id}`}>Question rewrites</Label>
             <Select value={rewrites} onValueChange={(value) => setRewrites(value as 'configured' | 'off')}>
-              <SelectTrigger aria-label="Question rewrites">
+              <SelectTrigger id={`pg-rewrites-${kb.id}`} aria-label="Question rewrites">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -828,10 +818,10 @@ export function SearchPlayground({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-2">Deep search</span>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`pg-rounds-${kb.id}`}>Deep search</Label>
             <Select value={String(rounds)} onValueChange={(value) => setRounds(Number(value))}>
-              <SelectTrigger aria-label="Deep search">
+              <SelectTrigger id={`pg-rounds-${kb.id}`} aria-label="Deep search">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -844,9 +834,10 @@ export function SearchPlayground({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-ink-2">Pack for a context of</span>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`pg-budget-${kb.id}`}>Pack for a context of</Label>
             <Input
+              id={`pg-budget-${kb.id}`}
               aria-label="Token budget"
               inputMode="numeric"
               placeholder="No limit (tokens)"

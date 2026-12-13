@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ConnectionForm } from './ConnectionForm';
+import { Input } from '../ui';
 import { listExtensions } from '../../lib/extensions';
 import type { Extension } from '../../lib/extensions';
 import {
@@ -48,6 +49,9 @@ function grouped(extensions: Extension[]): [string, Extension[]][] {
   return [...groups.entries()].filter(([, items]) => items.length > 0);
 }
 
+/** Past this many connections, the picker gets a box to narrow them. */
+const CONNECTION_FILTER_AT = 6;
+
 export function StoragePicker({
   value,
   onChange,
@@ -74,6 +78,14 @@ export function StoragePicker({
   // 3.4: a store an operator turned off is not offered.
   const items = (stores.data?.items ?? []).filter((extension) => extension.enabled !== false);
   const rows = connections.data?.items ?? [];
+  // A workspace with many connections got one long column of buttons: past a
+  // handful, a box narrows them by name. The chosen one always stays listed.
+  const [find, setFind] = useState('');
+  const needle = find.trim().toLowerCase();
+  const shown = (row: (typeof rows)[number]) =>
+    needle === '' ||
+    row.id === value.vector_store_connection_id ||
+    row.name.toLowerCase().includes(needle);
 
   if (stores.isSuccess && items.length === 0) {
     // F4: knowledge lives only in a store the customer brings (ADR D1), and
@@ -101,13 +113,21 @@ export function StoragePicker({
       >
         Manage connections
       </Link>
+      {rows.length > CONNECTION_FILTER_AT && (
+        <Input
+          aria-label="Find a connection"
+          placeholder="Find a connection…"
+          value={find}
+          onChange={(event) => setFind(event.target.value)}
+        />
+      )}
       {grouped(items).map(([group, groupItems]) => (
         <div key={group} className="flex flex-col gap-1.5">
           <p className="text-xs font-semibold tracking-[.08em] text-ink-3 uppercase">
             {group}
           </p>
           {groupItems.map((extension) => {
-            const existing = rows.filter((row) => row.provider === extension.name);
+            const existing = rows.filter((row) => row.provider === extension.name && shown(row));
             // A store on its own is not a choice: knowledge lives in a
             // connection (ADR D1), so the row opens the form to add one.
             // 3.4: the store this base's chosen connection belongs to reads as
