@@ -45,7 +45,19 @@ import { CompareResults } from './CompareResults';
 import { PassageText } from './PassageText';
 import { UsedSummary } from './SearchUsed';
 import { FilterBuilder, type FilterMap } from './FilterBuilder';
-import { Badge, Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from '../ui';
+import {
+  Badge,
+  Button,
+  Disclosure,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Slider,
+} from '../ui';
 
 /** 4.8: what the second search changes. */
 type CompareChoice = 'off' | RetrieverMode | 'rerank_on' | 'rerank_off';
@@ -279,6 +291,21 @@ export function SearchPlayground({
   // F3: other knowledge bases to search with this one, as one ranked list —
   // what an agent with several attached bases sees.
   const [alsoSearch, setAlsoSearch] = useState<string[]>([]);
+  // How many of the folded "More tuning" controls this test has changed. The
+  // fold's title shows it, so folding never hides a change from the person
+  // reading the results.
+  const foldedChanged = [
+    tuning.threshold !== undefined,
+    tuning.alpha !== undefined,
+    tuning.radius !== undefined,
+    tuning.filters !== undefined,
+    tuning.rerank !== undefined,
+    alsoSearch.length > 0,
+    rewrites !== 'configured',
+    rounds !== 1,
+    budget !== '',
+    explain,
+  ].filter(Boolean).length;
   // G2: a restricted base answers only for a known user, so the playground
   // asks who to search as rather than failing every search. Editors only.
   const [principal, setPrincipal] = useState('');
@@ -664,199 +691,219 @@ export function SearchPlayground({
               />
               <Origin changed={tuning.k !== undefined} onUndo={() => undo('k')} />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`pg-threshold-${kb.id}`}>Relevance floor</Label>
-              <Input
-                id={`pg-threshold-${kb.id}`}
-                type="number"
-                min={0}
-                step={0.01}
-                placeholder="none"
-                value={threshold === null ? '' : String(threshold)}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  // Clearing it means "no floor" — which, over a base that has
-                  // one, is a change only an editor may test.
-                  if (value !== '') change('threshold', Number(value));
-                  else if (inherited.threshold !== null && canManage) change('threshold', null);
-                  else undo('threshold');
-                }}
-              />
-              <Origin changed={tuning.threshold !== undefined} onUndo={() => undo('threshold')} />
-            </div>
           </div>
 
-          {mode === 'hybrid' && (
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`pg-alpha-${kb.id}`}>Keywords ↔ Meaning</Label>
-              <Slider
-                id={`pg-alpha-${kb.id}`}
-                aria-label="Keywords to Meaning"
-                min={0}
-                max={1}
-                step={0.05}
-                value={[alpha]}
-                onValueChange={([next]) => change('alpha', next)}
-              />
-              <div className="flex justify-between text-xs text-ink-3">
-                <span>Keywords</span>
-                <span>{Math.round(alpha * 100)}% meaning</span>
-                <span>Meaning</span>
-              </div>
-              <Origin changed={tuning.alpha !== undefined} onUndo={() => undo('alpha')} />
-            </div>
-          )}
-
-          {!attached && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`pg-neighbors-${kb.id}`}>Include surrounding text</Label>
-            <Select value={String(radius)} onValueChange={(value) => change('radius', Number(value))}>
-              <SelectTrigger id={`pg-neighbors-${kb.id}`} aria-label="Include surrounding text">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {NEIGHBOR_RADII.map((value) => (
-                  <SelectItem key={value} value={String(value)}>
-                    {NEIGHBOR_RADIUS_LABEL[value]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-ink-3">
-              Adds the pieces next to each match. Useful when an answer straddles a boundary.
-            </p>
-            <Origin changed={tuning.radius !== undefined} onUndo={() => undo('radius')} />
-          </div>
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <Label>Only search documents where…</Label>
-            {canManage ? (
-              <FilterBuilder
-                value={filters}
-                onChange={(next) => change('filters', next)}
-                kbId={kb.id}
-                idPrefix={`pg-${kb.id}`}
-              />
-            ) : (
-              // A base's filters scope what it answers; only an editor may
-              // test without them.
-              <p className="text-xs text-ink-2">
-                {Object.keys(filters).length > 0
-                  ? Object.entries(filters)
-                      .map(([key, value]) => `${key} = ${String(value)}`)
-                      .join(', ')
-                  : 'No filters'}
-              </p>
-            )}
-            <Origin changed={tuning.filters !== undefined} onUndo={() => undo('filters')} />
-          </div>
-
-          {searchable.length > 0 && (
-            <fieldset className="flex flex-col gap-1.5">
-              <legend className="mb-1">
-                <Label as="span">Also search</Label>
-              </legend>
-              {/* A workspace can hold dozens of bases: past a handful, a box to
-                  narrow them, and the list scrolls rather than running the
-                  panel down the page. Ticked ones always stay in view. */}
-              {searchable.length > ALSO_SEARCH_FILTER_AT && (
+          {/* Journey review (2026-12-13): the panel opened with about fourteen
+              controls beside the one box a person came to type in. Mode and
+              results stay in view; the rest folds, and its title counts what this
+              test has changed there, so a changed setting is never out of sight. */}
+          <Disclosure
+            dense
+            title="More tuning"
+            aside={
+              foldedChanged > 0 ? (
+                <span className="text-xs font-medium text-warn-ink" data-testid="more-tuning-changed">
+                  {foldedChanged} changed
+                </span>
+              ) : undefined
+            }
+            defaultOpen={foldedChanged > 0}
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`pg-threshold-${kb.id}`}>Relevance floor</Label>
                 <Input
-                  aria-label="Find a knowledge base to also search"
-                  placeholder="Find a knowledge base…"
-                  value={alsoFilter}
-                  onChange={(event) => setAlsoFilter(event.target.value)}
+                  id={`pg-threshold-${kb.id}`}
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  placeholder="none"
+                  value={threshold === null ? '' : String(threshold)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    // Clearing it means "no floor" — which, over a base that has
+                    // one, is a change only an editor may test.
+                    if (value !== '') change('threshold', Number(value));
+                    else if (inherited.threshold !== null && canManage) change('threshold', null);
+                    else undo('threshold');
+                  }}
                 />
-              )}
-              <div className="flex max-h-48 flex-col gap-1.5 overflow-y-auto">
-              {alsoShown.map((base) => (
-                <label key={base.id} className="flex items-center gap-2 text-xs text-ink-2">
-                  <input
-                    type="checkbox"
-                    checked={alsoSearch.includes(base.id)}
-                    onChange={(event) =>
-                      setAlsoSearch((current) =>
-                        event.target.checked
-                          ? [...current, base.id]
-                          : current.filter((id) => id !== base.id),
-                      )
-                    }
-                  />
-                  {base.name}
-                </label>
-              ))}
-              {alsoShown.length === 0 && (
-                <p className="text-xs text-ink-3">No knowledge base matches “{alsoFilter}”.</p>
-              )}
+                <Origin changed={tuning.threshold !== undefined} onUndo={() => undo('threshold')} />
               </div>
-              <p className="text-xs text-ink-3">
-                Searches these with this one and merges the matches, as an agent with several
-                knowledge bases attached would.
-              </p>
-            </fieldset>
-          )}
 
-          <label className="flex items-center gap-2 text-xs text-ink-2">
-            <input
-              type="checkbox"
-              checked={rerank}
-              onChange={(event) => change('rerank', event.target.checked)}
-            />
-            Re-rank the results
-          </label>
+              {mode === 'hybrid' && (
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor={`pg-alpha-${kb.id}`}>Keywords ↔ Meaning</Label>
+                  <Slider
+                    id={`pg-alpha-${kb.id}`}
+                    aria-label="Keywords to Meaning"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={[alpha]}
+                    onValueChange={([next]) => change('alpha', next)}
+                  />
+                  <div className="flex justify-between text-xs text-ink-3">
+                    <span>Keywords</span>
+                    <span>{Math.round(alpha * 100)}% meaning</span>
+                    <span>Meaning</span>
+                  </div>
+                  <Origin changed={tuning.alpha !== undefined} onUndo={() => undo('alpha')} />
+                </div>
+              )}
 
-          {/* 4.6: what agents' searches can do beyond the ranking itself. */}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`pg-rewrites-${kb.id}`}>Question rewrites</Label>
-            <Select value={rewrites} onValueChange={(value) => setRewrites(value as 'configured' | 'off')}>
-              <SelectTrigger id={`pg-rewrites-${kb.id}`} aria-label="Question rewrites">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="configured">As configured</SelectItem>
-                <SelectItem value="off">Off: search the question as asked</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`pg-rounds-${kb.id}`}>Deep search</Label>
-            <Select value={String(rounds)} onValueChange={(value) => setRounds(Number(value))}>
-              <SelectTrigger id={`pg-rounds-${kb.id}`} aria-label="Deep search">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1">One search</SelectItem>
-                {[2, 3, 4, 5].map((n) => (
-                  <SelectItem key={n} value={String(n)}>
-                    Up to {n} rounds
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`pg-budget-${kb.id}`}>Pack for a context of</Label>
-            <Input
-              id={`pg-budget-${kb.id}`}
-              aria-label="Token budget"
-              inputMode="numeric"
-              placeholder="No limit (tokens)"
-              value={budget}
-              onChange={(event) => setBudget(event.target.value.replace(/[^0-9]/g, ''))}
-            />
-            <p className="text-xs text-ink-3">
-              Keeps what fits, in the order an agent would read it.
-            </p>
-          </div>
+              {!attached && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`pg-neighbors-${kb.id}`}>Include surrounding text</Label>
+                <Select value={String(radius)} onValueChange={(value) => change('radius', Number(value))}>
+                  <SelectTrigger id={`pg-neighbors-${kb.id}`} aria-label="Include surrounding text">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NEIGHBOR_RADII.map((value) => (
+                      <SelectItem key={value} value={String(value)}>
+                        {NEIGHBOR_RADIUS_LABEL[value]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-ink-3">
+                  Adds the pieces next to each match. Useful when an answer straddles a boundary.
+                </p>
+                <Origin changed={tuning.radius !== undefined} onUndo={() => undo('radius')} />
+              </div>
+              )}
 
-          <label className="flex items-center gap-2 text-xs text-ink-2">
-            <input
-              type="checkbox"
-              checked={explain}
-              onChange={(event) => setExplain(event.target.checked)}
-            />
-            Show why each result matched
-          </label>
+              <div className="flex flex-col gap-1.5">
+                <Label>Only search documents where…</Label>
+                {canManage ? (
+                  <FilterBuilder
+                    value={filters}
+                    onChange={(next) => change('filters', next)}
+                    kbId={kb.id}
+                    idPrefix={`pg-${kb.id}`}
+                  />
+                ) : (
+                  // A base's filters scope what it answers; only an editor may
+                  // test without them.
+                  <p className="text-xs text-ink-2">
+                    {Object.keys(filters).length > 0
+                      ? Object.entries(filters)
+                          .map(([key, value]) => `${key} = ${String(value)}`)
+                          .join(', ')
+                      : 'No filters'}
+                  </p>
+                )}
+                <Origin changed={tuning.filters !== undefined} onUndo={() => undo('filters')} />
+              </div>
+
+              {searchable.length > 0 && (
+                <fieldset className="flex flex-col gap-1.5">
+                  <legend className="mb-1">
+                    <Label as="span">Also search</Label>
+                  </legend>
+                  {/* A workspace can hold dozens of bases: past a handful, a box to
+                      narrow them, and the list scrolls rather than running the
+                      panel down the page. Ticked ones always stay in view. */}
+                  {searchable.length > ALSO_SEARCH_FILTER_AT && (
+                    <Input
+                      aria-label="Find a knowledge base to also search"
+                      placeholder="Find a knowledge base…"
+                      value={alsoFilter}
+                      onChange={(event) => setAlsoFilter(event.target.value)}
+                    />
+                  )}
+                  <div className="flex max-h-48 flex-col gap-1.5 overflow-y-auto">
+                  {alsoShown.map((base) => (
+                    <label key={base.id} className="flex items-center gap-2 text-xs text-ink-2">
+                      <input
+                        type="checkbox"
+                        checked={alsoSearch.includes(base.id)}
+                        onChange={(event) =>
+                          setAlsoSearch((current) =>
+                            event.target.checked
+                              ? [...current, base.id]
+                              : current.filter((id) => id !== base.id),
+                          )
+                        }
+                      />
+                      {base.name}
+                    </label>
+                  ))}
+                  {alsoShown.length === 0 && (
+                    <p className="text-xs text-ink-3">No knowledge base matches “{alsoFilter}”.</p>
+                  )}
+                  </div>
+                  <p className="text-xs text-ink-3">
+                    Searches these with this one and merges the matches, as an agent with several
+                    knowledge bases attached would.
+                  </p>
+                </fieldset>
+              )}
+
+              <label className="flex items-center gap-2 text-xs text-ink-2">
+                <input
+                  type="checkbox"
+                  checked={rerank}
+                  onChange={(event) => change('rerank', event.target.checked)}
+                />
+                Re-rank the results
+              </label>
+
+              {/* 4.6: what agents' searches can do beyond the ranking itself. */}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`pg-rewrites-${kb.id}`}>Question rewrites</Label>
+                <Select value={rewrites} onValueChange={(value) => setRewrites(value as 'configured' | 'off')}>
+                  <SelectTrigger id={`pg-rewrites-${kb.id}`} aria-label="Question rewrites">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="configured">As configured</SelectItem>
+                    <SelectItem value="off">Off: search the question as asked</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`pg-rounds-${kb.id}`}>Deep search</Label>
+                <Select value={String(rounds)} onValueChange={(value) => setRounds(Number(value))}>
+                  <SelectTrigger id={`pg-rounds-${kb.id}`} aria-label="Deep search">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">One search</SelectItem>
+                    {[2, 3, 4, 5].map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        Up to {n} rounds
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`pg-budget-${kb.id}`}>Pack for a context of</Label>
+                <Input
+                  id={`pg-budget-${kb.id}`}
+                  aria-label="Token budget"
+                  inputMode="numeric"
+                  placeholder="No limit (tokens)"
+                  value={budget}
+                  onChange={(event) => setBudget(event.target.value.replace(/[^0-9]/g, ''))}
+                />
+                <p className="text-xs text-ink-3">
+                  Keeps what fits, in the order an agent would read it.
+                </p>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-ink-2">
+                <input
+                  type="checkbox"
+                  checked={explain}
+                  onChange={(event) => setExplain(event.target.checked)}
+                />
+                Show why each result matched
+              </label>
+            </div>
+          </Disclosure>
         </aside>
       </div>
     </div>

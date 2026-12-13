@@ -505,16 +505,24 @@ describe('KnowledgeNewPage', () => {
     expect(await screen.findByText('Detail page')).toBeInTheDocument();
   });
 
-  it('keeps the settings out of the way until they are asked for', async () => {
+  it('names the embedding model with the store, in step 3 (journey review 5c)', async () => {
+    // It sat folded in step 5, so the rail named a model nobody had chosen.
     stubApi();
     mount();
-    expect(screen.getByText('How should it work?').closest('details')?.open).toBe(false);
+    expect(within(step(3)).getByLabelText('Embedding model')).toBeInTheDocument();
+    expect(screen.queryByText('How should it work?')).toBeNull();
+  });
+
+  it('has one Finish, at the end of the steps (journey review 5d)', async () => {
+    stubApi();
+    mount();
+    expect(screen.getAllByRole('button', { name: /^Finish$/ })).toHaveLength(1);
+    expect(screen.getByTestId('wizard-progress')).toHaveTextContent('0 of 5 steps done');
   });
 
   it('copies the Embedding collection’s head into the field', async () => {
     stubApi(SOURCES, [EMBEDDING_COLLECTION]);
     mount();
-    fireEvent.click(screen.getByText('How should it work?'));
     await vi.waitFor(() =>
       expect(screen.getByLabelText('Embedding model')).toHaveTextContent('vectors-primary'),
     );

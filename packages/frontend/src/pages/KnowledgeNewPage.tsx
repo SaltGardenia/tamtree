@@ -53,12 +53,10 @@ import {
   DETAIL_PAGE_FRAME,
   DETAIL_PAGE_WRAPPER,
   DETAIL_RAIL_SCROLLING,
-  Disclosure,
   Field,
   Input,
   Notice,
   PageHeader,
-  Section,
   Textarea,
   useToast,
 } from '../components/ui';
@@ -760,9 +758,13 @@ export function KnowledgeNewPage() {
                   {saveLabel}
                 </span>
               )}
-              <Button disabled={!canFinish} onClick={() => finish.mutate()}>
-                {finish.isPending ? 'Finishing…' : 'Finish'}
-              </Button>
+              {/* Journey review (2026-12-13, decided 5d): one Finish, at the end
+                  of step 5 where the steps lead. The hero's copy sat greyed out
+                  above four unfinished steps and read as a second way through.
+                  The hero says how far along the setup is instead. */}
+              <span className="text-sm text-ink-2 tabular-nums" data-testid="wizard-progress">
+                {doneCount} of 5 steps done
+              </span>
             </div>
           }
         />
@@ -934,6 +936,38 @@ export function KnowledgeNewPage() {
                 {backing === 'vector_store' ? (
                   <>
                     <StoragePicker value={storage} onChange={setStorage} idPrefix="kb" />
+                    {/* Journey review (2026-12-13, decided 5c): the model that makes
+                        the vectors is chosen with the store that holds them. It used
+                        to sit folded in step 5, so the rail named a model nobody had
+                        picked. Both are fixed once documents are indexed, and
+                        Settings groups them as "Storage & embedding" too. */}
+                    <Field
+                      htmlFor="kb-embed"
+                      label="Embedding model"
+                      hint={
+                        embedHead && embedProfile === embedHead.name && !touchedEmbed
+                          ? 'From the Embedding collection. It is copied here, not followed — reordering that collection later won’t move this base.'
+                          : 'Fixed once documents are indexed — changing it later means re-indexing.'
+                      }
+                    >
+                      <EmbeddingProfileSelect
+                        id="kb-embed"
+                        value={embedProfile}
+                        onChange={(next) => {
+                          setTouchedEmbed(true);
+                          setEmbedProfile(next);
+                        }}
+                      />
+                    </Field>
+                    {/* 4.8: no model yet, or one that doesn't fit the store:
+                        add one here rather than leaving for the Models page. */}
+                    <button
+                      type="button"
+                      className="self-start text-sm text-brand-ink hover:underline"
+                      onClick={() => setAddingModel(true)}
+                    >
+                      Add an embedding model
+                    </button>
                     {/* 4.8: the chosen model against the chosen store. */}
                     <StoreFitNotice
                       connectionId={storage.vector_store_connection_id}
@@ -1147,57 +1181,6 @@ export function KnowledgeNewPage() {
                   context="wizard"
                 />
 
-                {/* Advanced last and collapsed: plumbing must not compete with
-                    the decision above it, nor hide on another page. */}
-                <Disclosure
-                  icon={Settings2}
-                  title="How should it work?"
-                  description="You usually don’t need to touch these."
-                >
-                  <Section
-                    density="compact"
-                    icon={Settings2}
-                    title="Indexing"
-                    description="How your documents are turned into something searchable. Everything else — how documents are split, how often they’re re-read, retrieval tuning — is on the knowledge base’s own page."
-                  >
-                    <div className="flex flex-col gap-4 p-5">
-                      <Field
-                        htmlFor="kb-embed"
-                        label="Embedding model"
-                        hint={
-                          embedHead && embedProfile === embedHead.name && !touchedEmbed
-                            ? 'From the Embedding collection. It is copied here, not followed — reordering that collection later won’t move this base.'
-                            : 'Fixed once documents are indexed — changing it later means re-indexing.'
-                        }
-                      >
-                        <EmbeddingProfileSelect
-                          id="kb-embed"
-                          value={embedProfile}
-                          onChange={(next) => {
-                            setTouchedEmbed(true);
-                            setEmbedProfile(next);
-                          }}
-                        />
-                      </Field>
-                      {/* 4.8: no model yet, or one that doesn't fit the store:
-                          add one here rather than leaving for the Models page. */}
-                      <button
-                        type="button"
-                        className="self-start text-sm text-brand-ink hover:underline"
-                        onClick={() => setAddingModel(true)}
-                      >
-                        Add an embedding model
-                      </button>
-                      {backing === 'vector_store' && (
-                        <StoreFitNotice
-                          connectionId={storage.vector_store_connection_id}
-                          embedProfile={embedProfile === WORKSPACE_DEFAULT ? '' : embedProfile}
-                          onVerdict={setFit}
-                        />
-                      )}
-                    </div>
-                  </Section>
-                </Disclosure>
 
                 <div className="flex items-center gap-3">
                   <Button disabled={!canFinish} onClick={() => finish.mutate()}>

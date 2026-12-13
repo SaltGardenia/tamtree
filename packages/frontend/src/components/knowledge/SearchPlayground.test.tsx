@@ -603,6 +603,21 @@ describe('SearchPlayground — restricted bases (knowledge-plugins G2)', () => {
 
   // -- 4.5: an honest playground ---------------------------------------------
 
+  it('folds all but mode and results, and counts what it folds that changed (journey review)', async () => {
+    renderPlayground();
+    const fold = screen.getByText('More tuning').closest('details')!;
+    expect(fold.open).toBe(false);
+    // Mode and results stay outside the fold; the rest is inside it.
+    expect(fold.contains(screen.getByLabelText('Results'))).toBe(false);
+    expect(fold.contains(screen.getByLabelText('Relevance floor'))).toBe(true);
+    expect(fold.contains(screen.getByLabelText('Show why each result matched'))).toBe(true);
+    expect(screen.queryByTestId('more-tuning-changed')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText('Show why each result matched'));
+    fireEvent.change(screen.getByLabelText('Relevance floor'), { target: { value: '0.2' } });
+    expect(screen.getByTestId('more-tuning-changed')).toHaveTextContent('2 changed');
+  });
+
   it('marks tuned searches, and resets back to the base', async () => {
     searchMock.mockResolvedValue(result());
     renderPlayground(kb({ retriever_top_k: 5 }));

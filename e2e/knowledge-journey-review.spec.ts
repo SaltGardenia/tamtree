@@ -277,7 +277,7 @@ test('knowledge journey: create, wait, test, edit, re-test', async ({ page }) =>
     }
   });
   await step('D4 change chunk size', async () => {
-    const size = page.getByLabel(/Words per piece/i).first();
+    const size = page.getByLabel(/Piece size/i).first();
     await size.scrollIntoViewIfNeeded();
     await size.fill('300');
     await inventory(page, 'D4-chunk-changed');
@@ -300,7 +300,7 @@ test('knowledge journey: create, wait, test, edit, re-test', async ({ page }) =>
 
   // ---- E. re-test after editing ---------------------------------------------------
   await step('E1 retest new doc', async () => {
-    await page.goto(kbUrl);
+    await page.goto(`${kbUrl}?tab=test`);
     await page.waitForTimeout(8000);
     await ask('E1-q-remote', 'can I work from home?');
   });

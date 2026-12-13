@@ -412,6 +412,13 @@ section as the GitHub Release notes (see `RELEASING.md`).
   was listed as "pasted.txt".
 - **A document's name in the list looks clickable**, and the file name under it
   opens the document too.
+- **The knowledge Test tab opens with only the controls you need.** Search mode
+  and Results stay in view. Everything else, including "Also search", is under
+  **More tuning**, which shows how many of its settings this test has changed.
+- **The new knowledge base wizard asks for the embedding model with the store.**
+  Step 3 shows which model makes the vectors next to where they're kept, instead
+  of choosing one in a folded section of step 5. The wizard has a single Finish
+  button at the end of step 5, and its header shows how many steps are done.
 - **An unreachable OpenSearch store now says so instead of failing with a
   server error.** Searching a knowledge base whose OpenSearch cluster was down
   showed "Internal Server Error", and the store still read as answering. The
