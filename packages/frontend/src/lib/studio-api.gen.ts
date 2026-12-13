@@ -6563,6 +6563,46 @@ export interface paths {
         patch: operations["update_connection_api_vector_store_connections__connection_id__patch"];
         trace?: never;
     };
+    "/api/vector-store-connections/{connection_id}/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Connection Collections
+         * @description ADR D3: the collections this connection's credential can see.
+         */
+        get: operations["list_connection_collections_api_vector_store_connections__connection_id__collections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vector-store-connections/{connection_id}/collections/{collection}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe Connection Collection
+         * @description ADR D3: one collection's width, metric, size, fields and vectors.
+         */
+        get: operations["describe_connection_collection_api_vector_store_connections__connection_id__collections__collection__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vector-store-connections/{connection_id}/fit": {
         parameters: {
             query?: never;
@@ -7721,6 +7761,38 @@ export interface components {
             total_files: number;
         };
         /**
+         * AttachedIn
+         * @description The collection an attached knowledge base reads, and its mapping.
+         */
+        AttachedIn: {
+            /** Collection */
+            collection: string;
+            /**
+             * Id Field
+             * @default
+             */
+            id_field: string;
+            /** Metadata Fields */
+            metadata_fields?: string[];
+            /** Text Field */
+            text_field: string;
+            /**
+             * Title Field
+             * @default
+             */
+            title_field: string;
+            /**
+             * Uri Field
+             * @default
+             */
+            uri_field: string;
+            /**
+             * Vector
+             * @default
+             */
+            vector: string;
+        };
+        /**
          * AttachmentRef
          * @description P8.7 (WS6): a stored upload the chat harness turns into model input.
          *     Refs-not-payloads (§6.2) — only this small descriptor rides Temporal
@@ -8402,6 +8474,29 @@ export interface components {
             variables: {
                 [key: string]: unknown;
             };
+        };
+        /** CollectionListOut */
+        CollectionListOut: {
+            /** Items */
+            items: string[];
+        };
+        /**
+         * CollectionOut
+         * @description What an existing collection holds, for the attach form to map.
+         */
+        CollectionOut: {
+            /** Count */
+            count: number;
+            /** Dim */
+            dim: number;
+            /** Fields */
+            fields: string[];
+            /** Metric */
+            metric: string | null;
+            /** Name */
+            name: string;
+            /** Vectors */
+            vectors: string[];
         };
         /**
          * CollisionOut
@@ -11645,6 +11740,7 @@ export interface components {
         };
         /** KbCreate */
         KbCreate: {
+            attached?: components["schemas"]["AttachedIn"] | null;
             /** Backing */
             backing?: ("vector_store" | "provider") | null;
             /**
@@ -11681,6 +11777,12 @@ export interface components {
              * @default
              */
             embed_profile: string;
+            /**
+             * Mode
+             * @default managed
+             * @enum {string}
+             */
+            mode: "managed" | "attached";
             /** Name */
             name: string;
             pipeline?: components["schemas"]["KbPipeline"] | null;
@@ -11761,6 +11863,7 @@ export interface components {
         KbOut: {
             /** Active Document Count */
             active_document_count: number;
+            attached?: components["schemas"]["AttachedIn"] | null;
             /** Backing */
             backing: string | null;
             /** Chunk Count */
@@ -11799,6 +11902,12 @@ export interface components {
             index?: components["schemas"]["KbIndexOut"] | null;
             /** Last Synced At */
             last_synced_at: string | null;
+            /**
+             * Mode
+             * @default managed
+             * @enum {string}
+             */
+            mode: "managed" | "attached";
             /** Name */
             name: string;
             /** Pipeline */
@@ -28932,6 +29041,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_connection_collections_api_vector_store_connections__connection_id__collections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    describe_connection_collection_api_vector_store_connections__connection_id__collections__collection__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+                collection: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
                 };
             };
             /** @description Validation Error */

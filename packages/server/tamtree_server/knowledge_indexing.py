@@ -64,6 +64,7 @@ from tamtree_server.knowledge_generations import (
 from tamtree_server.knowledge_retrieval import (
     KnowledgeBaseDraftError,
     KnowledgeBaseNotFoundError,
+    KnowledgeBaseReadOnlyError,
     KnowledgeBaseUnboundError,
 )
 from tamtree_server.telemetry import record_soft_failure
@@ -1007,7 +1008,8 @@ class KnowledgeIndexService:
                     text(
                         "SELECT embed_profile, embed_model, chunk_strategy,"
                         " chunk_target_tokens, chunk_overlap_pct, prep,"
-                        " vector_store, vector_store_connection_id, backing, status"
+                        " vector_store, vector_store_connection_id, backing, status, mode,"
+                        " attached->>'collection' AS collection"
                         " FROM knowledge_bases WHERE id = :kb AND workspace_id = :ws"
                     ),
                     {"kb": kb_id, "ws": workspace_id},
@@ -1021,6 +1023,12 @@ class KnowledgeIndexService:
         if row.status == "draft":
             raise KnowledgeBaseDraftError(
                 "this knowledge base is a draft; finish setting it up before writing to it"
+            )
+        # ADR D3: nothing writes to a collection Tamtree did not make.
+        if row.mode == "attached":
+            raise KnowledgeBaseReadOnlyError(
+                f"this knowledge base reads the existing collection {row.collection!r}"
+                " and never writes to it; index into a knowledge base Tamtree manages"
             )
         return _KbConfig(
             embed_profile=str(row.embed_profile or ""),

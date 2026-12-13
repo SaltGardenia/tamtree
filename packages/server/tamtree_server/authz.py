@@ -578,6 +578,11 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("POST", "/api/vector-store-connections/{connection_id}/health"): Rule("read:workspace"),
     # 4.8: embeds one short text and probes the store, so an editor's action.
     ("POST", "/api/vector-store-connections/{connection_id}/fit"): Rule("write:knowledge"),
+    # ADR D3: what a store holds is shown to the people who may attach it.
+    ("GET", "/api/vector-store-connections/{connection_id}/collections"): Rule("write:knowledge"),
+    ("GET", "/api/vector-store-connections/{connection_id}/collections/{collection}"): Rule(
+        "write:knowledge"
+    ),
     # Knowledge indexing 3.4/2.4: drops the store refused, and forgetting one
     # (someone removed the collection by hand), an editor's action.
     ("GET", "/api/vector-store-connections/pending-drops"): Rule("read:workspace"),
@@ -1100,6 +1105,9 @@ PATH_PARAMS: dict[str, str | None] = {
     # Knowledge indexing 2.4/3.4: a collection a drop could not remove, which
     # belongs to the workspace (its connection may be gone).
     "drop_id": None,
+    # ADR D3: a collection's own name in the store, read through a connection
+    # that is already checked as this workspace's.
+    "collection": None,
 }
 
 

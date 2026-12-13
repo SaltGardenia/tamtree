@@ -603,7 +603,7 @@ async def connection_fit_check(
     name = str(row.name)
     metric = body.distance_metric or DEFAULT_DISTANCE_METRIC
 
-    dim, dim_problem = await _embedding_width(deps, ctx.workspace_id, body.embed_profile)
+    dim, dim_problem = await embedding_width(deps, ctx.workspace_id, body.embed_profile)
     max_dims, metrics, store_problem = await _store_limits(deps, ctx.workspace_id, row)
 
     def out(ok: bool | None, message: str) -> FitCheckOut:
@@ -635,7 +635,7 @@ async def connection_fit_check(
     return out(True, f"Ready to index: {dim}-d {metric} into {name}.")
 
 
-async def _embedding_width(
+async def embedding_width(
     deps: V1Deps, workspace_id: str, embed_profile: str
 ) -> tuple[int | None, str]:
     """The profile's vector width, by embedding one short text."""
@@ -694,3 +694,67 @@ async def _store_limits(
         [str(m) for m in raw_metrics] if isinstance(raw_metrics, list) else [],
         "" if data.get("ok", True) else f"the store's probe failed: {data.get('detail') or ''}",
     )
+
+
+# -- Phase 6 (ADR D3): the collections a connection can attach ------------------
+
+
+class CollectionListOut(BaseModel):
+    items: list[str]
+
+
+class CollectionOut(BaseModel):
+    """What an existing collection holds, for the attach form to map."""
+
+    name: str
+    dim: int
+    metric: str | None
+    count: int
+    fields: list[str]
+    vectors: list[str]
+
+
+async def _attachable(deps: V1Deps, workspace_id: str, connection_id: str) -> Any:
+    from tamtree_plugin_sdk.vectorstore import AttachableCollections
+
+    async with deps.db.begin() as conn:
+        await set_tenant(conn, workspace_id)
+        row = (await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": connection_id})).first()
+        if row is None:
+            raise ApiError(404, "not_found", f"connection {connection_id} not found")
+        try:
+            adapter = await resolve_kb_adapter(
+                conn,
+                deps.registry,
+                workspace_id=workspace_id,
+                vector_store=str(row.provider),
+                connection_id=connection_id,
+            )
+        except (UnknownVectorStoreError, ConnectionMisconfiguredError) as error:
+            raise ApiError(422, "validation_error", str(error)) from error
+    if not isinstance(adapter, AttachableCollections):
+        raise ApiError(
+            422, "validation_error", f"the {row.provider!r} store can't attach a collection"
+        )
+    return adapter
+
+
+@connections_router.get("/{connection_id}/collections")
+async def list_connection_collections(
+    connection_id: str, ctx: WorkspaceDep, deps: DepsDep
+) -> CollectionListOut:
+    """ADR D3: the collections this connection's credential can see."""
+    adapter = await _attachable(deps, ctx.workspace_id, connection_id)
+    return CollectionListOut(items=await adapter.list_collections(ctx.workspace_id))
+
+
+@connections_router.get("/{connection_id}/collections/{collection}")
+async def describe_connection_collection(
+    connection_id: str, collection: str, ctx: WorkspaceDep, deps: DepsDep
+) -> CollectionOut:
+    """ADR D3: one collection's width, metric, size, fields and vectors."""
+    adapter = await _attachable(deps, ctx.workspace_id, connection_id)
+    info = await adapter.describe_collection(ctx.workspace_id, collection)
+    if info is None:
+        raise ApiError(404, "not_found", f"there is no collection {collection!r} there")
+    return CollectionOut(name=collection, **info.model_dump())

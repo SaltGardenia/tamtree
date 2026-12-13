@@ -2822,6 +2822,61 @@
         "title": "AssetTrashPage",
         "type": "object"
       },
+      "AttachedIn": {
+        "description": "The collection an attached knowledge base reads, and its mapping.",
+        "properties": {
+          "collection": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Collection",
+            "type": "string"
+          },
+          "id_field": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Id Field",
+            "type": "string"
+          },
+          "metadata_fields": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Metadata Fields",
+            "type": "array"
+          },
+          "text_field": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Text Field",
+            "type": "string"
+          },
+          "title_field": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Title Field",
+            "type": "string"
+          },
+          "uri_field": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Uri Field",
+            "type": "string"
+          },
+          "vector": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Vector",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collection",
+          "text_field"
+        ],
+        "title": "AttachedIn",
+        "type": "object"
+      },
       "AttachmentRef": {
         "description": "P8.7 (WS6): a stored upload the chat harness turns into model input.\nRefs-not-payloads (\u00a76.2) \u2014 only this small descriptor rides Temporal\nhistory and the `human_input` signal; the bytes stay in the object store\nunder `key`, fetched activity-side by the harness at segment build. The\ncontent type is validated against the server-side allowlist before a ref\nis ever minted, so the harness trusts it to pick the model-input shape.",
         "properties": {
@@ -4714,6 +4769,74 @@
           "ok"
         ],
         "title": "CodeTestOut",
+        "type": "object"
+      },
+      "CollectionListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CollectionListOut",
+        "type": "object"
+      },
+      "CollectionOut": {
+        "description": "What an existing collection holds, for the attach form to map.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "dim": {
+            "title": "Dim",
+            "type": "integer"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "vectors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Vectors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "dim",
+          "metric",
+          "count",
+          "fields",
+          "vectors"
+        ],
+        "title": "CollectionOut",
         "type": "object"
       },
       "CollisionOut": {
@@ -12820,6 +12943,16 @@
       },
       "KbCreate": {
         "properties": {
+          "attached": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachedIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "backing": {
             "anyOf": [
               {
@@ -12874,6 +13007,15 @@
           "embed_profile": {
             "default": "",
             "title": "Embed Profile",
+            "type": "string"
+          },
+          "mode": {
+            "default": "managed",
+            "enum": [
+              "managed",
+              "attached"
+            ],
+            "title": "Mode",
             "type": "string"
           },
           "name": {
@@ -13086,6 +13228,16 @@
             "title": "Active Document Count",
             "type": "integer"
           },
+          "attached": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachedIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "backing": {
             "anyOf": [
               {
@@ -13176,6 +13328,15 @@
               }
             ],
             "title": "Last Synced At"
+          },
+          "mode": {
+            "default": "managed",
+            "enum": [
+              "managed",
+              "attached"
+            ],
+            "title": "Mode",
+            "type": "string"
           },
           "name": {
             "title": "Name",

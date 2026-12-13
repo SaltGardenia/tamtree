@@ -48,6 +48,8 @@ from tamtree_plugin_sdk.retrieval import (
     StageTrace,
 )
 from tamtree_plugin_sdk.vectorstore import (
+    AttachableCollections,
+    AttachedMapping,
     Chunk,
     ChunkIterable,
     NeighborSearchable,
@@ -126,6 +128,9 @@ class KbRetrievalConfig:
     #: 2.2: the model the active generation's vectors were made with. A query
     #: embedded by another is refused rather than compared against them.
     embed_model: str = ""
+    #: ADR D3: for an attached KB, the collection it reads and its mapping;
+    #: `None` for every KB Tamtree manages.
+    attached: tuple[str, AttachedMapping] | None = None
 
 
 def _guard_query_model(indexed_with: str, profile: dict[str, Any]) -> None:
@@ -261,6 +266,17 @@ class VectorStoreProvider:
         effective_alpha = float(alpha) if isinstance(alpha, (int, float)) else config.alpha
         effective_radius = as_radius(options.get("neighbor_radius"), config.neighbor_radius)
         explain = bool(options.get("explain", False))
+        # B3: what ran short of what was asked, in the order it happened. Never
+        # silent — the agent tool and the playground both show it.
+        degraded: list[str] = []
+        if config.attached is not None:
+            # ADR D3: an attached collection is searched by meaning only (no
+            # keyword scoring over someone else's payload yet), and it has no
+            # passage order to pull neighbours along.
+            if effective_mode != "dense":
+                degraded.append("dense-only")
+            effective_mode = "dense"
+            effective_radius = 0
 
         # P5.2: re-ranking on means fetching a candidate pool rather than the
         # answer. `rerank=None` inherits the KB's setting, which is off unless a
@@ -274,9 +290,6 @@ class VectorStoreProvider:
         reranker = self._reranker(rerank_profile) if wants_rerank else None
         fetch_k = _overfetch(effective_k) if reranker is not None else effective_k
 
-        # B3: what ran short of what was asked, in the order it happened. Never
-        # silent — the agent tool and the playground both show it.
-        degraded: list[str] = []
         adapter = await self._adapter(workspace_id)
         # 2.2: the active generation's collection, not necessarily the KB id.
         key = config.index_key or kb_id
@@ -294,7 +307,7 @@ class VectorStoreProvider:
                 # The embedder is down. A store that scores keywords itself can
                 # still answer, worse but honestly labelled; one that cannot has
                 # nothing to search with.
-                if not adapter.capabilities.native_keyword:
+                if config.attached is not None or not adapter.capabilities.native_keyword:
                     raise StoreUnavailableError(
                         f"embedding model {config.embed_profile or '(workspace default)'}",
                         "unreachable, and this store cannot search by keyword alone",
@@ -308,18 +321,24 @@ class VectorStoreProvider:
             workspace_id=workspace_id,
             key=self._store_key(),
             target=self._store_target(),
-            call=lambda: self._dispatch(
-                adapter,
-                workspace_id,
-                key,
-                query,
-                k=fetch_k,
-                mode=effective_mode,
-                embedding=embedding,
-                filters=effective_filters or None,
-                alpha=effective_alpha,
-                metric=config.distance_metric,
-                explain=explain,
+            call=lambda: (
+                self._search_attached(
+                    adapter, workspace_id, embedding, fetch_k, effective_filters or None
+                )
+                if config.attached is not None
+                else self._dispatch(
+                    adapter,
+                    workspace_id,
+                    key,
+                    query,
+                    k=fetch_k,
+                    mode=effective_mode,
+                    embedding=embedding,
+                    filters=effective_filters or None,
+                    alpha=effective_alpha,
+                    metric=config.distance_metric,
+                    explain=explain,
+                )
             ),
         )
 
@@ -378,11 +397,22 @@ class VectorStoreProvider:
             context = {}
             degraded.append("context_unavailable")
 
-        titles = await self._document_titles(
-            workspace_id,
-            kb_id,
-            {s.chunk.document_id for s in scored}
-            | {chunk.document_id for group in context.values() for chunk in group},
+        titles = (
+            # ADR D3: an attached collection keeps no document rows; its
+            # mapping put the title (or link) on each hit.
+            {
+                s.chunk.document_id: str(
+                    s.chunk.metadata.get("title") or s.chunk.metadata.get("uri") or ""
+                )
+                for s in scored
+            }
+            if config.attached is not None
+            else await self._document_titles(
+                workspace_id,
+                kb_id,
+                {s.chunk.document_id for s in scored}
+                | {chunk.document_id for group in context.values() for chunk in group},
+            )
         )
         # Each hit is followed by its own context, rather than every hit and
         # then every neighbour: the point of a context chunk is that it sits
@@ -561,6 +591,26 @@ class VectorStoreProvider:
             metric=metric,
         )
 
+    async def _search_attached(
+        self,
+        adapter: Any,
+        workspace_id: str,
+        embedding: list[float] | None,
+        k: int,
+        filters: dict[str, Any] | None,
+    ) -> list[ScoredChunk]:
+        """ADR D3: the attached collection, read through its mapping."""
+        assert self._config.attached is not None
+        if not isinstance(adapter, AttachableCollections):
+            raise StoreUnavailableError(
+                f"vector store {self._config.vector_store!r}",
+                "can no longer read an attached collection",
+            )
+        collection, mapping = self._config.attached
+        return await adapter.search_attached(
+            workspace_id, collection, list(embedding or []), k, mapping, filters=filters
+        )
+
     async def _embed_query(
         self, workspace_id: str, embed_profile: str, query: str, *, indexed_with: str = ""
     ) -> list[float]:
@@ -665,7 +715,7 @@ class VectorStoreProvider:
         Scoped by kb_id as well as workspace so a forged document id cannot name
         a row in another KB (BC3).
         """
-        if not document_ids:
+        if not document_ids or self._config.attached is not None:
             return {}
         async with self._engine.begin() as conn:
             await set_tenant(conn, workspace_id)

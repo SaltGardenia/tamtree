@@ -2418,6 +2418,38 @@ export interface components {
             total_files: number;
         };
         /**
+         * AttachedIn
+         * @description The collection an attached knowledge base reads, and its mapping.
+         */
+        AttachedIn: {
+            /** Collection */
+            collection: string;
+            /**
+             * Id Field
+             * @default
+             */
+            id_field: string;
+            /** Metadata Fields */
+            metadata_fields?: string[];
+            /** Text Field */
+            text_field: string;
+            /**
+             * Title Field
+             * @default
+             */
+            title_field: string;
+            /**
+             * Uri Field
+             * @default
+             */
+            uri_field: string;
+            /**
+             * Vector
+             * @default
+             */
+            vector: string;
+        };
+        /**
          * AttachmentRef
          * @description P8.7 (WS6): a stored upload the chat harness turns into model input.
          *     Refs-not-payloads (§6.2) — only this small descriptor rides Temporal
@@ -3099,6 +3131,29 @@ export interface components {
             variables: {
                 [key: string]: unknown;
             };
+        };
+        /** CollectionListOut */
+        CollectionListOut: {
+            /** Items */
+            items: string[];
+        };
+        /**
+         * CollectionOut
+         * @description What an existing collection holds, for the attach form to map.
+         */
+        CollectionOut: {
+            /** Count */
+            count: number;
+            /** Dim */
+            dim: number;
+            /** Fields */
+            fields: string[];
+            /** Metric */
+            metric: string | null;
+            /** Name */
+            name: string;
+            /** Vectors */
+            vectors: string[];
         };
         /**
          * CollisionOut
@@ -6342,6 +6397,7 @@ export interface components {
         };
         /** KbCreate */
         KbCreate: {
+            attached?: components["schemas"]["AttachedIn"] | null;
             /** Backing */
             backing?: ("vector_store" | "provider") | null;
             /**
@@ -6378,6 +6434,12 @@ export interface components {
              * @default
              */
             embed_profile: string;
+            /**
+             * Mode
+             * @default managed
+             * @enum {string}
+             */
+            mode: "managed" | "attached";
             /** Name */
             name: string;
             pipeline?: components["schemas"]["KbPipeline"] | null;
@@ -6458,6 +6520,7 @@ export interface components {
         KbOut: {
             /** Active Document Count */
             active_document_count: number;
+            attached?: components["schemas"]["AttachedIn"] | null;
             /** Backing */
             backing: string | null;
             /** Chunk Count */
@@ -6496,6 +6559,12 @@ export interface components {
             index?: components["schemas"]["KbIndexOut"] | null;
             /** Last Synced At */
             last_synced_at: string | null;
+            /**
+             * Mode
+             * @default managed
+             * @enum {string}
+             */
+            mode: "managed" | "attached";
             /** Name */
             name: string;
             /** Pipeline */

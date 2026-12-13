@@ -51,6 +51,7 @@ from tamtree_plugin_sdk.vectorstore import DEFAULT_DISTANCE_METRIC, Chunk
 
 from tamtree_server.context_packing import PackOrder
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.knowledge_attached_model import attached_mapping
 from tamtree_server.knowledge_errors import as_knowledge_error
 from tamtree_server.knowledge_generations import index_key
 from tamtree_server.knowledge_pipeline import StageRef, parse_query_pipeline
@@ -118,6 +119,11 @@ class KnowledgeBaseDraftError(RuntimeError):
     """H2: the KB is still a draft — its setup wizard has not been finished.
     Nothing may use a draft: search, the agent tool, workflow nodes and index
     steps all refuse it, and the API answers `409 draft`."""
+
+
+class KnowledgeBaseReadOnlyError(RuntimeError):
+    """ADR D3: the KB reads an existing collection and never writes to it. A
+    workflow's index step refuses it, as the API's write routes do."""
 
 
 @dataclass(frozen=True)
@@ -307,12 +313,18 @@ class KnowledgeRetrievalService:
                     text(
                         "SELECT count(*) AS documents,"
                         " count(*) FILTER (WHERE status IN ('pending', 'ingesting')) AS coming,"
-                        " count(*) FILTER (WHERE status = 'ready' AND chunk_count > 0) AS ready"
+                        " count(*) FILTER (WHERE status = 'ready' AND chunk_count > 0) AS ready,"
+                        # ADR D3: an attached base keeps no document rows, so
+                        # "no documents" says nothing about it.
+                        " (SELECT bool_or(mode = 'attached') FROM knowledge_bases"
+                        "  WHERE id = ANY(CAST(:kbs AS uuid[]))) AS attached"
                         " FROM kb_documents WHERE kb_id = ANY(CAST(:kbs AS uuid[]))"
                     ),
                     {"kbs": bases},
                 )
             ).one()
+        if row.attached:
+            return None
         if int(row.documents) == 0:
             return "kb_empty"
         if int(row.ready) == 0 and int(row.coming) > 0:
@@ -390,7 +402,7 @@ class KnowledgeRetrievalService:
                         " AS vector_store_connection_id,"
                         " k.retriever_neighbor_radius, k.rerank_profile, k.rerank_top_n,"
                         " k.query_pipeline, k.restricted, k.status, k.active_generation,"
-                        " k.embed_model,"
+                        " k.embed_model, k.mode, k.attached,"
                         " (SELECT count(*) FROM kb_documents d WHERE d.kb_id = k.id)"
                         " AS corpus_documents,"
                         " (SELECT coalesce(sum(d.token_count), 0) FROM kb_documents d"
@@ -438,6 +450,8 @@ class KnowledgeRetrievalService:
             corpus_tokens=int(row.corpus_tokens or 0),
             index_key=index_key(kb_id, int(row.active_generation or 0)),
             embed_model=str(row.embed_model or ""),
+            # ADR D3: the collection an attached base reads, and its mapping.
+            attached=attached_mapping(row.attached) if row.mode == "attached" else None,
         )
 
 

@@ -5,10 +5,12 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.kb_create_backing_type_0 import KbCreateBackingType0
+from ..models.kb_create_mode import KbCreateMode
 from ..models.kb_create_status import KbCreateStatus
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.attached_in import AttachedIn
     from ..models.kb_create_draft import KbCreateDraft
     from ..models.kb_create_provider_config import KbCreateProviderConfig
     from ..models.kb_create_retriever_filters import KbCreateRetrieverFilters
@@ -25,6 +27,7 @@ class KbCreate:
     """
     Attributes:
         name (str):
+        attached (Union['AttachedIn', None, Unset]):
         backing (Union[KbCreateBackingType0, None, Unset]):
         chunk_overlap_pct (Union[Unset, int]):  Default: 15.
         chunk_strategy (Union[Unset, str]):  Default: 'auto'.
@@ -33,6 +36,7 @@ class KbCreate:
         distance_metric (Union[Unset, str]):  Default: 'cosine'.
         draft (Union[Unset, KbCreateDraft]):
         embed_profile (Union[Unset, str]):  Default: ''.
+        mode (Union[Unset, KbCreateMode]):  Default: KbCreateMode.MANAGED.
         pipeline (Union['KbPipeline', None, Unset]):
         prep (Union['PrepIn', None, Unset]):
         provider (Union[None, Unset, str]):
@@ -53,6 +57,7 @@ class KbCreate:
     """
 
     name: str
+    attached: Union["AttachedIn", None, Unset] = UNSET
     backing: Union[KbCreateBackingType0, None, Unset] = UNSET
     chunk_overlap_pct: Union[Unset, int] = 15
     chunk_strategy: Union[Unset, str] = "auto"
@@ -61,6 +66,7 @@ class KbCreate:
     distance_metric: Union[Unset, str] = "cosine"
     draft: Union[Unset, "KbCreateDraft"] = UNSET
     embed_profile: Union[Unset, str] = ""
+    mode: Union[Unset, KbCreateMode] = KbCreateMode.MANAGED
     pipeline: Union["KbPipeline", None, Unset] = UNSET
     prep: Union["PrepIn", None, Unset] = UNSET
     provider: Union[None, Unset, str] = UNSET
@@ -81,11 +87,20 @@ class KbCreate:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.attached_in import AttachedIn
         from ..models.kb_pipeline import KbPipeline
         from ..models.kb_query_pipeline import KbQueryPipeline
         from ..models.prep_in import PrepIn
 
         name = self.name
+
+        attached: Union[None, Unset, dict[str, Any]]
+        if isinstance(self.attached, Unset):
+            attached = UNSET
+        elif isinstance(self.attached, AttachedIn):
+            attached = self.attached.to_dict()
+        else:
+            attached = self.attached
 
         backing: Union[None, Unset, str]
         if isinstance(self.backing, Unset):
@@ -110,6 +125,10 @@ class KbCreate:
             draft = self.draft.to_dict()
 
         embed_profile = self.embed_profile
+
+        mode: Union[Unset, str] = UNSET
+        if not isinstance(self.mode, Unset):
+            mode = self.mode.value
 
         pipeline: Union[None, Unset, dict[str, Any]]
         if isinstance(self.pipeline, Unset):
@@ -196,6 +215,8 @@ class KbCreate:
                 "name": name,
             }
         )
+        if attached is not UNSET:
+            field_dict["attached"] = attached
         if backing is not UNSET:
             field_dict["backing"] = backing
         if chunk_overlap_pct is not UNSET:
@@ -212,6 +233,8 @@ class KbCreate:
             field_dict["draft"] = draft
         if embed_profile is not UNSET:
             field_dict["embed_profile"] = embed_profile
+        if mode is not UNSET:
+            field_dict["mode"] = mode
         if pipeline is not UNSET:
             field_dict["pipeline"] = pipeline
         if prep is not UNSET:
@@ -251,6 +274,7 @@ class KbCreate:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.attached_in import AttachedIn
         from ..models.kb_create_draft import KbCreateDraft
         from ..models.kb_create_provider_config import KbCreateProviderConfig
         from ..models.kb_create_retriever_filters import KbCreateRetrieverFilters
@@ -260,6 +284,23 @@ class KbCreate:
 
         d = dict(src_dict)
         name = d.pop("name")
+
+        def _parse_attached(data: object) -> Union["AttachedIn", None, Unset]:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                attached_type_0 = AttachedIn.from_dict(data)
+
+                return attached_type_0
+            except:  # noqa: E722
+                pass
+            return cast(Union["AttachedIn", None, Unset], data)
+
+        attached = _parse_attached(d.pop("attached", UNSET))
 
         def _parse_backing(data: object) -> Union[KbCreateBackingType0, None, Unset]:
             if data is None:
@@ -296,6 +337,13 @@ class KbCreate:
             draft = KbCreateDraft.from_dict(_draft)
 
         embed_profile = d.pop("embed_profile", UNSET)
+
+        _mode = d.pop("mode", UNSET)
+        mode: Union[Unset, KbCreateMode]
+        if isinstance(_mode, Unset):
+            mode = UNSET
+        else:
+            mode = KbCreateMode(_mode)
 
         def _parse_pipeline(data: object) -> Union["KbPipeline", None, Unset]:
             if data is None:
@@ -428,6 +476,7 @@ class KbCreate:
 
         kb_create = cls(
             name=name,
+            attached=attached,
             backing=backing,
             chunk_overlap_pct=chunk_overlap_pct,
             chunk_strategy=chunk_strategy,
@@ -436,6 +485,7 @@ class KbCreate:
             distance_metric=distance_metric,
             draft=draft,
             embed_profile=embed_profile,
+            mode=mode,
             pipeline=pipeline,
             prep=prep,
             provider=provider,

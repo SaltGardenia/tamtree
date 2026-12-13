@@ -2968,7 +2968,9 @@ async def test_an_agent_can_answer_in_its_own_voice_and_model(
         def model_context(self, workspace_id: str, kb_id: str) -> Model:
             return Model()
 
-    async def resolve(self: object, workspace_id: str, agent_id: str, **_: object) -> dict[str, object]:
+    async def resolve(
+        self: object, workspace_id: str, agent_id: str, **_: object
+    ) -> dict[str, object]:
         return {"instructions": "Answer warmly.", "persona": "", "model_profile": "hr-model"}
 
     monkeypatch.setattr(agentresolver.PostgresAgentResolver, "resolve_agent", resolve)

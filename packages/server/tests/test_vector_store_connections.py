@@ -824,7 +824,7 @@ async def test_the_fit_check_says_whether_vectors_fit_the_store(
     async def store(*_: Any) -> tuple[int | None, list[str], str]:
         return limits[0], limits[1], ""
 
-    monkeypatch.setattr(module, "_embedding_width", width)
+    monkeypatch.setattr(module, "embedding_width", width)
     monkeypatch.setattr(module, "_store_limits", store)
     created = await _connection(api, admin_engine)
     assert created.status_code == 201, created.text

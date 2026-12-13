@@ -133,6 +133,21 @@ section as the GitHub Release notes (see `RELEASING.md`).
   picks the right one. The "only answer for people allowed to see each passage"
   setting is offered only where a source can tell who may see what (a provider
   that declares it), or where it is already on.
+- **Attach a knowledge base to a collection you already have (API).** A
+  knowledge base created with `mode: "attached"` reads an existing Qdrant or
+  OpenSearch collection on one of your connections, through a field mapping
+  (`attached`: the collection, the text field, and optionally the id, title,
+  link and metadata fields and the vector name). Attaching checks the
+  collection is there, has the text field and vector, and that the embedding
+  model makes vectors of the collection's width, and takes the collection's
+  distance metric. Agents, workflow search steps and the Test tab search it
+  by meaning only (marked `dense-only`). Tamtree never writes to it: adding,
+  re-indexing, rebuilding, syncing or deleting documents answers
+  `409 attached_read_only`, a workflow's index step into it fails with the
+  same reason, and deleting the knowledge base leaves the collection
+  untouched. New routes list and describe a connection's collections:
+  `GET /api/vector-store-connections/{id}/collections` and
+  `…/collections/{collection}`. The Studio screens follow.
 - **Plugin SDK contracts 2.18.0: attached collections.** Vector store
   adapters can implement `AttachableCollections` (`list_collections`,
   `describe_collection`, `search_attached`) and `AttachedScrollable`

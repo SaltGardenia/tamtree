@@ -63,6 +63,7 @@ from .asset_patch_metadata_type_0 import AssetPatchMetadataType0
 from .asset_retention_in import AssetRetentionIn
 from .asset_retention_out import AssetRetentionOut
 from .asset_trash_page import AssetTrashPage
+from .attached_in import AttachedIn
 from .attachment_ref import AttachmentRef
 from .audit_entry_out import AuditEntryOut
 from .audit_entry_out_metadata import AuditEntryOutMetadata
@@ -117,6 +118,8 @@ from .code_test_out import CodeTestOut
 from .code_test_out_inputs import CodeTestOutInputs
 from .code_test_out_items_type_0_item import CodeTestOutItemsType0Item
 from .code_test_out_variables import CodeTestOutVariables
+from .collection_list_out import CollectionListOut
+from .collection_out import CollectionOut
 from .collision_out import CollisionOut
 from .command_block import CommandBlock
 from .component_state_out import ComponentStateOut
@@ -403,12 +406,14 @@ from .kb_answer_request_order import KbAnswerRequestOrder
 from .kb_create import KbCreate
 from .kb_create_backing_type_0 import KbCreateBackingType0
 from .kb_create_draft import KbCreateDraft
+from .kb_create_mode import KbCreateMode
 from .kb_create_provider_config import KbCreateProviderConfig
 from .kb_create_retriever_filters import KbCreateRetrieverFilters
 from .kb_create_status import KbCreateStatus
 from .kb_index_out import KbIndexOut
 from .kb_out import KbOut
 from .kb_out_draft import KbOutDraft
+from .kb_out_mode import KbOutMode
 from .kb_out_pipeline_type_0 import KbOutPipelineType0
 from .kb_out_prep import KbOutPrep
 from .kb_out_provider_config import KbOutProviderConfig
@@ -999,6 +1004,7 @@ __all__ = (
     "AssetRetentionIn",
     "AssetRetentionOut",
     "AssetTrashPage",
+    "AttachedIn",
     "AttachmentRef",
     "AuditEntryOut",
     "AuditEntryOutMetadata",
@@ -1053,6 +1059,8 @@ __all__ = (
     "CodeTestOutInputs",
     "CodeTestOutItemsType0Item",
     "CodeTestOutVariables",
+    "CollectionListOut",
+    "CollectionOut",
     "CollisionOut",
     "CommandBlock",
     "ComponentStateOut",
@@ -1337,12 +1345,14 @@ __all__ = (
     "KbCreate",
     "KbCreateBackingType0",
     "KbCreateDraft",
+    "KbCreateMode",
     "KbCreateProviderConfig",
     "KbCreateRetrieverFilters",
     "KbCreateStatus",
     "KbIndexOut",
     "KbOut",
     "KbOutDraft",
+    "KbOutMode",
     "KbOutPipelineType0",
     "KbOutPrep",
     "KbOutProviderConfig",

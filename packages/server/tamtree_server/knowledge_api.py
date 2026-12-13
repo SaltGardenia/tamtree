@@ -55,6 +55,12 @@ from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.golden_set import MAX_GOLDEN_CASES, draft_cases, sample_chunks
 from tamtree_server.kb_sync import SYNC_INTERVALS, kind_is_re_syncable
 from tamtree_server.keyset import PageLimit, keyset
+from tamtree_server.knowledge_attached import (
+    ATTACHED_READ_ONLY,
+    AttachedIn,
+    NotAttached,
+    validate_attach,
+)
 from tamtree_server.knowledge_generations import (
     active_generation,
     empty_index,
@@ -416,6 +422,10 @@ class KbCreate(BaseModel):
     status: Literal["draft", "active"] = "active"
     #: H2: the wizard's own state, so a draft reopens where it was left.
     draft: dict[str, object] = Field(default_factory=dict)
+    #: ADR D3: `attached` reads an existing collection on the chosen
+    #: connection, read-only, through `attached`'s mapping.
+    mode: Literal["managed", "attached"] = "managed"
+    attached: AttachedIn | None = None
 
 
 class KbUpdate(BaseModel):
@@ -561,6 +571,11 @@ class KbOut(BaseModel):
     draft: dict[str, object] = Field(default_factory=dict)
     #: 2.2/2.3: the index behind a vector-store KB, on the detail read only.
     index: KbIndexOut | None = None
+    #: ADR D3: `attached` reads an existing collection, read-only; `managed`
+    #: is every other knowledge base.
+    mode: Literal["managed", "attached"] = "managed"
+    #: ADR D3: the collection an attached base reads, and its mapping.
+    attached: AttachedIn | None = None
 
 
 class KbPage(BaseModel):
@@ -576,7 +591,7 @@ _SELECT = (
     " k.rerank_profile, k.rerank_top_n,"
     " k.distance_metric, k.vector_store, k.embed_model,"
     " k.backing, k.provider, k.provider_config, k.pipeline, k.query_pipeline, k.restricted,"
-    " k.sync_frequency, k.last_synced_at, k.status, k.draft,"
+    " k.sync_frequency, k.last_synced_at, k.status, k.draft, k.mode, k.attached,"
     " k.created_at, k.updated_at,"
     " (SELECT count(*) FROM kb_documents d WHERE d.kb_id = k.id) AS document_count,"
     " (SELECT count(*) FROM kb_documents d WHERE d.kb_id = k.id"
@@ -633,6 +648,12 @@ def _kb_out(row: object) -> KbOut:
         pipeline=_as_dict(r.pipeline) or None,  # type: ignore[attr-defined]
         query_pipeline=_as_dict(r.query_pipeline) or None,  # type: ignore[attr-defined]
         restricted=bool(r.restricted),  # type: ignore[attr-defined]
+        mode="attached" if r.mode == "attached" else "managed",  # type: ignore[attr-defined]
+        attached=(
+            AttachedIn.model_validate(_as_dict(r.attached))  # type: ignore[attr-defined]
+            if _as_dict(r.attached)  # type: ignore[attr-defined]
+            else None
+        ),
         embed_model=str(r.embed_model or ""),  # type: ignore[attr-defined]
         sync_frequency=str(r.sync_frequency),  # type: ignore[attr-defined]
         last_synced_at=r.last_synced_at,  # type: ignore[attr-defined]
@@ -716,6 +737,28 @@ async def create_kb(body: KbCreate, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
     )
     _validate_pipeline(deps, body.pipeline)
     _validate_query_pipeline(deps, body.query_pipeline)
+    distance_metric = body.distance_metric
+    if body.mode == "attached":
+        # ADR D3: checked against the collection before anything is saved.
+        if body.backing != "vector_store" or not body.vector_store_connection_id:
+            raise ApiError(
+                422,
+                "validation_error",
+                "an attached knowledge base names a vector store connection",
+            )
+        if body.attached is None:
+            raise ApiError(422, "validation_error", "name the collection to attach and its fields")
+        if body.status == "draft":
+            raise ApiError(422, "validation_error", "an attached knowledge base is never a draft")
+        info = await validate_attach(
+            deps,
+            ctx.workspace_id,
+            connection_id=body.vector_store_connection_id,
+            vector_store=str(vector_store or ""),
+            embed_profile=body.embed_profile,
+            attached=body.attached,
+        )
+        distance_metric = info.metric or DEFAULT_DISTANCE_METRIC
     kb_id = str(uuid7())
     async with _tx(deps, ctx.workspace_id) as conn:
         try:
@@ -729,7 +772,7 @@ async def create_kb(body: KbCreate, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
                     " rerank_profile, rerank_top_n,"
                     " distance_metric, vector_store, vector_store_connection_id,"
                     " backing, provider, provider_config, pipeline, query_pipeline,"
-                    " restricted, sync_frequency, status, draft)"
+                    " restricted, sync_frequency, status, draft, mode, attached)"
                     " VALUES (:id, :workspace_id, :name, :description, :embed_profile,"
                     " :chunk_target_tokens, :chunk_overlap_pct, :chunk_strategy,"
                     " CAST(:prep AS jsonb), :retriever_mode,"
@@ -740,7 +783,8 @@ async def create_kb(body: KbCreate, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
                     " :distance_metric, :vector_store, :vector_store_connection_id,"
                     " :backing, :provider, CAST(:provider_config AS jsonb),"
                     " CAST(:pipeline AS jsonb), CAST(:query_pipeline AS jsonb),"
-                    " :restricted, :sync_frequency, :status, CAST(:draft AS jsonb))"
+                    " :restricted, :sync_frequency, :status, CAST(:draft AS jsonb),"
+                    " :mode, CAST(:attached AS jsonb))"
                 ),
                 {
                     "id": kb_id,
@@ -760,7 +804,7 @@ async def create_kb(body: KbCreate, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
                     "retriever_neighbor_radius": body.retriever_neighbor_radius,
                     "rerank_profile": body.rerank_profile,
                     "rerank_top_n": body.rerank_top_n,
-                    "distance_metric": body.distance_metric,
+                    "distance_metric": distance_metric,
                     "vector_store": vector_store,
                     "vector_store_connection_id": (
                         body.vector_store_connection_id if body.backing == "vector_store" else None
@@ -782,6 +826,12 @@ async def create_kb(body: KbCreate, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
                     "sync_frequency": body.sync_frequency,
                     "status": body.status,
                     "draft": json.dumps(body.draft if body.status == "draft" else {}),
+                    "mode": body.mode,
+                    "attached": (
+                        body.attached.model_dump_json()
+                        if body.mode == "attached" and body.attached is not None
+                        else None
+                    ),
                 },
             )
         except IntegrityError as error:
@@ -914,7 +964,7 @@ async def update_kb(kb_id: str, body: KbUpdate, ctx: WorkspaceDep, deps: DepsDep
             await conn.execute(
                 text(
                     "SELECT embed_profile, vector_store, distance_metric, backing,"
-                    " vector_store_connection_id, provider, status,"
+                    " vector_store_connection_id, provider, status, mode,"
                     " (SELECT coalesce(sum(d.chunk_count), 0) FROM kb_documents d"
                     "  WHERE d.kb_id = k.id) AS chunk_count"
                     " FROM knowledge_bases k WHERE id = :id"
@@ -924,6 +974,23 @@ async def update_kb(kb_id: str, body: KbUpdate, ctx: WorkspaceDep, deps: DepsDep
         ).first()
         if existing is None:
             raise ApiError(404, "not_found", f"knowledge base {kb_id} not found")
+        # ADR D3: an attached base's model, store and metric are the
+        # collection's; changing one would only stop it matching. Attach again.
+        fixed = {
+            "embed_profile",
+            "backing",
+            "vector_store_connection_id",
+            "provider",
+            "provider_config",
+            "distance_metric",
+        }
+        if existing.mode == "attached" and fixed & body.model_fields_set:
+            raise ApiError(
+                409,
+                ATTACHED_READ_ONLY,
+                "an attached knowledge base keeps the model, store and metric of its"
+                " collection; to change them, attach it again",
+            )
         # H2: the wizard's state belongs to a draft; a published base has none.
         if "draft" in fields:
             if existing.status != "draft":
@@ -1232,7 +1299,7 @@ async def delete_kb(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> Response:
         existing = (
             await conn.execute(
                 text(
-                    "SELECT backing, vector_store, vector_store_connection_id"
+                    "SELECT backing, vector_store, vector_store_connection_id, mode"
                     " FROM knowledge_bases WHERE id = :id"
                 ),
                 {"id": kb_id},
@@ -1240,11 +1307,18 @@ async def delete_kb(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> Response:
         ).first()
         if existing is None:
             raise ApiError(404, "not_found", f"knowledge base {kb_id} not found")
+        # ADR D3: an attached base's collection is not Tamtree's: deleting the
+        # base forgets it and drops, purges or retries nothing in the store.
+        attached = existing.mode == "attached"
         # 2.4: a vector-store KB's collections — every generation's — are
         # dropped once the row is gone, outside this transaction, and a drop
         # that fails is retried by the sweep. A provider's documents are the
         # provider's to delete, first (ADR D1: no cascade reaches either).
-        held = await generations(conn, kb_id) if existing.backing == "vector_store" else []
+        held = (
+            await generations(conn, kb_id)
+            if existing.backing == "vector_store" and not attached
+            else []
+        )
         if existing.backing == "provider":
             await _best_effort_purge(deps, conn, ctx.workspace_id, kb_id)
         await conn.execute(text("DELETE FROM knowledge_bases WHERE id = :id"), {"id": kb_id})
@@ -1491,7 +1565,7 @@ class GoldenSetOut(BaseModel):
     cases: list[GoldenCaseOut]
 
 
-@knowledge_router.post("/{kb_id}/golden-set")
+@knowledge_router.post("/{kb_id}/golden-set", dependencies=[NotAttached])
 async def draft_golden_set(
     kb_id: str, body: GoldenSetRequest, ctx: WorkspaceDep, deps: DepsDep
 ) -> GoldenSetOut:
@@ -2653,7 +2727,7 @@ async def _validate_source_config(
         raise ApiError(422, "validation_error", str(exc)) from exc
 
 
-@knowledge_router.post("/{kb_id}/documents", status_code=201)
+@knowledge_router.post("/{kb_id}/documents", status_code=201, dependencies=[NotAttached])
 async def create_document(
     kb_id: str, body: DocumentCreate, ctx: WorkspaceDep, deps: DepsDep
 ) -> DocumentOut:
@@ -2863,7 +2937,7 @@ class SplitPreviewOut(BaseModel):
 _SPLIT_PREVIEW_MAX = 100
 
 
-@knowledge_router.post("/{kb_id}/split-preview")
+@knowledge_router.post("/{kb_id}/split-preview", dependencies=[NotAttached])
 async def split_preview(
     kb_id: str, body: SplitPreviewIn, ctx: WorkspaceDep, deps: DepsDep
 ) -> SplitPreviewOut:
@@ -2988,7 +3062,7 @@ async def split_preview(
     )
 
 
-@knowledge_router.post("/{kb_id}/documents/preview")
+@knowledge_router.post("/{kb_id}/documents/preview", dependencies=[NotAttached])
 async def preview_document(
     kb_id: str, body: DocumentCreate, ctx: WorkspaceDep, deps: DepsDep
 ) -> DocumentPreview:
@@ -3159,7 +3233,7 @@ def _preview_value(value: object) -> str:
     return render_value(value)[:80]
 
 
-@knowledge_router.patch("/{kb_id}/documents/{document_id}")
+@knowledge_router.patch("/{kb_id}/documents/{document_id}", dependencies=[NotAttached])
 async def update_document(
     kb_id: str, document_id: str, body: DocumentPatch, ctx: WorkspaceDep, deps: DepsDep
 ) -> DocumentOut:
@@ -3201,7 +3275,7 @@ async def update_document(
     return _document_out(row)
 
 
-@knowledge_router.post("/{kb_id}/documents/{document_id}/cancel")
+@knowledge_router.post("/{kb_id}/documents/{document_id}/cancel", dependencies=[NotAttached])
 async def cancel_document_ingest(
     kb_id: str, document_id: str, ctx: WorkspaceDep, deps: DepsDep
 ) -> DocumentOut:
@@ -3241,7 +3315,7 @@ async def cancel_document_ingest(
     return _document_out(updated if updated is not None else row)
 
 
-@knowledge_router.post("/{kb_id}/documents/{document_id}/reingest")
+@knowledge_router.post("/{kb_id}/documents/{document_id}/reingest", dependencies=[NotAttached])
 async def reingest_document(
     kb_id: str, document_id: str, ctx: WorkspaceDep, deps: DepsDep
 ) -> DocumentOut:
@@ -3376,7 +3450,10 @@ async def _mark_needs_reupload(
 
 
 @knowledge_router.delete(
-    "/{kb_id}/documents/{document_id}", status_code=204, response_class=Response
+    "/{kb_id}/documents/{document_id}",
+    status_code=204,
+    response_class=Response,
+    dependencies=[NotAttached],
 )
 async def delete_document(
     kb_id: str, document_id: str, ctx: WorkspaceDep, deps: DepsDep
@@ -3443,7 +3520,7 @@ async def delete_document(
     return Response(status_code=204)
 
 
-@knowledge_router.post("/{kb_id}/reindex")
+@knowledge_router.post("/{kb_id}/reindex", dependencies=[NotAttached])
 async def reindex_kb(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> DocumentPage:
     """Re-read every document into a new index generation, then swap (2.3).
 
@@ -3501,7 +3578,7 @@ async def rebuild_preflight(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> Reb
     )
 
 
-@knowledge_router.post("/{kb_id}/rebuild")
+@knowledge_router.post("/{kb_id}/rebuild", dependencies=[NotAttached])
 async def rebuild_kb(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
     """2.3: build a new index generation on the KB's saved settings, then
     swap. Search keeps answering from the current one until every document
@@ -3511,7 +3588,7 @@ async def rebuild_kb(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
         return await _load(conn, kb_id)
 
 
-@knowledge_router.post("/{kb_id}/rebuild/cancel")
+@knowledge_router.post("/{kb_id}/rebuild/cancel", dependencies=[NotAttached])
 async def cancel_kb_rebuild(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
     """2.3: stop a rebuild. The current generation never stopped answering;
     the one being built is dropped, and a document added during the rebuild
@@ -3541,7 +3618,7 @@ async def cancel_kb_rebuild(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> KbO
         return await _load(conn, kb_id)
 
 
-@knowledge_router.post("/{kb_id}/rebuild/swap")
+@knowledge_router.post("/{kb_id}/rebuild/swap", dependencies=[NotAttached])
 async def swap_kb_rebuild(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
     """2.3: swap now, with documents still missing from the new generation.
     They are marked Not searchable (re-ingesting one adds it). A rebuild with
@@ -3682,7 +3759,7 @@ async def _document_rows(deps: V1Deps, workspace_id: str, kb_id: str) -> list[An
         )
 
 
-@knowledge_router.post("/{kb_id}/sync")
+@knowledge_router.post("/{kb_id}/sync", dependencies=[NotAttached])
 async def sync_kb(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> DocumentPage:
     """P6.4: re-fetch this KB's documents now, without waiting for the sweep.
 
