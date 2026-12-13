@@ -358,3 +358,19 @@ def test_case_turns_reads_and_checks_a_conversation() -> None:
     ):
         with pytest.raises(ValidationError):
             case_turns(bad)
+
+
+def test_an_ask_case_input_is_checked() -> None:
+    from pydantic import ValidationError
+    from tamtree_evals import case_input
+
+    ok = case_input({"message": "hi", "ask": {"page": {"path": "/runs/1"}, "agents": ["billing"]}})
+    assert ok.ask is not None and ok.ask.agents == ["billing"]
+    assert case_input({"message": "hi"}).ask is None
+    for bad in (
+        {"message": "hi", "ask": {"agents": ["Not A Handle"]}},
+        {"message": "hi", "ask": {"page": {"path": ""}}},
+        {"message": "hi", "ask": {"pages": []}},
+    ):
+        with pytest.raises(ValidationError):
+            case_input(bad)

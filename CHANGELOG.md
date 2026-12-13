@@ -40,7 +40,13 @@ section as the GitHub Release notes (see `RELEASING.md`).
   against your assistant as it is now, with the agents and flow tools it can
   currently use. Results read back like any eval run. Another flow's own test
   suite cannot be run this way, and the general eval run endpoint no longer
-  accepts an assistant's hidden flow.
+  accepts an assistant's hidden flow. Each message in such a run reaches the
+  assistant exactly as one typed in Ask would, `@mentions` included. A case
+  may add `"ask": {"page": {"path": "/runs/…", "title": "…"}, "agents":
+  ["billing", "research"]}` to say which page the person is on and which
+  published agents (by handle) the assistant may use for that case, whatever
+  your own picks are. A case naming an agent that is not published stops the
+  run with an error that names it.
 
 ### Upgrading
 

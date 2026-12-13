@@ -781,3 +781,116 @@ async def test_a_case_of_several_turns_checks_each_assertion_on_its_turn(
     )
     assert outcome.passed, outcome.results
     assert outcome.run_id == runs[-1]
+
+
+def _ask_crew(*handles: str) -> dict[str, Any]:
+    """A crew the way Ask generates one (`ask_crew.build_definition`)."""
+    return {
+        "flow_type": "crew",
+        "nodes": [
+            {
+                "id": "lead",
+                "type": "tamtree.agent",
+                "position": [0.0, 0.0],
+                "params": {
+                    "instructions": "Ask",
+                    "members": [{"name": h, "description": h, "agent_id": h} for h in handles],
+                },
+            }
+        ],
+        "connections": [],
+        "nodes_in_order": ["lead"],
+    }
+
+
+async def test_an_ask_case_reads_like_a_message_from_the_drawer(
+    admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
+) -> None:
+    """Against an assistant, each message carries the context lines Ask's
+    routes add (`@handle` routed, page named), and a case that fixes its
+    roster runs the crew built for it."""
+    from tamtree_server.ask_crew import case_definition_ref
+
+    ws = await _seed_workspace(admin_engine)
+    page = {"path": "/runs/r-1", "title": "Run r-1 (Failed)"}
+    suite_id, (paged, fixed, unprepared) = await _seed_suite(
+        admin_engine,
+        ws,
+        cases=[
+            {"input": {"turns": [{"message": "@research why?"}], "ask": {"page": page}}},
+            {
+                "input": {
+                    "message": "@research or @billing: refund 1042",
+                    "ask": {"agents": ["billing"]},
+                }
+            },
+            {"input": {"message": "hi", "ask": {"agents": ["ops"]}}},
+        ],
+    )
+    flow_id = await _seed_flow(admin_engine, ws, "crew")
+    eval_run_id = str(uuid7())
+    ref = f"ws/{ws}/eval-runs/{eval_run_id}/definition.json"
+    async with admin_engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE flows SET owner_kind = 'assistant' WHERE id = :id"), {"id": flow_id}
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO eval_runs (id, workspace_id, suite_id, flow_id, flow_version,"
+                " definition_ref) VALUES (:id, :ws, :suite, :flow, 0, :ref)"
+            ),
+            {"id": eval_run_id, "ws": ws, "suite": suite_id, "flow": flow_id, "ref": ref},
+        )
+    store = InMemoryObjectStore()
+    await store.put_json(ref, _ask_crew("research", "billing"))
+    await store.put_json(case_definition_ref(ref, fixed), _ask_crew("billing"))
+    gateway = _gateway(engine_role_engine, registry, store)
+
+    turn = await gateway.create_case_run(
+        ws, eval_run_id=eval_run_id, case_id=paged, flow_id=flow_id, flow_version=0
+    )
+    assert isinstance(turn, CaseTurnRun)
+    assert turn.message == (
+        "@research why?\n\n<ask-context>\n"
+        "Routing: hand this to member `research`.\n"
+        "Page: the person is looking at Run r-1 (Failed) (/runs/r-1).\n"
+        "</ask-context>"
+    )
+    assert await store.get_json(draft_definition_key(ws, turn.run_id)) == _ask_crew(
+        "research", "billing"
+    )
+
+    run_id = await gateway.create_case_run(
+        ws, eval_run_id=eval_run_id, case_id=fixed, flow_id=flow_id, flow_version=0
+    )
+    assert isinstance(run_id, str)
+    # Only the case's own member is routed; `ask` stays out of the trigger doc.
+    assert await store.get_json(trigger_input_key(ws, run_id)) == {
+        "main": [
+            {
+                "json": {
+                    "message": "@research or @billing: refund 1042\n\n<ask-context>\n"
+                    "Routing: hand this to member `billing`.\n</ask-context>"
+                }
+            }
+        ]
+    }
+    assert await store.get_json(draft_definition_key(ws, run_id)) == _ask_crew("billing")
+
+    refused = await gateway.create_case_run(
+        ws, eval_run_id=eval_run_id, case_id=unprepared, flow_id=flow_id, flow_version=0
+    )
+    assert refused == CaseRunRefused(
+        detail="this case's crew was not prepared; start the eval run again"
+    )
+
+    # Any other crew ignores `ask`: the message runs as written.
+    plain = await _seed_flow(admin_engine, ws, "crew")
+    other = await gateway.create_case_run(
+        ws,
+        eval_run_id=await _seed_eval_run(admin_engine, ws, suite_id, plain),
+        case_id=paged,
+        flow_id=plain,
+        flow_version=1,
+    )
+    assert isinstance(other, CaseTurnRun) and other.message == "@research why?"

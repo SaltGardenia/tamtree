@@ -16,6 +16,7 @@ import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
@@ -42,6 +43,7 @@ from tamtree_engine import (
 )
 from tamtree_evals import (
     AnyAssertion,
+    CasePage,
     CaseResult,
     CaseTurn,
     EvalContext,
@@ -56,12 +58,19 @@ from tamtree_evals import (
     replayed_mocks,
     suite_score,
 )
+from tamtree_evals import case_input as case_input_model
 from tamtree_evals import evaluate_case as evals_evaluate_case
 from tamtree_evals import parse_assertions as evals_parse_assertions
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.extensions import DetectorVerdict, GuardrailContext
 
+from tamtree_server.ask_crew import (
+    case_definition_ref,
+    member_handles,
+    mentioned,
+    with_context,
+)
 from tamtree_server.case_issues import case_issues, incompatible_message
 from tamtree_server.case_seeding import replayed_in_evals
 from tamtree_server.concurrency import concurrency_exceeded
@@ -131,6 +140,18 @@ def _as_json(value: Any, default: Any) -> Any:
     if isinstance(value, str):
         return json.loads(value)
     return value if value is not None else default
+
+
+@dataclass(frozen=True)
+class _AskCase:
+    definition: Any
+    handles: set[str]
+    page: CasePage | None
+
+    def message(self, content: str) -> str:
+        """`content` with the context lines Ask's routes add (`@handles`
+        routed, the page named), from the same code."""
+        return with_context(content, handles=mentioned(content, self.handles), page=self.page)
 
 
 class _OverConcurrencyCap(Exception):
@@ -249,25 +270,39 @@ class PgEvalGateway:
             except ValidationError as exc:
                 reason = exc.errors()[0]["msg"]
                 return CaseRunRefused(detail=f"the case's turns are not valid: {reason}")
+            flow = (
+                await conn.execute(
+                    text("SELECT flow_type, owner_kind FROM flows WHERE id = :id"),
+                    {"id": flow_id},
+                )
+            ).first()
             if turns:
-                flow_type = (
-                    await conn.execute(
-                        text("SELECT flow_type FROM flows WHERE id = :id"), {"id": flow_id}
-                    )
-                ).scalar_one_or_none()
-                if flow_type != "crew":
+                if flow is None or flow.flow_type != "crew":
                     return CaseRunRefused(
                         detail="a conversation case of several turns runs against a crew"
                     )
                 if not 0 <= turn < len(turns):
                     raise ValueError(f"eval case {case_id} has no turn {turn}")
+            definition_ref = (
+                await conn.execute(
+                    text("SELECT definition_ref FROM eval_runs WHERE id = :id"),
+                    {"id": eval_run_id},
+                )
+            ).scalar_one_or_none()
+            ask: _AskCase | None = None
+            if flow is not None and flow.owner_kind == "assistant":
+                try:
+                    ask = await self._ask_case(case_input, definition_ref, case_id)
+                except ValueError as exc:
+                    return CaseRunRefused(detail=str(exc))
 
             def answer(run_id: str) -> str | CaseTurnRun:
                 if not turns:
                     return run_id
+                message = turns[turn].message
                 return CaseTurnRun(
                     run_id=run_id,
-                    message=turns[turn].message,
+                    message=ask.message(message) if ask else message,
                     conversation_id=_turn_conversation(eval_run_id, case_id, turns, turn),
                     turns=len(turns),
                 )
@@ -280,12 +315,6 @@ class PgEvalGateway:
             ).first()
             if existing is not None:
                 return answer(str(existing.id))
-            definition_ref = (
-                await conn.execute(
-                    text("SELECT definition_ref FROM eval_runs WHERE id = :id"),
-                    {"id": eval_run_id},
-                )
-            ).scalar_one_or_none()
         run_id = str(uuid7())
         input_ref = trigger_input_key(workspace_id, run_id)
         raw_fixture = _as_json(case.fixture, None)
@@ -336,12 +365,22 @@ class PgEvalGateway:
             await self._store.put_json(
                 input_ref, {"main": [{"json": {"message": turns[turn].message}}]}
             )
+        elif ask is not None and isinstance(case_input, dict):
+            # The main agent reads the message as Ask's drawer would send it.
+            doc = {k: v for k, v in case_input.items() if k != "ask"}
+            doc["message"] = ask.message(str(doc.get("message", "")))
+            await self._store.put_json(input_ref, {"main": [{"json": doc}]})
         else:
             await self._store.put_json(input_ref, {"main": [{"json": case_input}]})
         if flow_version == 0 and definition_ref:
             # 2.4: a draft eval run. Every case runs the snapshot taken when the
-            # eval run started, staged where a draft run's definition lives.
-            snapshot = await self._store.get_json(str(definition_ref))
+            # eval run started, staged where a draft run's definition lives;
+            # an Ask case with its own roster runs the crew built for it.
+            snapshot = (
+                ask.definition
+                if ask is not None
+                else await self._store.get_json(str(definition_ref))
+            )
             if snapshot is None:
                 raise ValueError(f"eval run {eval_run_id}: draft snapshot is missing")
             await self._store.put_json(draft_definition_key(workspace_id, run_id), snapshot)
@@ -393,6 +432,28 @@ class PgEvalGateway:
                 raise
             return answer(str(existing.id))
         return answer(run_id)
+
+    async def _ask_case(self, case_input: Any, definition_ref: Any, case_id: str) -> "_AskCase":
+        """A case run against an Ask assistant: the crew it runs (its own
+        roster's, or the eval run's) and the page it is asked from. Raises
+        ValueError, worded for the case's result, when either is missing."""
+        try:
+            ask = case_input_model(case_input).ask if isinstance(case_input, dict) else None
+        except ValidationError as exc:
+            raise ValueError(f"the case's input is not valid: {exc.errors()[0]['msg']}") from exc
+        if not definition_ref:
+            raise ValueError("an Ask eval run needs its crew snapshot")
+        ref = str(definition_ref)
+        if ask is not None and ask.agents is not None:
+            ref = case_definition_ref(ref, case_id)
+        definition = await self._store.get_json(ref)
+        if definition is None:
+            raise ValueError("this case's crew was not prepared; start the eval run again")
+        return _AskCase(
+            definition=definition,
+            handles=member_handles(definition),
+            page=ask.page if ask is not None else None,
+        )
 
     async def _case_definition(
         self,

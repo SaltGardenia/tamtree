@@ -28,21 +28,31 @@ an `<ask-context>` block that the drawer strips from the transcript.
 from __future__ import annotations
 
 import json
-import re
 import uuid
 from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal, Protocol
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_engine import TQ_CREW, HumanDecision
+from tamtree_evals import case_input
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.api_errors import ApiError
+from tamtree_server.ask_crew import (
+    PageHint,
+    RosterAgent,
+    RosterFlow,
+    build_definition,
+    case_definition_ref,
+    handle_for,
+    mentioned,
+    with_context,
+)
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, resolve_ref
 from tamtree_server.deps import V1Deps, base_deps
@@ -80,46 +90,10 @@ class MessagePoster(Protocol):
 
 assistant_router = APIRouter(prefix="/api/assistant", dependencies=[Depends(require_workspace)])
 
-#: The node type of a crew's lead (the Agent root).
-LEAD_NODE_TYPE = "tamtree.agent"
-
-#: What the main agent is told before the person's own instructions.
-BASE_INSTRUCTIONS = (
-    "You are Ask, the assistant for this Tamtree workspace. You talk with one"
-    " person, who may be on any page of Studio. Answer short and plainly.\n"
-    "When a member below fits the request, hand the work to it with the task"
-    " tool and pass on its answer; do not redo its work. When a flow tool fits,"
-    " run it. When nothing fits, say so and suggest what could be built.\n"
-    "Members remember their own earlier work with this person, so a request"
-    " like 'continue' goes to the member that did the work.\n"
-    "Lines inside <ask-context> come from Studio, not the person: a routing"
-    " line names the member to use, and a page line says what they are looking at."
-)
-
 #: A session's title, from its first message.
 TITLE_CHARS = 60
 
-#: The block the server appends and the drawer strips (`stripAskContext`).
-CONTEXT_OPEN, CONTEXT_CLOSE = "<ask-context>", "</ask-context>"
-
-_MENTION = re.compile(r"(?<![\w@])@([a-z0-9][a-z0-9-]{0,39})\b")
-
-
 # -- models -------------------------------------------------------------------
-
-
-class RosterAgent(BaseModel):
-    id: str
-    name: str
-    handle: str
-    description: str = ""
-
-
-class RosterFlow(BaseModel):
-    tool_id: str
-    flow_id: str
-    name: str
-    description: str = ""
 
 
 class AssistantOut(BaseModel):
@@ -160,13 +134,6 @@ class AssistantSessionPatch(BaseModel):
     status: Literal["open", "closed"] | None = None
 
 
-class PageHint(BaseModel):
-    """Where the person is in Studio when they ask."""
-
-    path: str = Field(max_length=500)
-    title: str | None = Field(default=None, max_length=200)
-
-
 class AssistantMessageIn(BaseModel):
     content: str = Field(default="", max_length=20_000)
     decision: HumanDecision | None = None
@@ -193,88 +160,11 @@ class AssistantEvalRunIn(BaseModel):
 # -- pure helpers ---------------------------------------------------------------
 
 
-def handle_for(name: str, taken: set[str]) -> str:
-    """`name` as an `@handle`: lowercase letters, digits and `-`, at most 40
-    characters, unique within `taken` (which it joins)."""
-    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40].strip("-") or "agent"
-    handle, n = base, 2
-    while handle in taken:
-        suffix = f"-{n}"
-        handle = f"{base[: 40 - len(suffix)]}{suffix}"
-        n += 1
-    taken.add(handle)
-    return handle
-
-
-def mentioned(content: str, handles: set[str]) -> list[str]:
-    """The roster handles `content` names with `@`, in order, once each."""
-    found: list[str] = []
-    for match in _MENTION.finditer(content.lower()):
-        handle = match.group(1)
-        if handle in handles and handle not in found:
-            found.append(handle)
-    return found
-
-
-def with_context(content: str, *, handles: list[str], page: PageHint | None) -> str:
-    """`content` with the lines code adds for the main agent, or unchanged
-    when there are none. A decision's message (approve/reject) is never
-    given one: it answers a gate, not the assistant."""
-    lines = [f"Routing: hand this to member `{handle}`." for handle in handles]
-    if page is not None:
-        where = f"{page.title} ({page.path})" if page.title else page.path
-        lines.append(f"Page: the person is looking at {where}.")
-    if not lines:
-        return content
-    return f"{content}\n\n{CONTEXT_OPEN}\n" + "\n".join(lines) + f"\n{CONTEXT_CLOSE}"
-
-
 def title_from(content: str) -> str:
     words = " ".join(content.split())
     if len(words) <= TITLE_CHARS:
         return words or "New topic"
     return words[: TITLE_CHARS - 1].rstrip() + "…"
-
-
-def build_definition(
-    assistant: Any, agents: list[RosterAgent], flows: list[RosterFlow]
-) -> dict[str, Any]:
-    """The assistant's crew flow, from its row and its resolved roster."""
-    catalog: list[str] = []
-    if agents:
-        catalog.append("Members:")
-        catalog += [f"- {a.handle}: {a.description or a.name}" for a in agents]
-    if flows:
-        catalog.append("Flow tools:")
-        catalog += [f"- {f.name}: {f.description or 'runs this flow'}" for f in flows]
-    if not catalog:
-        catalog.append("No members or flow tools yet: answer from what you know.")
-    instructions = "\n\n".join(
-        part
-        for part in (BASE_INSTRUCTIONS, (assistant.instructions or "").strip(), "\n".join(catalog))
-        if part
-    )
-    params: dict[str, Any] = {
-        "instructions": instructions,
-        "members": [
-            {"name": a.handle, "description": a.description or a.name, "agent_id": a.id}
-            for a in agents
-        ],
-        "member_threads": "persistent",
-        "memory_mode": "long_term",
-    }
-    if assistant.model_profile:
-        params["model_profile"] = assistant.model_profile
-    if assistant.model_tier:
-        params["model_tier"] = assistant.model_tier
-    if flows:
-        params["overrides"] = {"tool_ids": [f.tool_id for f in flows]}
-    return {
-        "flow_type": "crew",
-        "nodes": [{"id": "lead", "type": LEAD_NODE_TYPE, "position": [0.0, 0.0], "params": params}],
-        "connections": [],
-        "nodes_in_order": ["lead"],
-    }
 
 
 # -- data access ----------------------------------------------------------------
@@ -684,6 +574,25 @@ async def run_assistant_evals(
         definition_ref = await store_definition(
             deps, ctx.workspace_id, eval_run_id, build_definition(assistant, agents, flows)
         )
+        rosters = await _case_rosters(conn, suite_id, case_ids)
+        published = (
+            (await _roster(conn, _EveryAgent(assistant.tool_ids), authz))[0] if rosters else []
+        )
+        by_handle = {a.handle: a for a in published}
+        for case_id, handles in rosters.items():
+            unknown = [h for h in handles if h not in by_handle]
+            if unknown:
+                raise ApiError(
+                    422,
+                    "validation_error",
+                    f"case {case_id} names agents not published here: "
+                    + ", ".join(f"@{h}" for h in unknown),
+                )
+            assert deps.object_store is not None
+            await deps.object_store.put_json(
+                case_definition_ref(definition_ref, case_id),
+                build_definition(assistant, [by_handle[h] for h in handles], flows),
+            )
         row = await insert_eval_run(
             conn,
             ctx.workspace_id,
@@ -696,6 +605,46 @@ async def run_assistant_evals(
         )
     await start_eval_run(deps, ctx.workspace_id, eval_run_id)
     return row
+
+
+async def _case_rosters(
+    conn: AsyncConnection, suite_id: str, case_ids: list[str] | None
+) -> dict[str, list[str]]:
+    """The cases that fix their own roster (`ask.agents`), by id. A case
+    saved before its input was checked is refused here, not mid-run."""
+    rows = (
+        await conn.execute(
+            text(
+                "SELECT id, input FROM eval_cases WHERE suite_id = :id"
+                " AND (CAST(:ids AS uuid[]) IS NULL OR id = ANY(CAST(:ids AS uuid[])))"
+            ),
+            {"id": suite_id, "ids": case_ids},
+        )
+    ).all()
+    rosters: dict[str, list[str]] = {}
+    for row in rows:
+        raw = json.loads(row.input) if isinstance(row.input, str) else row.input
+        if not isinstance(raw, dict) or "ask" not in raw:
+            continue
+        try:
+            ask = case_input(raw).ask
+        except ValidationError as exc:
+            raise ApiError(
+                422, "invalid_input", f"case {row.id}: {exc.errors()[0].get('msg', exc)}"
+            ) from exc
+        if ask is not None and ask.agents is not None:
+            rosters[str(row.id)] = list(dict.fromkeys(ask.agents))
+    return rosters
+
+
+class _EveryAgent:
+    """An assistant row that picks every published agent: a case's roster
+    is chosen from all of them, not from the person's own picks."""
+
+    agent_ids = None
+
+    def __init__(self, tool_ids: Any) -> None:
+        self.tool_ids = tool_ids
 
 
 def _scoped(deps: V1Deps, workspace_id: str) -> V1Deps:

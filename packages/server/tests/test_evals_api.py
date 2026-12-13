@@ -917,3 +917,71 @@ async def test_a_member_runs_a_suite_against_their_own_assistant(
     bad = await api_sys.post("/api/assistant/evals/run", json={"suite_id": "nope"}, headers=CSRF)
     assert bad.status_code == 422
     assert len(spy_temporal.started) == 1
+
+
+async def test_an_ask_case_with_its_own_roster_gets_its_own_crew(
+    api_sys: httpx.AsyncClient,
+    admin_engine: AsyncEngine,
+    object_store: InMemoryObjectStore,
+) -> None:
+    """A case's `ask.agents` picks from every published agent, whatever the
+    person's own picks; a handle not published here refuses the run."""
+    from tamtree_server.ask_crew import case_definition_ref
+
+    from .test_assistant_api import _publish_agent
+
+    ws = await _workspace_id(api_sys, admin_engine)
+    research = await _publish_agent(admin_engine, ws, "Research")
+    billing = await _publish_agent(admin_engine, ws, "Billing")
+    # The person narrowed their assistant to research alone.
+    narrowed = await api_sys.patch("/api/assistant", json={"agent_ids": [research]}, headers=CSRF)
+    assert [a["handle"] for a in narrowed.json()["agents"]] == ["research"]
+
+    suite_id = (
+        await api_sys.post("/api/eval-suites", json={"name": "Ask roster"}, headers=CSRF)
+    ).json()["id"]
+    bad = await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={"input": {"message": "hi", "ask": {"agents": ["Bad Handle"]}}, "assertions": []},
+        headers=CSRF,
+    )
+    assert bad.status_code == 422
+    assert bad.json()["error"]["code"] == "invalid_input"
+    case = await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={
+            "input": {"message": "refund 1042", "ask": {"agents": ["billing"]}},
+            "assertions": [{"type": "contains", "value": "x"}],
+        },
+        headers=CSRF,
+    )
+    assert case.status_code == 201, case.text
+    case_id = case.json()["id"]
+
+    run = await api_sys.post("/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF)
+    assert run.status_code == 202, run.text
+    async with admin_engine.begin() as conn:
+        ref = (
+            await conn.execute(
+                text("SELECT definition_ref FROM eval_runs WHERE id = :id"),
+                {"id": run.json()["id"]},
+            )
+        ).scalar_one()
+    own = await object_store.get_json(case_definition_ref(ref, case_id))
+    assert [m["agent_id"] for m in own["nodes"][0]["params"]["members"]] == [billing]
+    shared = await object_store.get_json(ref)
+    assert [m["agent_id"] for m in shared["nodes"][0]["params"]["members"]] == [research]
+
+    await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={
+            "input": {"message": "hi", "ask": {"agents": ["nobody"]}},
+            "assertions": [{"type": "contains", "value": "x"}],
+        },
+        headers=CSRF,
+    )
+    unknown = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF
+    )
+    assert unknown.status_code == 422
+    assert "@nobody" in unknown.json()["error"]["message"]

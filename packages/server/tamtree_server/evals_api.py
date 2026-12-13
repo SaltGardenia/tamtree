@@ -31,7 +31,7 @@ from tamtree_evals import (
     FixtureScope,
     FixtureTrigger,
     FlowFixture,
-    case_turns,
+    case_input,
     parse_assertions,
 )
 from tamtree_kernel import FlowDefinition
@@ -425,9 +425,9 @@ def _normalize_fixture(raw: dict[str, Any] | None) -> str | None:
 
 
 def _checked_input(raw: dict[str, Any]) -> str:
-    """A case's input as jsonb text, its `turns` checked when it has them."""
+    """A case's input as jsonb text, its `turns` and `ask` checked."""
     try:
-        case_turns(raw)
+        case_input(raw)
     except ValidationError as exc:
         raise ApiError(422, "invalid_input", str(exc.errors()[0].get("msg", exc))) from exc
     return json.dumps(raw)
