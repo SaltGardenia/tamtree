@@ -3436,10 +3436,19 @@ class CrewSegmentRunner:
                                 clock.turn += 1
                                 for call in message.tool_calls:
                                     if call.get("name") == "task":
-                                        member = str(
-                                            call.get("args", {}).get("subagent_type", "unknown")
-                                        )
+                                        args = call.get("args", {})
+                                        member = str(args.get("subagent_type", "unknown"))
                                         delegations.append((clock.turn, member))
+                                        if recorder is not None and member_step is None:
+                                            # Simulate mode: the hand-off is
+                                            # what a routing eval checks. Keyed
+                                            # by the call id, so a replayed
+                                            # segment records it once.
+                                            recorder.record_delegation(
+                                                member=member,
+                                                brief=str(args.get("description", "")),
+                                                key=f"{run.run_id}:task:{call.get('id')}",
+                                            )
                     if backend.dirty:
                         await self._store.put_json(fs_key, backend.files)
                         backend.dirty = False

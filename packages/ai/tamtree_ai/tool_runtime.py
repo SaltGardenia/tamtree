@@ -206,6 +206,15 @@ class SimulatedToolRuntime:
         self._inner = inner
         self.calls: list[RecordedToolCall] = []
 
+    def record_delegation(self, *, member: str, brief: str, key: str) -> None:
+        """A lead's hand-off to a member, recorded as the `task` call it is
+        (`{member, brief}`), so `tool_called {tool: "task", args: {member}}`
+        can check who the work went to. Never a tool execution: the member
+        runs as usual, and its own tool calls are recorded as they happen."""
+        self.calls.append(
+            RecordedToolCall(name="task", args={"member": member, "brief": brief}, key=key)
+        )
+
     async def unavailable_natives(self, workspace_id: str) -> dict[str, str]:
         """The wrapped runtime's answer: simulate mode binds the same tools."""
         check = getattr(self._inner, "unavailable_natives", None)
