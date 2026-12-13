@@ -66,6 +66,7 @@ from .asset_patch_metadata_type_0 import AssetPatchMetadataType0
 from .asset_retention_in import AssetRetentionIn
 from .asset_retention_out import AssetRetentionOut
 from .asset_trash_page import AssetTrashPage
+from .assistant_eval_run_in import AssistantEvalRunIn
 from .assistant_message_accepted import AssistantMessageAccepted
 from .assistant_message_in import AssistantMessageIn
 from .assistant_message_in_decision_type_0 import AssistantMessageInDecisionType0
@@ -977,6 +978,7 @@ __all__ = (
     "AssetRetentionIn",
     "AssetRetentionOut",
     "AssetTrashPage",
+    "AssistantEvalRunIn",
     "AssistantMessageAccepted",
     "AssistantMessageIn",
     "AssistantMessageInDecisionType0",

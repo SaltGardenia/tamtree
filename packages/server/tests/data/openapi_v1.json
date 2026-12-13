@@ -2906,6 +2906,33 @@
         "title": "AssetTrashPage",
         "type": "object"
       },
+      "AssistantEvalRunIn": {
+        "properties": {
+          "case_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Ids"
+          },
+          "suite_id": {
+            "title": "Suite Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suite_id"
+        ],
+        "title": "AssistantEvalRunIn",
+        "type": "object"
+      },
       "AssistantMessageAccepted": {
         "description": "`/api/conversations/{id}/message`'s answer, plus the topic.",
         "properties": {

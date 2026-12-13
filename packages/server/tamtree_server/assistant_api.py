@@ -38,7 +38,6 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_engine import TQ_CREW, HumanDecision
-from tamtree_evals import case_input
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
@@ -57,7 +56,7 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, resolve_ref
 from tamtree_server.deps import V1Deps, base_deps
 from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.evals_api import (
+from tamtree_server.eval_runs import (
     EvalRunOut,
     insert_eval_run,
     require_runnable_cases,
@@ -612,6 +611,8 @@ async def _case_rosters(
 ) -> dict[str, list[str]]:
     """The cases that fix their own roster (`ask.agents`), by id. A case
     saved before its input was checked is refused here, not mid-run."""
+    from tamtree_evals import case_input  # not at import: see `run_assistant_evals`
+
     rows = (
         await conn.execute(
             text(

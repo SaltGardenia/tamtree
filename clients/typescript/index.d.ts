@@ -2472,6 +2472,13 @@ export interface components {
             /** Total Files */
             total_files: number;
         };
+        /** AssistantEvalRunIn */
+        AssistantEvalRunIn: {
+            /** Case Ids */
+            case_ids?: string[] | null;
+            /** Suite Id */
+            suite_id: string;
+        };
         /**
          * AssistantMessageAccepted
          * @description `/api/conversations/{id}/message`'s answer, plus the topic.

@@ -17,7 +17,6 @@ for a default `judge` assertion.
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Response
@@ -59,8 +58,21 @@ from tamtree_server.case_seeding import (
 from tamtree_server.case_template import case_template, template_filename
 from tamtree_server.crew_turns import crew_turn_input
 from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.eval_runs import (
+    EVAL_RUN_COLUMNS as _EVAL_RUN_COLUMNS,
+)
+from tamtree_server.eval_runs import (
+    EvalRunOut,
+    insert_eval_run,
+    require_runnable_cases,
+    start_eval_run,
+    store_definition,
+)
+from tamtree_server.eval_runs import (
+    eval_run_out as _eval_run_out,
+)
 from tamtree_server.keyset import PageLimit, keyset
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps, check_budget
+from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 
 __all__ = ["ensure_flow_suite", "evals_router", "flow_tests_router"]
 
@@ -226,18 +238,6 @@ def require_one_target(body: EvalRunCreate) -> None:
     """`draft` and `flow_version` name two different definitions."""
     if body.draft and body.flow_version is not None:
         raise ApiError(422, "validation_error", "pass either `draft` or `flow_version`, not both")
-
-
-class EvalRunOut(BaseModel):
-    id: str
-    suite_id: str
-    flow_id: str
-    flow_version: int
-    status: str
-    score: float | None
-    error: str | None
-    created_at: datetime
-    completed_at: datetime | None
 
 
 class EvalRunDetail(EvalRunOut):
@@ -1163,25 +1163,6 @@ async def _seed_workflow_case_from_run(
 # -- eval runs ---------------------------------------------------------
 
 
-_EVAL_RUN_COLUMNS = (
-    "id, suite_id, flow_id, flow_version, status, score, error, created_at, completed_at"
-)
-
-
-def _eval_run_out(row: Any) -> EvalRunOut:
-    return EvalRunOut(
-        id=str(row.id),
-        suite_id=str(row.suite_id),
-        flow_id=str(row.flow_id),
-        flow_version=int(row.flow_version),
-        status=str(row.status),
-        score=float(row.score) if row.score is not None else None,
-        error=str(row.error) if row.error else None,
-        created_at=row.created_at,
-        completed_at=row.completed_at,
-    )
-
-
 # -- Export / import ------------------------------
 
 
@@ -1415,89 +1396,6 @@ async def trigger_eval_run(
         )
     await start_eval_run(deps, ctx.workspace_id, eval_run_id)
     return row
-
-
-# -- shared with `/api/assistant/evals/run` -----------------------------------
-
-
-async def require_runnable_cases(
-    conn: AsyncConnection, suite_id: str, case_ids: list[str] | None
-) -> None:
-    """404 without the suite, 422 when it (or the picked subset) has no case."""
-    await _require_suite(conn, suite_id)
-    cases = (
-        await conn.execute(
-            text(
-                "SELECT COUNT(*) AS n FROM eval_cases WHERE suite_id = :id"
-                " AND (CAST(:ids AS uuid[]) IS NULL OR id = ANY(CAST(:ids AS uuid[])))"
-            ),
-            {"id": suite_id, "ids": case_ids},
-        )
-    ).scalar_one()
-    if not int(cases):
-        raise ApiError(422, "suite_has_no_cases", "add at least one case before running")
-
-
-async def store_definition(
-    deps: V1Deps, workspace_id: str, eval_run_id: str, snapshot: dict[str, Any]
-) -> str:
-    """Store the definition a draft eval run runs, so a later edit cannot
-    change it mid-run. Returns its object-store key."""
-    assert deps.object_store is not None
-    ref = f"ws/{workspace_id}/eval-runs/{eval_run_id}/definition.json"
-    await deps.object_store.put_json(ref, snapshot)
-    return ref
-
-
-async def insert_eval_run(
-    conn: AsyncConnection,
-    workspace_id: str,
-    eval_run_id: str,
-    *,
-    suite_id: str,
-    flow_id: str,
-    version: int,
-    definition_ref: str | None,
-    case_ids: list[str] | None,
-) -> EvalRunOut:
-    """Queue the eval run's row, after the budget check (it spends real tokens)."""
-    await check_budget(conn, workspace_id)
-    row = (
-        await conn.execute(
-            text(
-                "INSERT INTO eval_runs (id, workspace_id, suite_id, flow_id, flow_version,"
-                " definition_ref, case_ids)"
-                " VALUES (:id, :ws, :suite_id, :flow_id, :version, :definition_ref,"
-                " CAST(:case_ids AS uuid[]))"
-                f" RETURNING {_EVAL_RUN_COLUMNS}"
-            ),
-            {
-                "id": eval_run_id,
-                "ws": workspace_id,
-                "suite_id": suite_id,
-                "flow_id": flow_id,
-                "version": version,
-                "definition_ref": definition_ref,
-                "case_ids": case_ids,
-            },
-        )
-    ).first()
-    assert row is not None
-    return _eval_run_out(row)
-
-
-async def start_eval_run(deps: V1Deps, workspace_id: str, eval_run_id: str) -> None:
-    """Start the system workflow that fans the cases out, once the row is committed."""
-    from tamtree_engine import TQ_DEFAULT, EvalRunInput
-    from tamtree_engine.workflows import EvalRunWorkflow
-
-    assert deps.temporal_system is not None
-    await deps.temporal_system.start_workflow(
-        EvalRunWorkflow.run,
-        EvalRunInput(workspace_id=workspace_id, eval_run_id=eval_run_id),
-        id=f"eval-run-{eval_run_id}",
-        task_queue=TQ_DEFAULT,
-    )
 
 
 @evals_router.get("/{suite_id}/runs")
