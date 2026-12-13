@@ -679,6 +679,32 @@ export interface paths {
         patch: operations["patch_assistant_api_assistant_patch"];
         trace?: never;
     };
+    "/api/assistant/evals/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Assistant Evals
+         * @description Run an eval suite against the caller's own assistant, as it is now.
+         *
+         *     The roster is refreshed into the flow first, as before a message, and the
+         *     run uses a snapshot of that draft (an assistant is never published). Cases
+         *     run like any eval: simulate mode, the trusted `eval` trigger, and members'
+         *     memory kept apart per case, so the person's real topics are not read or
+         *     changed. A suite that belongs to another flow (its own tests) is refused.
+         */
+        post: operations["run_assistant_evals_api_assistant_evals_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant/sessions": {
         parameters: {
             query?: never;
@@ -7467,6 +7493,13 @@ export interface components {
             total_bytes: number;
             /** Total Files */
             total_files: number;
+        };
+        /** AssistantEvalRunIn */
+        AssistantEvalRunIn: {
+            /** Case Ids */
+            case_ids?: string[] | null;
+            /** Suite Id */
+            suite_id: string;
         };
         /**
          * AssistantMessageAccepted
@@ -18403,6 +18436,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_assistant_evals_api_assistant_evals_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantEvalRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRunOut"];
                 };
             };
             /** @description Validation Error */

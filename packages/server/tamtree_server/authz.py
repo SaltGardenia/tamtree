@@ -206,6 +206,9 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("POST", "/api/assistant/sessions"): Rule("run:flow"),
     ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow"),
     ("POST", "/api/assistant/sessions/{session_id}/message"): Rule("run:flow"),
+    # Runs a suite against the caller's own assistant; eval runs spend tokens
+    # the same way, so it needs what `POST /api/eval-suites/{id}/run` does.
+    ("POST", "/api/assistant/evals/run"): Rule("run:flow"),
     # -- agents (P-AGENTS) ----------------------------------------------------
     ("GET", "/api/agents"): Rule("read:workspace"),
     ("POST", "/api/agents"): Rule("write:agents"),
@@ -869,6 +872,7 @@ HANDLER_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/assistant/sessions"),
         ("PATCH", "/api/assistant/sessions/{session_id}"),
         ("POST", "/api/assistant/sessions/{session_id}/message"),
+        ("POST", "/api/assistant/evals/run"),
     }
 )
 # Not classified, so refused for a partial holder until a later task opens

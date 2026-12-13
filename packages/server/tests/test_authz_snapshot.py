@@ -59,6 +59,7 @@ ADDED_AFTER_BASELINE: dict[str, list[str]] = {
     "POST /api/assistant/sessions": ["editor", "admin", "owner"],
     "PATCH /api/assistant/sessions/{session_id}": ["editor", "admin", "owner"],
     "POST /api/assistant/sessions/{session_id}/message": ["editor", "admin", "owner"],
+    "POST /api/assistant/evals/run": ["editor", "admin", "owner"],
 }
 SNAPSHOT["api"].update(ADDED_AFTER_BASELINE)
 #: `/v1` routes mounted after the baseline, with the scope each declares.

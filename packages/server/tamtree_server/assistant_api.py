@@ -47,6 +47,13 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, resolve_ref
 from tamtree_server.deps import V1Deps, base_deps
 from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.evals_api import (
+    EvalRunOut,
+    insert_eval_run,
+    require_runnable_cases,
+    start_eval_run,
+    store_definition,
+)
 
 #: The session's workspace is applied per call (`_scoped`), as the studio
 #: routes do.
@@ -175,6 +182,12 @@ class AssistantMessageAccepted(BaseModel):
     message_id: str | None = None
     disposition: str | None = None
     session: AssistantSessionOut
+
+
+class AssistantEvalRunIn(BaseModel):
+    suite_id: str
+    #: Run only these cases; absent: every case in the suite.
+    case_ids: list[str] | None = None
 
 
 # -- pure helpers ---------------------------------------------------------------
@@ -636,6 +649,53 @@ async def post_session_message(
         disposition=accepted.disposition,
         session=_session_out(session),
     )
+
+
+@assistant_router.post("/evals/run", status_code=202)
+async def run_assistant_evals(
+    body: AssistantEvalRunIn, ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep
+) -> EvalRunOut:
+    """Run an eval suite against the caller's own assistant, as it is now.
+
+    The roster is refreshed into the flow first, as before a message, and the
+    run uses a snapshot of that draft (an assistant is never published). Cases
+    run like any eval: simulate mode, the trusted `eval` trigger, and members'
+    memory kept apart per case, so the person's real topics are not read or
+    changed. A suite that belongs to another flow (its own tests) is refused."""
+    user_id = _user_id(ctx)
+    if deps.temporal_system is None or deps.object_store is None:
+        raise ApiError(500, "internal", "eval runs are unavailable")
+    case_ids = None if body.case_ids is None else _checked_uuids(body.case_ids, "case_ids")
+    suite_id = _checked_uuids([body.suite_id], "suite_id")[0]
+    eval_run_id = str(uuid7())
+    async with _tx(deps, ctx.workspace_id) as conn:
+        await require_runnable_cases(conn, suite_id, case_ids)
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        owner = (
+            await conn.execute(
+                text("SELECT flow_id FROM eval_suites WHERE id = :id"), {"id": suite_id}
+            )
+        ).scalar_one()
+        if owner is not None and str(owner) != str(assistant.flow_id):
+            raise ApiError(
+                422, "validation_error", "this suite holds another flow's tests; pick a shared one"
+            )
+        agents, flows = await _sync_definition(conn, assistant, authz)
+        definition_ref = await store_definition(
+            deps, ctx.workspace_id, eval_run_id, build_definition(assistant, agents, flows)
+        )
+        row = await insert_eval_run(
+            conn,
+            ctx.workspace_id,
+            eval_run_id,
+            suite_id=suite_id,
+            flow_id=str(assistant.flow_id),
+            version=0,
+            definition_ref=definition_ref,
+            case_ids=case_ids,
+        )
+    await start_eval_run(deps, ctx.workspace_id, eval_run_id)
+    return row
 
 
 def _scoped(deps: V1Deps, workspace_id: str) -> V1Deps:

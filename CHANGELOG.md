@@ -35,6 +35,12 @@ section as the GitHub Release notes (see `RELEASING.md`).
   `{"type": "tool_called", "tool": "task", "args": {"member": "billing"}}`
   checks the routing. In an eval run, members that remember their earlier
   work keep a memory of their own for each case, apart from your real one.
+- **Run an eval suite against your own Ask assistant.**
+  `POST /api/assistant/evals/run` with `{"suite_id": ...}` runs a shared suite
+  against your assistant as it is now, with the agents and flow tools it can
+  currently use. Results read back like any eval run. Another flow's own test
+  suite cannot be run this way, and the general eval run endpoint no longer
+  accepts an assistant's hidden flow.
 
 ### Upgrading
 

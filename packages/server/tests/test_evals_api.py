@@ -822,3 +822,98 @@ async def test_case_and_run_lists_page_in_their_order(
     stamps = [item["created_at"] for item in runs]
     assert stamps == sorted(stamps, reverse=True)
     assert await walk_pages(api, runs_url) == [item["id"] for item in runs]
+
+
+async def test_a_member_runs_a_suite_against_their_own_assistant(
+    api_sys: httpx.AsyncClient,
+    admin_engine: AsyncEngine,
+    object_store: InMemoryObjectStore,
+    spy_temporal: _SpyTemporal,
+) -> None:
+    """`POST /api/assistant/evals/run`: a shared suite runs against the
+    caller's assistant as it is now (roster refreshed, draft snapshotted),
+    and only through this route: the generic one treats the flow as unknown."""
+    from .test_assistant_api import _publish_agent
+
+    ws = await _workspace_id(api_sys, admin_engine)
+    suite = await api_sys.post("/api/eval-suites", json={"name": "Ask behaviour"}, headers=CSRF)
+    suite_id = suite.json()["id"]
+
+    empty = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF
+    )
+    assert empty.status_code == 422
+    assert empty.json()["error"]["code"] == "suite_has_no_cases"
+
+    await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={
+            "input": {"message": "@research hi"},
+            "assertions": [{"type": "contains", "value": "x"}],
+        },
+        headers=CSRF,
+    )
+    # Published after the assistant exists: the run still sees it.
+    assistant = (await api_sys.get("/api/assistant")).json()
+    assert assistant["agents"] == []
+    agent_id = await _publish_agent(admin_engine, ws, "Research")
+
+    accepted = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF
+    )
+    assert accepted.status_code == 202, accepted.text
+    run = accepted.json()
+    assert (run["flow_id"], run["flow_version"], run["status"]) == (
+        assistant["flow_id"],
+        0,
+        "queued",
+    )
+    assert [s["arg"].eval_run_id for s in spy_temporal.started] == [run["id"]]
+    async with admin_engine.begin() as conn:
+        ref = (
+            await conn.execute(
+                text("SELECT definition_ref FROM eval_runs WHERE id = :id"), {"id": run["id"]}
+            )
+        ).scalar_one()
+    snapshot = await object_store.get_json(ref)
+    members = snapshot["nodes"][0]["params"]["members"]
+    assert [(m["name"], m["agent_id"]) for m in members] == [("research", agent_id)]
+
+    # The run reads back through the suite like any other.
+    detail = await api_sys.get(f"/api/eval-suites/{suite_id}/runs/{run['id']}")
+    assert detail.status_code == 200
+
+    # The generic route will not run somebody's assistant.
+    generic = await api_sys.post(
+        f"/api/eval-suites/{suite_id}/run",
+        json={"flow_id": assistant["flow_id"], "draft": True},
+        headers=CSRF,
+    )
+    assert generic.status_code == 404
+
+    # Another flow's own tests are not the assistant's to run.
+    other = await _seed_published_flow(admin_engine, ws)
+    async with admin_engine.begin() as conn:
+        tests_id = str(uuid7())
+        await conn.execute(
+            text(
+                "INSERT INTO eval_suites (id, workspace_id, name, description, kind, flow_id)"
+                " VALUES (:id, :ws, 'own tests', '', 'flow_tests', :flow)"
+            ),
+            {"id": tests_id, "ws": ws, "flow": other},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO eval_cases (id, workspace_id, suite_id, input, assertions)"
+                ' VALUES (:id, :ws, :suite, CAST(\'{"message": "hi"}\' AS jsonb),'
+                " CAST('[]' AS jsonb))"
+            ),
+            {"id": str(uuid7()), "ws": ws, "suite": tests_id},
+        )
+    refused = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": tests_id}, headers=CSRF
+    )
+    assert refused.status_code == 422, refused.text
+    bad = await api_sys.post("/api/assistant/evals/run", json={"suite_id": "nope"}, headers=CSRF)
+    assert bad.status_code == 422
+    assert len(spy_temporal.started) == 1

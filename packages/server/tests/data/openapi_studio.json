@@ -2906,6 +2906,33 @@
         "title": "AssetTrashPage",
         "type": "object"
       },
+      "AssistantEvalRunIn": {
+        "properties": {
+          "case_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Ids"
+          },
+          "suite_id": {
+            "title": "Suite Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suite_id"
+        ],
+        "title": "AssistantEvalRunIn",
+        "type": "object"
+      },
       "AssistantMessageAccepted": {
         "description": "`/api/conversations/{id}/message`'s answer, plus the topic.",
         "properties": {
@@ -29394,6 +29421,45 @@
           }
         },
         "summary": "Patch Assistant"
+      }
+    },
+    "/api/assistant/evals/run": {
+      "post": {
+        "description": "Run an eval suite against the caller's own assistant, as it is now.\n\nThe roster is refreshed into the flow first, as before a message, and the\nrun uses a snapshot of that draft (an assistant is never published). Cases\nrun like any eval: simulate mode, the trusted `eval` trigger, and members'\nmemory kept apart per case, so the person's real topics are not read or\nchanged. A suite that belongs to another flow (its own tests) is refused.",
+        "operationId": "run_assistant_evals_api_assistant_evals_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantEvalRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Assistant Evals"
       }
     },
     "/api/assistant/sessions": {
