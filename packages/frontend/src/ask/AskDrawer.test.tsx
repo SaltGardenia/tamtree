@@ -27,7 +27,7 @@ describe('AskDrawer', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('opens non-modal, with the chat and the question it was opened with', () => {
+  it('opens non-modal, with the chat and the question it was opened with', async () => {
     renderDrawer(
       <AskDrawer
         isOpen
@@ -39,9 +39,9 @@ describe('AskDrawer', () => {
     const dialog = screen.getByRole('dialog', { name: 'Ask about Tamtree' });
     expect(dialog.getAttribute('aria-modal')).toBe('false'); // non-modal's contract
     expect(screen.getByText('About: Trust summary, last 7 days')).toBeTruthy();
-    expect((screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toBe(
-      'Go through my policies',
-    );
+    expect(
+      ((await screen.findByRole('textbox', { name: 'Your question' })) as HTMLTextAreaElement).value,
+    ).toBe('Go through my policies');
   });
 
   it('closes on Escape', () => {

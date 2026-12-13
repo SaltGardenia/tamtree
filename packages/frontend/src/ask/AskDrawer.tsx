@@ -17,14 +17,18 @@
  */
 
 import { Sparkles, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { PageHint } from '../lib/assistant';
 
 import { useFocusTrap } from '../lib/focus-trap';
 import { useBodyScrollLock } from '../lib/scroll-lock';
-import { AskChat } from './AskChat';
 import type { AskRequest } from './request';
+
+// The chat brings the run stream and the transcript renderer with it: loaded
+// when the drawer first opens, so it stays off every page's first load
+// (`check-size`).
+const AskChat = lazy(() => import('./AskChat').then((m) => ({ default: m.AskChat })));
 
 export interface AskDrawerProps {
   isOpen: boolean;
@@ -100,10 +104,12 @@ export function AskDrawer({ isOpen, onClose, request, page }: AskDrawerProps) {
             About: {request.context}
           </p>
         )}
-        <AskChat
-          question={request?.question}
-          page={page ? { path: page.path, title: request?.context ?? page.title } : undefined}
-        />
+        <Suspense fallback={<div className="flex-1 p-4 text-sm text-ink-3">Opening Ask…</div>}>
+          <AskChat
+            question={request?.question}
+            page={page ? { path: page.path, title: request?.context ?? page.title } : undefined}
+          />
+        </Suspense>
       </div>
     </>
   );
