@@ -18,6 +18,8 @@ import { answerFromKnowledgeBase, type KnowledgeSearchRequest } from '../../lib/
 import { listAgents } from '../../lib/agents';
 import { listModelProfiles } from '../../lib/models';
 import { ProfileSelect } from '../models/ProfileSelect';
+import { Markdown } from '../templates/ReadmeMarkdown';
+import { PassageText } from './PassageText';
 import {
   Button,
   noticeBox,
@@ -33,9 +35,9 @@ const NO_AGENT = '__model__';
 
 const CITATION = /\[(\d+)\]/g;
 
-/** The answer's text with each `[n]` it cites marked, and any number that
- *  names no passage left as written. */
-function Cited({ text, known }: { text: string; known: Set<number> }) {
+/** One run of the answer's plain text, with each `[n]` it cites marked and
+ *  any number that names no passage left as written. */
+function markCitations(text: string, known: Set<number>): React.ReactNode {
   const parts: React.ReactNode[] = [];
   let last = 0;
   for (const match of text.matchAll(CITATION)) {
@@ -54,12 +56,24 @@ function Cited({ text, known }: { text: string; known: Set<number> }) {
     last = at + match[0].length;
   }
   parts.push(text.slice(last));
+  return parts.map((part, index) => <Fragment key={index}>{part}</Fragment>);
+}
+
+/**
+ * The answer as it reads, not as it was typed (journey review, 2026-12-13).
+ * Models answer in markdown, and the raw `**Annual leave:**` and `- ` bullets
+ * were printed as they came. `Markdown` builds elements from a closed AST, the
+ * same renderer the crew chat uses for a model's untrusted output, so nothing
+ * in the answer can put markup on the page. Citations are marked inside its
+ * plain-text runs only.
+ */
+function Cited({ text, known }: { text: string; known: Set<number> }) {
   return (
-    <p className="whitespace-pre-wrap text-sm text-ink">
-      {parts.map((part, index) => (
-        <Fragment key={index}>{part}</Fragment>
-      ))}
-    </p>
+    <Markdown
+      source={text}
+      className="text-sm text-ink [&_p]:my-1.5 [&_ul]:my-1.5 [&_ol]:my-1.5"
+      renderText={(value) => markCitations(value, known)}
+    />
   );
 }
 
@@ -144,7 +158,10 @@ export function AnswerPreview({
                 <li key={citation.n} className="text-xs text-ink-2">
                   <span className="font-semibold text-ink">[{citation.n}]</span>{' '}
                   {citation.document_title || 'Untitled document'}
-                  <span className="block line-clamp-2 text-ink-3">{citation.text}</span>
+                  {/* Headings drawn, not printed as `## Annual leave`. */}
+                  <span className="block line-clamp-2 text-ink-3">
+                    <PassageText text={citation.text} />
+                  </span>
                 </li>
               ))}
             </ol>

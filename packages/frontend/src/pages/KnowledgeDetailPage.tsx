@@ -46,6 +46,8 @@ import {
 } from '../components/knowledge/ProviderPicker';
 import { StoragePicker, type StorageChoice } from '../components/knowledge/StoragePicker';
 import {
+  pasteMimeType,
+  defaultPasteFilename,
   browseAttachedPoints,
   createDocument,
   deleteDocument,
@@ -350,24 +352,125 @@ export function dirtySections(kb: KnowledgeBase, draft: SettingsDraft): string[]
   return sections;
 }
 
+/**
+ * The changed sections that reach a document only when it is read again
+ * (journey review, 2026-12-13): splitting, content preparation and the ingest
+ * stages. Saving one changes nothing already indexed. The page used to say so
+ * in one sentence pointing at the ⋯ menu, so a person changed the piece size,
+ * re-tested, and saw the same results. Saving one of these now offers to apply
+ * it to what is already here. Query stages and retrieval are left out: they
+ * take effect on the next search.
+ */
+export function ingestChangedSections(kb: KnowledgeBase, draft: SettingsDraft): string[] {
+  const stored = draftFromKb(kb);
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const sections: string[] = [];
+  if (
+    !same(
+      [stored.chunk_strategy, stored.chunk_target_tokens, stored.chunk_overlap_pct],
+      [draft.chunk_strategy, draft.chunk_target_tokens, draft.chunk_overlap_pct],
+    )
+  ) {
+    sections.push('Splitting');
+  }
+  if (!same(stored.prep, draft.prep)) sections.push('Prepare content');
+  if (!same(stored.pipeline, draft.pipeline)) sections.push('Pipeline');
+  return sections;
+}
+
+/** How the save bar names an ingest section in a sentence. */
+const INGEST_SECTION_WORDS: Record<string, string> = {
+  Splitting: 'splitting',
+  'Prepare content': 'content preparation',
+  Pipeline: 'pipeline',
+};
+
+/** A settings field holding a value Save would refuse, said in words. */
+export interface DraftProblem {
+  field: keyof SettingsDraft;
+  /** The field's label, as the page shows it. */
+  label: string;
+  /** What a valid value is: shown under the field and named in the save bar. */
+  message: string;
+  /** The control's DOM id, so the save bar can take you to it. */
+  controlId: (kbId: string) => string;
+}
+
+const inIntRange = (value: string, low: number, high: number) => {
+  const n = Number(value);
+  return value.trim() !== '' && Number.isInteger(n) && n >= low && n <= high;
+};
+
+/**
+ * Every field Save would refuse, in page order (journey review, 2026-12-13).
+ *
+ * Save used to go quietly grey on an out-of-range value. The splitting fields
+ * had no message at all, so "Unsaved changes in Splitting" sat over a Save that
+ * would not press, and nothing said why. One list now drives each field's own
+ * error, the save bar's sentence and `draftIsValid`, so they cannot disagree.
+ */
+export function draftProblems(draft: SettingsDraft): DraftProblem[] {
+  const problems: DraftProblem[] = [];
+  if (draft.name.trim() === '') {
+    problems.push({
+      field: 'name',
+      label: 'Name',
+      message: 'A name is required.',
+      controlId: (id) => `kb-name-${id}`,
+    });
+  }
+  if (!inIntRange(draft.retriever_top_k, 1, 50)) {
+    problems.push({
+      field: 'retriever_top_k',
+      label: 'Results per search',
+      message: 'Between 1 and 50.',
+      controlId: (id) => `ret-k-${id}`,
+    });
+  }
+  if (draft.retriever_min_score.trim() !== '' && !(Number(draft.retriever_min_score) >= 0)) {
+    problems.push({
+      field: 'retriever_min_score',
+      label: 'Relevance floor',
+      message: 'Zero or more, or blank for no floor.',
+      controlId: (id) => `ret-min-${id}`,
+    });
+  }
+  if (draft.rerank_top_n.trim() !== '' && !inIntRange(draft.rerank_top_n, 1, 50)) {
+    problems.push({
+      field: 'rerank_top_n',
+      label: 'Results to keep after re-ranking',
+      message: 'Between 1 and 50, or blank.',
+      controlId: (id) => `ret-rerank-n-${id}`,
+    });
+  }
+  if (!inIntRange(draft.chunk_target_tokens, 64, 4000)) {
+    problems.push({
+      field: 'chunk_target_tokens',
+      label: 'Piece size',
+      message: 'Between 64 and 4,000 tokens.',
+      controlId: (id) => `split-target-${id}`,
+    });
+  }
+  if (!inIntRange(draft.chunk_overlap_pct, 0, 50)) {
+    problems.push({
+      field: 'chunk_overlap_pct',
+      label: 'Overlap',
+      message: 'Between 0 and 50%.',
+      controlId: (id) => `split-overlap-${id}`,
+    });
+  }
+  return problems;
+}
+
 /** Whether every field a control could have put out of range is in range. One
  *  answer for the whole page, because there is one Save. */
 export function draftIsValid(draft: SettingsDraft): boolean {
-  if (draft.name.trim() === '') return false;
-  const k = Number(draft.retriever_top_k);
-  if (!Number.isInteger(k) || k < 1 || k > 50) return false;
-  if (draft.retriever_min_score.trim() !== '' && !(Number(draft.retriever_min_score) >= 0)) {
-    return false;
-  }
-  if (draft.rerank_top_n.trim() !== '') {
-    const n = Number(draft.rerank_top_n);
-    if (!Number.isInteger(n) || n < 1 || n > 50) return false;
-  }
-  const target = Number(draft.chunk_target_tokens);
-  if (!Number.isInteger(target) || target < 64 || target > 4000) return false;
-  const overlap = Number(draft.chunk_overlap_pct);
-  if (!Number.isInteger(overlap) || overlap < 0 || overlap > 50) return false;
-  return true;
+  return draftProblems(draft).length === 0;
+}
+
+/** The message for one field, or undefined when it is fine. */
+function problemFor(draft: SettingsDraft, field: keyof SettingsDraft): string | undefined {
+  return draftProblems(draft).find((problem) => problem.field === field)?.message;
 }
 
 /**
@@ -671,6 +774,9 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
   // complete, so search never goes short. Asked first: it re-embeds
   // everything, and the store holds two copies meanwhile.
   const [rebuildDialog, setRebuildDialog] = useState<'rebuild' | 'save' | null>(null);
+  // The ingest sections a save just changed, while the documents already here
+  // still carry the old ones: the save bar offers to rebuild them.
+  const [applyPrompt, setApplyPrompt] = useState<string[] | null>(null);
   const rebuildFailed = (error: unknown) =>
     toast(
       error instanceof ApiError && error.message
@@ -682,6 +788,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
     mutationFn: () => startRebuild(kb.id),
     onSuccess: () => {
       invalidate();
+      setApplyPrompt(null);
       toast('Rebuilding. Search keeps using the current index until it finishes.', 'success');
     },
     onError: rebuildFailed,
@@ -694,6 +801,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
     },
     onSuccess: () => {
       invalidate();
+      setApplyPrompt(null);
       toast('Saved. Rebuilding with the new settings; search keeps using the current index.', 'success');
     },
     onError: (error) => {
@@ -893,13 +1001,19 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
 
   const draftDirty = dirtySections(kb, draft);
   const dirty = draftDirty.length > 0;
-  const valid = draftIsValid(draft);
+  const problems = draftProblems(draft);
+  const valid = problems.length === 0;
 
-  const save = useMutation({
+  // Taken at click time and handed to the mutation, so onSuccess knows what
+  // this save changed rather than what the draft says by the time it lands.
+  const ingestChanges =
+    kb.backing === 'vector_store' && kb.chunk_count > 0 ? ingestChangedSections(kb, draft) : [];
+  const save = useMutation<Awaited<ReturnType<typeof updateKnowledgeBase>>, Error, string[]>({
     mutationFn: () => updateKnowledgeBase(kb.id, patchFromDraft(kb, draft)),
-    onSuccess: () => {
+    onSuccess: (_kb, changed) => {
       invalidate();
-      toast('Saved.', 'success');
+      if (changed.length > 0) setApplyPrompt(changed);
+      else toast('Saved.', 'success');
     },
     onError: () => toast('Couldn’t save these settings.', 'error'),
   });
@@ -1015,7 +1129,9 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                     disabled={
                       rebuild.isPending || docs.length === 0 || Boolean(index?.rebuild)
                     }
-                    onSelect={() => setRebuildDialog('rebuild')}
+                    // Unsaved changes would be left out of a rebuild of the
+                    // saved settings, so with a valid draft it saves them first.
+                    onSelect={() => setRebuildDialog(dirty && valid ? 'save' : 'rebuild')}
                   >
                     Rebuild index
                   </MenuItem>
@@ -1037,7 +1153,9 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   a field is one you cannot find before you touch one. */}
               <Button
                 disabled={!dirty || save.isPending || !valid}
-                onClick={() => (needsRebuildOnSave ? setRebuildDialog('save') : save.mutate())}
+                onClick={() =>
+                  needsRebuildOnSave ? setRebuildDialog('save') : save.mutate(ingestChanges)
+                }
               >
                 {save.isPending ? 'Saving…' : 'Save'}
               </Button>
@@ -1344,10 +1462,15 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                                       group that has to be opened hides exactly the
                                       per-page status the crawl exists to give. */}
                                   {isChild && <span className="text-ink-3">↳ </span>}
-                                  {/* 4.3: the name opens what was indexed from it. */}
+                                  {/* 4.3: the name opens what was indexed from it.
+                                      Journey review (2026-12-13): it read as plain
+                                      text, with an underline on hover only, and the
+                                      filename under it opened nothing. Clicking the
+                                      filename is what people did. It is set as a
+                                      link now, and the filename opens it too. */}
                                   <button
                                     type="button"
-                                    className="text-left hover:underline"
+                                    className="text-left font-medium text-ink underline decoration-line-2 underline-offset-2 hover:decoration-current"
                                     onClick={() => setOpenDoc({ id: doc.id })}
                                   >
                                     {documentLabel(doc)}
@@ -1357,9 +1480,15 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                                     title says what the document is, the uri says
                                     which file it came from. */}
                                 {doc.title && doc.uri && doc.title !== doc.uri && (
-                                  <span className="block truncate text-xs text-ink-3">
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    aria-hidden
+                                    className="block max-w-full truncate text-left text-xs text-ink-3 hover:text-ink-2"
+                                    onClick={() => setOpenDoc({ id: doc.id })}
+                                  >
                                     {doc.uri}
-                                  </span>
+                                  </button>
                                 )}
                                 <DocumentProvenance
                                   doc={doc}
@@ -1507,7 +1636,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                     <Field
                       htmlFor={`kb-name-${kb.id}`}
                       label="Name"
-                      error={draft.name.trim() === '' ? 'A name is required.' : undefined}
+                      error={problemFor(draft, 'name')}
                     >
                       {(field) => (
                         <Input
@@ -1680,15 +1809,74 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
       </div>
 
       <StickyActionBar
-        visible={dirty}
+        visible={dirty || applyPrompt !== null}
         left={
+          !dirty && applyPrompt !== null ? (
+            <span data-testid="apply-prompt">
+              Saved. The {kb.document_count === 1 ? 'document' : `${kb.document_count} documents`} already here
+              were prepared with the old {applyPrompt.map((section) => INGEST_SECTION_WORDS[section] ?? section).join(' and ')}.
+              New documents get the new settings.
+            </span>
+          ) : 
           save.isError ? (
             <span className="text-danger-ink">Couldn’t save these settings.</span>
+          ) : problems.length > 0 ? (
+            // Save is greyed out: say which field stops it, and take you there.
+            // The bar follows you across tabs; the field may be on another one.
+            <span data-testid="save-blocked">
+              Unsaved changes in {draftDirty.join(', ')}.{' '}
+              <span className="text-danger-ink">
+                {problems[0].label}: {problems[0].message}
+                {problems.length > 1 && ` And ${problems.length - 1} more.`}
+              </span>{' '}
+              <button
+                type="button"
+                className="font-medium text-brand-ink hover:underline"
+                onClick={() => {
+                  const id = problems[0].controlId(kb.id);
+                  setTab('settings');
+                  // Settings mounts only while open, and the tab switch re-renders
+                  // it more than once (a field can be replaced after it first
+                  // appears), so focus is re-applied until it has held on the
+                  // field for a few frames, for up to a second.
+                  let frames = 0;
+                  let held = 0;
+                  const focusWhenThere = () => {
+                    const control = document.getElementById(id);
+                    if (control && document.activeElement === control) held += 1;
+                    else if (control) {
+                      held = 0;
+                      control.scrollIntoView({ block: 'center' });
+                      control.focus();
+                    }
+                    if (held < 3 && frames++ < 60) requestAnimationFrame(focusWhenThere);
+                  };
+                  requestAnimationFrame(focusWhenThere);
+                }}
+              >
+                Fix it
+              </button>
+            </span>
           ) : (
             <span>Unsaved changes in {draftDirty.join(', ')}.</span>
           )
         }
         actions={
+          !dirty && applyPrompt !== null ? (
+            <>
+              <Button variant="ghost" onClick={() => setApplyPrompt(null)}>
+                Later
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<RefreshCw className="h-4 w-4" aria-hidden />}
+                disabled={rebuild.isPending || Boolean(index?.rebuild)}
+                onClick={() => setRebuildDialog('rebuild')}
+              >
+                Apply to {kb.document_count === 1 ? 'it' : `all ${kb.document_count}`}
+              </Button>
+            </>
+          ) : (
           <Button
             variant="ghost"
             disabled={save.isPending}
@@ -1696,6 +1884,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
           >
             Discard
           </Button>
+          )
         }
       />
 
@@ -2127,14 +2316,15 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
         use_sitemap: form.useSitemap,
       };
     }
+    const filename = form.filename.trim() || defaultPasteFilename(form.text);
     return {
       source_kind: 'upload',
       text: form.text,
-      filename: form.filename.trim() || 'pasted.txt',
-      // Left as text/plain: the server reads the *name* when the mime type is
-      // this generic, so `products.csv` still routes as records without the
-      // client having to keep its own mime table in step with the server's.
-      mime_type: 'text/plain',
+      filename,
+      // text/plain unless the name is markdown: the server reads the *name*
+      // when the mime type is this generic, so `products.csv` still routes as
+      // records. It does not do that for markdown, hence `pasteMimeType`.
+      mime_type: pasteMimeType(filename),
     };
   };
 
@@ -2508,7 +2698,7 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
         <Label htmlFor="doc-filename">File name (optional)</Label>
         <Input
           id="doc-filename"
-          placeholder="pasted.txt"
+          placeholder={defaultPasteFilename(form.text)}
           value={form.filename}
           onChange={(event) => edit({ filename: event.target.value })}
         />
@@ -2866,32 +3056,43 @@ function SplitSettings({
       </div>
       {sizes && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`split-target-${kb.id}`}>Words per piece</Label>
-            <Input
-              id={`split-target-${kb.id}`}
-              type="number"
-              min={64}
-              max={4000}
-              value={draft.chunk_target_tokens}
-              onChange={(event) => onChange({ chunk_target_tokens: event.target.value })}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`split-overlap-${kb.id}`}>Overlap (%)</Label>
-            <Input
-              id={`split-overlap-${kb.id}`}
-              type="number"
-              min={0}
-              max={50}
-              value={draft.chunk_overlap_pct}
-              onChange={(event) => onChange({ chunk_overlap_pct: event.target.value })}
-            />
-            <p className="text-xs text-ink-3">
-              Repeats a little text between neighbouring pieces so an idea split down the middle
-              is still findable from either side.
-            </p>
-          </div>
+          {/* The stored value is `chunk_target_tokens`. It was labelled "Words
+              per piece", which was wrong by a third, and its 64–4,000 range was
+              said nowhere, so an out-of-range value just greyed Save out. */}
+          <Field
+            htmlFor={`split-target-${kb.id}`}
+            label="Piece size (tokens)"
+            hint="64 to 4,000. A token is about three-quarters of a word."
+            error={problemFor(draft, 'chunk_target_tokens')}
+          >
+            {(field) => (
+              <Input
+                {...field}
+                type="number"
+                min={64}
+                max={4000}
+                value={draft.chunk_target_tokens}
+                onChange={(event) => onChange({ chunk_target_tokens: event.target.value })}
+              />
+            )}
+          </Field>
+          <Field
+            htmlFor={`split-overlap-${kb.id}`}
+            label="Overlap (%)"
+            hint="0 to 50. Repeats a little text between neighbouring pieces, so an idea split down the middle is still findable from either side."
+            error={problemFor(draft, 'chunk_overlap_pct')}
+          >
+            {(field) => (
+              <Input
+                {...field}
+                type="number"
+                min={0}
+                max={50}
+                value={draft.chunk_overlap_pct}
+                onChange={(event) => onChange({ chunk_overlap_pct: event.target.value })}
+              />
+            )}
+          </Field>
         </div>
       )}
     </div>
@@ -3291,7 +3492,9 @@ function RetrievalSettings({
               ? 'Blends ranks — scores are tiny (~0–0.03). Leave blank unless you know the scale.'
               : 'Drops results scoring below this. Leave blank for no floor.'}
           </p>
-          {!scoreValid && <p className="text-xs text-danger-ink">Zero or more.</p>}
+          {!scoreValid && (
+            <p className="text-xs text-danger-ink">{problemFor(draft, 'retriever_min_score')}</p>
+          )}
         </div>
       </div>
 
@@ -3368,6 +3571,9 @@ function RetrievalSettings({
             value={draft.rerank_top_n}
             onChange={(event) => onChange({ rerank_top_n: event.target.value })}
           />
+          {problemFor(draft, 'rerank_top_n') && (
+            <p className="text-xs text-danger-ink">{problemFor(draft, 'rerank_top_n')}</p>
+          )}
         </div>
       )}
 

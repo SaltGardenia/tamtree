@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   childProgressLabel,
+  defaultPasteFilename,
+  pasteMimeType,
   documentCounts,
   documentProgressLabel,
   isStuck,
@@ -185,5 +187,27 @@ describe('indexing visibility helpers (knowledge indexing 4.2)', () => {
     expect(isStuck({ status: 'ingesting', updated_at: '2026-12-07T09:40:00' }, now)).toBe(true);
     expect(isStuck({ status: 'ingesting', updated_at: '2026-12-07T09:50:00' }, now)).toBe(false);
     expect(isStuck({ status: 'pending', updated_at: '2026-12-07T09:00:00' }, now)).toBe(false);
+  });
+});
+
+describe('defaultPasteFilename (journey review)', () => {
+  it('names pasted markdown .md, so it is parsed with its headings and title', () => {
+    expect(defaultPasteFilename('# Remote work\n\nUp to three days.')).toBe('pasted.md');
+    expect(defaultPasteFilename('Intro\n\n## Remote work\nUp to three days.')).toBe('pasted.md');
+  });
+
+  it('leaves plain text, and a # that is not a heading, as .txt', () => {
+    expect(defaultPasteFilename('Up to three days a week.')).toBe('pasted.txt');
+    expect(defaultPasteFilename('Ticket #42 is open\n#hashtag')).toBe('pasted.txt');
+  });
+});
+
+describe('pasteMimeType (journey review)', () => {
+  it('sends a markdown name as markdown, and anything else as plain text', () => {
+    expect(pasteMimeType('pasted.md')).toBe('text/markdown');
+    expect(pasteMimeType('Notes.MARKDOWN')).toBe('text/markdown');
+    // A records name stays generic, so the server routes it by its name.
+    expect(pasteMimeType('products.csv')).toBe('text/plain');
+    expect(pasteMimeType('pasted.txt')).toBe('text/plain');
   });
 });

@@ -86,6 +86,29 @@ export const SYNC_FREQUENCY_LABEL: Record<SyncFrequency, string> = {
  *  `kind_is_re_syncable`, which a Sync press honours by skipping these. */
 export const NOT_RE_SYNCABLE_KINDS: ReadonlySet<string> = new Set(['upload', 'workflow']);
 
+/**
+ * The file name pasted text is stored under when the person gives none
+ * (journey review, 2026-12-13). Every paste used to go in as `pasted.txt`, so
+ * one starting `# Remote work` was parsed as plain text: no title (every paste
+ * listed as "pasted.txt") and no splitting at its headings. Text with a
+ * markdown heading is now `pasted.md`, sent as markdown (`pasteMimeType`), so
+ * the title and the sections come from the same parser an uploaded `.md` gets.
+ */
+export function defaultPasteFilename(text: string): string {
+  return /^ {0,3}#{1,6}[ \t]+\S/m.test(text) ? 'pasted.md' : 'pasted.txt';
+}
+
+/**
+ * The mime type pasted text is sent with. A name ending `.md` is sent as
+ * markdown: the server routes only record formats (`.csv`, `.json`) by name,
+ * so `text/plain` would still parse `pasted.md` as plain text. Every other
+ * name stays `text/plain`, which keeps `products.csv` routing as records by
+ * its name.
+ */
+export function pasteMimeType(filename: string): string {
+  return /\.(md|markdown)$/i.test(filename.trim()) ? 'text/markdown' : 'text/plain';
+}
+
 /** The listing card's sync word, or `null` where syncing does not apply. A
  *  base that has never synced and is not scheduled to is not "never synced":
  *  it is a base of uploads, and saying so read as a fault. */

@@ -86,6 +86,8 @@ import { USE_CASES, missingFor, presetFor, type Installed } from '../lib/knowled
 import { cn } from '../lib/utils';
 import { builtinHead, listModelCollections } from '../lib/model-collections';
 import {
+  pasteMimeType,
+  defaultPasteFilename,
   type DocumentCreate,
   type KnowledgeBase,
   type KnowledgeDraftState,
@@ -615,7 +617,14 @@ export function KnowledgeNewPage() {
     }
     if (kind === 'text') {
       return text.trim()
-        ? [{ source_kind: 'upload', text: text.trim(), filename: 'pasted.txt' }]
+        ? [
+            {
+              source_kind: 'upload',
+              text: text.trim(),
+              filename: defaultPasteFilename(text),
+              mime_type: pasteMimeType(defaultPasteFilename(text)),
+            },
+          ]
         : [];
     }
     if (kind === 'url' || kind === 'crawl') {

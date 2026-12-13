@@ -384,6 +384,34 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Fixed
 
+- **A rebuild no longer waits forever on a document it can't read again.**
+  On the default `file://` object store, a kept upload, pasted text included,
+  was wrongly treated as missing, so a rebuild skipped it and then waited for
+  it: the banner sat at "3 of 4 documents" for good. The original is now found
+  and read again. A document that really can't be read again is marked as
+  needing a re-upload, so the rebuild can offer to switch over without it. To
+  unstick a rebuild that is already stuck, cancel it and start it again.
+- **Knowledge settings say why they won't save.** An out-of-range value used to
+  grey out Save with no message, and the splitting fields gave none at all. Each
+  field now shows its valid range and an error, and the save bar names the
+  field, with a **Fix it** link that takes you there. "Words per piece" is now
+  **Piece size (tokens)**, which is what the number always was.
+- **Saving a splitting or pipeline change offers to apply it to existing
+  documents.** These changes only reach a document when it is read again, so
+  re-testing after a save showed the same results. The save bar now offers
+  **Apply to all N**, which rebuilds the index. Choosing **Rebuild index** with
+  unsaved changes saves them first, instead of rebuilding the old settings.
+- **Search highlights mark whole words.** Highlights no longer split a word
+  ("holiday s"). Short words like "do" or "I" are no longer marked, which used
+  to light them up inside other words ("doctor's").
+- **Answer previews read as text.** A model's markdown (`**bold**`, lists) is
+  shown formatted, and citation excerpts no longer start with raw `##` markers.
+- **Pasted text keeps its heading as its title.** Text pasted without a file
+  name, starting with a markdown heading, is now stored as markdown. It is
+  titled after its heading and split at its sections, where before every paste
+  was listed as "pasted.txt".
+- **A document's name in the list looks clickable**, and the file name under it
+  opens the document too.
 - **An unreachable OpenSearch store now says so instead of failing with a
   server error.** Searching a knowledge base whose OpenSearch cluster was down
   showed "Internal Server Error", and the store still read as answering. The

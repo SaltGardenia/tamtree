@@ -29,14 +29,49 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Words a question is made of rather than about. Marking "do", "I" or "can"
+ * lit up half of every passage, and inside other words too ("do" in
+ * "doctor's"). It said nothing about the match (journey review, 2026-12-13).
+ */
+const STOP_WORDS = new Set(
+  (
+    'a an and are as at be but by can could did do does for from get got had has have how i if in into ' +
+    'is it its me my no not of on or our should so than that the their them then there these they this ' +
+    'to us was we were what when where which who why will with would you your'
+  ).split(' '),
+);
+
+/** The query's terms worth marking: punctuation stripped, stop words and single letters dropped. */
+export function highlightTerms(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .map((term) => term.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter((term) => term.length > 1 && !STOP_WORDS.has(term));
+}
+
+/**
+ * Terms match from the start of a word, so "day" marks "days" and "holiday"
+ * marks "holidays", but "do" never marks "doctor's" mid-word. Lookbehind for
+ * the boundary so that Unicode letters count as word characters, which `\b`
+ * does not do.
+ */
+function termPattern(query: string): RegExp | null {
+  const terms = highlightTerms(query).map(escapeRegExp);
+  return terms.length > 0 ? new RegExp(`(?<![\\p{L}\\p{N}])(${terms.join('|')})`, 'giu') : null;
+}
+
 function Highlighted({ text, pattern }: { text: string; pattern: RegExp | null }) {
   if (pattern === null) return <>{text}</>;
   return (
     <>
       {text.split(pattern).map((part, index) =>
-        // Split with a capture group puts the delimiters at odd indices.
+        // Split with a capture group puts the delimiters at odd indices. No
+        // horizontal padding on the mark: it sits mid-word ("holiday|s"), and
+        // padding opened a visible gap inside the word.
         index % 2 === 1 ? (
-          <mark key={index} className="rounded-sm bg-brand-soft-2 px-0.5 text-ink">
+          <mark key={index} className="rounded-sm bg-brand-soft-2 text-ink">
             {part}
           </mark>
         ) : (
@@ -48,12 +83,7 @@ function Highlighted({ text, pattern }: { text: string; pattern: RegExp | null }
 }
 
 export function PassageText({ text, query = '' }: { text: string; query?: string }) {
-  const terms = query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((term) => term.length > 1)
-    .map(escapeRegExp);
-  const pattern = terms.length > 0 ? new RegExp(`(${terms.join('|')})`, 'gi') : null;
+  const pattern = termPattern(query);
   const lines = passageLines(text);
   return (
     <>

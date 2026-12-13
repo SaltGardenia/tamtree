@@ -506,14 +506,14 @@ describe('KnowledgeDetailPage', () => {
     // reach for, and it is exactly as true before the edit as after it.
     stubApi([kb({ chunk_target_tokens: 800 })], []);
     mount('settings');
-    await screen.findByLabelText('Words per piece');
+    await screen.findByLabelText('Piece size (tokens)');
     expect(screen.getByText(/Applies the next time each document is re-read/)).toBeTruthy();
   });
 
   it('saves the split settings together', async () => {
     const fetchMock = stubApi([kb({})], []);
     mount('settings');
-    fireEvent.change(await screen.findByLabelText('Words per piece'), {
+    fireEvent.change(await screen.findByLabelText('Piece size (tokens)'), {
       target: { value: '400' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -537,7 +537,7 @@ describe('KnowledgeDetailPage', () => {
     stubApi([kb({ chunk_strategy: 'whole' })], []);
     mount('settings');
     expect(await screen.findByLabelText('Split by')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Words per piece')).toBeNull();
+    expect(screen.queryByLabelText('Piece size (tokens)')).toBeNull();
   });
 
   it('saves the neighbour setting with the rest of retrieval (P3.2)', async () => {
@@ -1246,7 +1246,7 @@ describe('fed by workflow (P9.3)', () => {
     });
     expect(await screen.findByText(/Unsaved changes in Retrieval\./)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('Words per piece'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('Piece size (tokens)'), { target: { value: '400' } });
     expect(await screen.findByText(/Unsaved changes in Retrieval, Splitting\./)).toBeTruthy();
   });
 
@@ -1258,7 +1258,7 @@ describe('fed by workflow (P9.3)', () => {
     fireEvent.change(await screen.findByLabelText('Results per search'), {
       target: { value: '9' },
     });
-    fireEvent.change(screen.getByLabelText('Words per piece'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('Piece size (tokens)'), { target: { value: '400' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     const patch = await vi.waitFor(() => {
@@ -1300,6 +1300,61 @@ describe('fed by workflow (P9.3)', () => {
       target: { value: '900' },
     });
     expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('says why Save is refused, at the field and in the save bar (journey review)', async () => {
+    // A piece size of 40 used to grey Save out with no message anywhere: the
+    // bar said "Unsaved changes in Splitting" over a button that would not press.
+    stubApi([kb({})], []);
+    mount('settings');
+    fireEvent.change(await screen.findByLabelText('Piece size (tokens)'), {
+      target: { value: '40' },
+    });
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    const field = screen.getByLabelText('Piece size (tokens)');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText('Between 64 and 4,000 tokens.').length).toBeGreaterThan(0);
+    const bar = await screen.findByTestId('save-blocked');
+    expect(bar).toHaveTextContent('Piece size: Between 64 and 4,000 tokens.');
+    expect(within(bar).getByRole('button', { name: 'Fix it' })).toBeInTheDocument();
+  });
+
+  it('offers to apply a saved split change to the documents already here (journey review)', async () => {
+    // Saving a piece size changes nothing already indexed. The only pointer used
+    // to be a sentence naming the ⋯ menu, so a re-test showed the same results.
+    const base = kb({});
+    const fetchMock = stubApi([base], [doc({})]);
+    // The save is stored, as the endpoint would store it: the refetch that
+    // follows then sees a clean form, which is when the offer belongs.
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PATCH') Object.assign(base, JSON.parse(String(init.body)));
+      return answer(input, init);
+    });
+    mount('settings');
+    fireEvent.change(await screen.findByLabelText('Piece size (tokens)'), {
+      target: { value: '400' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => {
+      if (!fetchMock.mock.calls.some(([, init]) => (init as RequestInit)?.method === 'PATCH'))
+        throw new Error('no PATCH yet');
+    });
+    const prompt = await screen.findByTestId('apply-prompt');
+    expect(prompt).toHaveTextContent('were prepared with the old splitting');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to it' }));
+    expect(await screen.findByText(/Rebuild the index of/)).toBeInTheDocument();
+  });
+
+  it('asks nothing after a save that only changes how searches run', async () => {
+    stubApi([kb({})], [doc({})]);
+    mount('settings');
+    fireEvent.change(await screen.findByLabelText('Results per search'), {
+      target: { value: '9' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Saved.');
+    expect(screen.queryByTestId('apply-prompt')).toBeNull();
   });
 
   it('puts the destructive actions behind a menu and a confirm', async () => {
