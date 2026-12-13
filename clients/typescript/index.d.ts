@@ -2450,6 +2450,29 @@ export interface components {
             vector: string;
         };
         /**
+         * AttachedPointOut
+         * @description One point of an attached collection, read through its mapping.
+         */
+        AttachedPointOut: {
+            /** Document Id */
+            document_id: string;
+            /** Id */
+            id: string;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Text */
+            text: string;
+        };
+        /** AttachedPointPage */
+        AttachedPointPage: {
+            /** Items */
+            items: components["schemas"]["AttachedPointOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /**
          * AttachmentRef
          * @description P8.7 (WS6): a stored upload the chat harness turns into model input.
          *     Refs-not-payloads (§6.2) — only this small descriptor rides Temporal

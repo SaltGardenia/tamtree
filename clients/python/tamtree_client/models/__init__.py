@@ -64,6 +64,9 @@ from .asset_retention_in import AssetRetentionIn
 from .asset_retention_out import AssetRetentionOut
 from .asset_trash_page import AssetTrashPage
 from .attached_in import AttachedIn
+from .attached_point_out import AttachedPointOut
+from .attached_point_out_metadata import AttachedPointOutMetadata
+from .attached_point_page import AttachedPointPage
 from .attachment_ref import AttachmentRef
 from .audit_entry_out import AuditEntryOut
 from .audit_entry_out_metadata import AuditEntryOutMetadata
@@ -1005,6 +1008,9 @@ __all__ = (
     "AssetRetentionOut",
     "AssetTrashPage",
     "AttachedIn",
+    "AttachedPointOut",
+    "AttachedPointOutMetadata",
+    "AttachedPointPage",
     "AttachmentRef",
     "AuditEntryOut",
     "AuditEntryOutMetadata",

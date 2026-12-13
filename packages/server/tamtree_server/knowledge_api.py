@@ -58,7 +58,9 @@ from tamtree_server.keyset import PageLimit, keyset
 from tamtree_server.knowledge_attached import (
     ATTACHED_READ_ONLY,
     AttachedIn,
+    AttachedPointPage,
     NotAttached,
+    browse_attached,
     validate_attach,
 )
 from tamtree_server.knowledge_generations import (
@@ -1638,6 +1640,20 @@ _ANSWER_SYSTEM = (
     " question, say so plainly instead of guessing."
 )
 _CITATION = re.compile(r"\[(\d+)\]")
+
+
+@knowledge_router.get("/{kb_id}/attached/points")
+async def browse_attached_points(
+    kb_id: str,
+    ctx: WorkspaceDep,
+    deps: DepsDep,
+    cursor: str | None = None,
+    limit: int = 50,
+) -> AttachedPointPage:
+    """Phase 6 (ADR D3): an attached base's points, a page at a time, read
+    through its mapping: the chunk browser for a collection Tamtree does not
+    keep documents for."""
+    return await browse_attached(deps, ctx.workspace_id, kb_id, cursor=cursor, limit=limit)
 
 
 @knowledge_router.post("/{kb_id}/answer")

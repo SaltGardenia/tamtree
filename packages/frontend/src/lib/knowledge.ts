@@ -1356,3 +1356,21 @@ export function ingestActivityLabel(docs: KbDocument[] | undefined): string {
 export function vectorStoreLabel(name: string): string {
   return name;
 }
+
+/** ADR D3: one point of an attached collection, read through its mapping. */
+export interface AttachedPoint {
+  id: string;
+  document_id: string;
+  text: string;
+  metadata: Record<string, unknown>;
+}
+
+/** A page of an attached base's points, for its chunk browser. */
+export const browseAttachedPoints = (kbId: string, cursor: string | null, limit = 25) => {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (cursor) params.set('cursor', cursor);
+  return api<{ items: AttachedPoint[]; next_cursor: string | null }>(
+    `/api/knowledge-bases/${kbId}/attached/points?${params.toString()}`,
+  );
+};
+

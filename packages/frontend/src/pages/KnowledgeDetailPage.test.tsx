@@ -120,6 +120,19 @@ function stubApi(
         201,
       );
     }
+    // ADR D3: an attached base's chunk browser.
+    if (url.includes('/attached/points'))
+      return json({
+        items: [
+          {
+            id: 'p1',
+            document_id: 'p1',
+            text: 'Refunds take five days.',
+            metadata: { title: 'Refunds' },
+          },
+        ],
+        next_cursor: null,
+      });
     if (url.endsWith('/documents/preview')) return json(preview);
     if (url.endsWith('/indexing-runs')) return json({ items: indexingRuns });
     if (url.endsWith('/document-types'))
@@ -321,6 +334,9 @@ describe('KnowledgeDetailPage', () => {
     expect(screen.queryByRole('button', { name: /Add documents/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Sync now/ })).toBeNull();
     expect(screen.getByText('heading')).toBeTruthy();
+    // Its passages, read through the mapping, in place of a documents table.
+    expect(await screen.findByText('Refunds take five days.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 
   it('adds what the chosen tab holds, not a link left in another (4.8)', async () => {

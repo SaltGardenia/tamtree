@@ -16,6 +16,7 @@ match what is there.
 from __future__ import annotations
 
 from fastapi import Depends, Request
+from pydantic import BaseModel
 from sqlalchemy import text
 from tamtree_plugin_sdk.vectorstore import AttachableCollections, CollectionInfo
 
@@ -135,3 +136,90 @@ async def refuse_attached(kb_id: str, ctx: WorkspaceDep, request: Request) -> No
 
 #: The dependency a write route declares: `dependencies=[NotAttached]`.
 NotAttached = Depends(refuse_attached)
+
+
+# -- browsing an attached collection (Phase 6) ----------------------------------
+
+
+class AttachedPointOut(BaseModel):
+    """One point of an attached collection, read through its mapping."""
+
+    id: str
+    document_id: str
+    text: str
+    metadata: dict[str, object]
+
+
+class AttachedPointPage(BaseModel):
+    items: list[AttachedPointOut]
+    #: Pass back as `cursor` for the next page; `None` at the end.
+    next_cursor: str | None = None
+
+
+#: The most points one page returns.
+MAX_BROWSE_PAGE = 100
+
+
+async def browse_attached(
+    deps: V1Deps, workspace_id: str, kb_id: str, *, cursor: str | None, limit: int
+) -> AttachedPointPage:
+    """A page of an attached base's points, read through its mapping, for the
+    chunk browser. Refused for a managed base (it has its documents) and for
+    a store that cannot page through a collection (`AttachedScrollable`)."""
+    from tamtree_plugin_sdk.vectorstore import AttachedScrollable
+
+    from tamtree_server.vector_store_resolution import (
+        ConnectionMisconfiguredError,
+        resolve_kb_adapter,
+    )
+    from tamtree_server.vectorstores import UnknownVectorStoreError
+
+    async with workspace_tx(deps, workspace_id) as conn:
+        row = (
+            await conn.execute(
+                text(
+                    "SELECT mode, attached, vector_store, vector_store_connection_id"
+                    " FROM knowledge_bases WHERE id = :id"
+                ),
+                {"id": kb_id},
+            )
+        ).first()
+        if row is None:
+            raise ApiError(404, "not_found", f"knowledge base {kb_id} not found")
+        found = attached_mapping(row.attached) if row.mode == "attached" else None
+        if found is None:
+            raise ApiError(
+                409, "not_attached", "only an attached knowledge base is browsed this way"
+            )
+        try:
+            adapter = await resolve_kb_adapter(
+                conn,
+                deps.registry,
+                workspace_id=workspace_id,
+                vector_store=str(row.vector_store or ""),
+                connection_id=str(row.vector_store_connection_id),
+            )
+        except (UnknownVectorStoreError, ConnectionMisconfiguredError) as error:
+            raise ApiError(422, "validation_error", str(error)) from error
+    if not isinstance(adapter, AttachedScrollable):
+        raise ApiError(
+            409,
+            "browse_unsupported",
+            f"the {row.vector_store!r} store can't list a collection's points",
+        )
+    collection, mapping = found
+    chunks, next_cursor = await adapter.scroll_attached(
+        workspace_id, collection, mapping, cursor=cursor, limit=max(1, min(limit, MAX_BROWSE_PAGE))
+    )
+    return AttachedPointPage(
+        items=[
+            AttachedPointOut(
+                id=chunk.id,
+                document_id=chunk.document_id,
+                text=chunk.text,
+                metadata=dict(chunk.metadata),
+            )
+            for chunk in chunks
+        ],
+        next_cursor=next_cursor,
+    )

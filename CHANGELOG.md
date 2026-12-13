@@ -171,7 +171,9 @@ section as the GitHub Release notes (see `RELEASING.md`).
   mapping from the collection's own payload for you to check, and asks for
   the embedding model that made its vectors. An attached knowledge base's
   page shows where its documents really are, with the collection's size and
-  mapping, and offers no add, sync, re-index or rebuild actions.
+  mapping, and offers no add, sync, re-index or rebuild actions. Its
+  passages can be browsed there a page at a time, read through the mapping
+  (`GET /api/knowledge-bases/{id}/attached/points`).
 - **Plugin SDK contracts 2.18.0: attached collections.** Vector store
   adapters can implement `AttachableCollections` (`list_collections`,
   `describe_collection`, `search_attached`) and `AttachedScrollable`

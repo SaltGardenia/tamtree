@@ -2877,6 +2877,63 @@
         "title": "AttachedIn",
         "type": "object"
       },
+      "AttachedPointOut": {
+        "description": "One point of an attached collection, read through its mapping.",
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "text",
+          "metadata"
+        ],
+        "title": "AttachedPointOut",
+        "type": "object"
+      },
+      "AttachedPointPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AttachedPointOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AttachedPointPage",
+        "type": "object"
+      },
       "AttachmentRef": {
         "description": "P8.7 (WS6): a stored upload the chat harness turns into model input.\nRefs-not-payloads (\u00a76.2) \u2014 only this small descriptor rides Temporal\nhistory and the `human_input` signal; the bytes stay in the object store\nunder `key`, fetched activity-side by the harness at segment build. The\ncontent type is validated against the server-side allowlist before a ref\nis ever minted, so the harness trusts it to pick the model-input shape.",
         "properties": {

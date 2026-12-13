@@ -6,7 +6,7 @@
  * own editing surface can grow.
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, CircleStop, Database, FileText, Link2, MoreHorizontal, Plus, RefreshCw, Upload, Scissors, Search, Settings2, Trash2, Wand2, Workflow } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -45,6 +45,7 @@ import {
 } from '../components/knowledge/ProviderPicker';
 import { StoragePicker, type StorageChoice } from '../components/knowledge/StoragePicker';
 import {
+  browseAttachedPoints,
   createDocument,
   deleteDocument,
   deleteKnowledgeBase,
@@ -1900,8 +1901,63 @@ function AttachedCollectionBanner({ kb }: { kb: KnowledgeBase }) {
             </>
           )}
         </dl>
+        <AttachedPassages kbId={kb.id} />
       </div>
     </Section>
+  );
+}
+
+/** Phase 6: the attached collection's passages, a page at a time, as the
+ *  mapping reads them — the chunk browser for a base with no documents. */
+function AttachedPassages({ kbId }: { kbId: string }) {
+  const pages = useInfiniteQuery({
+    queryKey: ['kb-attached-points', kbId],
+    queryFn: ({ pageParam }) => browseAttachedPoints(kbId, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_cursor,
+    retry: false,
+  });
+  const points = (pages.data?.pages ?? []).flatMap((page) => page.items);
+  if (pages.isError) {
+    return (
+      <p className="text-sm text-ink-3">
+        {pages.error instanceof ApiError
+          ? pages.error.message
+          : 'The passages couldn’t be listed just now.'}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 border-t border-line-2 pt-3">
+      <p className="text-sm font-medium text-ink">Passages</p>
+      {pages.isPending && <Skeleton className="h-16" />}
+      {pages.isSuccess && points.length === 0 && (
+        <p className="text-sm text-ink-3">The collection has no passages with text.</p>
+      )}
+      <ol className="flex flex-col gap-2" aria-label="Passages in the collection">
+        {points.map((point) => (
+          <li key={point.id} className="rounded border border-line-2 bg-nested p-2">
+            <p className="text-xs text-ink-3">
+              {String(point.metadata.title ?? point.document_id)}
+            </p>
+            <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-ink-2">
+              {point.text}
+            </p>
+          </li>
+        ))}
+      </ol>
+      {pages.hasNextPage && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          disabled={pages.isFetchingNextPage}
+          onClick={() => void pages.fetchNextPage()}
+        >
+          {pages.isFetchingNextPage ? 'Loading…' : 'Load more'}
+        </Button>
+      )}
+    </div>
   );
 }
 

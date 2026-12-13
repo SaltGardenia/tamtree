@@ -80,6 +80,8 @@ ADDED_AFTER_BASELINE: dict[str, list[str]] = {
     "DELETE /api/vector-store-connections/pending-drops/{drop_id}": ["editor", "admin", "owner"],
     # 4.8: does an embedding model fit a store (embeds a text, probes the store).
     "POST /api/vector-store-connections/{connection_id}/fit": ["editor", "admin", "owner"],
+    # ADR D3: browsing an attached base's points.
+    "GET /api/knowledge-bases/{kb_id}/attached/points": list(FIXED_ROLES),
     # ADR D3: listing and describing a store's collections, for attaching.
     "GET /api/vector-store-connections/{connection_id}/collections": ["editor", "admin", "owner"],
     "GET /api/vector-store-connections/{connection_id}/collections/{collection}": [

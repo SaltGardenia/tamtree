@@ -521,6 +521,8 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     # P4.2: what the KB can be filtered on. Viewer, matching search — describing
     # the shape of what is stored is not more sensitive than searching it.
     ("GET", "/api/knowledge-bases/{kb_id}/metadata-keys"): Rule("read:workspace"),
+    # ADR D3: browsing an attached base's points (read-only).
+    ("GET", "/api/knowledge-bases/{kb_id}/attached/points"): Rule("read:workspace"),
     # P9.3: which pipelines fed this KB and what they wrote. Viewer for the same
     # reason the documents list is — it describes what is already in the base,
     # and it is the answer to "why is this document here", which the people

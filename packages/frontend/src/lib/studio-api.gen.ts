@@ -3860,6 +3860,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge-bases/{kb_id}/attached/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse Attached Points
+         * @description Phase 6 (ADR D3): an attached base's points, a page at a time, read
+         *     through its mapping: the chunk browser for a collection Tamtree does not
+         *     keep documents for.
+         */
+        get: operations["browse_attached_points_api_knowledge_bases__kb_id__attached_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge-bases/{kb_id}/documents": {
         parameters: {
             query?: never;
@@ -7791,6 +7813,29 @@ export interface components {
              * @default
              */
             vector: string;
+        };
+        /**
+         * AttachedPointOut
+         * @description One point of an attached collection, read through its mapping.
+         */
+        AttachedPointOut: {
+            /** Document Id */
+            document_id: string;
+            /** Id */
+            id: string;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Text */
+            text: string;
+        };
+        /** AttachedPointPage */
+        AttachedPointPage: {
+            /** Items */
+            items: components["schemas"]["AttachedPointOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /**
          * AttachmentRef
@@ -24562,6 +24607,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KbAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse_attached_points_api_knowledge_bases__kb_id__attached_points_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                kb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachedPointPage"];
                 };
             };
             /** @description Validation Error */

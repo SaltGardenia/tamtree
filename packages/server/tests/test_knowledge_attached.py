@@ -270,3 +270,34 @@ def test_every_knowledge_write_route_refuses_attached_bases_or_is_listed() -> No
             if not guarded and (method, path) not in WRITABLE_WHEN_ATTACHED:
                 unguarded.append(f"{method} {path}")
     assert unguarded == [], f"write routes with no attached-KB decision: {unguarded}"
+
+
+async def test_an_attached_base_is_browsed_a_page_at_a_time(api: httpx.AsyncClient) -> None:
+    """The chunk browser for a collection with no document rows: its points,
+    read through the mapping, paged by the store's own cursor."""
+    kb = (await _attach(api)).json()
+    url = f"/api/knowledge-bases/{kb['id']}/attached/points"
+    first = await api.get(url, params={"limit": 1}, headers=CSRF)
+    assert first.status_code == 200, first.text
+    page = first.json()
+    assert len(page["items"]) == 1 and page["next_cursor"]
+    rest = (await api.get(url, params={"cursor": page["next_cursor"]}, headers=CSRF)).json()
+    texts = {item["text"] for item in page["items"] + rest["items"]}
+    assert texts == {"Refunds take five days.", "Shipping is free over 50."}
+    assert rest["next_cursor"] is None
+    assert {item["metadata"].get("title") for item in page["items"] + rest["items"]} == {
+        "Refunds",
+        "Shipping",
+    }
+
+
+async def test_a_managed_base_is_not_browsed_as_attached(api: httpx.AsyncClient) -> None:
+    created = await api.post(
+        "/api/knowledge-bases",
+        json={**await api_memory_backing(api), "name": "Managed", "embed_profile": "fake"},
+        headers=CSRF,
+    )
+    response = await api.get(
+        f"/api/knowledge-bases/{created.json()['id']}/attached/points", headers=CSRF
+    )
+    assert response.status_code == 409
