@@ -1,0 +1,18 @@
+[plugin]
+name = "tamtree-vectorstore-milvus"
+version = "0.1.0.dev0"
+# `vector_store` is what this plugin is; `plugin` is what the `tamtree.plugins`
+# entry-point group needs declared, since registration is conditional.
+kinds = ["vector_store", "plugin"]
+
+[capabilities]
+# `network` to reach the store the operator configured; `secrets` because a
+# connection's credential reaches it. No `egress_allowlist`: the endpoint is
+# whatever the operator configured, so there is no host to name here.
+permissions = ["network", "secrets"]
+
+[contracts]
+sdk = "^2.18"
+
+[entry_points]
+"tamtree.plugins" = "tamtree_vectorstore_milvusegister"

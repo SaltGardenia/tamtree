@@ -15,14 +15,14 @@ match what is there.
 
 from __future__ import annotations
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy import text
 from tamtree_plugin_sdk.vectorstore import AttachableCollections, CollectionInfo
 
+from tamtree_server.api_errors import ApiError
 from tamtree_server.auth import WorkspaceDep
-from tamtree_server.deps import workspace_tx
+from tamtree_server.deps import V1Deps, base_deps, workspace_tx
 from tamtree_server.knowledge_attached_model import AttachedIn, attached_mapping
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 
 __all__ = [
     "ATTACHED_READ_ONLY",
@@ -110,10 +110,11 @@ async def validate_attach(
     return info
 
 
-async def refuse_attached(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> None:
+async def refuse_attached(kb_id: str, ctx: WorkspaceDep, request: Request) -> None:
     """ADR D3: a write to an attached knowledge base is refused, naming the
-    collection. Declared by every write route; see the module docstring."""
-    async with workspace_tx(deps, ctx.workspace_id) as conn:
+    collection. Declared by every write route; see the module docstring.
+    The workspace comes from `ctx`; the deps only give the database."""
+    async with workspace_tx(base_deps(request), ctx.workspace_id) as conn:
         row = (
             await conn.execute(
                 text("SELECT mode, attached FROM knowledge_bases WHERE id = :id"),
