@@ -227,12 +227,18 @@ export function KnowledgePage() {
         lede="Collections your agents can search to answer from your own documents."
         docs="user-guide/agents-and-ai/knowledge-bases"
         actions={
-          <Button
-            icon={<Plus className="h-4 w-4" aria-hidden />}
-            onClick={() => navigate('/knowledge/new')}
-          >
-            New knowledge base
-          </Button>
+          <>
+            {/* ADR D3: a collection already filled elsewhere, searched as is. */}
+            <Button variant="secondary" onClick={() => navigate('/knowledge/attach')}>
+              Attach a collection
+            </Button>
+            <Button
+              icon={<Plus className="h-4 w-4" aria-hidden />}
+              onClick={() => navigate('/knowledge/new')}
+            >
+              New knowledge base
+            </Button>
+          </>
         }
       />
 

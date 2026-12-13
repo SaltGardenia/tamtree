@@ -205,3 +205,22 @@ export const checkStoreFit = (
   body: { embed_profile: string; distance_metric?: string },
 ) =>
   api<StoreFit>(`/api/vector-store-connections/${connectionId}/fit`, { method: 'POST', body });
+
+/** ADR D3: what an existing collection holds, for the attach form to map. */
+export interface CollectionDescription {
+  name: string;
+  dim: number;
+  metric: string | null;
+  count: number;
+  fields: string[];
+  vectors: string[];
+}
+
+export const listConnectionCollections = (connectionId: string) =>
+  api<{ items: string[] }>(`/api/vector-store-connections/${connectionId}/collections`);
+
+export const describeConnectionCollection = (connectionId: string, collection: string) =>
+  api<CollectionDescription>(
+    `/api/vector-store-connections/${connectionId}/collections/${encodeURIComponent(collection)}`,
+  );
+

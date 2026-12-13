@@ -147,7 +147,12 @@ section as the GitHub Release notes (see `RELEASING.md`).
   same reason, and deleting the knowledge base leaves the collection
   untouched. New routes list and describe a connection's collections:
   `GET /api/vector-store-connections/{id}/collections` and
-  `…/collections/{collection}`. The Studio screens follow.
+  `…/collections/{collection}`. In Studio, **Knowledge → Attach a
+  collection** picks the connection and collection, guesses the field
+  mapping from the collection's own payload for you to check, and asks for
+  the embedding model that made its vectors. An attached knowledge base's
+  page shows where its documents really are, with the collection's size and
+  mapping, and offers no add, sync, re-index or rebuild actions.
 - **Plugin SDK contracts 2.18.0: attached collections.** Vector store
   adapters can implement `AttachableCollections` (`list_collections`,
   `describe_collection`, `search_attached`) and `AttachedScrollable`

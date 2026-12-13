@@ -294,6 +294,35 @@ describe('KnowledgeDetailPage', () => {
     expect(screen.queryByRole('heading', { name: /Storage & embedding/ })).toBeNull();
   });
 
+  it('shows an attached base where its documents really are, with no write actions (ADR D3)', async () => {
+    stubApi(
+      [
+        kb({
+          mode: 'attached',
+          backing: 'vector_store',
+          vector_store_connection_id: 'conn-1',
+          attached: {
+            collection: 'handbook',
+            vector: '',
+            text_field: 'body',
+            id_field: '',
+            title_field: 'heading',
+            uri_field: '',
+            metadata_fields: ['team'],
+          },
+          document_count: 0,
+          chunk_count: 0,
+        }),
+      ],
+      [],
+    );
+    mount();
+    expect(await screen.findByText(/Reads handbook in/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Add documents/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Sync now/ })).toBeNull();
+    expect(screen.getByText('heading')).toBeTruthy();
+  });
+
   it('adds what the chosen tab holds, not a link left in another (4.8)', async () => {
     const fetchMock = stubApi([kb({ document_count: 0, chunk_count: 0 })], []);
     mount();

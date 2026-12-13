@@ -23,7 +23,7 @@ import {
   WORKSPACE_DEFAULT,
 } from '../components/knowledge/EmbeddingProfileSelect';
 import { RerankProfileSelect } from '../components/knowledge/RerankProfileSelect';
-import { Button, Checkbox, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, Disclosure, EditableLede, EmptyState, Field, FilterChipGroup, IdentityTile, Input, Label, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MetaBar, noticeBox, noticeInk, PageHeader, Pagination, RailWidget, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, StatusDot, StickyActionBar, Table, Tabs, TabsContent, TabsList, TabsTrigger, TagInput, Td, Textarea, Th, Timestamp, Tooltip, Tr, useToast } from '../components/ui';
+import { Button, Checkbox, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, Disclosure, EditableLede, EmptyState, Field, FilterChipGroup, IdentityTile, Input, Label, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MetaBar, Notice, noticeBox, noticeInk, PageHeader, Pagination, RailWidget, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, StatusDot, StickyActionBar, Table, Tabs, TabsContent, TabsList, TabsTrigger, TagInput, Td, Textarea, Th, Timestamp, Tooltip, Tr, useToast } from '../components/ui';
 import { usePageHeader, useLeaveGuard } from '../layouts/AppShell';
 import { KnowledgeIndexedWith } from './KnowledgeRail';
 import { ExtensionConfigForm, type ExtensionConfigValue } from '../components/knowledge/ExtensionConfigForm';
@@ -31,6 +31,7 @@ import { TemplateOriginChip } from '../components/TemplateOriginChip';
 import { ApiError } from '../lib/api';
 import { listExtensions } from '../lib/extensions';
 import {
+  describeConnectionCollection,
   listVectorStoreConnections,
   type StoreHealthCheck,
   storeLabel,
@@ -493,6 +494,8 @@ const DOC_PAGE_SIZE = 50;
 const REBUILD_POLL_MS = 3000;
 
 function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
+  // ADR D3: a base that reads an existing collection, read-only.
+  const attached = kb.mode === 'attached';
   // 4.5: whether the playground may shed the base's filters or floor, search
   // as someone, or copy its tuning into Settings. The server checks it again.
   const canManage = useCan('write:knowledge');
@@ -926,6 +929,10 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   cost. Sync is the everyday one and is nearly free when nothing
                   changed; re-index rebuilds every vector, so it sits in the
                   overflow beside the destructive one. */}
+              {/* ADR D3: an attached base is read-only, so it offers none of
+                  the actions that would write to its collection. */}
+              {!attached && (
+                <>
               <Button
                 variant="ghost"
                 disabled={syncNow.isPending || docs.length === 0}
@@ -941,6 +948,8 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
               >
                 Add documents
               </Button>
+                </>
+              )}
               <Menu>
                 <Tooltip content={`More actions for ${kb.name}`}>
                   <MenuTrigger aria-label={`More actions for ${kb.name}`}>
@@ -948,6 +957,8 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   </MenuTrigger>
                 </Tooltip>
                 <MenuContent>
+                  {!attached && (
+                    <>
                   <MenuItem
                     icon={<RefreshCw className="h-4 w-4" aria-hidden />}
                     disabled={
@@ -958,6 +969,8 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                     Rebuild index
                   </MenuItem>
                   <MenuSeparator />
+                    </>
+                  )}
                   <MenuItem
                     danger
                     icon={<Trash2 className="h-4 w-4" aria-hidden />}
@@ -1127,6 +1140,10 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
           <TabsContent value="documents">
             <div className={DETAIL_GRID}>
               <div className={DETAIL_COLUMN}>
+                {attached && kb.attached ? (
+                  <AttachedCollectionBanner kb={kb} />
+                ) : (
+                <>
                 {/* The documents are what this page is about, so they open it. */}
                 <Section
                   density="page"
@@ -1385,6 +1402,8 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                     </div>
                   )}
                 </Section>
+                </>
+                )}
               </div>
               {rail}
             </div>
@@ -1499,7 +1518,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                 </Section>
 
                 {/* 4.8: a provider splits what it is given itself. */}
-                {kb.backing !== 'provider' && (
+                {kb.backing !== 'provider' && !attached && (
                 <Section
                   density="page"
                   icon={Scissors}
@@ -1530,7 +1549,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                 </Section>
                 )}
 
-                {kb.backing === 'provider' ? (
+                {attached ? null : kb.backing === 'provider' ? (
                   <Section
                     density="page"
                     icon={Database}
@@ -1818,6 +1837,74 @@ function DocumentProvenance({ doc, run }: { doc: KbDocument; run: IndexingRun | 
  * filter machinery nothing to filter on. Naming which fields are searched and
  * which are kept as filters is the whole difference.
  */
+/** ADR D3: what an attached base's Documents tab shows instead of documents:
+ *  where they really are, and how many points that collection holds. */
+function AttachedCollectionBanner({ kb }: { kb: KnowledgeBase }) {
+  const attachedTo = kb.attached!;
+  const connectionId = kb.vector_store_connection_id;
+  const connections = useQuery({
+    queryKey: ['vector-store-connections'],
+    queryFn: listVectorStoreConnections,
+  });
+  const described = useQuery({
+    queryKey: ['connection-collection', connectionId, attachedTo.collection],
+    queryFn: () => describeConnectionCollection(connectionId!, attachedTo.collection),
+    enabled: connectionId !== null,
+    retry: false,
+  });
+  const connectionName =
+    connections.data?.items.find((row) => row.id === connectionId)?.name ?? 'its connection';
+  return (
+    <Section
+      density="page"
+      icon={FileText}
+      title="Documents"
+      description="This knowledge base reads a collection that is filled elsewhere."
+    >
+      <div className="flex flex-col gap-3 p-5">
+        <Notice tone="info" title={`Reads ${attachedTo.collection} in ${connectionName}`}>
+          Its documents are added and removed wherever that collection is filled. Tamtree only
+          searches it, so adding, re-indexing and deleting documents are not offered here.
+        </Notice>
+        {described.data && (
+          <p className="text-sm text-ink-2">
+            {new Intl.NumberFormat('en').format(described.data.count)} points ·{' '}
+            {described.data.dim} dimensions
+            {described.data.metric ? ` · ${described.data.metric}` : ''}
+          </p>
+        )}
+        {described.isError && (
+          <p className="text-sm text-warn-ink">
+            The collection couldn’t be read just now. Searches will say so too.
+          </p>
+        )}
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-ink-3">Text</dt>
+          <dd className="text-ink">{attachedTo.text_field}</dd>
+          {attachedTo.title_field && (
+            <>
+              <dt className="text-ink-3">Title</dt>
+              <dd className="text-ink">{attachedTo.title_field}</dd>
+            </>
+          )}
+          {attachedTo.uri_field && (
+            <>
+              <dt className="text-ink-3">Link</dt>
+              <dd className="text-ink">{attachedTo.uri_field}</dd>
+            </>
+          )}
+          {attachedTo.metadata_fields.length > 0 && (
+            <>
+              <dt className="text-ink-3">Metadata</dt>
+              <dd className="text-ink">{attachedTo.metadata_fields.join(', ')}</dd>
+            </>
+          )}
+        </dl>
+      </div>
+    </Section>
+  );
+}
+
 function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void }) {
   const uploadRules = useDocumentUploadRules();
   const { toast } = useToast();

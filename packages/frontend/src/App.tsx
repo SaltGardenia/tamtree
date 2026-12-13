@@ -80,6 +80,10 @@ const FlowEditorPage = page(() => import('./pages/FlowEditorPage'), 'FlowEditorP
 const FlowsPage = page(() => import('./pages/FlowsPage'), 'FlowsPage');
 const KnowledgeDetailPage = page(() => import('./pages/KnowledgeDetailPage'), 'KnowledgeDetailPage');
 const KnowledgeNewPage = page(() => import('./pages/KnowledgeNewPage'), 'KnowledgeNewPage');
+const KnowledgeAttachPage = page(
+  () => import('./pages/KnowledgeAttachPage'),
+  'KnowledgeAttachPage',
+);
 const KnowledgePage = page(() => import('./pages/KnowledgePage'), 'KnowledgePage');
 const McpServerDetailPage = page(() => import('./pages/McpServerDetailPage'), 'McpServerDetailPage');
 const McpServerNewPage = page(() => import('./pages/McpServerNewPage'), 'McpServerNewPage');
@@ -224,6 +228,7 @@ export function App() {
             <Route path="/knowledge" element={<KnowledgePage />} />
             {/* Before `:id`, or `new` matches the detail route as an id. */}
             <Route path="/knowledge/new" element={<KnowledgeNewPage />} />
+            <Route path="/knowledge/attach" element={<KnowledgeAttachPage />} />
             <Route path="/knowledge/:id" element={<KnowledgeDetailPage />} />
             <Route path="/assets" element={<AssetsPage />} />
             {/* Before `:id`, or `new` matches the detail route as an id. */}

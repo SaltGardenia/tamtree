@@ -183,6 +183,10 @@ export interface KnowledgeBase {
    *  can filter by them. */
   restricted?: boolean;
   vector_store_connection_id: string | null;
+  /** ADR D3: `attached` reads an existing collection, read-only. */
+  mode?: 'managed' | 'attached';
+  /** ADR D3: the collection an attached base reads, and its mapping. */
+  attached?: AttachedCollection | null;
   /** P3.4: the `provider/model` this KB's vectors were produced with; empty
    *  until its first successful ingest records one. */
   embed_model: string;
@@ -283,6 +287,7 @@ export interface KbReadiness {
 }
 
 type ReadinessInput = Pick<KnowledgeBase, 'id' | 'status' | 'backing'> &
+  Partial<Pick<KnowledgeBase, 'mode' | 'attached'>> &
   Partial<
     Pick<
       KnowledgeBase,
@@ -293,6 +298,16 @@ type ReadinessInput = Pick<KnowledgeBase, 'id' | 'status' | 'backing'> &
 export function kbReadiness(kb: ReadinessInput, storeHealth?: string | null): KbReadiness {
   const page = `/knowledge/${kb.id}`;
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  // ADR D3: an attached base reads a collection that is already full; it has
+  // no documents of its own to count, so it is ready as soon as it exists.
+  if (kb.mode === 'attached' && kb.status !== 'draft')
+    return {
+      state: 'ready',
+      label: kb.attached ? `Reads ${kb.attached.collection}` : 'Reads an existing collection',
+      tone: 'good',
+      usable: true,
+      fix: null,
+    };
   if (kb.status === 'draft')
     return {
       state: 'draft',
@@ -418,8 +433,23 @@ export function storedQueryPipeline(
 /** ADR D1: where a knowledge base's knowledge lives. Nothing defaults it. */
 export type KnowledgeBacking = 'vector_store' | 'provider';
 
+/** ADR D3: how an existing collection's points read as passages. */
+export interface AttachedCollection {
+  collection: string;
+  /** The vector to search; empty for the collection's one unnamed vector. */
+  vector: string;
+  text_field: string;
+  id_field: string;
+  title_field: string;
+  uri_field: string;
+  metadata_fields: string[];
+}
+
 export interface KnowledgeBaseCreate {
   name: string;
+  /** ADR D3: attach an existing collection instead of building one. */
+  mode?: 'managed' | 'attached';
+  attached?: AttachedCollection;
   /** F1: the preset pipeline a use-case card chose; omitted for built-ins. */
   pipeline?: KnowledgePipeline | null;
   query_pipeline?: KnowledgeQueryPipeline | null;

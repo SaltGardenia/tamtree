@@ -50,3 +50,26 @@ describe('kbReadiness (knowledge indexing 5.3)', () => {
     );
   });
 });
+
+describe('kbReadiness for an attached base (ADR D3)', () => {
+  it('is ready with no documents of its own, and says what it reads', () => {
+    const readiness = kbReadiness({
+      id: 'kb-1',
+      status: 'active',
+      backing: 'vector_store',
+      mode: 'attached',
+      attached: {
+        collection: 'handbook',
+        vector: '',
+        text_field: 'body',
+        id_field: '',
+        title_field: '',
+        uri_field: '',
+        metadata_fields: [],
+      },
+      document_count: 0,
+      chunk_count: 0,
+    });
+    expect(readiness).toMatchObject({ state: 'ready', usable: true, label: 'Reads handbook' });
+  });
+});
