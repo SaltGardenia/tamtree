@@ -91,7 +91,7 @@ test('a document indexed into Qdrant is found from the Test tab', async ({ page 
 
   const passage = page.getByRole('listitem').filter({ hasText: phrase }).first();
   await expect(passage).toBeVisible({ timeout: 30_000 });
-  await expect(passage).toContainText('100% match');
+  await expect(passage).toContainText('100% of top');
 
   // -- and open it ------------------------------------------------------------------
   await passage.getByRole('button', { name: 'Show more' }).click();
