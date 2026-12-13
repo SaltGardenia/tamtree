@@ -11,11 +11,12 @@ Joining the workspace means relocking, and relocking currently fails for
 everyone: `tamtree-runtime-proto` (a TestPyPI dependency of
 `tamtree-kernel[runtime-client]`) has no files there any more. Every plugin
 under `plugins/` must be a workspace member (`test_plugins_home`), so they wait
-here instead.
+here instead: one level down, where `test_plugins_home` does not look,
+but still inside the Apache-2.0 `plugins/` folder their manifests declare.
 
 To move one in, once relocking works:
 
-1. `git mv plugins-pending/<dir> plugins/`.
+1. `git mv plugins/_pending/<dir> plugins/`.
 2. In the root `pyproject.toml`: add it to the workspace members,
    `[tool.uv.sources]`, the dev dependency group, and mypy's `files`.
 3. Add it to import-linter's rule 7 (no `tamtree_server` in a plugin).
@@ -23,4 +24,4 @@ To move one in, once relocking works:
 5. A line in `plugins/README.md` and a changelog entry.
 
 Until then, each runs from source:
-`PYTHONPATH=plugins-pending/<dir> uv run --no-sync pytest plugins-pending/<dir>/tests`.
+`TAMTREE_PENDING_PLUGINS=1 uv run pytest plugins/_pending/<dir>` (a plain `pytest` skips them).
