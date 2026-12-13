@@ -39,7 +39,12 @@ from tamtree_plugin_sdk.groups import (
     RESERVED_ENTRY_POINT_GROUPS,
 )
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS, ExtensionTier
-from tamtree_plugin_sdk.vectorstore import ChunkIterable, NeighborSearchable
+from tamtree_plugin_sdk.vectorstore import (
+    AttachableCollections,
+    ChunkIterable,
+    ConnectionConfigurable,
+    NeighborSearchable,
+)
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.declarative_extensions import (
@@ -291,6 +296,12 @@ def _capabilities(group: str, implementation: object) -> dict[str, Any] | None:
             # every chunk back. Asked of the implementation, never its name.
             "neighbors": isinstance(implementation, NeighborSearchable),
             "full_context": isinstance(implementation, ChunkIterable),
+            # Phase 7: a store with no `for_connection` is set up once, by the
+            # deployment, and every connection reaches that one store. Not an
+            # error, but a workspace choosing where its data goes should know.
+            "per_connection": isinstance(implementation, ConnectionConfigurable),
+            # ADR D3: whether it can read a collection Tamtree did not make.
+            "attach": isinstance(implementation, AttachableCollections),
         }
     if group == GROUP_KNOWLEDGE_PROVIDERS:
         # F2: what a provider owns (ingest, sync, its own re-ranking), so the

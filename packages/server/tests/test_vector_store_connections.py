@@ -847,3 +847,17 @@ async def test_the_fit_check_on_an_unknown_connection_is_a_404(api: httpx.AsyncC
         f"/api/vector-store-connections/{uuid.uuid4()}/fit", json={}, headers=CSRF
     )
     assert response.status_code == 404
+
+
+async def test_the_inventory_says_which_stores_each_connection_configures(
+    api: httpx.AsyncClient,
+) -> None:
+    """Phase 7: a store with no `for_connection` is the deployment's one store;
+    the inventory says so, and whether a store can attach a collection."""
+    listed = await api.get("/api/extensions?family=vector_stores", headers=CSRF)
+    assert listed.status_code == 200, listed.text
+    by_name = {item["name"]: item["capabilities"] for item in listed.json()["items"]}
+    assert by_name["novel-store"]["per_connection"] is True
+    assert by_name["deployment-store"]["per_connection"] is False
+    assert by_name["memory"]["attach"] is True
+    assert by_name["novel-store"]["attach"] is False

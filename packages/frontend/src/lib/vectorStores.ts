@@ -108,6 +108,11 @@ export const forgetPendingDrop = (id: string) =>
 export interface StoreCapabilities {
   native_hybrid?: boolean;
   native_keyword?: boolean;
+  /** Phase 7: `false` when the deployment sets this store up once and every
+   *  connection reaches that same store (no `for_connection`). */
+  per_connection?: boolean;
+  /** ADR D3: whether it can read a collection Tamtree did not make. */
+  attach?: boolean;
 }
 
 export function storeCapabilities(extension: Extension): StoreCapabilities {
@@ -140,7 +145,10 @@ export function storeBadges(extension: Extension): string[] {
   const derived = capabilities.native_keyword
     ? ['meaning + keywords']
     : ['meaning-only search'];
-  return [...declared, ...derived];
+  // Phase 7: said where a store is chosen, because it decides whether this
+  // workspace's knowledge has a store of its own.
+  const shared = capabilities.per_connection === false ? ['set up by the deployment'] : [];
+  return [...declared, ...derived, ...shared];
 }
 
 /** Copy for each way a search can run short of what was asked (P8.2, B3). */

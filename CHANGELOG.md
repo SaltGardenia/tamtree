@@ -133,6 +133,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
   picks the right one. The "only answer for people allowed to see each passage"
   setting is offered only where a source can tell who may see what (a provider
   that declares it), or where it is already on.
+- **Writing a vector store plugin.** `tamtree plugin new vector_stores …`
+  now scaffolds an adapter that is configured per connection
+  (`for_connection`), shares one client per configuration through
+  `ClientCache`, tests settings with `probe` and reports `health`, and ships
+  a test that runs the conformance suite on a connection-bound adapter. The
+  extension inventory says, for each vector store, whether each connection
+  gets its own store (`per_connection`) and whether it can attach an existing
+  collection (`attach`); Studio marks a store the deployment sets up once as
+  "set up by the deployment".
 - **Attach a knowledge base to a collection you already have (API).** A
   knowledge base created with `mode: "attached"` reads an existing Qdrant or
   OpenSearch collection on one of your connections, through a field mapping

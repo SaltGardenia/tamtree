@@ -368,9 +368,27 @@ class __CLASS__:
         return [SkillDocument(name="example", content_md="# Replace me")]
 '''
 
-_VECTOR_STORE_BODY = '''\
+_VECTOR_STORE_BODY = """\
+#: The store's client type. A dict stands in for it here, so the scaffold runs
+#: and passes its contract suite with nothing installed; replace it with the
+#: real client (an `AsyncQdrantClient`, an `AsyncOpenSearch`, ...).
+_Client = dict[tuple[str, str], list[Chunk]]
+
+
+async def _close(client: _Client) -> None:
+    \"\"\"Close a client the cache let go of. Replace with the client's own close.\"\"\"
+    client.clear()
+
+
+#: One client per connection configuration, shared by every adapter bound to it.
+#: `for_connection` runs for every ingest and every search, and a client built
+#: there would be a connection pool per call, never closed. The cache keys on a
+#: hash of the configuration, so a credential in it is not kept as plain text.
+_CLIENTS: ClientCache[_Client] = ClientCache(close=_close)
+
+
 class __CLASS__(VectorStoreAdapterBase):
-    """A vector-store adapter.
+    \"\"\"A vector-store adapter, configured per connection.
 
     Extending `VectorStoreAdapterBase` gives you the python-RRF hybrid fallback
     for free — implement `hybrid_search` yourself only if the store does hybrid
@@ -378,9 +396,14 @@ class __CLASS__(VectorStoreAdapterBase):
     per-call `alpha` weighting for you, so a store that does not do native
     hybrid gets the lexical/neural tuning without writing any of it.
 
+    The registered instance is a template: core calls `for_connection` with a
+    workspace's saved settings and credential to get one bound to its store.
+    `probe` tests settings before they are saved; `health` says whether a saved
+    connection answers now.
+
     This family declares no `name`: the **entry-point name** is the id it
     resolves under, so do not add one.
-    """
+    \"\"\"
 
     # Set `fixed_metric=True` if the store binds its distance function when a
     # collection is created and cannot change it in place. Core reads that flag
@@ -396,19 +419,65 @@ class __CLASS__(VectorStoreAdapterBase):
         description="Replace this with the store this adapter talks to.",
         group_label="Bring your own",
         params=[ParamField(name="endpoint", label="Endpoint", type="string", required=True)],
+        # `probe` below: the connection form's Test button, and the wizard's
+        # check that a model's vectors fit this store.
+        supports_probe=True,
     )
 
-    def __init__(self) -> None:
-        self._chunks: dict[tuple[str, str], list[Chunk]] = {}
+    def __init__(self, endpoint: str = "memory://__NAME__", api_key: str = "") -> None:
+        self._endpoint = endpoint
+        self._api_key = api_key
+        self._client_obj: _Client | None = None
+
+    def for_connection(
+        self, *, params: dict[str, Any], credential: dict[str, str]
+    ) -> "__CLASS__":
+        \"\"\"An adapter bound to one connection. A new instance, never this one
+        changed: one process serves every workspace, and an adapter that
+        reconfigured itself would answer the wrong store for whichever request
+        lost the race. Cheap: the client comes from `_CLIENTS`.\"\"\"
+        return __CLASS__(
+            str(params.get("endpoint") or ""), api_key=credential.get("api_key", "")
+        )
+
+    def _client(self) -> _Client:
+        if self._client_obj is None:
+            self._client_obj = _CLIENTS.lease(
+                (self._endpoint, self._api_key), dict, holder=self
+            )
+        return self._client_obj
+
+    async def health(self) -> ProviderHealth:
+        \"\"\"Whether the store answers now. Replace with a cheap real call.\"\"\"
+        reachable = bool(self._endpoint)
+        return ProviderHealth(ok=reachable, detail="" if reachable else "no endpoint")
+
+    async def probe(
+        self, config: dict[str, Any], *, credential: dict[str, str] | None = None
+    ) -> dict[str, Any]:
+        \"\"\"Test settings before they are saved (`StoreProbe`). Replace the body
+        with: reach the store, check the credential, then create a temporary
+        collection, write a point, find it, and delete it again.\"\"\"
+        if not str(config.get("endpoint") or ""):
+            return StoreProbe(ok=False, detail="An endpoint is required.").model_dump()
+        return StoreProbe(
+            ok=True,
+            detail="Reached the store.",
+            reachable=True,
+            round_trip=True,
+            max_dims=4096,
+            metrics=["cosine"],
+            keyword="filter",
+        ).model_dump()
 
     async def ensure_collection(self, workspace_id: str, kb_id: str, dim: int) -> None:
-        self._chunks.setdefault((workspace_id, kb_id), [])
+        self._client().setdefault((workspace_id, kb_id), [])
 
     async def upsert(self, workspace_id: str, kb_id: str, chunks: list[Chunk]) -> None:
-        existing = self._chunks.setdefault((workspace_id, kb_id), [])
+        existing = self._client().setdefault((workspace_id, kb_id), [])
         by_id = {chunk.id: chunk for chunk in existing}
         by_id.update({chunk.id: chunk for chunk in chunks})
-        self._chunks[(workspace_id, kb_id)] = list(by_id.values())
+        self._client()[(workspace_id, kb_id)] = list(by_id.values())
 
     async def delete(
         self,
@@ -420,11 +489,11 @@ class __CLASS__(VectorStoreAdapterBase):
     ) -> None:
         kept = [
             chunk
-            for chunk in self._chunks.get((workspace_id, kb_id), [])
+            for chunk in self._client().get((workspace_id, kb_id), [])
             if not (document_id is not None and chunk.document_id == document_id)
             and not (chunk_ids is not None and chunk.id in chunk_ids)
         ]
-        self._chunks[(workspace_id, kb_id)] = kept
+        self._client()[(workspace_id, kb_id)] = kept
 
     async def dense_search(
         self,
@@ -441,7 +510,7 @@ class __CLASS__(VectorStoreAdapterBase):
         # `metric` is "cosine" | "dot" | "l2"; honour what the store supports and
         # ignore the rest (declaring `fixed_metric` above if it cannot vary).
         # Whatever the metric, return scores where higher means nearer.
-        rows = self._chunks.get((workspace_id, kb_id), [])
+        rows = self._client().get((workspace_id, kb_id), [])
         return [ScoredChunk(chunk=chunk, score=1.0) for chunk in rows[:k]]
 
     async def keyword_search(
@@ -454,11 +523,51 @@ class __CLASS__(VectorStoreAdapterBase):
     ) -> list[ScoredChunk]:
         rows = [
             chunk
-            for chunk in self._chunks.get((workspace_id, kb_id), [])
+            for chunk in self._client().get((workspace_id, kb_id), [])
             if query.lower() in chunk.text.lower()
         ]
         return [ScoredChunk(chunk=chunk, score=1.0) for chunk in rows[:k]]
+"""
+
+_VECTOR_STORE_TEST = '''\
+"""Conformance for __NAME__.
+
+`VectorStoreAdapterContract` is the SDK's suite for this family: subclass it,
+override `make_adapter`, and pytest collects the whole suite. `tamtree plugin
+test .` runs exactly this. The adapter is built the way core builds it — the
+registered template, then `for_connection` with a connection's settings — so
+the suite tests the instance that will actually serve searches.
+"""
+
+import uuid
+from typing import Any
+
+from tamtree_plugin_sdk import VectorStoreAdapter
+from tamtree_plugin_sdk.testing import VectorStoreAdapterContract
+
+from __PKG__ import __CLASS__
+
+
+class Test__CLASS__(VectorStoreAdapterContract):
+    def make_adapter(self) -> VectorStoreAdapter:
+        # A fresh store per test: adapters bound to one configuration share
+        # one client, which is the point of the cache, and would share data.
+        endpoint = f"memory://test-{uuid.uuid4().hex}"
+        return __CLASS__().for_connection(params={"endpoint": endpoint}, credential={})
+
+
+async def test_the_probe_refuses_settings_with_no_endpoint() -> None:
+    refused: dict[str, Any] = await __CLASS__().probe({}, credential=None)
+    assert refused["ok"] is False
+    passed: dict[str, Any] = await __CLASS__().probe({"endpoint": "memory://x"}, credential=None)
+    assert passed["ok"] is True
+
+
+async def test_health_answers() -> None:
+    bound = __CLASS__().for_connection(params={"endpoint": "memory://x"}, credential={})
+    assert (await bound.health()).ok
 '''
+
 
 _EMBEDDING_PROVIDER_BODY = '''\
 class __CLASS__:
@@ -1489,11 +1598,15 @@ _TABLE: dict[str, _Family] = {
         imports=(
             "AdapterCapabilities",
             "Chunk",
+            "ClientCache",
             "ExtensionManifest",
             "ParamField",
+            "ProviderHealth",
             "ScoredChunk",
+            "StoreProbe",
             "VectorStoreAdapterBase",
         ),
+        contract_test=_VECTOR_STORE_TEST,
         needs_explicit_name=False,
     ),
     GROUP_EMBEDDING_PROVIDERS: _Family(

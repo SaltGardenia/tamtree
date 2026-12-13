@@ -301,6 +301,9 @@ async def test_lists_code_extensions_with_their_manifest(api: httpx.AsyncClient)
         "native_keyword": False,
         "neighbors": False,
         "full_context": False,
+        # Phase 7 / ADR D3: no `for_connection`, and it cannot attach.
+        "per_connection": False,
+        "attach": False,
     }
 
 
