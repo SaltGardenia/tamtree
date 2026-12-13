@@ -473,7 +473,7 @@ export function VectorStoresPage() {
                       <span className="flex flex-col gap-0.5">
                         <StatusDot
                           tone={health === 'healthy' ? 'good' : health === 'open' ? 'danger' : 'warn'}
-                          label={health === 'healthy' ? 'Answering' : STORE_HEALTH_LABEL[health]}
+                          label={STORE_HEALTH_LABEL[health]}
                         />
                         {(connection.pending_drops ?? 0) > 0 && (
                           <span className="text-xs text-warn-ink">

@@ -60,7 +60,10 @@ export type StoreHealth = 'healthy' | 'degraded' | 'open';
 
 /** Plain-language copy for a store that is not healthy (WS3: no raw enum). */
 export const STORE_HEALTH_LABEL: Record<StoreHealth, string> = {
-  healthy: '',
+  // The breaker has seen no failures. That is not a probe, so it does not
+  // claim the store is answering: a store nothing has searched lately is
+  // "healthy" here whether it is up or not.
+  healthy: 'No recent errors',
   degraded: 'Recent errors',
   open: 'Unreachable — searches paused',
 };
@@ -154,6 +157,8 @@ export function storeBadges(extension: Extension): string[] {
 /** Copy for each way a search can run short of what was asked (P8.2, B3). */
 export const DEGRADED_NOTICE: Record<string, string> = {
   'dense-only': "This store doesn't support keyword search — hybrid runs as meaning-only here.",
+  'attached:dense-only':
+    'An attached collection is searched by meaning only, so this ran as a meaning search.',
   'embed_unavailable:keyword':
     'The embedding model was unreachable, so this searched by keywords only.',
   rerank_unavailable: 'The re-ranker was unavailable, so results are in retrieval order.',

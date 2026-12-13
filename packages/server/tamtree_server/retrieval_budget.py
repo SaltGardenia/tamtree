@@ -26,8 +26,9 @@ from tamtree_plugin_sdk.knowledge_provider import StoreUnavailableError
 
 __all__ = ["RetrievalBudget", "guarded", "is_transient"]
 
-#: LiteLLM's transient error classes, by name — named rather than imported so
-#: the server's retrieval path does not import the AI package to classify.
+#: Transient error classes from LiteLLM and the store clients, by name — named
+#: rather than imported so the server's retrieval path does not import the AI
+#: package (or any store client) to classify.
 _TRANSIENT_NAMES = frozenset(
     {
         "APIConnectionError",
@@ -37,6 +38,13 @@ _TRANSIENT_NAMES = frozenset(
         "InternalServerError",
         "RateLimitError",
         "BadGatewayError",
+        # Store clients that define their own connection errors rather than
+        # subclassing the builtin: opensearch-py and elasticsearch
+        # (`ConnectionError`, `ConnectionTimeout`), requests (`ConnectionError`).
+        # Unmatched, an unreachable OpenSearch was a raw 500 that never counted
+        # against the breaker, so the store kept reading as healthy.
+        "ConnectionError",
+        "ConnectionTimeout",
     }
 )
 

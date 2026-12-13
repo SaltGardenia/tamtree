@@ -50,6 +50,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import re
+import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from typing import TYPE_CHECKING, Any, ClassVar, Final
@@ -66,6 +67,7 @@ from tamtree_plugin_sdk import (
     ExtensionManifest,
     ParamField,
     ParamOption,
+    ProviderHealth,
     ScoredChunk,
     StoreProbe,
     VectorStoreAdapterBase,
@@ -557,6 +559,23 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
         )
         return hashlib.sha256(material.encode()).hexdigest()
 
+    async def health(self) -> ProviderHealth:
+        """A cheap reachability probe for a saved connection: `GET /`, no search.
+
+        The SDK's `HealthCheckable`. Without it the knowledge base header had
+        nothing to go on and showed an OpenSearch store as answering while the
+        cluster was down.
+        """
+        if not self._url:
+            return ProviderHealth(ok=False, detail="no URL configured")
+        started = time.monotonic()
+        try:
+            client = await self._client()
+            await client.info()
+        except Exception as error:
+            return ProviderHealth(ok=False, detail=_probe_failure(error))
+        return ProviderHealth(ok=True, latency_ms=(time.monotonic() - started) * 1000)
+
     async def _client(self) -> AsyncOpenSearch:
         """The cached client for this configuration, built on first use.
 
@@ -685,8 +704,12 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
     async def list_collections(self, workspace_id: str) -> list[str]:
         client = await self._client()
         aliases: dict[str, Any] = dict(await client.indices.get_alias(index="*"))
-        # System and hidden indices (`.kibana`, `.opendistro…`) are not knowledge.
-        return sorted(name for name in aliases if not name.startswith("."))
+        # System and hidden indices (`.kibana`, `.opendistro…`) are not knowledge,
+        # and this adapter's own `{prefix}_…` indices are managed knowledge bases.
+        own = f"{_segment(self._index_prefix)}_"
+        return sorted(
+            name for name in aliases if not name.startswith(".") and not name.startswith(own)
+        )
 
     async def _attached_shape(self, name: str) -> tuple[dict[str, dict[str, Any]], list[str]]:
         """The index's k-NN vector fields (name -> mapping) and its other fields."""

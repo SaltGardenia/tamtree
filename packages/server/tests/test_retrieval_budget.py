@@ -77,6 +77,28 @@ def test_a_kb_overrides_only_what_it_names_and_only_with_sane_values() -> None:
     assert budget.with_overrides("nonsense") == budget
 
 
+def test_a_store_clients_own_connection_errors_are_transient() -> None:
+    """opensearch-py's `ConnectionError` does not subclass the builtin. Missed,
+    an unreachable OpenSearch was a raw 500 that never touched the breaker."""
+    from opensearchpy.exceptions import ConnectionError as OpenSearchConnectionError
+    from opensearchpy.exceptions import ConnectionTimeout
+
+    assert is_transient(OpenSearchConnectionError("N/A", "refused", OSError()))
+    assert is_transient(ConnectionTimeout("TIMEOUT", "slow", TimeoutError()))
+
+
+async def test_an_unreachable_opensearch_becomes_store_unavailable() -> None:
+    from opensearchpy.exceptions import ConnectionError as OpenSearchConnectionError
+
+    board = BreakerBoard()
+    call = _Flaky(10, OpenSearchConnectionError("N/A", "refused", OSError()))
+    with pytest.raises(StoreUnavailableError, match="opensearch connection c2"):
+        await guarded(
+            board, _FAST, workspace_id="ws", key="c2", target="opensearch connection c2", call=call
+        )
+    assert board.status("ws", "c2") == "degraded"
+
+
 async def test_guarded_turns_an_exhausted_budget_into_store_unavailable() -> None:
     board = BreakerBoard()
     call = _Flaky(10, ConnectionError("refused"))

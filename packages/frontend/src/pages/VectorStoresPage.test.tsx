@@ -112,7 +112,7 @@ describe('VectorStoresPage (knowledge indexing 3.4)', () => {
     const table = await screen.findByRole('table');
     const team = within(table).getByText('Team Qdrant').closest('tr')!;
     expect(within(team).getByText('Qdrant')).toBeInTheDocument();
-    expect(within(team).getByText('Answering')).toBeInTheDocument();
+    expect(within(team).getByText('No recent errors')).toBeInTheDocument();
     expect(within(team).getByText('Handbook')).toBeInTheDocument();
     const spare = within(table).getByText('Spare').closest('tr')!;
     expect(within(spare).getByText('Unreachable — searches paused')).toBeInTheDocument();

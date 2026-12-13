@@ -697,3 +697,56 @@ def test_a_pasted_ca_bundle_is_trusted_and_wins_over_a_path(
     )._build_client()
     assert isinstance(captured["ssl_context"], ssl.SSLContext)
     assert "ca_certs" not in captured
+
+
+# -- health (UX review 2026-12-13) ----------------------------------------------
+
+
+async def test_health_reports_a_reachable_cluster(monkeypatch: pytest.MonkeyPatch) -> None:
+    adapter = _bound()
+    client = _with_fake_client(monkeypatch, adapter)
+
+    async def info(**kwargs: Any) -> dict[str, Any]:
+        client.calls.append(("info", kwargs))
+        return {"version": {"number": "2.15.0"}}
+
+    client.info = info  # type: ignore[attr-defined]
+    health = await adapter.health()
+    assert health.ok is True
+    assert health.latency_ms is not None
+    # A health check never searches: it is run often.
+    assert [name for name, _ in client.calls] == ["info"]
+
+
+async def test_health_says_an_unreachable_cluster_is_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from opensearchpy.exceptions import ConnectionError as OpenSearchConnectionError
+
+    adapter = _bound()
+    client = _with_fake_client(monkeypatch, adapter)
+
+    async def info(**kwargs: Any) -> dict[str, Any]:
+        raise OpenSearchConnectionError(
+            "N/A", "connect to opensearch.internal:9200 refused", OSError()
+        )
+
+    client.info = info  # type: ignore[attr-defined]
+    health = await adapter.health()
+    assert health.ok is False
+    # What to do, never the client's raw text with its internal address.
+    assert "opensearch.internal" not in health.detail
+    assert "Could not reach the cluster" in health.detail
+
+
+async def test_its_own_indices_are_not_offered_for_attaching(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    adapter = _bound()
+    client = _with_fake_client(monkeypatch, adapter)
+
+    async def get_alias(**kwargs: Any) -> dict[str, Any]:
+        return {".kibana_1": {}, "tt_ws_kb": {}, "products": {}}
+
+    client.indices.get_alias = get_alias  # type: ignore[attr-defined]
+    assert await adapter.list_collections("ws") == ["products"]
