@@ -89,7 +89,10 @@ test('knowledge journey: edit and retest', async ({ page }) => {
   await shot(page, '07-pasted-title');
 
   // -- the filename under a title opens the document too ------------------------
-  await main.getByRole('button', { name: `Bike scheme ${stamp}`, exact: true }).locator('xpath=../..').getByText('pasted.md').click();
+  await main.getByRole('button', { name: `Bike scheme ${stamp}`, exact: true }).locator('xpath=../..').getByText('pasted.md')
+    // The name's click area is stretched over the cell, so the filename sits
+    // under it: force sends the click to the point a person would press.
+    .click({ force: true });
   await expect(page.getByRole('dialog')).toBeVisible();
   await shot(page, '08-filename-opens-drawer');
 });

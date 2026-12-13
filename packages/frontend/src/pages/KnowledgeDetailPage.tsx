@@ -1452,7 +1452,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                                 />
                               </Td>
                               <Td
-                                className={cn('max-w-[16rem] text-ink', isChild && 'pl-9')}
+                                className={cn('relative max-w-[16rem] text-ink', isChild && 'pl-9')}
                                 title={doc.uri}
                               >
                                 <span className="block truncate">
@@ -1467,10 +1467,13 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                                       text, with an underline on hover only, and the
                                       filename under it opened nothing. Clicking the
                                       filename is what people did. It is set as a
-                                      link now, and the filename opens it too. */}
+                                      link now, and its click area stretches over
+                                      the cell (the EntityCard pattern), so the
+                                      filename opens it too while staying plain
+                                      text a screen reader reads with the row. */}
                                   <button
                                     type="button"
-                                    className="text-left font-medium text-ink underline decoration-line-2 underline-offset-2 hover:decoration-current"
+                                    className="text-left font-medium text-ink underline decoration-line-2 underline-offset-2 after:absolute after:inset-0 hover:decoration-current"
                                     onClick={() => setOpenDoc({ id: doc.id })}
                                   >
                                     {documentLabel(doc)}
@@ -1480,20 +1483,18 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                                     title says what the document is, the uri says
                                     which file it came from. */}
                                 {doc.title && doc.uri && doc.title !== doc.uri && (
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    aria-hidden
-                                    className="block max-w-full truncate text-left text-xs text-ink-3 hover:text-ink-2"
-                                    onClick={() => setOpenDoc({ id: doc.id })}
-                                  >
+                                  <span className="block truncate text-xs text-ink-3">
                                     {doc.uri}
-                                  </button>
+                                  </span>
                                 )}
+                                {/* Above the name's stretched click area, so a
+                                    run link in here still opens the run. */}
+                                <div className="relative z-[1]">
                                 <DocumentProvenance
                                   doc={doc}
                                   run={doc.run_id ? runById.get(doc.run_id) : undefined}
                                 />
+                                </div>
                               </Td>
                               <Td className="max-w-[12rem]">
                                 <TagsCell

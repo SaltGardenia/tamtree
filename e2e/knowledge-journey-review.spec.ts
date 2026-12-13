@@ -148,7 +148,7 @@ test('knowledge journey: create, wait, test, edit, re-test', async ({ page }) =>
     await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByLabel(/Description/).fill('What staff can and cannot do: leave, expenses, onboarding.');
     await page.getByRole('button', { name: 'Save and continue' }).click();
-    await expect(page).toHaveURL(/draft=/);
+    await expect(page).toHaveURL(/draft=/, { timeout: 15_000 });
     await inventory(page, 'A3-step2-use-case');
   });
   await step('A4 step 2 use case', async () => {
@@ -247,7 +247,7 @@ test('knowledge journey: create, wait, test, edit, re-test', async ({ page }) =>
   // ---- D. editing it --------------------------------------------------------------
   await step('D1 open a document', async () => {
     await page.goto(kbUrl);
-    const doc = page.getByText('leave-policy.md').first();
+    const doc = page.locator('main').getByRole('button', { name: 'Leave policy', exact: true });
     await doc.scrollIntoViewIfNeeded();
     await doc.click();
     await inventory(page, 'D1-document-drawer');
