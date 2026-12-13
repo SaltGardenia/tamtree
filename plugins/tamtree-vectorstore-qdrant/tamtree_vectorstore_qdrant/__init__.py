@@ -501,8 +501,15 @@ class QdrantAdapter(VectorStoreAdapterBase):
     # -- 2.18.0 (ADR D3): attached collections, read through a mapping ------
 
     async def list_collections(self, workspace_id: str) -> list[str]:
+        """Collections Tamtree did not make: its own `tt-…` ones are managed
+        knowledge bases, which attaching would read twice (and an attach
+        would never be told when a rebuild swapped them out)."""
         response = await self._client.get_collections()
-        return sorted(collection.name for collection in response.collections)
+        return sorted(
+            collection.name
+            for collection in response.collections
+            if not collection.name.startswith("tt-")
+        )
 
     async def describe_collection(self, workspace_id: str, name: str) -> CollectionInfo | None:
         if not await self._client.collection_exists(name):

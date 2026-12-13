@@ -274,7 +274,10 @@ class VectorStoreProvider:
             # keyword scoring over someone else's payload yet), and it has no
             # passage order to pull neighbours along.
             if effective_mode != "dense":
-                degraded.append("dense-only")
+                # Its own tag: the store may well score keywords; it is the
+                # attached collection that is searched by meaning only, and the
+                # notice has to say which.
+                degraded.append("attached:dense-only")
             effective_mode = "dense"
             effective_radius = 0
 

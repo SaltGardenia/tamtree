@@ -189,7 +189,7 @@ async def test_search_reads_the_collection_through_the_mapping(
     assert top["metadata"]["title"] == "Refunds"
     assert top["metadata"]["team"] == "support"
     # Hybrid was the base's setting; it ran dense-only, and says so.
-    assert "dense-only" in (body["used"]["degraded"] or "")
+    assert "attached:dense-only" in (body["used"]["degraded"] or "")
 
 
 @pytest.mark.parametrize(

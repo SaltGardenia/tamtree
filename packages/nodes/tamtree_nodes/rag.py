@@ -307,6 +307,7 @@ _DEGRADED_WORDS = {
     "rerank_unavailable": "re-ranking was unavailable, so results keep their search order",
     "context_unavailable": "surrounding text could not be fetched",
     "dense-only": "this store has no keyword search, so it searched by meaning only",
+    "attached:dense-only": "an attached collection is searched by meaning only",
 }
 
 

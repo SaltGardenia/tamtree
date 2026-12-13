@@ -1994,6 +1994,21 @@ class AttachableCollectionsContract:
         assert name in await adapter.list_collections("ws-any")
         assert await adapter.describe_collection("ws-any", f"{name}-missing") is None
 
+    async def test_does_not_list_its_own_collections(self) -> None:
+        """A collection the adapter made for a managed knowledge base is not
+        offered for attaching: it would be read twice, and the attach would
+        not follow a rebuild."""
+        import uuid
+
+        adapter, foreign = await self._attached()
+        before = await adapter.list_collections("ws-any")
+        await adapter.ensure_collection(str(uuid.uuid4()), str(uuid.uuid4()), 2)
+        after = await adapter.list_collections("ws-any")
+        assert foreign in after
+        # Names are the adapter's own (some are digests), so the check is that
+        # making a managed collection adds nothing to what can be attached.
+        assert after == before, sorted(set(after) - set(before))
+
     async def test_search_reads_points_through_the_mapping(self) -> None:
         adapter, name = await self._attached()
         hits = await adapter.search_attached("ws-any", name, [1.0, 0.0], 5, self.MAPPING)
