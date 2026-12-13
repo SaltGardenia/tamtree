@@ -425,6 +425,9 @@ section as the GitHub Release notes (see `RELEASING.md`).
   search" and the storage picker get a box to find a knowledge base or
   connection once there are more than a handful, and the test panel's labels
   share one style.
+- **Page headers take less of a phone screen.** On a narrow screen the title
+  now gets the whole row (at 20px) and the actions wrap underneath, instead of
+  squeezing a long name into a few words per line.
 - **Knowledge bases of uploads no longer read as never synced.** "Never synced"
   and "Sync now" appear only where there is something to re-fetch (a web page,
   a crawl, a service) or a sync schedule; uploads have no origin to re-read.

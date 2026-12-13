@@ -483,7 +483,11 @@ export function PageHeader({
           as the column shrinks. That is the jump. Held at the top edge it
           simply stays where it already is. */}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0 flex-1">
+        {/* `max-sm:basis-full`: on a phone the title takes the whole row and the
+            cluster wraps under it. Left to share the row, a cluster narrow
+            enough to fit squeezed a long record name into a column a few words
+            wide, six lines tall — the hero ran past half a 844px screen. */}
+        <div className="min-w-0 flex-1 max-sm:basis-full">
           {/* The folds keep their spacing as padding *inside* the clip — a margin
               out here would survive the collapse and leave a gap under nothing.
               `-mx-1.5 px-1.5` buys a focus ring room inside that clip and hands
@@ -535,7 +539,9 @@ export function PageHeader({
                 // Open at 24px, condensed at 20px (--t-title). Not --t-lead when
                 // condensed: that is the size a *card* title is set at, and a
                 // page title that reads as a card title has stopped being one.
-                condensed ? 'text-xl leading-snug' : 'text-[24px] leading-tight',
+                // A phone opens at 20px too: 24px wrapped a long name to four
+                // lines in a 326px column.
+                condensed ? 'text-xl leading-snug' : 'text-[24px] leading-tight max-sm:text-xl',
               )}
             >
               {withDropCap(title)}
