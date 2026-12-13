@@ -1,3 +1,5 @@
+# mypy: disable-error-code="import-untyped"
+# (pymilvus ships no type information.)
 """The Milvus adapter against a real Milvus 2.5, held to the SDK's suites: the
 store contract, collection lifecycle, and attached collections.
 

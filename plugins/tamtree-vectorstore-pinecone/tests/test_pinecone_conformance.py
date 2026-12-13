@@ -101,7 +101,7 @@ class FakeIndex:
         filter: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
         rows = self.namespaces.get(namespace, {})
-        scored = [
+        scored: list[dict[str, Any]] = [
             {"id": key, "score": self._similarity(vector, values), "metadata": dict(meta)}
             for key, (values, meta) in rows.items()
             if self._matches(meta, filter)

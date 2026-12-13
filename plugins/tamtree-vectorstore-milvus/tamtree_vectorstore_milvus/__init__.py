@@ -1,3 +1,5 @@
+# mypy: disable-error-code="import-untyped"
+# (pymilvus ships no type information.)
 """Milvus adapter: a knowledge base's passages in the customer's own Milvus.
 
 Bring-your-own Milvus (knowledge indexing Phase 7), 2.5 or later. Each

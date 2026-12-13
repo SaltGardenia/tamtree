@@ -1,3 +1,5 @@
+# mypy: disable-error-code="import-untyped"
+# (asyncpg ships no type information.)
 """The pgvector adapter against a real PostgreSQL with pgvector, held to the
 SDK's suites: the store contract, collection lifecycle, and attached tables.
 

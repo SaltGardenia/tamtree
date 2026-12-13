@@ -1,3 +1,5 @@
+# mypy: disable-error-code="import-untyped"
+# (asyncpg ships no type information.)
 """pgvector adapter: a knowledge base's passages in the customer's own PostgreSQL.
 
 Bring-your-own Postgres (knowledge indexing Phase 7). Each knowledge base, and
