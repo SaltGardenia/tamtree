@@ -14,6 +14,7 @@ tools and records every tool call).
 
 import asyncio
 import contextlib
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -28,6 +29,8 @@ from tamtree_engine.activities.boundary import (
 )
 from tamtree_engine.models import (
     CaseRunRefused,
+    CaseTurnResult,
+    CaseTurnRun,
     CrewRunInput,
     EvalCaseOutcome,
     EvalCaseRunInput,
@@ -128,8 +131,10 @@ class EvalActivities:
                 passed=False,
                 detail="case run refused: the workspace has reached its concurrent-run limit",
             )
+        if isinstance(run_id, CaseTurnRun):
+            return await self._run_turns(inp, run_id)
         handle = await self._start_case_run(inp, run_id)
-        output = await self._await_case_run(handle)
+        output = await self._await_case_run(handle, CASE_RUN_TIMEOUT_S)
         if output is None:
             return EvalCaseOutcome(
                 case_id=inp.case_id,
@@ -147,15 +152,81 @@ class EvalActivities:
             answer=output.answer,
         )
 
+    async def _run_turns(self, inp: EvalCaseRunInput, first: CaseTurnRun) -> EvalCaseOutcome:
+        """A conversation case of several turns: each turn's run in order,
+        each started once the one before has finished, then the case's
+        assertions over all of them. The whole case shares one
+        `CASE_RUN_TIMEOUT_S`. A turn that does not succeed fails the case,
+        naming the turn; later turns never run."""
+        gateway = self._ctx.evals
+        assert gateway is not None  # checked by the caller
+        deadline = time.monotonic() + CASE_RUN_TIMEOUT_S
+        done: list[CaseTurnResult] = []
+        turn: CaseTurnRun | str | CaseRunRefused | None = first
+        for index in range(first.turns):
+            if index:
+                turn = await gateway.create_case_run(
+                    inp.workspace_id,
+                    eval_run_id=inp.eval_run_id,
+                    case_id=inp.case_id,
+                    flow_id=inp.flow_id,
+                    flow_version=inp.flow_version,
+                    turn=index,
+                )
+            run_id = done[-1].run_id if done else None
+            if isinstance(turn, CaseRunRefused):
+                detail = turn.detail
+            elif not isinstance(turn, CaseTurnRun):
+                detail = "case run refused: the workspace has reached its concurrent-run limit"
+            else:
+                handle = await self._start_case_run(
+                    inp, turn.run_id, message=turn.message, conversation_id=turn.conversation_id
+                )
+                output = await self._await_case_run(handle, deadline - time.monotonic())
+                run_id = turn.run_id
+                if output is None:
+                    detail = f"case run timed out after {CASE_RUN_TIMEOUT_S:g}s"
+                elif output.status != "succeeded":
+                    detail = f"case run {output.status}"
+                    if output.error:
+                        detail += f": {output.error}"
+                else:
+                    done.append(CaseTurnResult(run_id=turn.run_id, answer=output.answer))
+                    continue
+            return EvalCaseOutcome(
+                case_id=inp.case_id,
+                run_id=run_id,
+                passed=False,
+                detail=f"turn {index + 1}: {detail}",
+            )
+        return await gateway.evaluate_case_run(
+            inp.workspace_id,
+            case_id=inp.case_id,
+            run_id=done[-1].run_id,
+            judge_profile_name=inp.judge_profile_name,
+            run_status="succeeded",
+            answer=done[-1].answer,
+            turns=done,
+        )
+
     async def _start_case_run(
-        self, inp: EvalCaseRunInput, run_id: str
+        self,
+        inp: EvalCaseRunInput,
+        run_id: str,
+        *,
+        message: str | None = None,
+        conversation_id: str | None = None,
     ) -> WorkflowHandle[Any, RunOutput]:
         """Start the child run workflow — `CrewWorkflow` for crew flows (a
         run-scoped synthetic conversation keeps its checkpoints off any real
         thread), `PipelineWorkflow` for pipelines — idempotently by the
         standard `run-{id}` workflow id. REJECT_DUPLICATE means an activity
         retry that finds the child already ran (even to completion) replays
-        its result instead of executing the flow a second time."""
+        its result instead of executing the flow a second time.
+
+        A turn of a conversation case opens on `message` (the crew's first
+        input) on `conversation_id`, shared by the turns of one topic. Every
+        crew case keeps its members' persistent threads to itself."""
         # Local import: workflow classes register with the sandbox; the
         # activity only needs their run handles.
         from tamtree_engine.workflows import CrewWorkflow, PipelineWorkflow
@@ -174,8 +245,10 @@ class EvalActivities:
                         # uuid, so `finalize_conversation`'s compare-and-swap
                         # matches zero conversation rows and no real thread
                         # is ever touched.
-                        conversation_id=run_id,
+                        conversation_id=conversation_id or run_id,
+                        resume_value=message,
                         simulate=True,
+                        member_thread_scope=f"{inp.eval_run_id}:{inp.case_id}",
                     ),
                     id=f"run-{run_id}",
                     id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
@@ -202,20 +275,23 @@ class EvalActivities:
             )
 
     @staticmethod
-    async def _await_case_run(handle: WorkflowHandle[Any, RunOutput]) -> RunOutput | None:
+    async def _await_case_run(
+        handle: WorkflowHandle[Any, RunOutput], timeout_s: float
+    ) -> RunOutput | None:
         """Await the child run, heartbeating every poll so the activity's
-        heartbeat window stays fed. On timeout, cancel the child (best
+        heartbeat window stays fed. After `timeout_s`, cancel the child (best
         effort) and return None — the case fails closed."""
         waiter = asyncio.ensure_future(handle.result())
         waited = 0.0
         try:
             while True:
-                done, _pending = await asyncio.wait({waiter}, timeout=_POLL_S)
+                poll = max(0.0, min(_POLL_S, timeout_s - waited))
+                done, _pending = await asyncio.wait({waiter}, timeout=poll)
                 activity.heartbeat()
                 if done:
                     return waiter.result()
-                waited += _POLL_S
-                if waited >= CASE_RUN_TIMEOUT_S:
+                waited += poll
+                if waited >= timeout_s:
                     waiter.cancel()
                     with contextlib.suppress(Exception):  # best-effort child cancel
                         await handle.cancel()

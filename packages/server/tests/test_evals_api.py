@@ -269,6 +269,34 @@ async def test_invalid_assertions_rejected(
     assert zero_weight.status_code == 422
 
 
+async def test_a_case_of_several_turns_is_checked_on_save(
+    api: httpx.AsyncClient, admin_engine: AsyncEngine
+) -> None:
+    await _workspace_id(api, admin_engine)
+    suite = await api.post("/api/eval-suites", json={"name": "turns"}, headers=CSRF)
+    cases = f"/api/eval-suites/{suite.json()['id']}/cases"
+
+    turns = {"turns": [{"message": "hi"}, {"message": "and?", "new_topic": True}]}
+    created = await api.post(
+        cases,
+        json={"input": turns, "assertions": [{"type": "contains", "value": "x", "turn": 1}]},
+        headers=CSRF,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["input"] == turns
+    assert created.json()["assertions"] == [{"type": "contains", "value": "x", "turn": 1}]
+
+    bad: dict[str, Any]
+    for bad in ({"turns": []}, {"turns": [{"message": "a"}], "message": "b"}):
+        refused = await api.post(cases, json={"input": bad}, headers=CSRF)
+        assert refused.status_code == 422
+        assert refused.json()["error"]["code"] == "invalid_input"
+    patched = await api.patch(
+        f"{cases}/{created.json()['id']}", json={"input": {"turns": [{}]}}, headers=CSRF
+    )
+    assert patched.status_code == 422
+
+
 async def test_judge_profile_setting(api: httpx.AsyncClient, admin_engine: AsyncEngine) -> None:
     ws = await _workspace_id(api, admin_engine)
 

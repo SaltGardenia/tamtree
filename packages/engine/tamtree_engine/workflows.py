@@ -2067,6 +2067,10 @@ def member_thread_id(
     it, so the member picks up its own earlier work. It sits under the flow,
     not a conversation: deleting the flow's owner clears it."""
     if crew.member_threads == "persistent":
+        if inp.member_thread_scope:
+            # An eval case keeps its own: a case run never reads or writes a
+            # person's member threads, nor another case's.
+            return f"{inp.flow_id}/eval/{inp.member_thread_scope}/agent/{member}"
         return f"{inp.flow_id}/agent/{member}"
     return f"{inp.conversation_id}/m/{inp.run_id}/{turns}/{call_id}"
 

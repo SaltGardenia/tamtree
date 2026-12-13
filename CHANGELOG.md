@@ -26,6 +26,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
   setting, **Members remember**: *Nothing* (the default, as before) or
   *Their earlier work in this crew*, which gives each member one ongoing
   thread across turns and chats. A member then takes one task at a time.
+- **Eval cases can hold a conversation, and see who a crew handed work to.**
+  A crew's eval case may list `turns` (`[{"message": ...}, ...]`) instead of
+  one `message`; each turn runs in order on the same thread, and
+  `"new_topic": true` starts a turn on a fresh one. Any assertion can name the
+  `turn` it checks (1-based; the last by default). A lead's hand-off to a
+  member is now recorded as a `task` call, so
+  `{"type": "tool_called", "tool": "task", "args": {"member": "billing"}}`
+  checks the routing. In an eval run, members that remember their earlier
+  work keep a memory of their own for each case, apart from your real one.
 
 ### Upgrading
 

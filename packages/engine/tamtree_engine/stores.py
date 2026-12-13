@@ -47,6 +47,8 @@ if TYPE_CHECKING:
         AppBuildTarget,
         AppDeploymentReconcileResult,
         CaseRunRefused,
+        CaseTurnResult,
+        CaseTurnRun,
         ClaimedReply,
         CodePackageResolveResult,
         DigestAdded,
@@ -1020,8 +1022,15 @@ class EvalGateway(Protocol):
         ...
 
     async def create_case_run(
-        self, workspace_id: str, *, eval_run_id: str, case_id: str, flow_id: str, flow_version: int
-    ) -> "str | CaseRunRefused | None":
+        self,
+        workspace_id: str,
+        *,
+        eval_run_id: str,
+        case_id: str,
+        flow_id: str,
+        flow_version: int,
+        turn: int = 0,
+    ) -> "str | CaseTurnRun | CaseRunRefused | None":
         """Create one queued child run (trigger_type `eval`) with the case's
         input staged as its trigger doc, and return its run id. Idempotent
         per (eval_run_id, case_id) — an activity retry returns the original
@@ -1029,7 +1038,11 @@ class EvalGateway(Protocol):
         concurrent-run quota refuses the admit — the case then fails
         closed, like any other child-run failure. `CaseRunRefused` when the
         case no longer fits the flow: it fails
-        closed with that detail, and no run is created."""
+        closed with that detail, and no run is created.
+
+        A conversation case of several turns answers `CaseTurnRun` for
+        `turn` (0-based): that turn's run, idempotent per (eval run, case,
+        turn), whose message the caller passes as the crew's opening input."""
         ...
 
     async def evaluate_case_run(
@@ -1042,12 +1055,14 @@ class EvalGateway(Protocol):
         run_status: str,
         run_error: str | None = None,
         answer: str | None = None,
+        turns: "list[CaseTurnResult] | None" = None,
     ) -> "EvalCaseOutcome":
         """Assemble the finished child run as a `RunResult` (output doc /
         answer, recorded tool calls, cost/latency/tokens) and evaluate the
         case's assertions against it. Fail-closed: a failed/cancelled child
         run, or anything uncheckable, produces a failed outcome with detail —
-        never a pass and never a raise."""
+        never a pass and never a raise. `turns`: a conversation case's
+        finished turns in order, the last being `run_id`."""
         ...
 
     async def record_results(

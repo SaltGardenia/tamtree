@@ -21,6 +21,7 @@ from tamtree_evals.assertions import (
     parse_assertions,
     suite_score,
 )
+from tamtree_evals.conversation import CaseTurn, ConversationInput, case_turns
 from tamtree_evals.fixture import (
     FixtureBasis,
     FixtureMock,
@@ -43,6 +44,8 @@ __all__ = [
     "AnyAssertion",
     "AssertionResult",
     "CaseResult",
+    "CaseTurn",
+    "ConversationInput",
     "EvalContext",
     "FixtureBasis",
     "FixtureMock",
@@ -56,6 +59,7 @@ __all__ = [
     "StepResult",
     "ToolCall",
     "applied_overrides",
+    "case_turns",
     "evaluate_case",
     "fixture_node_ids",
     "mentioned_steps",

@@ -3967,7 +3967,7 @@ async def test_simulate_mode_replay_never_double_records() -> None:
     assert [c["key"] for c in recorded] == ["run-1:1:call-deploy"]  # deduped
 
 
-def _delegating_model() -> FakeModel:
+def _researcher_delegation() -> FakeModel:
     return FakeModel(
         responses=[
             AIMessage(
@@ -3993,7 +3993,7 @@ async def test_simulate_mode_records_a_delegation_as_a_task_call() -> None:
     """A routing eval asserts `tool_called {tool: "task", args: {member}}`, so
     the lead's hand-off lands in `toolcalls.json` with the member and brief,
     once, even when the segment is replayed."""
-    runner, store = _runner(_delegating_model(), crew_flow(members=_RESEARCHER))
+    runner, store = _runner(_researcher_delegation(), crew_flow(members=_RESEARCHER))
     await runner.run_segment(_segment(simulate=True), heartbeat=_noop_heartbeat)
     retry_runner = CrewSegmentRunner(
         registry=_registry(),
@@ -4002,7 +4002,7 @@ async def test_simulate_mode_records_a_delegation_as_a_task_call() -> None:
         object_store=store,
         threads=MemoryThreads(),
         tool_runtime=RecordingToolRuntime(),
-        model_factory=lambda profile: _delegating_model(),
+        model_factory=lambda profile: _researcher_delegation(),
     )
     await retry_runner.run_segment(_segment(simulate=True), heartbeat=_noop_heartbeat)
 
@@ -4018,7 +4018,7 @@ async def test_simulate_mode_records_a_delegation_as_a_task_call() -> None:
 
 
 async def test_a_delegation_is_not_recorded_outside_simulate_mode() -> None:
-    runner, store = _runner(_delegating_model(), crew_flow(members=_RESEARCHER))
+    runner, store = _runner(_researcher_delegation(), crew_flow(members=_RESEARCHER))
     await runner.run_segment(_segment(), heartbeat=_noop_heartbeat)
     assert "ws/ws-1/runs/run-1/toolcalls.json" not in store.docs
 

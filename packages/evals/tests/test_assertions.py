@@ -287,3 +287,74 @@ def test_suite_score_is_weighted_pass_rate_and_empty_scores_zero() -> None:
     ]
     assert suite_score(results) == pytest.approx(4.0 / 5.0)
     assert suite_score([]) == 0.0
+
+
+# -- Conversation cases of several turns ---------------------------------------
+
+
+async def test_an_assertion_checks_the_turn_it_names_and_the_last_by_default() -> None:
+    first = RunResult(output_text="Noted: the vendor is Acme.")
+    last = RunResult(output_text="I don't know.")
+    turns = [(first, "the vendor is Acme"), (last, "which vendor?")]
+    case = await evaluate_case(
+        parse_assertions(
+            [
+                {"type": "contains", "value": "Acme", "turn": 1},
+                {"type": "contains", "value": "Acme"},
+            ]
+        ),
+        last,
+        _ctx(),
+        case_input="which vendor?",
+        turns=turns,
+    )
+    assert [r.passed for r in case.results] == [True, False]
+    assert not case.passed
+
+
+async def test_a_turn_the_case_does_not_have_fails_closed() -> None:
+    case = await evaluate_case(
+        parse_assertions([{"type": "contains", "value": "x", "turn": 3}]),
+        RunResult(output_text="x"),
+        _ctx(),
+        turns=[(RunResult(output_text="x"), "a"), (RunResult(output_text="x"), "b")],
+    )
+    assert not case.passed
+    assert case.results[0].detail == "the case has no turn 3 (it has 2)"
+
+
+async def test_a_judge_on_a_turn_sees_that_turns_message() -> None:
+    judge = StubJudge(5.0)
+    await evaluate_case(
+        parse_assertions([{"type": "judge", "rubric": "ok", "judge": "stub", "turn": 1}]),
+        RunResult(output_text="second answer"),
+        _ctx(judges={"stub": judge}),
+        case_input="second",
+        turns=[(RunResult(output_text="first answer"), "first"), (RunResult(), "second")],
+    )
+    assert judge.calls == [("ok", "first", "first answer")]
+
+
+def test_turn_is_one_based_and_left_out_when_unset() -> None:
+    with pytest.raises(ValidationError):
+        parse_assertions([{"type": "contains", "value": "x", "turn": 0}])
+    (parsed,) = parse_assertions([{"type": "tool_called", "tool": "task"}])
+    assert "turn" not in parsed.model_dump(exclude_none=True)
+
+
+def test_case_turns_reads_and_checks_a_conversation() -> None:
+    from tamtree_evals import case_turns
+
+    assert case_turns({"message": "hi"}) == []
+    turns = case_turns({"turns": [{"message": "a"}, {"message": "b", "new_topic": True}]})
+    assert [(t.message, t.new_topic) for t in turns] == [("a", False), ("b", True)]
+    bad: dict[str, Any]
+    for bad in (
+        {"turns": []},
+        {"turns": [{"message": ""}]},
+        {"turns": [{"message": "a"}], "message": "b"},
+        {"turns": [{"message": "a", "extra": 1}]},
+        {"turns": [{"message": "a"}] * 11},
+    ):
+        with pytest.raises(ValidationError):
+            case_turns(bad)

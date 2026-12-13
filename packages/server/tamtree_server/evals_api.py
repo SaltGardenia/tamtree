@@ -31,6 +31,7 @@ from tamtree_evals import (
     FixtureScope,
     FixtureTrigger,
     FlowFixture,
+    case_turns,
     parse_assertions,
 )
 from tamtree_kernel import FlowDefinition
@@ -423,6 +424,15 @@ def _normalize_fixture(raw: dict[str, Any] | None) -> str | None:
     return fixture.model_dump_json()
 
 
+def _checked_input(raw: dict[str, Any]) -> str:
+    """A case's input as jsonb text, its `turns` checked when it has them."""
+    try:
+        case_turns(raw)
+    except ValidationError as exc:
+        raise ApiError(422, "invalid_input", str(exc.errors()[0].get("msg", exc))) from exc
+    return json.dumps(raw)
+
+
 def _normalize_assertions(raw: Any) -> str:
     """Validate against the catalog and return the normalized jsonb text.
 
@@ -738,7 +748,7 @@ async def create_case(
                     "ws": ctx.workspace_id,
                     "suite_id": suite_id,
                     "name": body.name,
-                    "input": json.dumps(body.input),
+                    "input": _checked_input(body.input),
                     "assertions": assertions_json,
                     "weight": body.weight,
                     "source": body.source,
@@ -763,7 +773,7 @@ async def update_case(
         params["name"] = body.name
     if "input" in fields:
         sets.append("input = CAST(:input AS jsonb)")
-        params["input"] = json.dumps(body.input)
+        params["input"] = _checked_input(body.input) if body.input is not None else json.dumps(None)
     if "assertions" in fields:
         sets.append("assertions = CAST(:assertions AS jsonb)")
         params["assertions"] = _normalize_assertions(body.assertions)

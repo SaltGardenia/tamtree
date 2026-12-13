@@ -492,6 +492,11 @@ class CrewRunInput(RunInput):
     # A Crew step's own `output_schema`, which wins over the crew's Agent
     # root. Carried across Continue-As-New like the cap.
     output_schema: dict[str, Any] | None = None
+    # An eval case run: where a crew's persistent member threads live for it
+    # (`member_thread_id`), so a case's members remember across its own
+    # turns and topics, never another case's, and never a real person's.
+    # None outside evals.
+    member_thread_scope: str | None = None
     # (`step_mode` was removed 2026-11-09,: every crew run steps. An open
     # run's stored input may still carry it; the model ignores extra fields.)
 
@@ -2167,6 +2172,24 @@ class CaseRunRefused(BaseModel):
     same as a refused or failed child run."""
 
     detail: str
+
+
+class CaseTurnRun(BaseModel):
+    """`EvalGateway.create_case_run`'s answer for one turn of a conversation
+    case of several: the run, the message it opens on, the conversation
+    (thread) it runs on, and how many turns the case has."""
+
+    run_id: str
+    message: str
+    conversation_id: str
+    turns: int
+
+
+class CaseTurnResult(BaseModel):
+    """One finished turn of a conversation case, for `evaluate_case_run`."""
+
+    run_id: str
+    answer: str | None = None
 
 
 class EvalCaseOutcome(BaseModel):
