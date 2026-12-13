@@ -222,7 +222,7 @@ test('desktop crawl', async ({ page }) => {
     await page.getByRole('button', { name: 'Save and continue' }).click();
     await expect(page.getByTestId('step-2')).toBeEnabled();
     await shot('51-wizard-step2');
-    await page.getByRole('button', { name: /None of these/ }).click();
+    await page.getByRole('button', { name: /Start from the defaults/ }).click();
     await shot('52-wizard-step3');
     await page.getByRole('button', { name: `UX review Qdrant ${stamp}` }).first().click();
     await shot('53-wizard-step4');

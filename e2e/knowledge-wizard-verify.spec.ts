@@ -47,7 +47,7 @@ test('create a knowledge base through the wizard, as a draft first', async ({ pa
   await expect(page.getByTestId('step-3')).toBeDisabled();
 
   // -- 2, 3 -------------------------------------------------------------------
-  await page.getByRole('button', { name: /None of these/ }).click();
+  await page.getByRole('button', { name: /Start from the defaults/ }).click();
   await expect(page.getByTestId('step-3')).toBeEnabled();
   const connections = await page.request.get('/api/vector-store-connections');
   const [connection] = (await connections.json()).items as { name: string }[];

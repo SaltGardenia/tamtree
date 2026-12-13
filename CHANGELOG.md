@@ -426,6 +426,18 @@ section as the GitHub Release notes (see `RELEASING.md`).
 - **The knowledge Test tab opens with only the controls you need.** Search mode
   and Results stay in view. Everything else, including "Also search", is under
   **More tuning**, which shows how many of its settings this test has changed.
+- **The new knowledge base wizard no longer locks the obvious choice.** In
+  "What is this knowledge for?", **Policies and contracts** and **Reports and
+  research** work on any install now, and say what extension would make them
+  better. Choices that can't work without an extension (scanned documents,
+  provider-backed knowledge) are folded under **With an extension**.
+  **Something else** and **None of these** are now one choice, **Start from the
+  defaults**.
+- **Set the piece size while creating a knowledge base.** Step 5 shows how
+  documents are split, with piece size and overlap, where it used to say to
+  tune them on the Settings tab afterwards. It now covers only how documents
+  are prepared; question rewrites and the combined-search weight are set under
+  Settings.
 - **The new knowledge base wizard asks for the embedding model with the store.**
   Step 3 shows which model makes the vectors next to where they're kept, instead
   of choosing one in a folded section of step 5. The wizard has a single Finish

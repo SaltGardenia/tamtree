@@ -15,6 +15,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { listExtensions, type Extension, type ExtensionFamily } from '../../lib/extensions';
 import { listModelProfiles } from '../../lib/models';
@@ -374,23 +375,25 @@ export function PipelineSettings({
   value,
   onChange,
   context = 'settings',
+  splitting,
 }: {
   kb: KnowledgeBase;
   value: PipelineDraft;
   onChange: (next: PipelineDraft) => void;
   /** 4.8: where it is shown, so the copy points at sections that exist there:
-   *  the wizard has no Splitting or Prepare content section of its own. */
+   *  the wizard has no Prepare content section of its own. */
   context?: 'settings' | 'wizard';
+  /** Journey review 5b: the built-in splitter's own controls, shown under
+   *  "Split into passages" while it is the one in use. The wizard passes them;
+   *  Settings has its own Splitting section. */
+  splitting?: ReactNode;
 }) {
   const where = {
     prepare:
       context === 'wizard'
         ? 'Redaction and summaries — on the Settings tab once it is created.'
         : 'Redaction and summaries — set under Prepare content.',
-    chunk:
-      context === 'wizard'
-        ? 'Built-in — tune it on the Settings tab once it is created'
-        : 'Built-in — set under Splitting',
+    chunk: splitting ? 'Built-in' : 'Built-in — set under Splitting',
     embed: context === 'wizard' ? 'chosen in step 3.' : 'set under Storage & embedding.',
   };
   const parsers = useFamily('document_parsers');
@@ -506,6 +509,11 @@ export function PipelineSettings({
             stage={pipeline.chunker}
             onChange={(chunker) => setPipeline({ chunker })}
           />
+          {splitting && pipeline.chunker === null && (
+            <div className="mt-3 rounded border border-line-2 p-3" data-testid="inline-splitting">
+              {splitting}
+            </div>
+          )}
         </li>
         <li>
           <EnricherList
@@ -548,7 +556,10 @@ export function PipelineSettings({
         </Select>
       </div>
 
-      {queryStages}
+      {/* Journey review 5b: the wizard prepares documents; what happens to a
+          question before it is searched is set later, under Settings, once
+          there is something to search. A card's rewrites still apply. */}
+      {context === 'settings' && queryStages}
       {restrictedToggle}
     </div>
   );

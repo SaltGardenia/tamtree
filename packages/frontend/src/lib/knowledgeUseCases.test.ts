@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Extension } from './extensions';
-import { USE_CASES, missingFor, presetFor, type Installed } from './knowledgeUseCases';
+import { USE_CASES, improvementsFor, missingFor, presetFor, type Installed } from './knowledgeUseCases';
 
 const ext = (family: string, name: string, useCases: string[] = []): Extension =>
   ({
@@ -18,16 +18,31 @@ const ext = (family: string, name: string, useCases: string[] = []): Extension =
 const card = (id: string) => USE_CASES.find((c) => c.id === id)!;
 
 describe('knowledge use-case cards (knowledge-plugins F1)', () => {
-  it('offers a card only when an installed plugin says it serves it', () => {
+  it('locks a card only on what it cannot work without, and an installed plugin must serve it', () => {
     const none: Installed = {};
-    expect(missingFor(card('policies'), none).map((n) => n.label)).toEqual([
+    expect(missingFor(card('scanned'), none).map((n) => n.label)).toEqual([
+      'an OCR or visual document parser',
+    ]);
+    const ocr: Installed = { document_parsers: [ext('document_parsers', 'ocr', ['scanned'])] };
+    expect(missingFor(card('scanned'), ocr)).toEqual([]);
+    // A parser installed for something else does not count.
+    const other: Installed = { document_parsers: [ext('document_parsers', 'docling', ['policies'])] };
+    expect(missingFor(card('scanned'), other)).toHaveLength(1);
+  });
+
+  it('offers what only makes a card better as an improvement, not a lock (journey review 5a)', () => {
+    // An HR handbook's obvious fit used to need a layout parser.
+    expect(missingFor(card('policies'), {})).toEqual([]);
+    expect(improvementsFor(card('policies'), {}).map((n) => n.label)).toEqual([
       'a layout-aware document parser',
+      'a contextual enricher',
     ]);
     const docling: Installed = { document_parsers: [ext('document_parsers', 'docling', ['policies'])] };
-    expect(missingFor(card('policies'), docling)).toEqual([]);
-    // A parser installed for something else does not count.
-    const other: Installed = { document_parsers: [ext('document_parsers', 'ocr', ['scanned'])] };
-    expect(missingFor(card('policies'), other)).toHaveLength(1);
+    expect(improvementsFor(card('policies'), docling).map((n) => n.label)).toEqual([
+      'a contextual enricher',
+    ]);
+    expect(missingFor(card('reports'), {})).toEqual([]);
+    expect(USE_CASES.map((c) => c.id)).not.toContain('general');
   });
 
   it('presets the stages it found and the rewrites that are installed', () => {

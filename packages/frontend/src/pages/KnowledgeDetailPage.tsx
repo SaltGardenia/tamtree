@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { DocumentDrawer } from '../components/knowledge/DocumentDrawer';
+import { SplitControls, splitErrors } from '../components/knowledge/SplitControls';
 import { PassageText } from '../components/knowledge/PassageText';
 import { RebuildBanner } from '../components/knowledge/RebuildBanner';
 import { RebuildDialog } from '../components/knowledge/RebuildDialog';
@@ -94,9 +95,6 @@ import {
   structuredFormat,
   updateDocument,
   updateKnowledgeBase,
-  CHUNK_STRATEGIES,
-  CHUNK_STRATEGY_HINT,
-  CHUNK_STRATEGY_LABEL,
   DISTANCE_METRICS,
   NEIGHBOR_RADII,
   NEIGHBOR_RADIUS_LABEL,
@@ -105,7 +103,6 @@ import {
   DEFAULT_CRAWL_PAGES,
   MAX_CRAWL_PAGES,
   NOT_RE_SYNCABLE_KINDS,
-  STRATEGIES_WITH_SIZE,
   STRUCTURED_FORMAT_LABEL,
   SYNC_FREQUENCIES,
   SYNC_FREQUENCY_LABEL,
@@ -443,19 +440,21 @@ export function draftProblems(draft: SettingsDraft): DraftProblem[] {
       controlId: (id) => `ret-rerank-n-${id}`,
     });
   }
-  if (!inIntRange(draft.chunk_target_tokens, 64, 4000)) {
+  // The split ranges and their words are SplitControls', shared with the wizard.
+  const split = splitErrors(draft);
+  if (split.chunk_target_tokens) {
     problems.push({
       field: 'chunk_target_tokens',
       label: 'Piece size',
-      message: 'Between 64 and 4,000 tokens.',
+      message: split.chunk_target_tokens,
       controlId: (id) => `split-target-${id}`,
     });
   }
-  if (!inIntRange(draft.chunk_overlap_pct, 0, 50)) {
+  if (split.chunk_overlap_pct) {
     problems.push({
       field: 'chunk_overlap_pct',
       label: 'Overlap',
-      message: 'Between 0 and 50%.',
+      message: split.chunk_overlap_pct,
       controlId: (id) => `split-overlap-${id}`,
     });
   }
@@ -3033,69 +3032,17 @@ function SplitSettings({
   draft: SettingsDraft;
   onChange: (patch: Partial<SettingsDraft>) => void;
 }) {
-  const sizes = STRATEGIES_WITH_SIZE.includes(draft.chunk_strategy);
   return (
-    <div className="flex flex-col gap-4 p-5">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`split-strategy-${kb.id}`}>Split by</Label>
-        <Select
-          value={draft.chunk_strategy}
-          onValueChange={(value) => onChange({ chunk_strategy: value as ChunkStrategy })}
-        >
-          <SelectTrigger id={`split-strategy-${kb.id}`} aria-label="Split by">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {CHUNK_STRATEGIES.map((value) => (
-              <SelectItem key={value} value={value}>
-                {CHUNK_STRATEGY_LABEL[value]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-ink-3">{CHUNK_STRATEGY_HINT[draft.chunk_strategy]}</p>
-      </div>
-      {sizes && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {/* The stored value is `chunk_target_tokens`. It was labelled "Words
-              per piece", which was wrong by a third, and its 64–4,000 range was
-              said nowhere, so an out-of-range value just greyed Save out. */}
-          <Field
-            htmlFor={`split-target-${kb.id}`}
-            label="Piece size (tokens)"
-            hint="64 to 4,000. A token is about three-quarters of a word."
-            error={problemFor(draft, 'chunk_target_tokens')}
-          >
-            {(field) => (
-              <Input
-                {...field}
-                type="number"
-                min={64}
-                max={4000}
-                value={draft.chunk_target_tokens}
-                onChange={(event) => onChange({ chunk_target_tokens: event.target.value })}
-              />
-            )}
-          </Field>
-          <Field
-            htmlFor={`split-overlap-${kb.id}`}
-            label="Overlap (%)"
-            hint="0 to 50. Repeats a little text between neighbouring pieces, so an idea split down the middle is still findable from either side."
-            error={problemFor(draft, 'chunk_overlap_pct')}
-          >
-            {(field) => (
-              <Input
-                {...field}
-                type="number"
-                min={0}
-                max={50}
-                value={draft.chunk_overlap_pct}
-                onChange={(event) => onChange({ chunk_overlap_pct: event.target.value })}
-              />
-            )}
-          </Field>
-        </div>
-      )}
+    <div className="p-5">
+      <SplitControls
+        idSuffix={kb.id}
+        value={{
+          chunk_strategy: draft.chunk_strategy,
+          chunk_target_tokens: draft.chunk_target_tokens,
+          chunk_overlap_pct: draft.chunk_overlap_pct,
+        }}
+        onChange={onChange}
+      />
     </div>
   );
 }

@@ -53,6 +53,7 @@ import {
   DETAIL_PAGE_FRAME,
   DETAIL_PAGE_WRAPPER,
   DETAIL_RAIL_SCROLLING,
+  Disclosure,
   Field,
   Input,
   Notice,
@@ -65,6 +66,12 @@ import {
   WORKSPACE_DEFAULT,
 } from '../components/knowledge/EmbeddingProfileSelect';
 import { PipelineSettings, type PipelineDraft } from '../components/knowledge/PipelineSettings';
+import {
+  DEFAULT_SPLIT,
+  SplitControls,
+  splitErrors,
+  type SplitValue,
+} from '../components/knowledge/SplitControls';
 import {
   NO_PROVIDER,
   ProviderPicker,
@@ -80,7 +87,15 @@ import { useLeaveGuard, usePageHeader } from '../layouts/AppShell';
 import { ApiError } from '../lib/api';
 import { formatBytes, getAsset, KNOWLEDGE_FOLDER, uploadAsset } from '../lib/assets';
 import { listExtensions, type ExtensionFamily } from '../lib/extensions';
-import { USE_CASES, missingFor, presetFor, type Installed } from '../lib/knowledgeUseCases';
+import {
+  improvementsFor,
+  missingFor,
+  presetFor,
+  RETIRED_DEFAULTS_CARD,
+  USE_CASES,
+  type Installed,
+  type UseCase,
+} from '../lib/knowledgeUseCases';
 import { cn } from '../lib/utils';
 import { builtinHead, listModelCollections } from '../lib/model-collections';
 import {
@@ -235,6 +250,11 @@ export function KnowledgeNewPage() {
     pipeline: DEFAULT_PIPELINE,
     query: DEFAULT_QUERY_PIPELINE,
   });
+  // Journey review 5b: piece size and overlap are set here, where they used
+  // to be "tune it on the Settings tab once it is created". Saved with the
+  // draft once in range; an out-of-range value says so under its field.
+  const [split, setSplit] = useState<SplitValue>(DEFAULT_SPLIT);
+  const splitValid = Object.keys(splitErrors(split)).length === 0;
   // 4.8: what a card (or the built-in defaults) last put in step 5, so
   // choosing another card can ask before replacing changes made there.
   const presetPipeline = useRef<PipelineDraft>({
@@ -319,6 +339,11 @@ export function KnowledgeNewPage() {
     setFiles(state.files ?? []);
     setPipelineDraft({ pipeline: pipelineOf(kb), query: queryPipelineOf(kb) });
     presetPipeline.current = { pipeline: pipelineOf(kb), query: queryPipelineOf(kb) };
+    setSplit({
+      chunk_strategy: kb.chunk_strategy as SplitValue['chunk_strategy'],
+      chunk_target_tokens: String(kb.chunk_target_tokens),
+      chunk_overlap_pct: String(kb.chunk_overlap_pct),
+    });
     if (kb.embed_profile) {
       setEmbedProfile(kb.embed_profile);
       setTouchedEmbed(true);
@@ -483,6 +508,12 @@ export function KnowledgeNewPage() {
     embed_profile: embedProfile === WORKSPACE_DEFAULT ? '' : embedProfile,
     pipeline: backing === 'provider' ? null : storedPipeline(pipelineDraft.pipeline),
     query_pipeline: storedQueryPipeline(pipelineDraft.query),
+    ...(backing === 'vector_store' &&
+      splitValid && {
+        chunk_strategy: split.chunk_strategy,
+        chunk_target_tokens: Number(split.chunk_target_tokens),
+        chunk_overlap_pct: Number(split.chunk_overlap_pct),
+      }),
   };
   const payloadKey = JSON.stringify(payload);
   const bindingKey = JSON.stringify(binding);
@@ -530,6 +561,11 @@ export function KnowledgeNewPage() {
 
   /* ---- step 2 -------------------------------------------------------------- */
 
+  const offeredCards = USE_CASES.filter((card) => missingFor(card, installed).length === 0);
+  const lockedCards = USE_CASES.filter((card) => missingFor(card, installed).length > 0);
+  // A draft from before 5a may hold the retired "Something else" card, which
+  // set exactly the defaults.
+  const startsFromDefaults = useCase === NO_USE_CASE || useCase === RETIRED_DEFAULTS_CARD;
   const chooseUseCase = (id: string) => {
     // 4.8: a card fills step 5 in; one edited since is not replaced silently.
     const edited = JSON.stringify(pipelineDraft) !== JSON.stringify(presetPipeline.current);
@@ -539,7 +575,7 @@ export function KnowledgeNewPage() {
     )
       return;
     if (id === NO_USE_CASE) {
-      // 4.8: "None of these" undoes what an earlier card chose, rather than
+      // 4.8: "Start from the defaults" undoes what an earlier card chose, rather than
       // keeping its store and stages under a choice that says none.
       const defaults = { pipeline: DEFAULT_PIPELINE, query: DEFAULT_QUERY_PIPELINE };
       setUseCase(NO_USE_CASE);
@@ -848,54 +884,56 @@ export function KnowledgeNewPage() {
               state={stateOf(2)}
               lockedBy={blockerOf(2)}
             >
-              <div className="grid gap-2 p-5 sm:grid-cols-2" data-testid="use-cases">
-                {USE_CASES.map((card) => {
-                  const missing = missingFor(card, installed);
-                  const offered = missing.length === 0;
-                  return (
-                    <div
+              {/* Journey review (2026-12-13, decided 5a): a card is locked only
+                  by what it cannot work without, and the locked ones fold away
+                  under "With an extension", so the choices that work right now
+                  are the ones in view. What would only improve a card is said
+                  under it, with where to get it. */}
+              <div className="flex flex-col gap-3 p-5">
+                <div className="grid gap-2 sm:grid-cols-2" data-testid="use-cases">
+                  {offeredCards.map((card) => (
+                    <UseCaseCard
                       key={card.id}
-                      className={cn(
-                        'flex flex-col gap-1 rounded border p-3',
-                        useCase === card.id ? 'border-brand bg-surface' : 'border-line-2 bg-nested',
-                        !offered && 'opacity-80',
-                      )}
-                    >
-                      <button
-                        type="button"
-                        disabled={!offered}
-                        aria-pressed={useCase === card.id}
-                        onClick={() => chooseUseCase(card.id)}
-                        className="flex flex-col items-start gap-0.5 text-left disabled:cursor-not-allowed"
-                      >
-                        <span className="text-sm font-medium text-ink">{card.title}</span>
-                        <span className="text-xs text-ink-3">{card.description}</span>
-                      </button>
-                      {!offered && (
-                        <span className="text-xs text-ink-3">
-                          Needs {missing.map((need) => need.label).join(' and ')}.{' '}
-                          <Link to="/extensions" className="text-brand-ink hover:underline">
-                            Install from Extensions
-                          </Link>
-                        </span>
-                      )}
+                      card={card}
+                      selected={useCase === card.id}
+                      onChoose={() => chooseUseCase(card.id)}
+                      improvements={improvementsFor(card, installed).map((need) => need.label)}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    aria-pressed={startsFromDefaults}
+                    onClick={() => chooseUseCase(NO_USE_CASE)}
+                    className={cn(
+                      'flex flex-col items-start gap-0.5 rounded border p-3 text-left',
+                      startsFromDefaults ? 'border-brand bg-surface' : 'border-line-2 bg-nested',
+                    )}
+                  >
+                    <span className="text-sm font-medium text-ink">Start from the defaults</span>
+                    <span className="text-xs text-ink-3">
+                      None of these fits: choose each setting yourself, as you go.
+                    </span>
+                  </button>
+                </div>
+                {lockedCards.length > 0 && (
+                  <Disclosure
+                    dense
+                    title={`With an extension (${lockedCards.length})`}
+                    defaultOpen={lockedCards.some((card) => card.id === useCase)}
+                  >
+                    <div className="grid gap-2 sm:grid-cols-2" data-testid="use-cases-locked">
+                      {lockedCards.map((card) => (
+                        <UseCaseCard
+                          key={card.id}
+                          card={card}
+                          selected={useCase === card.id}
+                          onChoose={() => chooseUseCase(card.id)}
+                          missing={missingFor(card, installed).map((need) => need.label)}
+                        />
+                      ))}
                     </div>
-                  );
-                })}
-                <button
-                  type="button"
-                  aria-pressed={useCase === NO_USE_CASE}
-                  onClick={() => chooseUseCase(NO_USE_CASE)}
-                  className={cn(
-                    'flex flex-col items-start gap-0.5 rounded border p-3 text-left',
-                    useCase === NO_USE_CASE ? 'border-brand bg-surface' : 'border-line-2 bg-nested',
-                  )}
-                >
-                  <span className="text-sm font-medium text-ink">None of these</span>
-                  <span className="text-xs text-ink-3">
-                    Start from the defaults and choose each setting yourself.
-                  </span>
-                </button>
+                  </Disclosure>
+                )}
               </div>
             </WizardStep>
 
@@ -1160,7 +1198,7 @@ export function KnowledgeNewPage() {
               number={5}
               icon={Workflow}
               title={STEP_TITLES[4]}
-              description="The stages each document goes through, and what happens to a question before it is searched. A card in step 2 fills these in; change anything."
+              description="The stages each document goes through on its way in, and how it is cut into pieces. A card in step 2 fills these in; change anything. How questions are searched is set later, under Settings."
               state={stateOf(5)}
               lockedBy={blockerOf(5)}
             >
@@ -1179,6 +1217,13 @@ export function KnowledgeNewPage() {
                   value={pipelineDraft}
                   onChange={setPipelineDraft}
                   context="wizard"
+                  splitting={
+                    <SplitControls
+                      idSuffix={kbId ?? 'new'}
+                      value={split}
+                      onChange={(patch) => setSplit((current) => ({ ...current, ...patch }))}
+                    />
+                  }
                 />
 
 
@@ -1225,4 +1270,50 @@ export function KnowledgeNewPage() {
 function TileIcon({ kind }: { kind: string }) {
   const Icon = kind === 'upload' ? FileUp : kind === 'text' ? Type : Link2;
   return <Icon className="h-4 w-4 text-ink-3" aria-hidden />;
+}
+
+/** One "What is this knowledge for?" card: offered with what would improve it,
+ *  or locked with what it needs (journey review 5a). */
+function UseCaseCard({
+  card,
+  selected,
+  onChoose,
+  improvements = [],
+  missing = [],
+}: {
+  card: UseCase;
+  selected: boolean;
+  onChoose: () => void;
+  improvements?: string[];
+  missing?: string[];
+}) {
+  const locked = missing.length > 0;
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-1 rounded border p-3',
+        selected ? 'border-brand bg-surface' : 'border-line-2 bg-nested',
+        locked && 'opacity-80',
+      )}
+    >
+      <button
+        type="button"
+        disabled={locked}
+        aria-pressed={selected}
+        onClick={onChoose}
+        className="flex flex-col items-start gap-0.5 text-left disabled:cursor-not-allowed"
+      >
+        <span className="text-sm font-medium text-ink">{card.title}</span>
+        <span className="text-xs text-ink-3">{card.description}</span>
+      </button>
+      {(locked || improvements.length > 0) && (
+        <span className="text-xs text-ink-3">
+          {locked ? 'Needs' : 'Better with'} {(locked ? missing : improvements).join(' and ')}.{' '}
+          <Link to="/extensions" className="text-brand-ink hover:underline">
+            {locked ? 'Install from Extensions' : 'See Extensions'}
+          </Link>
+        </span>
+      )}
+    </div>
+  );
 }

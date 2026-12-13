@@ -249,7 +249,7 @@ async function saveName(name = 'Support docs') {
 /** Steps 1–3, so step 4 (what's going in) is open. */
 async function reachContentStep() {
   await saveName();
-  fireEvent.click(await screen.findByRole('button', { name: /None of these/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Start from the defaults/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Team connection' }));
   await vi.waitFor(() => expect(step(4)).not.toBeDisabled());
 }
@@ -320,12 +320,12 @@ describe('KnowledgeNewPage', () => {
     expect(step(2)).toBeDisabled();
   });
 
-  it('opens step 3 once step 2 has an answer, “None of these” included', async () => {
+  it('opens step 3 once step 2 has an answer, “Start from the defaults” included', async () => {
     stubApi();
     mount();
     await saveName();
     expect(step(3)).toBeDisabled();
-    fireEvent.click(await screen.findByRole('button', { name: /None of these/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Start from the defaults/ }));
     expect(step(3)).not.toBeDisabled();
     expect(step(4)).toBeDisabled();
   });
@@ -593,15 +593,23 @@ describe('KnowledgeNewPage — what it is for, where it lives (knowledge-plugins
     return base;
   }
 
-  it('says what a card needs when nothing installed serves it', async () => {
+  it('locks only what cannot work yet, folded away, and says what would improve the rest (journey review 5a)', async () => {
     stubApi();
     mount();
     await saveName();
     const cards = await screen.findByTestId('use-cases');
-    const policies = await screen.findByRole('button', { name: /Policies and contracts/ });
-    expect(policies).toBeDisabled();
-    expect(cards).toHaveTextContent('Needs a layout-aware document parser.');
-    expect(screen.getByRole('button', { name: /Customer support and FAQs/ })).toBeEnabled();
+    // The obvious fit for an HR handbook works on a plain install now.
+    expect(await screen.findByRole('button', { name: /Policies and contracts/ })).toBeEnabled();
+    expect(cards).toHaveTextContent('Better with a layout-aware document parser and a contextual enricher.');
+    // What genuinely needs an extension is folded under its own heading.
+    const locked = screen.getByTestId('use-cases-locked');
+    expect(locked.closest('details')?.open).toBe(false);
+    expect(screen.getByText(/With an extension \(\d+\)/)).toBeInTheDocument();
+    expect(within(locked).getByRole('button', { name: /Scanned and visual documents/ })).toBeDisabled();
+    expect(locked).toHaveTextContent('Needs an OCR or visual document parser.');
+    // One default choice, not "Something else" beside "None of these".
+    expect(screen.queryByRole('button', { name: /Something else/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Start from the defaults/ })).toBeEnabled();
   });
 
   it('applies the preset a card chose, and saves it with the draft', async () => {
@@ -609,10 +617,18 @@ describe('KnowledgeNewPage — what it is for, where it lives (knowledge-plugins
       query_transforms: [extension('query_transforms', 'condense')],
     });
     mount();
-    await screen.findByLabelText('condense');
+    // The installed rewrites are read before a card can choose from them.
+    await vi.waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('query_transforms'))).toBe(
+        true,
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await saveName();
     fireEvent.click(await screen.findByRole('button', { name: /Customer support and FAQs/ }));
-    expect(screen.getByLabelText('condense')).toBeChecked();
+    // Journey review 5b: the wizard prepares documents; the card's rewrite is
+    // applied and saved, and set later under Settings, not shown in step 5.
+    expect(screen.queryByLabelText('condense')).toBeNull();
     await vi.waitFor(
       () => {
         const bodies = calls(fetchMock, 'PATCH', (u) => u.includes('/knowledge-bases/')).map(
@@ -627,13 +643,34 @@ describe('KnowledgeNewPage — what it is for, where it lives (knowledge-plugins
     );
   });
 
+  it('sets the piece size in step 5, and saves it with the draft (journey review 5b)', async () => {
+    const fetchMock = stubApi();
+    mount();
+    await saveName();
+    const inline = await screen.findByTestId('inline-splitting');
+    const size = within(inline).getByLabelText('Piece size (tokens)');
+    expect(size).toHaveValue(800);
+    fireEvent.change(size, { target: { value: '40' } });
+    expect(within(inline).getByText('Between 64 and 4,000 tokens.')).toBeInTheDocument();
+    fireEvent.change(size, { target: { value: '400' } });
+    await vi.waitFor(
+      () => {
+        const bodies = calls(fetchMock, 'PATCH', (u) => u.includes('/knowledge-bases/')).map(
+          ([, init]) => JSON.parse(String((init as RequestInit).body)),
+        );
+        expect(bodies.at(-1)).toMatchObject({ chunk_target_tokens: 400, chunk_overlap_pct: 15 });
+      },
+      { timeout: 3000 },
+    );
+  });
+
   it('marks the content step not needed for a provider that fills itself', async () => {
     const fetchMock = stubFamilies({
       knowledge_providers: [extension('knowledge_providers', 'websearch', { capabilities: {} })],
     });
     mount();
     await saveName('The web');
-    fireEvent.click(await screen.findByRole('button', { name: /None of these/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Start from the defaults/ }));
     fireEvent.click(await screen.findByRole('radio', { name: 'A knowledge provider' }));
     fireEvent.click(await screen.findByRole('button', { name: /websearch/ }));
     expect(await screen.findByText(/Not needed/)).toBeInTheDocument();
@@ -671,7 +708,7 @@ describe('KnowledgeNewPage — what it is for, where it lives (knowledge-plugins
     });
     mount();
     await saveName('Our search');
-    fireEvent.click(await screen.findByRole('button', { name: /None of these/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Start from the defaults/ }));
     fireEvent.click(await screen.findByRole('radio', { name: 'A knowledge provider' }));
     fireEvent.click(await screen.findByRole('button', { name: /Your own service/ }));
     expect(await screen.findByText(/Not needed/)).toBeInTheDocument();

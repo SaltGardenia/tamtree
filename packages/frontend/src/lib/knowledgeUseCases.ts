@@ -2,11 +2,16 @@
  * knowledge-plugins F1: the "What is this knowledge for?" cards
  * (research §2, use case → recommended pattern).
  *
- * A card is a preset: which stages to use and how to search. It is offered
- * only when what it needs is installed, read from the plugins themselves — a
- * plugin lists the cards it serves in its manifest's `use_cases` — so a card
- * lights up the moment someone installs, say, a layout parser, with no change
- * here. A card that needs nothing works on any install.
+ * A card is a preset: which stages to use and how to search. Plugins say
+ * which cards they serve in their manifest's `use_cases`, so a card picks up,
+ * say, a layout parser the moment one is installed, with no change here.
+ *
+ * Journey review (2026-12-13, decided 5a): a card is locked only by what it
+ * genuinely cannot work without (`needs`): OCR for scans, a provider for a
+ * provider-backed card. What only makes it better (`optional`) is offered as
+ * an improvement, not a lock. "Policies and contracts", the obvious fit for an
+ * HR handbook, used to need a layout parser, so a first knowledge base could not
+ * start from it on a plain install, although the built-in parser reads one fine.
  */
 
 import type { Extension, ExtensionFamily } from './extensions';
@@ -27,9 +32,10 @@ export interface UseCase {
   id: string;
   title: string;
   description: string;
-  /** Stages that must be installed for the card to be offered. */
+  /** Stages the card cannot work without; it is locked until they are installed. */
   needs: UseCaseNeed[];
-  /** Stages used when installed, skipped otherwise. */
+  /** Stages that make it better: used when installed, offered as an
+   *  improvement otherwise. */
   optional?: UseCaseNeed[];
   /** Where the knowledge lives: a provider owns it, or a vector store does. */
   backing: 'vector_store' | 'provider';
@@ -52,8 +58,11 @@ export const USE_CASES: UseCase[] = [
     id: 'policies',
     title: 'Policies and contracts',
     description: 'Contracts, HR policies and terms, read with their layout and tables.',
-    needs: [{ family: 'document_parsers', label: 'a layout-aware document parser' }],
-    optional: [{ family: 'chunk_enrichers', label: 'a contextual enricher' }],
+    needs: [],
+    optional: [
+      { family: 'document_parsers', label: 'a layout-aware document parser' },
+      { family: 'chunk_enrichers', label: 'a contextual enricher' },
+    ],
     backing: 'vector_store',
     transforms: ['condense'],
   },
@@ -61,7 +70,8 @@ export const USE_CASES: UseCase[] = [
     id: 'reports',
     title: 'Reports and research',
     description: 'Long reports and board packs, with questions that span several of them.',
-    needs: [{ family: 'chunk_enrichers', label: 'a summarising enricher' }],
+    needs: [],
+    optional: [{ family: 'chunk_enrichers', label: 'a summarising enricher' }],
     backing: 'vector_store',
     transforms: ['decompose'],
   },
@@ -114,15 +124,11 @@ export const USE_CASES: UseCase[] = [
     provider: 'http',
     transforms: [],
   },
-  {
-    id: 'general',
-    title: 'Something else',
-    description: 'Start from the defaults and adjust as you go.',
-    needs: [],
-    backing: 'vector_store',
-    transforms: [],
-  },
 ];
+
+/** A draft saved before 5a may carry the retired "Something else" card. It set
+ *  the defaults, which is what "Start from the defaults" does. */
+export const RETIRED_DEFAULTS_CARD = 'general';
 
 export type Installed = Partial<Record<ExtensionFamily, Extension[]>>;
 
@@ -140,6 +146,12 @@ export function servingExtension(
 /** What is missing for `card`, as the needs not yet served. Empty: offered. */
 export function missingFor(card: UseCase, installed: Installed): UseCaseNeed[] {
   return card.needs.filter((need) => !servingExtension(card, need.family, installed));
+}
+
+/** What would make `card` better and is not installed: offered as an
+ *  improvement under the card, never as a lock. */
+export function improvementsFor(card: UseCase, installed: Installed): UseCaseNeed[] {
+  return (card.optional ?? []).filter((need) => !servingExtension(card, need.family, installed));
 }
 
 export interface UseCasePreset {

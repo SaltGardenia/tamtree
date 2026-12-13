@@ -155,7 +155,7 @@ test('knowledge journey: create, wait, test, edit, re-test', async ({ page }) =>
     const cards = page.getByTestId('use-cases').getByRole('button');
     note(`  use-case cards: ${(await cards.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').slice(0, 70)).join(' | ')}`);
     const enabled = cards.and(page.locator(':not([disabled])'));
-    await (await enabled.count() ? enabled.first() : page.getByRole('button', { name: /None of these/ })).click();
+    await (await enabled.count() ? enabled.first() : page.getByRole('button', { name: /Start from the defaults/ })).click();
     await inventory(page, 'A4-step3-storage');
   });
   await step('A5 step 3 storage', async () => {
