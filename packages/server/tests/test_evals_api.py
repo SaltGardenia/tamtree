@@ -876,6 +876,7 @@ async def test_a_member_runs_a_suite_against_their_own_assistant(
             )
         ).scalar_one()
     snapshot = await object_store.get_json(ref)
+    assert snapshot is not None
     members = snapshot["nodes"][0]["params"]["members"]
     assert [(m["name"], m["agent_id"]) for m in members] == [("research", agent_id)]
 
@@ -968,8 +969,10 @@ async def test_an_ask_case_with_its_own_roster_gets_its_own_crew(
             )
         ).scalar_one()
     own = await object_store.get_json(case_definition_ref(ref, case_id))
+    assert own is not None
     assert [m["agent_id"] for m in own["nodes"][0]["params"]["members"]] == [billing]
     shared = await object_store.get_json(ref)
+    assert shared is not None
     assert [m["agent_id"] for m in shared["nodes"][0]["params"]["members"]] == [research]
 
     await api_sys.post(
