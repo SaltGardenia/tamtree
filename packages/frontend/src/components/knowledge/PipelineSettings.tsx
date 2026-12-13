@@ -429,6 +429,25 @@ export function PipelineSettings({
     />
   );
 
+  // ADR D3: an attached collection is filled elsewhere, so there is no way in
+  // to configure. What happens to a question before it is searched still
+  // applies.
+  if (kb.mode === 'attached') {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="rounded border border-line-2 bg-nested p-3" data-testid="filled-elsewhere">
+          <p className="text-sm font-medium text-ink">Filled elsewhere</p>
+          <p className="mt-1 text-xs text-ink-3">
+            Tamtree only searches this collection. Whatever fills it parses, splits and embeds its
+            documents, so there is nothing to set for the way in.
+          </p>
+        </div>
+        {queryStages}
+        {restrictedToggle}
+      </div>
+    );
+  }
+
   if (kb.backing === 'provider') {
     const provider = (providers.data?.items ?? []).find((p) => p.name === kb.provider);
     const caps = provider?.capabilities ?? {};

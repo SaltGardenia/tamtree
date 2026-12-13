@@ -151,6 +151,15 @@ export function KnowledgeAttachPage() {
   }, [info, mapping]);
   const set = (patch: Partial<AttachedCollection>) =>
     setMapping((current) => (current ? { ...current, ...patch } : current));
+  // A field already read as the text, title, link or document is not offered
+  // again as metadata, and is not sent as metadata if it was ticked before
+  // being mapped.
+  const mapped = new Set(
+    mapping
+      ? [mapping.text_field, mapping.title_field, mapping.uri_field, mapping.id_field].filter(Boolean)
+      : [],
+  );
+  const metadataChoices = (info?.fields ?? []).filter((field) => !mapped.has(field));
 
   const create = useMutation({
     mutationFn: () =>
@@ -160,7 +169,10 @@ export function KnowledgeAttachPage() {
         backing: 'vector_store',
         vector_store_connection_id: connectionId,
         mode: 'attached',
-        attached: mapping!,
+        attached: {
+          ...mapping!,
+          metadata_fields: mapping!.metadata_fields.filter((field) => !mapped.has(field)),
+        },
       }),
     onSuccess: (kb) => {
       void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
@@ -234,7 +246,13 @@ export function KnowledgeAttachPage() {
                     {collections.error instanceof ApiError ? collections.error.message : null}
                   </Notice>
                 )}
-                {collections.data && (
+                {collections.data && collections.data.items.length === 0 && (
+                  <Notice tone="info" title="Nothing here to attach">
+                    This connection has no collections besides the ones Tamtree made for its own
+                    knowledge bases, which are not offered: attaching one would read it twice.
+                  </Notice>
+                )}
+                {collections.data && collections.data.items.length > 0 && (
                   <Field htmlFor="attach-collection" label="Collection">
                     <Select
                       value={collection || NONE}
@@ -322,7 +340,7 @@ export function KnowledgeAttachPage() {
                     <legend className="mb-1 text-sm text-ink-2">
                       Fields to keep as metadata, for filters and citations
                     </legend>
-                    {info.fields.map((field) => (
+                    {metadataChoices.map((field) => (
                       <Checkbox
                         key={field}
                         label={field}

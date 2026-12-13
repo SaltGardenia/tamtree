@@ -22,7 +22,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, MoreVertical, Pin, PinOff, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Badge, Button, CARD_TABLE_VIEW_OPTIONS, CardGrid, ConfirmDialog, CountChip, EmptyState, EntityCard, EntityCardSkeleton, FilterBar, FilterChip, IdentityTile, LIST_PAGE_FRAME, ListToolbar, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, PageHeader, Pagination, Skeleton, SortableTh, SortChip, StatStrip, StatTile, TabCount, Table, TableFrame, Tabs, TabsList, TabsTrigger, Timestamp, Tooltip, Td, Th, Tr, ViewToggle, useToast, TdDate } from '../components/ui';
@@ -32,6 +32,7 @@ import { type ListStateSchema, useListState } from '../lib/list-state';
 import { useListView } from '../lib/list-view';
 import {
   type KnowledgeBase,
+  cardSyncLabel,
   deleteKnowledgeBase,
   knowledgeBasesRefetchInterval,
   listKnowledgeBases,
@@ -541,16 +542,25 @@ function CardFooter({ kb }: { kb: KnowledgeBase }) {
      storage name was the same word on every card; the Storage filter and the
      table carry it. */
   const embedding = kbEmbeddingLabel(kb);
+  const sync = cardSyncLabel(kb);
+  const parts: ReactNode[] = [
+    kb.mode === 'attached' ? 'Attached collection' : (embedding ?? 'Not indexed yet'),
+  ];
+  if (sync === 'synced' && kb.last_synced_at)
+    parts.push(
+      <span key="sync">
+        synced <Timestamp iso={kb.last_synced_at} format="age" />
+      </span>,
+    );
+  else if (sync === 'never synced') parts.push('never synced');
   return (
     <span className="truncate" title={embedding ?? undefined}>
-      {embedding ? `${embedding} · ` : 'Not indexed yet · '}
-      {kb.last_synced_at ? (
-        <>
-          synced <Timestamp iso={kb.last_synced_at} format="age" />
-        </>
-      ) : (
-        'never synced'
-      )}
+      {parts.map((part, index) => (
+        <span key={index}>
+          {index > 0 && ' · '}
+          {part}
+        </span>
+      ))}
     </span>
   );
 }

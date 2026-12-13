@@ -7,7 +7,7 @@
  */
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, CircleStop, Database, FileText, Link2, MoreHorizontal, Plus, RefreshCw, Upload, Scissors, Search, Settings2, Trash2, Wand2, Workflow } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleStop, Database, FileText, Library, Link2, MoreHorizontal, Plus, RefreshCw, Upload, Scissors, Search, Settings2, Trash2, Wand2, Workflow, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -23,7 +23,7 @@ import {
   WORKSPACE_DEFAULT,
 } from '../components/knowledge/EmbeddingProfileSelect';
 import { RerankProfileSelect } from '../components/knowledge/RerankProfileSelect';
-import { Button, Checkbox, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, Disclosure, EditableLede, EmptyState, Field, FilterChipGroup, IdentityTile, Input, Label, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MetaBar, Notice, noticeBox, noticeInk, PageHeader, Pagination, RailWidget, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, StatusDot, StickyActionBar, Table, Tabs, TabsContent, TabsList, TabsTrigger, TagInput, Td, Textarea, Th, Timestamp, Tooltip, Tr, useToast } from '../components/ui';
+import { Button, Checkbox, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, Disclosure, EditableLede, EmptyState, Field, FilterChipGroup, IdentityTile, Input, Label, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Meter, MetaBar, Notice, noticeBox, noticeInk, PageHeader, Pagination, RailEmpty, RailStat, RailWidget, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Slider, StatusDot, StickyActionBar, Table, Tabs, TabsContent, TabsList, TabsTrigger, TagInput, Td, Textarea, Th, Timestamp, Tooltip, Tr, useToast } from '../components/ui';
 import { usePageHeader, useLeaveGuard } from '../layouts/AppShell';
 import { KnowledgeIndexedWith } from './KnowledgeRail';
 import { ExtensionConfigForm, type ExtensionConfigValue } from '../components/knowledge/ExtensionConfigForm';
@@ -101,6 +101,7 @@ import {
   RETRIEVER_MODE_LABEL,
   DEFAULT_CRAWL_PAGES,
   MAX_CRAWL_PAGES,
+  NOT_RE_SYNCABLE_KINDS,
   STRATEGIES_WITH_SIZE,
   STRUCTURED_FORMAT_LABEL,
   SYNC_FREQUENCIES,
@@ -726,6 +727,14 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
   });
 
   const docs = documents.data?.items ?? [];
+  const attachedInfo = useAttachedCollection(kb);
+  // Sync re-fetches documents from where they came from. Uploads (and pasted
+  // text, stored as one) and workflow-written documents have nowhere to be
+  // re-read from, so a base of only those offers no Sync and no sync age.
+  const syncable = docs.some((doc) => !NOT_RE_SYNCABLE_KINDS.has(doc.source_kind));
+  const showSync =
+    kb.mode !== 'attached' &&
+    (syncable || kb.last_synced_at !== null || kb.sync_frequency !== 'manual');
   // 4.2: the summary bar's buckets double as the table's filter; the table
   // pages at DOC_PAGE_SIZE rows so a 100-page crawl is not one long scroll.
   const [docFilter, setDocFilter] = useState<DocumentFilter>('all');
@@ -853,7 +862,29 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
       )}
       {/* Lives in `KnowledgeRail` beside the empty state `/knowledge/new`
           renders in its place, so the two cannot drift. */}
-      <KnowledgeIndexedWith kb={kb} />
+      {kb.mode === 'attached' ? (
+        <RailWidget icon={Library} label="Collection">
+          {attachedInfo.data ? (
+            <>
+              <RailStat
+                label="Points"
+                value={<span className="tabular-nums">{countFormat.format(attachedInfo.data.count)}</span>}
+              />
+              <RailStat
+                label="Dimensions"
+                value={<span className="tabular-nums">{attachedInfo.data.dim}</span>}
+              />
+              <RailStat label="Metric" value={attachedInfo.data.metric ?? 'Not reported'} />
+            </>
+          ) : (
+            <RailEmpty>
+              {attachedInfo.isError ? 'The collection couldn’t be read just now' : 'Reading the collection…'}
+            </RailEmpty>
+          )}
+        </RailWidget>
+      ) : (
+        <KnowledgeIndexedWith kb={kb} />
+      )}
 
       {fedByWorkflow && <IndexingRunsPanel runs={runs} loading={indexingRuns.isLoading} />}
     </div>
@@ -900,11 +931,19 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                         <StoreHealthChip key="health" health={health.data} />,
                       ]
                     : []),
-                  `${docs.length} ${docs.length === 1 ? 'document' : 'documents'} · ${kb.chunk_count.toLocaleString('en')} ${kb.chunk_count === 1 ? 'passage' : 'passages'} indexed`,
+                  // ADR D3: an attached base has no documents of its own; what
+                  // it reads is the collection's points.
+                  attached
+                    ? attachedInfo.data
+                      ? `${pointsLabel(attachedInfo.data.count)} in ${kb.attached?.collection ?? 'its collection'}`
+                      : `Reads ${kb.attached?.collection ?? 'a collection'}`
+                    : `${docs.length} ${docs.length === 1 ? 'document' : 'documents'} · ${kb.chunk_count.toLocaleString('en')} ${kb.chunk_count === 1 ? 'passage' : 'passages'} indexed`,
                   <span key="storage">
                     Storage: <StorageName kb={kb} />
                   </span>,
-                  lastSyncedLabel(kb.last_synced_at),
+                  // Only where there is something to re-fetch: an upload has no
+                  // origin, and "Never synced" on one reads as a fault.
+                  ...(showSync ? [lastSyncedLabel(kb.last_synced_at)] : []),
                 ]}
               />
               <TemplateOriginChip kind="KnowledgeBase" resourceId={kb.id} />
@@ -934,20 +973,30 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   the actions that would write to its collection. */}
               {!attached && (
                 <>
+              {syncable && (
               <Button
                 variant="ghost"
-                disabled={syncNow.isPending || docs.length === 0}
+                disabled={syncNow.isPending}
                 onClick={() => syncNow.mutate()}
                 icon={<RefreshCw className="h-4 w-4" aria-hidden />}
               >
                 {syncNow.isPending ? 'Checking…' : 'Sync now'}
               </Button>
+              )}
               <Button
                 variant="ghost"
                 onClick={() => setAdding((open) => !open)}
-                icon={<Plus className="h-4 w-4" aria-hidden />}
+                icon={
+                  adding ? (
+                    <X className="h-4 w-4" aria-hidden />
+                  ) : (
+                    <Plus className="h-4 w-4" aria-hidden />
+                  )
+                }
               >
-                Add documents
+                {/* Open, it closes the form (and drops what was chosen in it),
+                    so it says so rather than reading as a second "add". */}
+                {adding ? 'Cancel adding' : 'Add documents'}
               </Button>
                 </>
               )}
@@ -1488,7 +1537,11 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   density="page"
                   icon={Workflow}
                   title="Pipeline"
-                  description="What happens to each document on its way in, and to each question before it is searched. Ingest changes apply the next time a document is read — use Rebuild index (in the ⋯ menu) for everything already here."
+                  description={
+                    attached
+                      ? 'What happens to each question before it is searched.'
+                      : 'What happens to each document on its way in, and to each question before it is searched. Ingest changes apply the next time a document is read — use Rebuild index (in the ⋯ menu) for everything already here.'
+                  }
                 >
                   <div className="p-5">
                     <PipelineSettings
@@ -1586,6 +1639,10 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                 </Section>
                 )}
 
+                {/* An attached collection is filled elsewhere: nothing to re-fetch
+                    and nothing to prepare on the way in. */}
+                {!attached && (
+                <>
                 <Section
                   density="page"
                   icon={RefreshCw}
@@ -1612,6 +1669,8 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                     <PrepSettings kb={kb} draft={draft} onChange={edit} />
                   </Section>
                 </Disclosure>
+                </>
+                )}
               </div>
               {rail}
             </div>
@@ -1840,6 +1899,26 @@ function DocumentProvenance({ doc, run }: { doc: KbDocument; run: IndexingRun | 
  */
 /** ADR D3: what an attached base's Documents tab shows instead of documents:
  *  where they really are, and how many points that collection holds. */
+/** ADR D3: what the collection an attached base reads holds. One query key,
+ *  so the header, the Documents tab and the rail share one request. */
+function useAttachedCollection(kb: KnowledgeBase) {
+  const connectionId = kb.vector_store_connection_id;
+  const collection = kb.attached?.collection ?? '';
+  return useQuery({
+    queryKey: ['connection-collection', connectionId, collection],
+    queryFn: () => describeConnectionCollection(connectionId!, collection),
+    enabled: kb.mode === 'attached' && connectionId !== null && collection !== '',
+    retry: false,
+  });
+}
+
+const countFormat = new Intl.NumberFormat('en');
+
+/** "1 point", "1,204 points". */
+function pointsLabel(count: number): string {
+  return `${countFormat.format(count)} ${count === 1 ? 'point' : 'points'}`;
+}
+
 function AttachedCollectionBanner({ kb }: { kb: KnowledgeBase }) {
   const attachedTo = kb.attached!;
   const connectionId = kb.vector_store_connection_id;
@@ -1847,12 +1926,7 @@ function AttachedCollectionBanner({ kb }: { kb: KnowledgeBase }) {
     queryKey: ['vector-store-connections'],
     queryFn: listVectorStoreConnections,
   });
-  const described = useQuery({
-    queryKey: ['connection-collection', connectionId, attachedTo.collection],
-    queryFn: () => describeConnectionCollection(connectionId!, attachedTo.collection),
-    enabled: connectionId !== null,
-    retry: false,
-  });
+  const described = useAttachedCollection(kb);
   const connectionName =
     connections.data?.items.find((row) => row.id === connectionId)?.name ?? 'its connection';
   return (
@@ -1869,7 +1943,7 @@ function AttachedCollectionBanner({ kb }: { kb: KnowledgeBase }) {
         </Notice>
         {described.data && (
           <p className="text-sm text-ink-2">
-            {new Intl.NumberFormat('en').format(described.data.count)} points ·{' '}
+            {pointsLabel(described.data.count)} ·{' '}
             {described.data.dim} dimensions
             {described.data.metric ? ` · ${described.data.metric}` : ''}
           </p>
@@ -2206,7 +2280,10 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
   return (
     <>
     <form
-      className="mt-5 grid gap-3 rounded border border-line-2 bg-nested p-4"
+      // `minmax(0, 1fr)`: an `auto` track sized itself to the tab row's
+      // min-content and pushed the whole form past its section into the rail.
+      // No border of its own: the section is already the box around it.
+      className="grid grid-cols-[minmax(0,1fr)] gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         addDoc.mutate();
@@ -2222,7 +2299,7 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
       >
         <TabsList aria-label="Where the documents come from">
           {tabs.map((entry) => (
-            <TabsTrigger key={entry.key} value={entry.key}>
+            <TabsTrigger key={entry.key} value={entry.key} className="min-w-0 justify-center">
               {entry.label}
             </TabsTrigger>
           ))}
@@ -2478,7 +2555,7 @@ function AddDocumentForm({ kbId, onAdded }: { kbId: string; onAdded: () => void 
       )}
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={!canAdd || mappingIncomplete || addDoc.isPending}>
-          Add document
+          {tab === 'upload' && files.length > 1 ? `Add ${files.length} documents` : 'Add document'}
         </Button>
       </div>
     </form>
@@ -3149,12 +3226,25 @@ function RetrievalSettings({
   const kValid = Number.isInteger(k) && k >= 1 && k <= 50;
   const scoreValid =
     draft.retriever_min_score.trim() === '' || Number(draft.retriever_min_score) >= 0;
+  // ADR D3: an attached collection is searched by meaning only, has no passage
+  // order to pull neighbours along, and its metric is the collection's own.
+  // Offering those settings here promised searches that never ran.
+  const attached = kb.mode === 'attached';
+  const mode = attached ? 'dense' : draft.retriever_mode;
 
   return (
     <div className="flex flex-col gap-4 p-5">
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`ret-mode-${kb.id}`}>Search mode</Label>
+          {attached ? (
+            <p id={`ret-mode-${kb.id}`} className="py-2 text-sm text-ink">
+              {RETRIEVER_MODE_LABEL.dense}
+              <span className="block text-xs text-ink-3">
+                An attached collection is searched by meaning only.
+              </span>
+            </p>
+          ) : (
           <Select
             value={draft.retriever_mode}
             onValueChange={(value) => onChange({ retriever_mode: value as RetrieverMode })}
@@ -3170,6 +3260,7 @@ function RetrievalSettings({
               ))}
             </SelectContent>
           </Select>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`ret-k-${kb.id}`}>Results per search</Label>
@@ -3195,7 +3286,7 @@ function RetrievalSettings({
             onChange={(event) => onChange({ retriever_min_score: event.target.value })}
           />
           <p className="text-xs text-ink-3">
-            {draft.retriever_mode === 'hybrid'
+            {mode === 'hybrid'
               ? 'Blends ranks — scores are tiny (~0–0.03). Leave blank unless you know the scale.'
               : 'Drops results scoring below this. Leave blank for no floor.'}
           </p>
@@ -3203,7 +3294,7 @@ function RetrievalSettings({
         </div>
       </div>
 
-      {draft.retriever_mode === 'hybrid' && (
+      {mode === 'hybrid' && (
         <div className="flex flex-col gap-1">
           <Label htmlFor={`ret-alpha-${kb.id}`}>Keywords ↔ Meaning</Label>
           <Slider
@@ -3227,6 +3318,7 @@ function RetrievalSettings({
         </div>
       )}
 
+      {!attached && (
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`ret-neighbors-${kb.id}`}>Include surrounding text</Label>
         <Select
@@ -3249,6 +3341,7 @@ function RetrievalSettings({
           still reads whole.
         </p>
       </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`ret-rerank-${kb.id}`}>Re-ranking</Label>
@@ -3277,6 +3370,7 @@ function RetrievalSettings({
         </div>
       )}
 
+      {!attached && (
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`ret-metric-${kb.id}`}>How closeness is measured</Label>
         <Select
@@ -3301,6 +3395,7 @@ function RetrievalSettings({
           </p>
         )}
       </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <Label>Only search documents where…</Label>
@@ -3321,6 +3416,10 @@ function RetrievalSettings({
 function StoreHealthChip({ health }: { health: StoreHealthCheck }) {
   const down = health.ok === false || health.breaker === 'open';
   const shaky = !down && health.breaker === 'degraded';
+  // `ok: null` is a store that does not report its health: say so rather
+  // than claim it is answering.
+  if (!down && !shaky && health.ok === null)
+    return <StatusDot tone="neutral" label="Store health not reported" />;
   if (!down && !shaky) return <StatusDot tone="good" label="Store answering" />;
   return (
     <Link to="/settings/vector-stores" className="hover:underline" title={health.detail || undefined}>

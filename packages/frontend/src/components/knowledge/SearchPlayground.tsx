@@ -143,9 +143,28 @@ const HIDDEN_META_KEYS = new Set(['source_kind', 'mime', 'title', 'filename']);
 /** Keys rendered as a citation rather than as a `key: value` chip. */
 const CITATION_META_KEYS = new Set(['headings_path', 'page', 'url']);
 
+const META_TEXT_MAX = 80;
+
+/** A metadata value as chip text. Nested objects (an attached collection's
+ *  `metadata` payload, say) read as `key: value` pairs; `String()` on them
+ *  printed `[object Object]`. */
 function metaText(value: unknown): string {
-  if (Array.isArray(value)) return value.map((entry) => String(entry)).join(' \u203a ');
-  return String(value);
+  let text: string;
+  if (Array.isArray(value)) text = value.map((entry) => metaText(entry)).join(' \u203a ');
+  else if (value !== null && typeof value === 'object')
+    text = Object.entries(value as Record<string, unknown>)
+      .map(([key, entry]) =>
+        entry !== null && typeof entry === 'object' ? `${key}: ${JSON.stringify(entry)}` : `${key}: ${String(entry)}`,
+      )
+      .join(', ');
+  else text = String(value);
+  return text.length > META_TEXT_MAX ? `${text.slice(0, META_TEXT_MAX - 1)}\u2026` : text;
+}
+
+function isEmptyMeta(value: unknown): boolean {
+  if (value === null || value === '') return true;
+  if (Array.isArray(value)) return value.length === 0;
+  return typeof value === 'object' && Object.keys(value as object).length === 0;
 }
 
 /**
@@ -161,7 +180,7 @@ function metaText(value: unknown): string {
 function ChunkMeta({ metadata }: { metadata: Record<string, unknown> }) {
   const entries = Object.entries(metadata ?? {}).filter(
     ([key, value]) =>
-      !HIDDEN_META_KEYS.has(key) && !CITATION_META_KEYS.has(key) && value !== null && value !== '',
+      !HIDDEN_META_KEYS.has(key) && !CITATION_META_KEYS.has(key) && !isEmptyMeta(value),
   );
   const section = metadata?.headings_path;
   const page = metadata?.page;
@@ -254,8 +273,11 @@ export function SearchPlayground({
   // re-seed by themselves when the stored base changes; only the override
   // layer is state.
   const [tuning, setTuning] = useState<PlaygroundTuning>({});
+  // ADR D3: an attached collection is searched by meaning only and has no
+  // passage order for surrounding text, whatever the stored settings say.
+  const attached = kb.mode === 'attached';
   const inherited = {
-    mode: kb.retriever_mode as RetrieverMode,
+    mode: (attached ? 'dense' : kb.retriever_mode) as RetrieverMode,
     k: kb.retriever_top_k,
     threshold: kb.retriever_min_score,
     // `null` on the base means unweighted, which the slider shows as the
@@ -339,7 +361,17 @@ export function SearchPlayground({
     onSuccess: () => setRecent(rememberRecent(kb.id, query.trim())),
   });
   // 4.8: the same question a second way, beside the first.
-  const [compare, setCompare] = useState<CompareChoice>('off');
+  const [chosenCompare, setCompare] = useState<CompareChoice>('off');
+  // Only a second way that differs from the first: comparing hybrid with
+  // hybrid gave two identical columns. An attached collection searches by
+  // meaning only, so no other mode can run against it.
+  const compareChoices = COMPARE_CHOICES.filter((choice) => {
+    if (choice === 'off') return true;
+    if (choice === 'rerank_on') return !rerank;
+    if (choice === 'rerank_off') return rerank;
+    return !attached && choice !== mode;
+  });
+  const compare = compareChoices.includes(chosenCompare) ? chosenCompare : 'off';
   const compareRequest = (): KnowledgeSearchRequest => {
     const base = request();
     if (compare === 'rerank_on') return { ...base, rerank: true };
@@ -362,8 +394,15 @@ export function SearchPlayground({
   // the match they belong to without shifting the numbers around them.
   const position = new Map(matches.map((chunk, index) => [chunk.id, index + 1]));
   const maxScore = matches.length > 0 ? Math.max(...matches.map((c) => c.score)) : 0;
+  // A managed base with no documents has nothing to search: say so once, up
+  // front, rather than run a search that stacks four ways of saying "nothing".
+  // An attached base keeps its documents elsewhere, so its count is always 0.
+  const nothingToSearch = kb.mode !== 'attached' && kb.document_count === 0;
   const canSearch =
-    query.trim() !== '' && !search.isPending && (!kb.restricted || principal.trim() !== '');
+    query.trim() !== '' &&
+    !search.isPending &&
+    !nothingToSearch &&
+    (!kb.restricted || principal.trim() !== '');
   // 4.5: what the relevance floor took, from the stage that applied it.
   const floorStage = search.data?.used.stages?.find((stage) => stage.name === 'threshold');
   const floorRemoved = floorStage ? floorStage.input_count - floorStage.output_count : 0;
@@ -410,7 +449,7 @@ export function SearchPlayground({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {COMPARE_CHOICES.map((choice) => (
+                {compareChoices.map((choice) => (
                   <SelectItem key={choice} value={choice}>
                     {COMPARE_LABEL[choice]}
                   </SelectItem>
@@ -453,6 +492,17 @@ export function SearchPlayground({
                 This knowledge base is restricted: each person sees only what they are allowed to.
               </p>
             </div>
+          )}
+
+          {nothingToSearch && (
+            <p className="mt-3 text-sm text-ink-2" data-testid="search-empty">
+              This knowledge base has no documents yet.{' '}
+              {onShowDocuments && (
+                <button type="button" className="text-brand-ink hover:underline" onClick={onShowDocuments}>
+                  Add some
+                </button>
+              )}
+            </p>
           )}
 
           {search.isError && (
@@ -505,8 +555,14 @@ export function SearchPlayground({
                               Context
                             </span>
                           ) : (
-                            <span className="shrink-0 text-xs text-ink-3">
-                              {maxScore > 0 ? Math.round((chunk.score / maxScore) * 100) : 0}% match{' · '}score {chunk.score.toFixed(3)}
+                            <span
+                              className="shrink-0 text-xs text-ink-3"
+                              // Relative to this search's best hit, not a measure
+                              // of relevance: "95% match" on an unrelated passage
+                              // read as near-certain.
+                              title="Score as a share of the best result in this search"
+                            >
+                              {maxScore > 0 ? Math.round((chunk.score / maxScore) * 100) : 0}% of top{' · '}score {chunk.score.toFixed(3)}
                             </span>
                           )}
                         </div>
@@ -602,6 +658,7 @@ export function SearchPlayground({
             )}
           </div>
           <div className="grid gap-3">
+            {!attached && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`pg-mode-${kb.id}`}>Search mode</Label>
               <Select value={mode} onValueChange={(value) => change('mode', value as RetrieverMode)}>
@@ -618,6 +675,7 @@ export function SearchPlayground({
               </Select>
               <Origin changed={tuning.mode !== undefined} onUndo={() => undo('mode')} />
             </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`pg-k-${kb.id}`}>Results</Label>
               <Input
@@ -677,6 +735,7 @@ export function SearchPlayground({
             </div>
           )}
 
+          {!attached && (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`pg-neighbors-${kb.id}`}>Include surrounding text</Label>
             <Select value={String(radius)} onValueChange={(value) => change('radius', Number(value))}>
@@ -696,6 +755,7 @@ export function SearchPlayground({
             </p>
             <Origin changed={tuning.radius !== undefined} onUndo={() => undo('radius')} />
           </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <Label>Only search documents where…</Label>
@@ -815,7 +875,9 @@ export function SearchPlayground({
 /** 4.5: where a tuning value comes from, under its control. An inherited row
  *  says so in grey; a changed one says it is for this test and offers Undo. */
 function Origin({ changed, onUndo }: { changed: boolean; onUndo: () => void }) {
-  if (!changed) return <span className="text-xs text-ink-3">From this knowledge base</span>;
+  // Unchanged says nothing: the panel's header already says searches use the
+  // base's own settings, and repeating it under every field was noise.
+  if (!changed) return null;
   return (
     <span className="text-xs text-warn-ink">
       Changed for this test ·{' '}
@@ -873,7 +935,7 @@ function EmptyReason({
   );
   const filterCount = Object.keys(filters).length;
   let reason: React.ReactNode;
-  if (kb.document_count === 0) {
+  if (kb.document_count === 0 && kb.mode !== 'attached') {
     reason = (
       <>
         This knowledge base has no documents yet.{' '}

@@ -140,11 +140,16 @@ describe('SearchPlayground', () => {
       button: 0,
       pointerType: 'mouse',
     });
-    fireEvent.click(await screen.findByRole('option', { name: 'Not re-ranked' }));
+    // Only ways that differ from how it already searches: this base is hybrid
+    // and not re-ranked, so neither is offered as the second column.
+    expect(await screen.findByRole('option', { name: 'Keywords only' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /^Hybrid/ })).toBeNull();
+    expect(screen.queryByRole('option', { name: 'Not re-ranked' })).toBeNull();
+    fireEvent.click(screen.getByRole('option', { name: 'Re-ranked' }));
     await runSearch();
     await waitFor(() => expect(searchMock).toHaveBeenCalledTimes(2));
     expect(searchMock.mock.calls[0][1]).not.toHaveProperty('rerank');
-    expect(searchMock.mock.calls[1][1]).toMatchObject({ query: 'refunds', rerank: false });
+    expect(searchMock.mock.calls[1][1]).toMatchObject({ query: 'refunds', rerank: true });
     expect(await screen.findByTestId('compare-results')).toBeInTheDocument();
   });
 
@@ -250,9 +255,9 @@ describe('SearchPlayground', () => {
     await runSearch();
     // Relative to the top hit, so the best is always 100% — an RRF score has no
     // absolute meaning to report.
-    await screen.findByText(/^100% match/);
-    expect(screen.getByText(/^50% match/)).toBeInTheDocument();
-    expect(screen.getByText(/^25% match/)).toBeInTheDocument();
+    await screen.findByText(/^100% of top/);
+    expect(screen.getByText(/^50% of top/)).toBeInTheDocument();
+    expect(screen.getByText(/^25% of top/)).toBeInTheDocument();
     // 4.5: and the raw score, which is what the floor is set in.
     expect(screen.getByText(/score 0\.040/)).toBeInTheDocument();
     // Never "confidence": the number cannot support that reading.
@@ -312,11 +317,12 @@ describe('SearchPlayground', () => {
     expect(screen.getByText('Testing unsaved settings')).toBeInTheDocument();
   });
 
-  it('says when nothing matched because there is nothing yet (4.5)', async () => {
-    searchMock.mockResolvedValue(result({ chunks: [] }));
+  it('says up front there is nothing to search yet, and does not search (4.5)', async () => {
     renderPlayground(kb({ document_count: 0 }));
-    await runSearch();
-    expect(await screen.findByTestId('search-empty')).toHaveTextContent(
+    fireEvent.change(screen.getByLabelText('Question'), { target: { value: 'refunds' } });
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled();
+    expect(searchMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('search-empty')).toHaveTextContent(
       'This knowledge base has no documents yet.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add some' }));
@@ -399,7 +405,7 @@ describe('SearchPlayground', () => {
     );
     renderPlayground();
     await runSearch();
-    await screen.findByText(/% match/);
+    await screen.findByText(/% of top/);
     expect(screen.queryByText(/upload/)).toBeNull();
   });
 
@@ -502,7 +508,7 @@ describe('SearchPlayground', () => {
     expect(screen.getByText('Context')).toBeInTheDocument();
     // A context chunk was never ranked. Showing "0% match" beside real text
     // would read as "a bad match" rather than "not a match at all".
-    expect(screen.queryByText('0% match')).toBeNull();
+    expect(screen.queryByText(/^0% of top/)).toBeNull();
     // And the numbering counts matches only, so the one hit is still "1.".
     expect(screen.getByText(/^1\./)).toBeInTheDocument();
   });

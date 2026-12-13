@@ -81,6 +81,22 @@ export const SYNC_FREQUENCY_LABEL: Record<SyncFrequency, string> = {
   weekly: 'Weekly',
 };
 
+/** Document sources with nowhere to re-read from: an upload (pasted text is
+ *  stored as one) and a workflow-written document. Mirrors the server's
+ *  `kind_is_re_syncable`, which a Sync press honours by skipping these. */
+export const NOT_RE_SYNCABLE_KINDS: ReadonlySet<string> = new Set(['upload', 'workflow']);
+
+/** The listing card's sync word, or `null` where syncing does not apply. A
+ *  base that has never synced and is not scheduled to is not "never synced":
+ *  it is a base of uploads, and saying so read as a fault. */
+export function cardSyncLabel(
+  kb: Pick<KnowledgeBase, 'last_synced_at' | 'sync_frequency' | 'mode'>,
+): 'synced' | 'never synced' | null {
+  if (kb.mode === 'attached') return null;
+  if (kb.last_synced_at) return 'synced';
+  return kb.sync_frequency && kb.sync_frequency !== 'manual' ? 'never synced' : null;
+}
+
 export function syncFrequencyLabel(frequency: string): string {
   return SYNC_FREQUENCY_LABEL[frequency as SyncFrequency] ?? frequency;
 }

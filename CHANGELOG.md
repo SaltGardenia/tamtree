@@ -384,6 +384,44 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Fixed
 
+- **An unreachable OpenSearch store now says so instead of failing with a
+  server error.** Searching a knowledge base whose OpenSearch cluster was down
+  showed "Internal Server Error", and the store still read as answering. The
+  search now reports that the store can't be reached, the knowledge base header
+  and Settings › Vector stores show it as not answering, and OpenSearch
+  connections report their health like Qdrant ones. In the vector store list,
+  a connection with no recent failures now reads "No recent errors" rather than
+  "Answering", since nothing has checked it. A store that does not report its
+  health reads "Store health not reported" rather than answering.
+- **Attached collections only show the settings that apply to them.** An
+  attached knowledge base no longer offers the ingest pipeline, sync, content
+  preparation, search mode, keyword balance, surrounding text or distance
+  metric, none of which it uses: it is searched by meaning only. Its header and
+  side panel show the collection's points rather than "0 documents · Nothing
+  indexed yet", and the search notice says the collection (not the store) is
+  searched by meaning only. Nested payload fields read as `key: value` pairs
+  instead of `[object Object]`.
+- **Attach a collection no longer offers Tamtree's own collections.** Qdrant and
+  OpenSearch listed the collections behind your managed knowledge bases;
+  attaching one would read it twice. Fields already mapped as the text, title,
+  link or document are no longer offered again as metadata, and a connection
+  with nothing to attach says so. Plugin authors: the shared vector-store
+  contract suite now checks that `list_collections` leaves out the adapter's
+  own collections.
+- **Testing a knowledge base is clearer.** "Compare with" offers only ways that
+  differ from how the knowledge base already searches. The percentage beside a
+  result reads "% of top", because it is relative to the best result in that
+  search, not a measure of relevance. A knowledge base with no documents says
+  so up front instead of running an empty search, and the tuning panel no
+  longer repeats "From this knowledge base" under every field.
+- **Adding documents fits the page.** The add-documents form no longer spills
+  past its section into the side panel, its button counts the files chosen
+  ("Add 2 documents"), and while it is open the header button reads "Cancel
+  adding" (it closes the form and drops the files chosen).
+- **Knowledge bases of uploads no longer read as never synced.** "Never synced"
+  and "Sync now" appear only where there is something to re-fetch (a web page,
+  a crawl, a service) or a sync schedule; uploads have no origin to re-read.
+
 - **Crews keep their knowledge when you change their tools or brief.** A crew
   lead or member based on an agent with knowledge bases stopped searching them,
   silently, as soon as the crew replaced the agent's tools (including "no
