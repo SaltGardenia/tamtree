@@ -133,6 +133,18 @@ section as the GitHub Release notes (see `RELEASING.md`).
   picks the right one. The "only answer for people allowed to see each passage"
   setting is offered only where a source can tell who may see what (a provider
   that declares it), or where it is already on.
+- **Plugin SDK contracts 2.18.0: attached collections.** Vector store
+  adapters can implement `AttachableCollections` (`list_collections`,
+  `describe_collection`, `search_attached`) and `AttachedScrollable`
+  (`scroll_attached`) to read a collection Tamtree did not create, by its own
+  name, through an `AttachedMapping` (text, id, title, link and metadata
+  fields, and the vector to search). `attached_chunk` reads one point through
+  a mapping, so every adapter maps the same way. `CollectionInfo` gains
+  `vectors`. The Qdrant and OpenSearch adapters implement both, and
+  `testing.AttachableCollectionsContract` is the conformance suite. Additive:
+  plugins pinned to `^2.x` load unchanged. Adds migration `1796500000`
+  (`knowledge_bases.mode` and `.attached`), which the next release uses to
+  attach a knowledge base to an existing collection.
 - **The new knowledge base wizard checks the embedding model against the
   store.** Once storage and a model are chosen, it says "Ready to index:
   1536-d cosine into *your connection*", or that the model's vectors are too

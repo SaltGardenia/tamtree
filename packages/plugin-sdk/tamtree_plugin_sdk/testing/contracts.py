@@ -111,6 +111,8 @@ if TYPE_CHECKING:
     from tamtree_plugin_sdk.testing.node_test_kit import NodeTestKit
 from tamtree_plugin_sdk.vectorstore import (
     DISTANCE_METRICS,
+    AttachableCollections,
+    AttachedMapping,
     Chunk,
     ChunkFetchable,
     ChunkIterable,
@@ -1618,3 +1620,78 @@ def check_store_probe(result: object) -> StoreProbe:
     assert set(probe.metrics) <= set(DISTANCE_METRICS), probe.metrics
     assert probe.max_dims is None or probe.max_dims > 0
     return probe
+
+
+class AttachableCollectionsContract:
+    """`AttachableCollections` conformance (2.18.0, ADR D3 attached collections).
+
+    Subclass it and override `make_adapter` and `make_foreign_collection`, which
+    creates a collection the way some other tool would: under a name of its own,
+    with a payload shape of its own. Nothing in the suite may write to it.
+    """
+
+    #: The foreign collection's points: id, vector, payload.
+    POINTS: ClassVar[list[tuple[str, list[float], dict[str, Any]]]] = [
+        (
+            "p1",
+            [1.0, 0.0],
+            {"body": "Refunds take five days.", "page_title": "Refunds", "lang": "en"},
+        ),
+        ("p2", [0.0, 1.0], {"body": "Shipping is free.", "page_title": "Shipping", "lang": "de"}),
+        ("p3", [0.7, 0.7], {"page_title": "No text here", "lang": "en"}),
+    ]
+    MAPPING = AttachedMapping(text_field="body", title_field="page_title", metadata_fields=["lang"])
+
+    def make_adapter(self) -> VectorStoreAdapter:
+        raise NotImplementedError("override make_adapter()")
+
+    async def make_foreign_collection(
+        self, name: str, dim: int, points: list[tuple[str, list[float], dict[str, Any]]]
+    ) -> None:
+        raise NotImplementedError("override make_foreign_collection()")
+
+    async def _attached(self) -> tuple[Any, str]:
+        import uuid
+
+        adapter = self.make_adapter()
+        assert isinstance(adapter, AttachableCollections), "adapter is not AttachableCollections"
+        name = f"foreign-{uuid.uuid4().hex[:10]}"
+        await self.make_foreign_collection(name, 2, self.POINTS)
+        return adapter, name
+
+    async def test_describes_a_foreign_collection_and_lists_it(self) -> None:
+        adapter, name = await self._attached()
+        info = await adapter.describe_collection("ws-any", name)
+        assert info is not None
+        assert info.dim == 2 and info.count == 3
+        assert {"body", "page_title", "lang"} <= set(info.fields)
+        assert name in await adapter.list_collections("ws-any")
+        assert await adapter.describe_collection("ws-any", f"{name}-missing") is None
+
+    async def test_search_reads_points_through_the_mapping(self) -> None:
+        adapter, name = await self._attached()
+        hits = await adapter.search_attached("ws-any", name, [1.0, 0.0], 5, self.MAPPING)
+        # Nearest first; a point with no text is skipped, never returned blank.
+        # Compared by content: a store may require its own point-id format.
+        assert [hit.chunk.metadata.get("title") for hit in hits] == ["Refunds", "Shipping"]
+        assert all(hit.chunk.text for hit in hits)
+        top = hits[0].chunk
+        assert top.text == "Refunds take five days."
+        assert top.document_id == top.id  # no id_field: the point's own id
+        assert top.metadata.get("title") == "Refunds"
+        assert top.metadata.get("lang") == "en"
+        assert "body" not in top.metadata  # unmapped fields stay out
+
+    async def test_search_honours_k_and_mapped_filters(self) -> None:
+        adapter, name = await self._attached()
+        assert len(await adapter.search_attached("ws-any", name, [1.0, 0.0], 1, self.MAPPING)) == 1
+        german = await adapter.search_attached(
+            "ws-any", name, [1.0, 0.0], 5, self.MAPPING, filters={"lang": "de"}
+        )
+        assert [hit.chunk.metadata.get("title") for hit in german] == ["Shipping"]
+
+    async def test_reading_writes_nothing(self) -> None:
+        adapter, name = await self._attached()
+        await adapter.search_attached("ws-any", name, [0.0, 1.0], 5, self.MAPPING)
+        info = await adapter.describe_collection("ws-any", name)
+        assert info is not None and info.count == 3

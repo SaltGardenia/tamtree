@@ -62,6 +62,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, cast
 from tamtree_plugin_sdk import (
     GROUP_VECTOR_STORES,
     AdapterCapabilities,
+    AttachedMapping,
     Chunk,
     ClientCache,
     CollectionInfo,
@@ -77,6 +78,7 @@ from tamtree_plugin_sdk import (
     StoreProbe,
     VectorStoreAdapterBase,
 )
+from tamtree_plugin_sdk.vectorstore import attached_chunk
 
 if TYPE_CHECKING:
     from qdrant_client import AsyncQdrantClient
@@ -495,6 +497,98 @@ class QdrantAdapter(VectorStoreAdapterBase):
             count=await self.count(workspace_id, key),
             fields=sorted((info.payload_schema or {}).keys()),
         )
+
+    # -- 2.18.0 (ADR D3): attached collections, read through a mapping ------
+
+    async def list_collections(self, workspace_id: str) -> list[str]:
+        response = await self._client.get_collections()
+        return sorted(collection.name for collection in response.collections)
+
+    async def describe_collection(self, workspace_id: str, name: str) -> CollectionInfo | None:
+        if not await self._client.collection_exists(name):
+            return None
+        info = await self._client.get_collection(name)
+        vectors = info.config.params.vectors
+        # One unnamed vector, or a dict of named ones (the first sets the width).
+        named = dict(vectors) if isinstance(vectors, dict) else {}
+        first = next(iter(named.values()), None) if named else vectors
+        distance = getattr(getattr(first, "distance", None), "value", None)
+        _DISTANCE_OF[name] = str(distance) if distance is not None else ""
+        # Payload fields from a sample of points: an existing collection rarely
+        # has a payload index for every field it stores.
+        sample, _ = await self._client.scroll(name, limit=20, with_payload=True)
+        fields = {key for point in sample for key in (point.payload or {})}
+        fields |= set((info.payload_schema or {}).keys())
+        return CollectionInfo(
+            dim=int(getattr(first, "size", 0) or 0),
+            metric=_METRICS.get(str(distance)) if distance is not None else None,
+            count=int((await self._client.count(name, exact=True)).count),
+            fields=sorted(fields),
+            vectors=sorted(named),
+        )
+
+    async def search_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        query_vector: list[float],
+        k: int,
+        mapping: AttachedMapping,
+        *,
+        filters: dict[str, Any] | None = None,
+    ) -> list[ScoredChunk]:
+        from qdrant_client import models as qm
+
+        if not await self._client.collection_exists(name):
+            return []
+        conditions = [
+            qm.FieldCondition(key=key, match=qm.MatchValue(value=value))
+            for key, value in (filters or {}).items()
+        ]
+        resp = await self._client.query_points(
+            name,
+            query=list(query_vector),
+            using=mapping.vector or None,
+            limit=k,
+            with_payload=True,
+            query_filter=qm.Filter(must=list(conditions)) if conditions else None,
+        )
+        if name not in _DISTANCE_OF:
+            # Learned from the collection itself: its vectors may be named,
+            # which the managed path's `_shape` does not expect.
+            await self.describe_collection(workspace_id, name)
+        euclid = _DISTANCE_OF.get(name) == _DISTANCES["l2"]
+        hits: list[ScoredChunk] = []
+        for point in resp.points:
+            chunk = attached_chunk(str(point.id), dict(point.payload or {}), mapping)
+            if chunk is not None:
+                score = 1.0 / (1.0 + float(point.score)) if euclid else float(point.score)
+                hits.append(ScoredChunk(chunk=chunk, score=score))
+        return hits
+
+    async def scroll_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        mapping: AttachedMapping,
+        *,
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> tuple[list[Chunk], str | None]:
+        if not await self._client.collection_exists(name):
+            return [], None
+        offset: int | str | None = None
+        if cursor:
+            offset = int(cursor) if cursor.isdigit() else cursor
+        points, after = await self._client.scroll(
+            name, limit=limit, offset=offset, with_payload=True
+        )
+        chunks = [
+            chunk
+            for point in points
+            if (chunk := attached_chunk(str(point.id), dict(point.payload or {}), mapping))
+        ]
+        return chunks, (str(after) if after is not None else None)
 
     async def _create(self, coll: str, dim: int, metric: str) -> None:
         from qdrant_client import models as qm

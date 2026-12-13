@@ -56,6 +56,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from tamtree_plugin_sdk import (
     AdapterCapabilities,
+    AttachedMapping,
     Chunk,
     ClientCache,
     CollectionInfo,
@@ -69,6 +70,7 @@ from tamtree_plugin_sdk import (
     StoreProbe,
     VectorStoreAdapterBase,
 )
+from tamtree_plugin_sdk.vectorstore import attached_chunk
 
 if TYPE_CHECKING:
     from opensearchpy import AsyncOpenSearch
@@ -677,6 +679,120 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
             count=await self.count(workspace_id, key),
             fields=await self._mapped_fields(index),
         )
+
+    # -- 2.18.0 (ADR D3): attached indices, read through a mapping ----------
+
+    async def list_collections(self, workspace_id: str) -> list[str]:
+        client = await self._client()
+        aliases: dict[str, Any] = dict(await client.indices.get_alias(index="*"))
+        # System and hidden indices (`.kibana`, `.opendistro…`) are not knowledge.
+        return sorted(name for name in aliases if not name.startswith("."))
+
+    async def _attached_shape(self, name: str) -> tuple[dict[str, dict[str, Any]], list[str]]:
+        """The index's k-NN vector fields (name -> mapping) and its other fields."""
+        client = await self._client()
+        mapping: dict[str, Any] = dict(await client.indices.get_mapping(index=name))
+        properties: dict[str, Any] = dict(
+            dict(dict(mapping.get(name) or {}).get("mappings") or {}).get("properties") or {}
+        )
+        vectors = {
+            field: dict(spec)
+            for field, spec in properties.items()
+            if dict(spec).get("type") == "knn_vector"
+        }
+        return vectors, sorted(field for field in properties if field not in vectors)
+
+    async def describe_collection(self, workspace_id: str, name: str) -> CollectionInfo | None:
+        if not await self._exists(name):
+            return None
+        vectors, fields = await self._attached_shape(name)
+        first = next(iter(vectors.values()), {})
+        space = dict(first.get("method") or {}).get("space_type")
+        client = await self._client()
+        return CollectionInfo(
+            dim=int(first.get("dimension") or 0),
+            metric=_METRIC_OF_SPACE.get(str(space or "")),
+            count=int(dict(await client.count(index=name)).get("count", 0)),
+            fields=fields,
+            vectors=sorted(vectors),
+        )
+
+    async def search_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        query_vector: list[float],
+        k: int,
+        mapping: AttachedMapping,
+        *,
+        filters: dict[str, Any] | None = None,
+    ) -> list[ScoredChunk]:
+        if not await self._exists(name):
+            return []
+        field = mapping.vector
+        if not field:
+            vectors, _ = await self._attached_shape(name)
+            field = next(iter(vectors), "")
+        if not field:
+            return []
+        terms = [{"term": {key: value}} for key, value in (filters or {}).items()]
+        inner_k = max(k * 4, 20) if terms else k
+        body: dict[str, Any] = {
+            "size": k,
+            "_source": {"excludes": [field]},
+            "query": {
+                "bool": {
+                    "must": [{"knn": {field: {"vector": list(query_vector), "k": inner_k}}}],
+                    **({"filter": terms} if terms else {}),
+                }
+            },
+        }
+        client = await self._client()
+        response: dict[str, Any] = dict(await client.search(index=name, body=body))
+        hits: list[ScoredChunk] = []
+        for hit in dict(response.get("hits") or {}).get("hits") or []:
+            chunk = attached_chunk(str(hit.get("_id")), dict(hit.get("_source") or {}), mapping)
+            if chunk is not None:
+                hits.append(ScoredChunk(chunk=chunk, score=float(hit.get("_score") or 0.0)))
+        return hits
+
+    async def scroll_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        mapping: AttachedMapping,
+        *,
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> tuple[list[Chunk], str | None]:
+        if not await self._exists(name):
+            return [], None
+        start = int(cursor or 0)
+        vectors, _ = await self._attached_shape(name)
+        client = await self._client()
+        response: dict[str, Any] = dict(
+            await client.search(
+                index=name,
+                body={
+                    "from": start,
+                    "size": limit,
+                    "sort": ["_doc"],
+                    "_source": {"excludes": list(vectors)},
+                    "query": {"match_all": {}},
+                },
+            )
+        )
+        raw = dict(response.get("hits") or {}).get("hits") or []
+        chunks = [
+            chunk
+            for hit in raw
+            if (
+                chunk := attached_chunk(
+                    str(hit.get("_id")), dict(hit.get("_source") or {}), mapping
+                )
+            )
+        ]
+        return chunks, (str(start + limit) if len(raw) == limit else None)
 
     async def _create_index(self, index: str, dim: int, metric: str) -> None:
         client = await self._client()

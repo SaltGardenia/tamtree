@@ -15,9 +15,10 @@ the suite runs against the in-memory reference store and Qdrant.
 
 import uuid
 from abc import ABC, abstractmethod
+from typing import Any
 
 import pytest
-from tamtree_plugin_sdk.testing import CollectionLifecycleContract
+from tamtree_plugin_sdk.testing import AttachableCollectionsContract, CollectionLifecycleContract
 from tamtree_plugin_sdk.vectorstore import (
     Chunk,
     ChunkFetchable,
@@ -708,3 +709,56 @@ async def test_qdrant_a_collection_from_before_keeps_the_filter_grade_path(
     assert [hit.chunk.text for hit in keyword] == [_REV]
     hybrid = await adapter.hybrid_search(ws, kb, "revenue", [0.0, 0.0, 1.0, 0.0], 3)
     assert hybrid[0].chunk.text == _REV
+
+
+# -- 2.18.0 (ADR D3): attached collections --------------------------------------
+
+
+class TestMemoryAttachedCollections(AttachableCollectionsContract):
+    """The testkit store, which the server's attached-KB tests stand on."""
+
+    def make_adapter(self) -> VectorStoreAdapter:
+        if not hasattr(self, "_store"):
+            self._store = InMemoryVectorStore()
+        return self._store
+
+    async def make_foreign_collection(
+        self, name: str, dim: int, points: list[tuple[str, list[float], dict[str, Any]]]
+    ) -> None:
+        store = self.make_adapter()
+        assert isinstance(store, InMemoryVectorStore)
+        store.add_foreign_collection(name, dim, points)
+
+
+class TestQdrantAttachedCollections(AttachableCollectionsContract):
+    """A collection made with the plain Qdrant client, as another tool would:
+    its own name, its own payload, UUID point ids."""
+
+    url: str = ""
+
+    @pytest.fixture(autouse=True)
+    def _bind(self, qdrant_container: str) -> None:
+        self.url = qdrant_container
+
+    def make_adapter(self) -> VectorStoreAdapter:
+        return QdrantAdapter(self.url, None)
+
+    async def make_foreign_collection(
+        self, name: str, dim: int, points: list[tuple[str, list[float], dict[str, Any]]]
+    ) -> None:
+        from qdrant_client import AsyncQdrantClient
+        from qdrant_client import models as qm
+
+        client = AsyncQdrantClient(url=self.url)
+        await client.create_collection(
+            name, vectors_config=qm.VectorParams(size=dim, distance=qm.Distance.COSINE)
+        )
+        await client.upsert(
+            name,
+            points=[
+                qm.PointStruct(id=str(uuid.uuid5(uuid.NAMESPACE_URL, pid)), vector=vec, payload=pay)
+                for pid, vec, pay in points
+            ],
+            wait=True,
+        )
+        await client.close()

@@ -25,7 +25,11 @@ from typing import Any
 import pytest
 import tamtree_vectorstore_opensearch as plugin
 from tamtree_plugin_sdk import Chunk, CollectionWidthError
-from tamtree_plugin_sdk.testing import CollectionLifecycleContract, VectorStoreAdapterContract
+from tamtree_plugin_sdk.testing import (
+    AttachableCollectionsContract,
+    CollectionLifecycleContract,
+    VectorStoreAdapterContract,
+)
 from tamtree_plugin_sdk.vectorstore import ChunkFetchable, NeighborSearchable, VectorStoreAdapter
 from tamtree_vectorstore_opensearch import OpenSearchAdapter
 
@@ -131,6 +135,50 @@ class TestOpenSearchCollectionLifecycle(CollectionLifecycleContract):
 
     def make_adapter(self) -> VectorStoreAdapter:
         return _adapter(self.url, self.prefix)
+
+
+class TestOpenSearchAttachedCollections(AttachableCollectionsContract):
+    """2.18.0 (ADR D3): an index made with the plain client, as another tool
+    would, with its own vector field and payload."""
+
+    url: str = ""
+
+    @pytest.fixture(autouse=True)
+    def _bind(self, opensearch_url: str) -> None:
+        self.url = opensearch_url
+        self.prefix = _prefix()
+
+    def make_adapter(self) -> VectorStoreAdapter:
+        return _adapter(self.url, self.prefix)
+
+    async def make_foreign_collection(
+        self, name: str, dim: int, points: list[tuple[str, list[float], dict[str, Any]]]
+    ) -> None:
+        from opensearchpy import AsyncOpenSearch
+
+        client = AsyncOpenSearch(hosts=[self.url], http_auth=("admin", "admin"))
+        await client.indices.create(
+            index=name,
+            body={
+                "settings": {"index": {"knn": True}},
+                "mappings": {
+                    "properties": {
+                        "vec": {
+                            "type": "knn_vector",
+                            "dimension": dim,
+                            "method": {"name": "hnsw", "space_type": "cosinesimil"},
+                        },
+                        "body": {"type": "text"},
+                        "page_title": {"type": "keyword"},
+                        "lang": {"type": "keyword"},
+                    }
+                },
+            },
+        )
+        for point_id, vector, payload in points:
+            await client.index(index=name, id=point_id, body={"vec": vector, **payload})
+        await client.indices.refresh(index=name)
+        await client.close()
 
 
 # -- the rest of the matrix ---------------------------------------------------

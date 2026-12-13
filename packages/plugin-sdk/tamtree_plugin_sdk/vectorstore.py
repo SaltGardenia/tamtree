@@ -140,6 +140,27 @@ class CollectionInfo(BaseModel):
     metric: str | None = None
     count: int = 0
     fields: list[str] = Field(default_factory=list)
+    #: 2.18.0: the collection's named vectors, empty when it has one unnamed
+    #: vector. An attached KB picks one.
+    vectors: list[str] = Field(default_factory=list)
+
+
+class AttachedMapping(BaseModel):
+    """How an existing collection's points read as passages (2.18.0, ADR D3).
+
+    A collection Tamtree did not make has its own payload shape. This names
+    the fields that hold what a passage needs; everything else is left out.
+    `id_field` groups points into documents (citations, the chunk browser);
+    empty uses the point's own id."""
+
+    #: The vector to search, empty for the collection's one unnamed vector.
+    vector: str = ""
+    text_field: str
+    id_field: str = ""
+    title_field: str = ""
+    uri_field: str = ""
+    #: Payload fields kept as the passage's metadata (filters, citations).
+    metadata_fields: list[str] = Field(default_factory=list)
 
 
 @runtime_checkable
@@ -374,6 +395,92 @@ class CollectionLifecycle(Protocol):
     async def describe(self, workspace_id: str, key: str) -> CollectionInfo | None:
         """The collection's width, metric, count and indexed fields, or `None`
         when it does not exist."""
+        ...
+
+
+def attached_chunk(
+    point_id: str, payload: dict[str, Any], mapping: AttachedMapping
+) -> Chunk | None:
+    """One point of an attached collection read through `mapping` (2.18.0,
+    ADR D3), or `None` when it holds no text. Shared by every adapter, so a
+    mapping reads the same in every store."""
+    text_value = payload.get(mapping.text_field)
+    if not isinstance(text_value, str) or not text_value.strip():
+        return None
+    metadata: dict[str, Any] = {
+        field: payload[field] for field in mapping.metadata_fields if field in payload
+    }
+    if mapping.title_field and payload.get(mapping.title_field):
+        metadata["title"] = payload[mapping.title_field]
+    if mapping.uri_field and payload.get(mapping.uri_field):
+        metadata["uri"] = payload[mapping.uri_field]
+    document = payload.get(mapping.id_field) if mapping.id_field else None
+    return Chunk(
+        id=str(point_id),
+        document_id=str(document) if document not in (None, "") else str(point_id),
+        ord=0,
+        text=text_value,
+        embedding=None,
+        metadata=metadata,
+    )
+
+
+@runtime_checkable
+class AttachableCollections(Protocol):
+    """Optional capability (2.18.0, ADR D3): read a collection Tamtree did not
+    make, through an `AttachedMapping`, without ever writing to it.
+
+    Every other method addresses a KB's own collection by key; these take the
+    store's **own collection name**, because an attached collection was named
+    by whoever made it. `workspace_id` is kept for tenancy and logging only: a
+    connection is already one workspace's, and its credential decides what it
+    can see. Nothing here creates, writes or deletes.
+    """
+
+    async def list_collections(self, workspace_id: str) -> list[str]:
+        """The collections this connection can see, by name, for a picker."""
+        ...
+
+    async def describe_collection(self, workspace_id: str, name: str) -> CollectionInfo | None:
+        """The named collection's width, metric, count, named vectors, and the
+        payload fields seen on a sample of its points; `None` if it does not
+        exist."""
+        ...
+
+    async def search_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        query_vector: list[float],
+        k: int,
+        mapping: AttachedMapping,
+        *,
+        filters: dict[str, Any] | None = None,
+    ) -> list[ScoredChunk]:
+        """Dense search of the named collection. Each hit is a `Chunk` read
+        through `mapping`: `id` the point id, `text` from `text_field`,
+        `document_id` from `id_field` (else the point id), `ord` 0, and the
+        mapped metadata plus `title`/`uri` when mapped. A point with no text is
+        skipped. `filters` match mapped metadata fields exactly."""
+        ...
+
+
+@runtime_checkable
+class AttachedScrollable(Protocol):
+    """Optional (2.18.0): page through an attached collection's points, for
+    the chunk browser. Without it the browser says the store cannot list."""
+
+    async def scroll_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        mapping: AttachedMapping,
+        *,
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> tuple[list[Chunk], str | None]:
+        """Up to `limit` points read through `mapping`, and the cursor for the
+        next page (`None` at the end)."""
         ...
 
 

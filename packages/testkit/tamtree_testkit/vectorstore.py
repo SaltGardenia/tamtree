@@ -35,6 +35,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_plugin_sdk import (
     AdapterCapabilities,
+    AttachedMapping,
     Chunk,
     CollectionInfo,
     CollectionMetricError,
@@ -46,6 +47,7 @@ from tamtree_plugin_sdk import (
 )
 from tamtree_plugin_sdk.groups import GROUP_VECTOR_STORES
 from tamtree_plugin_sdk.knowledge_provider import ProviderHealth
+from tamtree_plugin_sdk.vectorstore import attached_chunk
 
 __all__ = [
     "MEMORY_STORE",
@@ -65,6 +67,10 @@ MEMORY_STORE = "memory"
 _Collections = dict[tuple[str, str], dict[str, Chunk]]
 #: A collection's width and metric, once it was created with them.
 _Shapes = dict[tuple[str, str], tuple[int, str]]
+#: name -> (dim, metric, [(point id, vector, payload)])
+_Foreign = dict[str, tuple[int, str, list[tuple[str, list[float], dict[str, Any]]]]]
+
+
 _WORD = re.compile(r"\w+")
 
 
@@ -81,15 +87,88 @@ class InMemoryVectorStore(VectorStoreAdapterBase):
     )
 
     def __init__(
-        self, collections: _Collections | None = None, shapes: _Shapes | None = None
+        self,
+        collections: _Collections | None = None,
+        shapes: _Shapes | None = None,
+        foreign: _Foreign | None = None,
     ) -> None:
         self._collections: _Collections = collections if collections is not None else {}
         self._shapes: _Shapes = shapes if shapes is not None else {}
+        self._foreign: _Foreign = foreign if foreign is not None else {}
 
     def for_connection(
         self, *, params: dict[str, Any], credential: dict[str, str]
     ) -> InMemoryVectorStore:
-        return InMemoryVectorStore(self._collections, self._shapes)
+        return InMemoryVectorStore(self._collections, self._shapes, self._foreign)
+
+    # -- 2.18.0 (ADR D3): collections Tamtree did not make --------------------
+
+    def add_foreign_collection(
+        self,
+        name: str,
+        dim: int,
+        points: list[tuple[str, list[float], dict[str, Any]]],
+        *,
+        metric: str = "cosine",
+    ) -> None:
+        """A collection made by some other tool, for attached-KB tests."""
+        self._foreign[name] = (dim, metric, list(points))
+
+    async def list_collections(self, workspace_id: str) -> list[str]:
+        return sorted(self._foreign)
+
+    async def describe_collection(self, workspace_id: str, name: str) -> CollectionInfo | None:
+        found = self._foreign.get(name)
+        if found is None:
+            return None
+        dim, metric, points = found
+        fields = sorted({key for _, _, payload in points for key in payload})
+        return CollectionInfo(dim=dim, metric=metric, count=len(points), fields=fields)
+
+    async def search_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        query_vector: list[float],
+        k: int,
+        mapping: AttachedMapping,
+        *,
+        filters: dict[str, Any] | None = None,
+    ) -> list[ScoredChunk]:
+        found = self._foreign.get(name)
+        if found is None:
+            return []
+        _, metric, points = found
+        results: list[ScoredChunk] = []
+        for point_id, vector, payload in points:
+            chunk = attached_chunk(point_id, payload, mapping)
+            if chunk is None:
+                continue
+            if filters and any(chunk.metadata.get(key) != value for key, value in filters.items()):
+                continue
+            results.append(
+                ScoredChunk(chunk=chunk, score=_similarity(query_vector, vector, metric))
+            )
+        results.sort(key=lambda s: (-s.score, s.chunk.id))
+        return results[:k]
+
+    async def scroll_attached(
+        self,
+        workspace_id: str,
+        name: str,
+        mapping: AttachedMapping,
+        *,
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> tuple[list[Chunk], str | None]:
+        found = self._foreign.get(name)
+        if found is None:
+            return [], None
+        start = int(cursor or 0)
+        page = found[2][start : start + limit]
+        chunks = [c for c in (attached_chunk(i, p, mapping) for i, _, p in page) if c]
+        after = start + limit
+        return chunks, (str(after) if after < len(found[2]) else None)
 
     def _rows(self, workspace_id: str, kb_id: str) -> dict[str, Chunk]:
         return self._collections.setdefault((workspace_id, kb_id), {})

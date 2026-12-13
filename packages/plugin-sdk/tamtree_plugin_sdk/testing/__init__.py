@@ -7,6 +7,7 @@ these suites. Requires the `testing` extra
 """
 
 from tamtree_plugin_sdk.testing.contracts import (
+    AttachableCollectionsContract,
     ChunkEnricherContract,
     ChunkerContract,
     CollectionLifecycleContract,
@@ -53,6 +54,7 @@ from tamtree_plugin_sdk.testing.records import InMemoryRecordSource
 from tamtree_plugin_sdk.testing.registrar import RecordingRegistrar, Registration
 
 __all__ = [
+    "AttachableCollectionsContract",
     "Cassette",
     "ChunkEnricherContract",
     "ChunkerContract",

@@ -852,4 +852,11 @@ from typing import Final
 # Also in 2.17.0 (knowledge indexing 3.4): `CredentialRequirement.label` and
 # `.display_options` (ParamField's shape), so a form shows only the credential
 # slot the chosen auth mode uses. Both default to the old behaviour.
-CONTRACTS_VERSION: Final = "2.17.0"
+# 2.18.0 (knowledge indexing Phase 6, ADR D3 attached collections): additive —
+# `AttachableCollections` (`list_collections`, `describe_collection`,
+# `search_attached`) and `AttachedScrollable` (`scroll_attached`), optional
+# Protocols that read a collection Tamtree did not make, by its own name,
+# through an `AttachedMapping`. `CollectionInfo.vectors` (named vectors,
+# default empty). `testing.AttachableCollectionsContract` is the conformance
+# suite. No existing Protocol gained a member, so `^2.x` pins load unchanged.
+CONTRACTS_VERSION: Final = "2.18.0"
