@@ -12116,6 +12116,7 @@ export interface components {
         KbSearchResponse: {
             /** Chunks */
             chunks: components["schemas"]["SearchChunkOut"][];
+            match?: components["schemas"]["MatchOut"] | null;
             used: components["schemas"]["UsedConfigOut"];
         };
         /** KbUpdate */
@@ -12391,6 +12392,29 @@ export interface components {
             invite_token?: string | null;
             /** Password */
             password: string;
+        };
+        /**
+         * MatchOut
+         * @description Whether the search found something that answers the question
+         *     (journey review #1); see `knowledge_match`.
+         */
+        MatchOut: {
+            /** Floor */
+            floor?: number | null;
+            /** Meaning */
+            meaning?: number | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "close_in_meaning" | "shares_words" | "not_close" | "no_shared_words" | "unclear" | "no_results";
+            /** Shared Words */
+            shared_words?: number | null;
+            /**
+             * Strength
+             * @enum {string}
+             */
+            strength: "strong" | "weak" | "unknown";
         };
         /** McpServerCreate */
         McpServerCreate: {
@@ -16898,6 +16922,12 @@ export interface components {
         };
         /** TestResultOut */
         TestResultOut: {
+            /**
+             * Match
+             * @default unknown
+             * @enum {string}
+             */
+            match: "strong" | "weak" | "unknown";
             /** Question Id */
             question_id: string;
             /** Rank */

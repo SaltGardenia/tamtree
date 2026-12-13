@@ -299,6 +299,16 @@ export function TestSetPanel({
                             <span className="text-ink-3">—</span>
                           ) : found.rank === null ? (
                             <span className="text-danger-ink">Not found</span>
+                          ) : found.match === 'weak' ? (
+                            // Journey review #1: the right document, but nothing
+                            // matched strongly, so an agent would likely guess.
+                            // The server counts it as a miss; say why here.
+                            <span
+                              className="text-warn-ink"
+                              title="Found, but only by a weak match, so it counts as a miss: an agent given only weak passages is likely to guess."
+                            >
+                              #{found.rank} · weak
+                            </span>
                           ) : (
                             <span className={found.rank === 1 ? 'text-good-ink' : 'text-ink'}>
                               #{found.rank}

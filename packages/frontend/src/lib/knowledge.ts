@@ -815,9 +815,31 @@ export interface SearchStageTrace {
   detail: Record<string, unknown>;
 }
 
+/**
+ * Whether a search found something that answers the question (journey review
+ * #1). Judged by the server from closeness in meaning, measured against the
+ * embedding model's floor, and from the question's words in the top passage.
+ * "% of top" could not say this: it scores every first result as perfect.
+ */
+export interface MatchVerdict {
+  strength: 'strong' | 'weak' | 'unknown';
+  reason:
+    | 'close_in_meaning'
+    | 'shares_words'
+    | 'not_close'
+    | 'no_shared_words'
+    | 'unclear'
+    | 'no_results';
+  meaning: number | null;
+  floor: number | null;
+  shared_words: number | null;
+}
+
 export interface KnowledgeSearchResult {
   chunks: SearchChunk[];
   used: SearchUsedConfig;
+  /** Absent only from a server that predates it. */
+  match?: MatchVerdict | null;
 }
 
 export const listKnowledgeBases = () =>
@@ -1091,7 +1113,8 @@ export interface TestRun {
   scored: number;
   hit_rate: number | null;
   recall_at_k: number | null;
-  results: { question_id: string; rank: number | null }[];
+  /** `match`: a weak one fails the question even on the right document. */
+  results: { question_id: string; rank: number | null; match?: MatchVerdict['strength'] }[];
 }
 
 export const listTestQuestions = (kbId: string) =>

@@ -13894,6 +13894,16 @@
             "title": "Chunks",
             "type": "array"
           },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "used": {
             "$ref": "#/components/schemas/UsedConfigOut"
           }
@@ -14843,6 +14853,71 @@
           "password"
         ],
         "title": "LoginBody",
+        "type": "object"
+      },
+      "MatchOut": {
+        "description": "Whether the search found something that answers the question\n(journey review #1); see `knowledge_match`.",
+        "properties": {
+          "floor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "meaning": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaning"
+          },
+          "reason": {
+            "enum": [
+              "close_in_meaning",
+              "shares_words",
+              "not_close",
+              "no_shared_words",
+              "unclear",
+              "no_results"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "shared_words": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared Words"
+          },
+          "strength": {
+            "enum": [
+              "strong",
+              "weak",
+              "unknown"
+            ],
+            "title": "Strength",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strength",
+          "reason"
+        ],
+        "title": "MatchOut",
         "type": "object"
       },
       "McpServerCreate": {
@@ -25881,6 +25956,16 @@
       },
       "TestResultOut": {
         "properties": {
+          "match": {
+            "default": "unknown",
+            "enum": [
+              "strong",
+              "weak",
+              "unknown"
+            ],
+            "title": "Match",
+            "type": "string"
+          },
           "question_id": {
             "title": "Question Id",
             "type": "string"

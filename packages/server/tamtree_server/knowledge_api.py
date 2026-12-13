@@ -72,6 +72,7 @@ from tamtree_server.knowledge_generations import (
     reset_generations,
 )
 from tamtree_server.knowledge_indexing import WORKFLOW_SOURCE_KIND, EmbeddingDriftError
+from tamtree_server.knowledge_match import MatchVerdict, judge, meaning_floor
 from tamtree_server.knowledge_pipeline import (
     KbPipeline,
     KbQueryPipeline,
@@ -1429,9 +1430,27 @@ class StageTraceOut(BaseModel):
     detail: dict[str, object]
 
 
+class MatchOut(BaseModel):
+    """Whether the search found something that answers the question
+    (journey review #1); see `knowledge_match`."""
+
+    strength: Literal["strong", "weak", "unknown"]
+    reason: Literal[
+        "close_in_meaning", "shares_words", "not_close", "no_shared_words", "unclear", "no_results"
+    ]
+    #: The closest passage's cosine similarity, when it was measured.
+    meaning: float | None = None
+    #: The measured floor for this knowledge base's embedding model, if any.
+    floor: float | None = None
+    #: Share of the question's content words in the top passage, 0 to 1.
+    shared_words: float | None = None
+
+
 class KbSearchResponse(BaseModel):
     chunks: list[SearchChunkOut]
     used: UsedConfigOut
+    #: `None` only from a caller that predates it; the endpoint always sets it.
+    match: MatchOut | None = None
 
 
 @knowledge_router.post("/{kb_id}/search")
@@ -1510,7 +1529,15 @@ async def search_kb(
         raise ApiError(409, "embedding_drift", error.error.message) from error
     except KnowledgeProviderError as error:
         raise ApiError(502, "provider_error", str(error)) from error
+    verdict = await _match_verdict(deps, ctx.workspace_id, kb_id, body, result, authz)
     return KbSearchResponse(
+        match=MatchOut(
+            strength=verdict.strength,
+            reason=verdict.reason,
+            meaning=verdict.meaning,
+            floor=verdict.floor,
+            shared_words=verdict.shared_words,
+        ),
         chunks=[
             SearchChunkOut(
                 id=chunk.id,
@@ -1548,6 +1575,73 @@ async def search_kb(
                 for stage in result.used.stages
             ],
         ),
+    )
+
+
+async def _match_verdict(
+    deps: V1Deps,
+    workspace_id: str,
+    kb_id: str,
+    body: KbSearchRequest,
+    result: Any,
+    authz: Any,
+) -> MatchVerdict:
+    """Judge whether `result` answers `body.query` (journey review #1).
+
+    Closeness in meaning comes from the meaning-only list, so a hybrid, keyword
+    or re-ranked search asks for its closest passage once more: one query
+    embedding and one top-1 search, only on a vector-store KB whose model has
+    a measured floor and whose metric is cosine. Never fails the search: a
+    probe that errors gives no meaning reading.
+    """
+    hits = [chunk for chunk in result.chunks if not chunk.is_context]
+    top = hits[0] if hits else None
+    async with _tx(deps, workspace_id) as conn:
+        kb = (
+            await conn.execute(
+                text(
+                    "SELECT embed_model, distance_metric, backing FROM knowledge_bases"
+                    " WHERE id = :kb"
+                ),
+                {"kb": kb_id},
+            )
+        ).first()
+    floor = meaning_floor(str(kb.embed_model or "")) if kb is not None else None
+    meaning: float | None = None
+    if (
+        top is not None
+        and floor is not None
+        and kb is not None
+        and str(kb.backing) == "vector_store"
+        and str(kb.distance_metric) == "cosine"
+    ):
+        if result.used.mode == "dense" and not result.used.reranked:
+            meaning = float(top.score)
+        else:
+            try:
+                probe = await _retrieval_service(deps).search(
+                    workspace_id,
+                    kb_id,
+                    body.query,
+                    k=1,
+                    mode="dense",
+                    filters=dict(body.filters) if body.filters else None,
+                    filters_mode=body.filters_mode,
+                    no_floor=authz.can("write:knowledge"),
+                    neighbor_radius=0,
+                    rerank=False,
+                    transforms=[],
+                    principal=body.principal,
+                )
+                closest = [chunk for chunk in probe.chunks if not chunk.is_context]
+                meaning = float(closest[0].score) if closest else None
+            except Exception:  # the verdict is enrichment; never fail a search over it
+                _log.debug("meaning probe failed for %s", kb_id, exc_info=True)
+    return judge(
+        question=body.query,
+        top_passage=top.text if top is not None else None,
+        meaning=meaning,
+        floor=floor,
     )
 
 
@@ -1785,6 +1879,10 @@ class TestResultOut(BaseModel):
     #: Where the expected document's first passage came, from 1; `None` when
     #: it did not come back at all.
     rank: int | None
+    #: Journey review #1: whether the search found a strong match at all. A
+    #: weak one fails the question even when the expected document came back,
+    #: since an agent given only weak passages is likely to guess.
+    match: Literal["strong", "weak", "unknown"] = "unknown"
 
 
 class TestRunOut(BaseModel):
@@ -1952,15 +2050,22 @@ async def run_test_questions(
                 ),
                 None,
             )
-            results.append(TestResultOut(question_id=str(row.id), rank=rank))
+            results.append(
+                TestResultOut(
+                    question_id=str(row.id),
+                    rank=rank,
+                    match=found.match.strength if found.match is not None else "unknown",
+                )
+            )
         scored = len(results)
+        passed = [r for r in results if r.match != "weak"]
         runs.append(
             TestRunOut(
                 label=config.label,
                 k=k,
                 scored=scored,
-                hit_rate=(sum(r.rank == 1 for r in results) / scored) if scored else None,
-                recall_at_k=(sum(r.rank is not None and r.rank <= k for r in results) / scored)
+                hit_rate=(sum(r.rank == 1 for r in passed) / scored) if scored else None,
+                recall_at_k=(sum(r.rank is not None and r.rank <= k for r in passed) / scored)
                 if scored
                 else None,
                 results=results,

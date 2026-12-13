@@ -2902,14 +2902,21 @@ async def test_a_split_preview_of_a_fetched_document_says_to_send_a_sample(
     assert nothing.status_code == 422
 
 
-def _canned_search(by_query: dict[str, list[tuple[str, str]]]) -> Any:
-    """A `search_kb` stand-in: each query's (document_id, text) hits in order.
-    The test app carries no credential crypto, so a real search cannot embed."""
+def _canned_search(
+    by_query: dict[str, list[tuple[str, str]]], weak: frozenset[str] = frozenset()
+) -> Any:
+    """A `search_kb` stand-in: each query's (document_id, text) hits in order,
+    with a weak match verdict for the queries in `weak`. The test app carries
+    no credential crypto, so a real search cannot embed."""
     from tamtree_server import knowledge_api as module
 
     async def search(kb_id: str, body: Any, *args: Any, **kwargs: Any) -> Any:
         hits = by_query.get(body.query, [])
         return module.KbSearchResponse(
+            match=module.MatchOut(
+                strength="weak" if body.query in weak else "strong",
+                reason="not_close" if body.query in weak else "close_in_meaning",
+            ),
             chunks=[
                 module.SearchChunkOut(
                     id=f"chunk-{n}",
@@ -3095,6 +3102,45 @@ async def test_test_questions_are_saved_and_scored_per_configuration(
         headers=CSRF,
     )
     assert wrong.status_code == 422
+
+
+async def test_a_weak_match_fails_a_test_question_even_on_the_right_document(
+    api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Journey review #1: an agent handed only weak passages is likely to
+    guess, so finding the expected document by a weak match is not a pass."""
+    from tamtree_server import knowledge_api as module
+
+    kb_id = await _create_kb(api)
+    doc = (
+        await api.post(
+            f"/api/knowledge-bases/{kb_id}/documents",
+            json={"source_kind": "upload", "text": "Body", "filename": "a.txt"},
+            headers=CSRF,
+        )
+    ).json()["id"]
+    for question in ("answered", "guessed"):
+        await api.post(
+            f"/api/knowledge-bases/{kb_id}/test-questions",
+            json={"question": question, "expected_document_id": doc},
+            headers=CSRF,
+        )
+    monkeypatch.setattr(
+        module,
+        "search_kb",
+        _canned_search(
+            {"answered": [(doc, "a")], "guessed": [(doc, "a")]}, weak=frozenset({"guessed"})
+        ),
+    )
+    run = (
+        await api.post(
+            f"/api/knowledge-bases/{kb_id}/test-questions/run",
+            json={"configs": [{"label": "As configured"}]},
+            headers=CSRF,
+        )
+    ).json()["runs"][0]
+    assert [(r["rank"], r["match"]) for r in run["results"]] == [(1, "strong"), (1, "weak")]
+    assert (run["hit_rate"], run["recall_at_k"]) == (0.5, 0.5)
 
 
 async def test_usage_lists_agents_and_the_flows_that_reach_the_base(

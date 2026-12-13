@@ -160,6 +160,29 @@ describe('TestSetPanel (4.7)', () => {
     expect(body(fetchMock, '/test-questions/run')).toEqual({ configs: [{ label: 'As configured' }] });
   });
 
+  it('marks the right document found by a weak match, which counts as a miss (journey review)', async () => {
+    stub({
+      '/test-questions/run': {
+        runs: [
+          {
+            label: 'As configured',
+            k: 5,
+            scored: 1,
+            hit_rate: 0,
+            recall_at_k: 0,
+            results: [{ question_id: 'q1', rank: 1, match: 'weak' }],
+          },
+        ],
+      },
+      '/test-questions': questions,
+    });
+    mount(<TestSetPanel kbId={KB} documents={[doc()]} canManage />);
+    await screen.findByText('How much leave?');
+    fireEvent.click(screen.getByRole('button', { name: 'Run test set' }));
+    const weak = await screen.findByText('#1 · weak');
+    expect(weak).toHaveAttribute('title', expect.stringContaining('counts as a miss'));
+  });
+
   it('keeps a drafted question with the document it was drawn from', async () => {
     const fetchMock = stub({
       '/golden-set': { cases: [{ name: 'c1', input: 'What is the refund window?', source_document_id: 'doc-1' }] },

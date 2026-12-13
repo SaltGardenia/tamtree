@@ -241,27 +241,57 @@ describe('SearchPlayground', () => {
     expect(screen.getByLabelText('Keywords to Meaning')).toBeInTheDocument();
   });
 
-  it('scores results as a match percentage relative to the best hit', async () => {
+  it('leads with the match verdict, and keeps the raw score for the explain view (journey review)', async () => {
+    // "% of top" scored every first result as perfect, a passage that answered
+    // nothing included. Whether anything matched is the server's verdict now.
     searchMock.mockResolvedValue(
       result({
         chunks: [
           chunk({ id: 'a', score: 0.04, text: 'best' }),
           chunk({ id: 'b', score: 0.02, text: 'half as good' }),
-          chunk({ id: 'c', score: 0.01, text: 'quarter' }),
         ],
+        match: {
+          strength: 'strong',
+          reason: 'close_in_meaning',
+          meaning: 0.67,
+          floor: 0.55,
+          shared_words: 1,
+        },
       }),
     );
     renderPlayground();
     await runSearch();
-    // Relative to the top hit, so the best is always 100% — an RRF score has no
-    // absolute meaning to report.
-    await screen.findByText(/^100% of top/);
-    expect(screen.getByText(/^50% of top/)).toBeInTheDocument();
-    expect(screen.getByText(/^25% of top/)).toBeInTheDocument();
-    // 4.5: and the raw score, which is what the floor is set in.
-    expect(screen.getByText(/score 0\.040/)).toBeInTheDocument();
+    expect(await screen.findByTestId('match-strong')).toHaveTextContent('close in meaning');
+    expect(screen.queryByText(/% of top/)).toBeNull();
+    expect(screen.queryByText(/score 0\.040/)).toBeNull();
     // Never "confidence": the number cannot support that reading.
     expect(screen.queryByText(/confidence/i)).not.toBeInTheDocument();
+    // 4.5: the raw score, which is what the floor is set in, in the explain view.
+    fireEvent.click(screen.getByLabelText('Show why each result matched'));
+    await runSearch();
+    expect(await screen.findByText(/score 0\.040/)).toBeInTheDocument();
+  });
+
+  it('says plainly when nothing matches strongly (journey review)', async () => {
+    searchMock.mockResolvedValue(
+      result({
+        chunks: [chunk({ id: 'a', score: 0.017, text: 'Alcohol, fines, and first-class travel.' })],
+        match: {
+          strength: 'weak',
+          reason: 'not_close',
+          meaning: 0.46,
+          floor: 0.55,
+          shared_words: 0,
+        },
+      }),
+    );
+    renderPlayground();
+    await runSearch('where can I park my car?');
+    const notice = await screen.findByTestId('match-weak');
+    expect(notice).toHaveTextContent('No strong match');
+    expect(notice).toHaveTextContent('0.46 in meaning, under the 0.55');
+    // The passages still show: they are what an agent would get.
+    expect(screen.getByText(/first-class travel/)).toBeInTheDocument();
   });
 
   it('renders explain bars from the ranks and names an absent rank', async () => {
@@ -405,7 +435,7 @@ describe('SearchPlayground', () => {
     );
     renderPlayground();
     await runSearch();
-    await screen.findByText(/% of top/);
+    await screen.findByText(/^1\./);
     expect(screen.queryByText(/upload/)).toBeNull();
   });
 

@@ -33,6 +33,7 @@ import {
   RETRIEVER_MODES,
   RETRIEVER_MODE_LABEL,
   type KnowledgeBase,
+  type MatchVerdict,
   type RetrieverMode,
   type SearchChunk,
   type KnowledgeSearchRequest,
@@ -51,6 +52,7 @@ import {
   Disclosure,
   Input,
   Label,
+  Notice,
   Select,
   SelectContent,
   SelectItem,
@@ -386,13 +388,11 @@ export function SearchPlayground({
   const federated = alsoSearch.length > 0;
 
   const chunks = search.data?.chunks ?? [];
-  // Match % is relative to the best hit in *this* result set — see the module
-  // docstring on why it is a match and not a confidence.
+  // The ranked results; context chunks ride along under the match they belong to.
   const matches = chunks.filter((chunk) => !chunk.is_context);
   // Result numbering counts matches only, so context chunks slot in under
   // the match they belong to without shifting the numbers around them.
   const position = new Map(matches.map((chunk, index) => [chunk.id, index + 1]));
-  const maxScore = matches.length > 0 ? Math.max(...matches.map((c) => c.score)) : 0;
   // A managed base with no documents has nothing to search: say so once, up
   // front, rather than run a search that stacks four ways of saying "nothing".
   // An attached base keeps its documents elsewhere, so its count is always 0.
@@ -526,6 +526,7 @@ export function SearchPlayground({
               ) : (
                 <>
                 {federated && <Contributions matches={matches} nameOf={nameOf} />}
+                {search.data.match && <MatchHeadline match={search.data.match} />}
                 <ol className="grid gap-3">
                   {chunks.map((chunk) => {
                     const isOpen = expanded[chunk.id] ?? false;
@@ -553,17 +554,16 @@ export function SearchPlayground({
                             <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold tracking-wide text-ink-3 uppercase">
                               Context
                             </span>
-                          ) : (
-                            <span
-                              className="shrink-0 text-xs text-ink-3"
-                              // Relative to this search's best hit, not a measure
-                              // of relevance: "95% match" on an unrelated passage
-                              // read as near-certain.
-                              title="Score as a share of the best result in this search"
-                            >
-                              {maxScore > 0 ? Math.round((chunk.score / maxScore) * 100) : 0}% of top{' · '}score {chunk.score.toFixed(3)}
+                          ) : explain ? (
+                            // Journey review #1: "% of top" scored every first
+                            // result as perfect, a passage that answered nothing
+                            // included. The verdict above the list says whether
+                            // anything matched; the raw score stays here, in the
+                            // view that explains how each result ranked.
+                            <span className="shrink-0 text-xs text-ink-3 tabular-nums">
+                              score {chunk.score.toFixed(3)}
                             </span>
-                          )}
+                          ) : null}
                         </div>
                         <p
                           className={cn(
@@ -908,6 +908,48 @@ export function SearchPlayground({
       </div>
     </div>
   );
+}
+
+/**
+ * Journey review #1: whether anything here answers the question, above the
+ * results. A weak match is the one worth stopping on: the results still come
+ * back, ranked, and nothing about them says "none of these answers it".
+ */
+function MatchHeadline({ match }: { match: MatchVerdict }) {
+  if (match.strength === 'weak') {
+    return (
+      <div className="mb-3" data-testid="match-weak">
+      <Notice tone="warn" title="No strong match">
+        Nothing here clearly answers this question. The closest passages are below; an agent given
+        only these would likely say it doesn’t know, or guess.
+        {match.reason === 'no_shared_words'
+          ? ' None of them uses the question’s words.'
+          : match.meaning !== null && match.floor !== null
+            ? ` The closest is ${match.meaning.toFixed(2)} in meaning, under the ${match.floor.toFixed(2)} this embedding model needs.`
+            : ''}
+      </Notice>
+      </div>
+    );
+  }
+  if (match.strength === 'strong') {
+    return (
+      <p className="mb-3 text-sm text-good-ink" data-testid="match-strong">
+        Strong match:{' '}
+        {match.reason === 'close_in_meaning'
+          ? 'the top passage is close in meaning to the question.'
+          : 'the top passage uses most of the question’s words.'}
+      </p>
+    );
+  }
+  if (match.reason === 'unclear') {
+    return (
+      <p className="mb-3 text-sm text-ink-3" data-testid="match-unknown">
+        Can’t tell how well these answer it: this embedding model has no measured threshold, and the
+        top passage shares only some of the question’s words.
+      </p>
+    );
+  }
+  return null;
 }
 
 /** 4.5: where a tuning value comes from, under its control. An inherited row

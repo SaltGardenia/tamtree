@@ -412,6 +412,17 @@ section as the GitHub Release notes (see `RELEASING.md`).
   was listed as "pasted.txt".
 - **A document's name in the list looks clickable**, and the file name under it
   opens the document too.
+- **Testing a knowledge base tells you when nothing answers the question.**
+  Results used to show "% of top", which scored every first result as perfect,
+  even a passage that had nothing to do with the question. A search now leads
+  with a verdict: **Strong match**, or **No strong match**, with the reason.
+  The verdict comes from how close the closest passage is in meaning (against
+  a threshold measured for the embedding model; `nomic-embed-text` for now)
+  and from how many of the question's words the top passage uses. A test
+  question whose expected document comes back only by a weak match now counts
+  as a miss. The raw score is in **Show why each result matched**. The
+  `/api/knowledge-bases/{id}/search` response gains a `match` object, and a test
+  run's results gain `match`.
 - **The knowledge Test tab opens with only the controls you need.** Search mode
   and Results stay in view. Everything else, including "Also search", is under
   **More tuning**, which shows how many of its settings this test has changed.
