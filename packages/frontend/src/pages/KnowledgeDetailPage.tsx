@@ -7,7 +7,7 @@
  */
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, CircleStop, Database, FileText, Library, Link2, MoreHorizontal, Plus, RefreshCw, Upload, Scissors, Search, Settings2, Trash2, Wand2, Workflow, X } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleStop, Database, FileText, Library, Link2, MoreHorizontal, Plus, RefreshCw, Upload, Scissors, Search, Settings2, Trash2, Wand2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -47,6 +47,7 @@ import {
 } from '../components/knowledge/ProviderPicker';
 import { StoragePicker, type StorageChoice } from '../components/knowledge/StoragePicker';
 import {
+  chunkStrategyLabel,
   pasteMimeType,
   defaultPasteFilename,
   browseAttachedPoints,
@@ -291,6 +292,9 @@ export function draftFromKb(kb: KnowledgeBase): SettingsDraft {
  *  counted, because "Retrieval and Splitting have unsaved changes" tells you
  *  where to look and "2 unsaved changes" does not. */
 export function dirtySections(kb: KnowledgeBase, draft: SettingsDraft): string[] {
+  // Journey review #4: named as the Settings tab now groups them, so the save
+  // bar's "Unsaved changes in Search, Preparation" points at headings that are
+  // on the page.
   const stored = draftFromKb(kb);
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const sections: string[] = [];
@@ -302,50 +306,50 @@ export function dirtySections(kb: KnowledgeBase, draft: SettingsDraft): string[]
       [
         stored.retriever_mode,
         stored.retriever_top_k,
-        stored.retriever_min_score,
         stored.retriever_hybrid_alpha,
         stored.retriever_neighbor_radius,
         stored.distance_metric,
         stored.retriever_filters,
         stored.rerank_profile,
         stored.rerank_top_n,
+        stored.query_pipeline,
+        stored.restricted,
       ],
       [
         draft.retriever_mode,
         draft.retriever_top_k,
-        draft.retriever_min_score,
         draft.retriever_hybrid_alpha,
         draft.retriever_neighbor_radius,
         draft.distance_metric,
         draft.retriever_filters,
         draft.rerank_profile,
         draft.rerank_top_n,
+        draft.query_pipeline,
+        draft.restricted,
       ],
     )
   ) {
-    sections.push('Retrieval');
+    sections.push('Search');
   }
   if (
     !same(
-      [stored.chunk_strategy, stored.chunk_target_tokens, stored.chunk_overlap_pct],
-      [draft.chunk_strategy, draft.chunk_target_tokens, draft.chunk_overlap_pct],
+      [
+        stored.chunk_strategy,
+        stored.chunk_target_tokens,
+        stored.chunk_overlap_pct,
+        stored.prep,
+        stored.pipeline,
+      ],
+      [draft.chunk_strategy, draft.chunk_target_tokens, draft.chunk_overlap_pct, draft.prep, draft.pipeline],
     )
   ) {
-    sections.push('Splitting');
+    sections.push('Preparation');
   }
   if (!same([stored.embed_profile, stored.storage], [draft.embed_profile, draft.storage])) {
     sections.push('Storage & embedding');
   }
   if (stored.sync_frequency !== draft.sync_frequency) sections.push('Sync');
-  if (!same(stored.prep, draft.prep)) sections.push('Prepare content');
-  if (
-    !same(
-      [stored.pipeline, stored.query_pipeline, stored.restricted],
-      [draft.pipeline, draft.query_pipeline, draft.restricted],
-    )
-  ) {
-    sections.push('Pipeline');
-  }
+  if (stored.retriever_min_score !== draft.retriever_min_score) sections.push('Advanced settings');
   return sections;
 }
 
@@ -1253,9 +1257,10 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                 // while it is open: switch first, then scroll once it renders.
                 event.preventDefault();
                 setTab('settings');
-                requestAnimationFrame(() =>
-                  document.getElementById('kb-storage')?.scrollIntoView({ block: 'center' }),
-                );
+                requestAnimationFrame(() => {
+                  const storage = document.getElementById('kb-storage');
+                  if (storage) revealControl(storage);
+                });
               }}
             >
               Choose storage
@@ -1663,144 +1668,184 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   </div>
                 </Section>
 
+                {/* Journey review (2026-12-13, decided #4): the everyday settings
+                    lead, and the plumbing folds. The page used to run to about
+                    200 lines, with a Pipeline card that repeated the Splitting,
+                    Embed and Store sections below it. Each folded section says in
+                    one line what it is set to, and "Fix it" opens it. */}
                 <Section
                   density="page"
-                  icon={Workflow}
-                  title="Pipeline"
-                  description={
-                    attached
-                      ? 'What happens to each question before it is searched.'
-                      : 'What happens to each document on its way in, and to each question before it is searched. Ingest changes apply the next time a document is read — use Rebuild index (in the ⋯ menu) for everything already here.'
-                  }
+                  icon={Search}
+                  title="Search"
+                  description="How agents search this knowledge base, and what happens to a question first. Takes effect on the next search; an agent can still override it per call."
+                  anchorId="kb-search"
                 >
-                  <div className="p-5">
+                  <RetrievalSettings kb={kb} draft={draft} onChange={edit} />
+                  <div className="border-t border-line-2 p-5">
                     <PipelineSettings
                       kb={kb}
+                      parts="query"
                       value={{
                         pipeline: draft.pipeline,
                         query: draft.query_pipeline,
                         restricted: draft.restricted,
                       }}
                       onChange={(next) =>
-                        edit({
-                          pipeline: next.pipeline,
-                          query_pipeline: next.query,
-                          restricted: Boolean(next.restricted),
-                        })
+                        edit({ query_pipeline: next.query, restricted: Boolean(next.restricted) })
                       }
                     />
                   </div>
                 </Section>
 
-                <Section
-                  density="page"
-                  icon={Search}
-                  title="Retrieval"
-                  description="How agents search this knowledge base by default. Takes effect on the next search — they can still override it per call."
-                >
-                  <RetrievalSettings kb={kb} draft={draft} onChange={edit} />
-                </Section>
-
-                {/* 4.8: a provider splits what it is given itself. */}
+                {/* 4.8: a provider prepares what it is given itself; an attached
+                    collection is filled elsewhere. */}
                 {kb.backing !== 'provider' && !attached && (
-                <Section
-                  density="page"
-                  icon={Scissors}
-                  title="Splitting"
-                  description="How documents are cut into pieces before indexing. Applies the next time each document is re-read — use Rebuild index (in the ⋯ menu) to apply it to everything already here."
-                >
-                  <SplitSettings kb={kb} draft={draft} onChange={edit} />
-                  {/* 4.4: what these settings do to one document, before a
-                      rebuild applies them to all of them. */}
-                  <div className="px-5 pb-5">
-                    <SplitPreview
-                      kbId={kb.id}
-                      documents={docs}
-                      settings={{
-                        chunk_strategy: draft.chunk_strategy,
-                        ...(Number(draft.chunk_target_tokens) >= 64 &&
-                          Number(draft.chunk_target_tokens) <= 4000 && {
-                            chunk_target_tokens: Number(draft.chunk_target_tokens),
-                          }),
-                        ...(draft.chunk_overlap_pct !== '' &&
-                          Number(draft.chunk_overlap_pct) >= 0 &&
-                          Number(draft.chunk_overlap_pct) <= 50 && {
-                            chunk_overlap_pct: Number(draft.chunk_overlap_pct),
-                          }),
-                      }}
-                    />
-                  </div>
-                </Section>
+                  <Disclosure
+                    icon={Scissors}
+                    title="Preparation"
+                    description={preparationSummary(draft)}
+                  >
+                    <div className="flex flex-col gap-5" id="kb-preparation">
+                      <p className="text-sm text-ink-2">
+                        What happens to each document on its way in. A change here reaches a
+                        document the next time it is read; saving one offers to apply it to every
+                        document already here.
+                      </p>
+                      <PipelineSettings
+                        kb={kb}
+                        parts="ingest"
+                        value={{
+                          pipeline: draft.pipeline,
+                          query: draft.query_pipeline,
+                          restricted: draft.restricted,
+                        }}
+                        onChange={(next) => edit({ pipeline: next.pipeline })}
+                        splitting={
+                          <div className="flex flex-col gap-4">
+                            <SplitControls
+                              idSuffix={kb.id}
+                              value={{
+                                chunk_strategy: draft.chunk_strategy,
+                                chunk_target_tokens: draft.chunk_target_tokens,
+                                chunk_overlap_pct: draft.chunk_overlap_pct,
+                              }}
+                              onChange={edit}
+                            />
+                            {/* 4.4: what these settings do to one document,
+                                before a rebuild applies them to all of them. */}
+                            <SplitPreview
+                              kbId={kb.id}
+                              documents={docs}
+                              settings={{
+                                chunk_strategy: draft.chunk_strategy,
+                                ...(!splitErrors(draft).chunk_target_tokens && {
+                                  chunk_target_tokens: Number(draft.chunk_target_tokens),
+                                }),
+                                ...(!splitErrors(draft).chunk_overlap_pct && {
+                                  chunk_overlap_pct: Number(draft.chunk_overlap_pct),
+                                }),
+                              }}
+                            />
+                          </div>
+                        }
+                      />
+                      <Section
+                        density="compact"
+                        icon={Wand2}
+                        title="Prepare content"
+                        description="Applied when a document is read, before it is split."
+                      >
+                        <PrepSettings kb={kb} draft={draft} onChange={edit} />
+                      </Section>
+                    </div>
+                  </Disclosure>
+                )}
+                {kb.backing === 'provider' && (
+                  <PipelineSettings
+                    kb={kb}
+                    parts="ingest"
+                    value={{
+                      pipeline: draft.pipeline,
+                      query: draft.query_pipeline,
+                      restricted: draft.restricted,
+                    }}
+                    onChange={(next) => edit({ pipeline: next.pipeline })}
+                  />
                 )}
 
                 {attached ? null : kb.backing === 'provider' ? (
-                  <Section
-                    density="page"
+                  <Disclosure
                     icon={Database}
                     title="Provider"
-                    description="The service that holds this knowledge base's index. Its settings and credential are here; changing them takes effect on the next search and ingest."
+                    description={`Held by ${kb.provider ?? 'a provider'}. Its settings and credential; changes take effect on the next search and ingest.`}
                   >
                     <ProviderSettings
                       value={draft.provider}
                       onChange={(provider) => edit({ provider })}
                     />
-                  </Section>
+                  </Disclosure>
                 ) : (
-                <Section
-                  density="page"
-                  icon={Database}
-                  title="Storage & embedding"
-                  description="What turns text into vectors, and where those vectors live. Both are identity: saving a change to either on a base with documents rebuilds the index, and search keeps using the current one until that is done."
-                >
-                  <EmbeddingSettings kb={kb} draft={draft} onChange={edit} />
-                  {kb.backing === null && (
-                    // 4.8: an unbound base (a template's) can be given a
-                    // provider instead of a vector store, as the banner says.
-                    <div className="border-t border-line-2 p-5" id="kb-provider">
-                      <p className="mb-2 text-sm font-medium text-ink">
-                        Or let a knowledge provider hold it
-                      </p>
-                      <ProviderPicker
-                        value={draft.provider}
-                        onChange={(provider) => edit({ provider })}
-                      />
+                  <Disclosure
+                    icon={Database}
+                    title="Storage & embedding"
+                    description={
+                      kb.backing === null ? (
+                        storageSummary(kb, draft)
+                      ) : (
+                        <>
+                          {storageSummary(kb, draft)} · vectors in <StorageName kb={kb} />
+                        </>
+                      )
+                    }
+                    defaultOpen={kb.backing === null}
+                  >
+                    <p className="mb-4 text-sm text-ink-2">
+                      What turns text into vectors, and where those vectors live. Both are identity:
+                      saving a change to either on a base with documents rebuilds the index, and
+                      search keeps using the current one until that is done.
+                    </p>
+                    <div className="-mx-4 -mb-4">
+                      <EmbeddingSettings kb={kb} draft={draft} onChange={edit} />
                     </div>
-                  )}
-                </Section>
+                    {kb.backing === null && (
+                      // 4.8: an unbound base (a template's) can be given a
+                      // provider instead of a vector store, as the banner says.
+                      <div className="mt-5 border-t border-line-2 pt-5" id="kb-provider">
+                        <p className="mb-2 text-sm font-medium text-ink">
+                          Or let a knowledge provider hold it
+                        </p>
+                        <ProviderPicker
+                          value={draft.provider}
+                          onChange={(provider) => edit({ provider })}
+                        />
+                      </div>
+                    )}
+                  </Disclosure>
                 )}
 
-                {/* An attached collection is filled elsewhere: nothing to re-fetch
-                    and nothing to prepare on the way in. */}
-                {!attached && (
-                <>
-                <Section
-                  density="page"
-                  icon={RefreshCw}
-                  title="Sync"
-                  description="Documents that came from a web page or another system can be fetched again on a schedule. Uploaded files are left alone — there is nowhere to re-read them from."
-                >
-                  <SyncSettings kb={kb} draft={draft} onChange={edit} />
-                </Section>
+                {/* Sync only where it applies: something here can be fetched
+                    again, or a schedule is already set. Uploads have nowhere to
+                    be re-read from. An attached collection is filled elsewhere. */}
+                {!attached && (syncable || kb.sync_frequency !== 'manual') && (
+                  <Section
+                    density="page"
+                    icon={RefreshCw}
+                    title="Sync"
+                    description="Documents that came from a web page or another system can be fetched again on a schedule. Uploaded files are left alone: there is nowhere to re-read them from."
+                  >
+                    <SyncSettings kb={kb} draft={draft} onChange={edit} />
+                  </Section>
+                )}
 
-                {/* Advanced last and collapsed: preparation rewrites content before
-                    it is indexed, which most bases never need, and it must not
-                    compete for attention with the settings that do. */}
+                {/* Advanced last and collapsed: a setting that needs its scale
+                    explained must not compete with the ones people change. */}
                 <Disclosure
-                  icon={Wand2}
+                  icon={Settings2}
                   title="Advanced settings"
                   description="You usually don’t need to touch these."
                 >
-                  <Section
-                    density="compact"
-                    icon={Wand2}
-                    title="Prepare content"
-                    description="Applied when a document is read, before it is split. Takes effect the next time each document is re-read."
-                  >
-                    <PrepSettings kb={kb} draft={draft} onChange={edit} />
-                  </Section>
+                  <RelevanceFloorSetting kb={kb} draft={draft} onChange={edit} />
                 </Disclosure>
-                </>
-                )}
               </div>
               {rail}
             </div>
@@ -1846,7 +1891,7 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                     if (control && document.activeElement === control) held += 1;
                     else if (control) {
                       held = 0;
-                      control.scrollIntoView({ block: 'center' });
+                      revealControl(control);
                       control.focus();
                     }
                     if (held < 3 && frames++ < 60) requestAnimationFrame(focusWhenThere);
@@ -3017,37 +3062,6 @@ function EmbeddingSettings({
 }
 
 /**
- * P3.1 (D-K3) splitting settings — its own card rather than three more rows in
- * Retrieval settings, because the two answer different questions and, more to
- * the point, take effect at different times. Everything in Retrieval settings
- * applies to the very next search; nothing here applies until a document is
- * re-ingested, and a card that mixed them could not say so once for all of it.
- */
-function SplitSettings({
-  kb,
-  draft,
-  onChange,
-}: {
-  kb: KnowledgeBase;
-  draft: SettingsDraft;
-  onChange: (patch: Partial<SettingsDraft>) => void;
-}) {
-  return (
-    <div className="p-5">
-      <SplitControls
-        idSuffix={kb.id}
-        value={{
-          chunk_strategy: draft.chunk_strategy,
-          chunk_target_tokens: draft.chunk_target_tokens,
-          chunk_overlap_pct: draft.chunk_overlap_pct,
-        }}
-        onChange={onChange}
-      />
-    </div>
-  );
-}
-
-/**
  * P6.4: the status, plus the full story behind it on demand.
  *
  * Error and warning text was truncated into the cell with the rest in a
@@ -3352,6 +3366,75 @@ function PrepSettings({
   );
 }
 
+/** Open every folded section around `element`, then scroll it into view.
+ *  Settings folds Preparation, Storage and Advanced (journey review #4), and
+ *  a link into one of them must not land on a closed fold. */
+function revealControl(element: HTMLElement) {
+  for (let fold = element.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) {
+    fold.open = true;
+  }
+  element.scrollIntoView({ block: 'center' });
+}
+
+/** One line for the folded Preparation section: how documents are split and
+ *  what runs on them (journey review #4). */
+export function preparationSummary(draft: SettingsDraft): string {
+  const sized = draft.chunk_strategy !== 'whole';
+  const split = `${chunkStrategyLabel(draft.chunk_strategy).replace(' (recommended)', '')} split${
+    sized && draft.chunk_target_tokens ? `, ${draft.chunk_target_tokens} tokens` : ''
+  }`;
+  const parser = draft.pipeline.parser ? `parsed by ${draft.pipeline.parser.name}` : null;
+  const enrichers = draft.pipeline.enrichers.length;
+  const enrich = enrichers === 0 ? 'no enrichment' : `${enrichers} enricher${enrichers === 1 ? '' : 's'}`;
+  return [split, parser, enrich].filter(Boolean).join(' · ');
+}
+
+/** One line for the folded Storage & embedding section (journey review #4). */
+export function storageSummary(kb: KnowledgeBase, draft: SettingsDraft): string {
+  if (kb.backing === null) return 'Not chosen yet: choose where this knowledge base lives.';
+  // Where the vectors live is named by <StorageName>, as the hero names it.
+  return draft.embed_profile || 'The workspace default model';
+}
+
+/**
+ * The relevance floor, on its own (journey review #4). It sat beside search
+ * mode and results, the two settings people actually change, while being the
+ * one that needs the scale explained: a hybrid score blends ranks and is tiny.
+ * It lives under Advanced settings now.
+ */
+function RelevanceFloorSetting({
+  kb,
+  draft,
+  onChange,
+}: {
+  kb: KnowledgeBase;
+  draft: SettingsDraft;
+  onChange: (patch: Partial<SettingsDraft>) => void;
+}) {
+  const mode = kb.mode === 'attached' ? 'dense' : draft.retriever_mode;
+  const problem = problemFor(draft, 'retriever_min_score');
+  return (
+    <div className="flex max-w-sm flex-col gap-1.5">
+      <Label htmlFor={`ret-min-${kb.id}`}>Relevance floor</Label>
+      <Input
+        id={`ret-min-${kb.id}`}
+        type="number"
+        min={0}
+        step={0.01}
+        placeholder="none"
+        value={draft.retriever_min_score}
+        onChange={(event) => onChange({ retriever_min_score: event.target.value })}
+      />
+      <p className="text-xs text-ink-3">
+        {mode === 'hybrid'
+          ? 'Drops results below this score. A hybrid search blends ranks, so its scores are tiny (about 0 to 0.03): leave it blank unless you know the scale.'
+          : 'Drops results scoring below this. Leave blank for no floor.'}
+      </p>
+      {problem && <p className="text-xs text-danger-ink">{problem}</p>}
+    </div>
+  );
+}
+
 /**
  * P6.7 retrieval settings: how this KB searches by default — mode, how many
  * chunks to return, and an optional relevance floor. Agents can still override
@@ -3374,8 +3457,6 @@ function RetrievalSettings({
   const metricChanged = draft.distance_metric !== kb.distance_metric;
   const k = Number(draft.retriever_top_k);
   const kValid = Number.isInteger(k) && k >= 1 && k <= 50;
-  const scoreValid =
-    draft.retriever_min_score.trim() === '' || Number(draft.retriever_min_score) >= 0;
   // ADR D3: an attached collection is searched by meaning only, has no passage
   // order to pull neighbours along, and its metric is the collection's own.
   // Offering those settings here promised searches that never ran.
@@ -3384,7 +3465,7 @@ function RetrievalSettings({
 
   return (
     <div className="flex flex-col gap-4 p-5">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`ret-mode-${kb.id}`}>Search mode</Label>
           {attached ? (
@@ -3423,26 +3504,6 @@ function RetrievalSettings({
             onChange={(event) => onChange({ retriever_top_k: event.target.value })}
           />
           {!kValid && <p className="text-xs text-danger-ink">Between 1 and 50.</p>}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`ret-min-${kb.id}`}>Relevance floor</Label>
-          <Input
-            id={`ret-min-${kb.id}`}
-            type="number"
-            min={0}
-            step={0.01}
-            placeholder="none"
-            value={draft.retriever_min_score}
-            onChange={(event) => onChange({ retriever_min_score: event.target.value })}
-          />
-          <p className="text-xs text-ink-3">
-            {mode === 'hybrid'
-              ? 'Blends ranks — scores are tiny (~0–0.03). Leave blank unless you know the scale.'
-              : 'Drops results scoring below this. Leave blank for no floor.'}
-          </p>
-          {!scoreValid && (
-            <p className="text-xs text-danger-ink">{problemFor(draft, 'retriever_min_score')}</p>
-          )}
         </div>
       </div>
 

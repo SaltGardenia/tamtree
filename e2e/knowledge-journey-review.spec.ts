@@ -277,6 +277,8 @@ test('knowledge journey: create, wait, test, edit, re-test', async ({ page }) =>
     }
   });
   await step('D4 change chunk size', async () => {
+    const fold = page.locator('main').getByText('Preparation', { exact: true });
+    if (await fold.count()) await fold.click();
     const size = page.getByLabel(/Piece size/i).first();
     await size.scrollIntoViewIfNeeded();
     await size.fill('300');

@@ -33,6 +33,8 @@ test('knowledge journey: edit and retest', async ({ page }) => {
 
   // -- Save says why it is refused, and takes you to the field ------------------
   await page.goto(`${KB_URL}?tab=settings`);
+  // Preparation is folded (journey review #4): open it as a person would.
+  await main.getByText('Preparation', { exact: true }).click();
   const size = main.getByLabel('Piece size (tokens)');
   await size.scrollIntoViewIfNeeded();
   const original = await size.inputValue();

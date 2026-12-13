@@ -376,6 +376,7 @@ export function PipelineSettings({
   onChange,
   context = 'settings',
   splitting,
+  parts = 'all',
 }: {
   kb: KnowledgeBase;
   value: PipelineDraft;
@@ -387,12 +388,19 @@ export function PipelineSettings({
    *  "Split into passages" while it is the one in use. The wizard passes them;
    *  Settings has its own Splitting section. */
   splitting?: ReactNode;
+  /** Journey review #4: Settings shows what happens to a question under
+   *  "Search" and what happens to a document under "Preparation", so it asks
+   *  for one half at a time. `all` is both, as the wizard and older callers
+   *  had it. */
+  parts?: 'all' | 'ingest' | 'query';
 }) {
+  const showIngest = parts !== 'query';
+  const showQuery = parts !== 'ingest';
   const where = {
     prepare:
       context === 'wizard'
         ? 'Redaction and summaries — on the Settings tab once it is created.'
-        : 'Redaction and summaries — set under Prepare content.',
+        : 'Redaction and summaries — under Prepare content, below.',
     chunk: splitting ? 'Built-in' : 'Built-in — set under Splitting',
     embed: context === 'wizard' ? 'chosen in step 3.' : 'set under Storage & embedding.',
   };
@@ -436,8 +444,10 @@ export function PipelineSettings({
   // to configure. What happens to a question before it is searched still
   // applies.
   if (kb.mode === 'attached') {
+    if (!showQuery) return null;
     return (
       <div className="flex flex-col gap-4">
+        {showIngest && (
         <div className="rounded border border-line-2 bg-nested p-3" data-testid="filled-elsewhere">
           <p className="text-sm font-medium text-ink">Filled elsewhere</p>
           <p className="mt-1 text-xs text-ink-3">
@@ -445,6 +455,7 @@ export function PipelineSettings({
             documents, so there is nothing to set for the way in.
           </p>
         </div>
+        )}
         {queryStages}
         {restrictedToggle}
       </div>
@@ -462,6 +473,7 @@ export function PipelineSettings({
     ].filter(Boolean);
     return (
       <div className="flex flex-col gap-4">
+        {showIngest && (
         <div className="rounded border border-line-2 bg-nested p-3" data-testid="managed-by">
           <p className="text-sm font-medium text-ink">
             Managed by {label(provider, kb.provider ?? 'a provider')}
@@ -476,6 +488,16 @@ export function PipelineSettings({
             )}
           </p>
         </div>
+        )}
+        {showQuery && queryStages}
+        {showQuery && restrictedToggle}
+      </div>
+    );
+  }
+
+  if (!showIngest) {
+    return (
+      <div className="flex flex-col gap-4">
         {queryStages}
         {restrictedToggle}
       </div>
@@ -559,8 +581,8 @@ export function PipelineSettings({
       {/* Journey review 5b: the wizard prepares documents; what happens to a
           question before it is searched is set later, under Settings, once
           there is something to search. A card's rewrites still apply. */}
-      {context === 'settings' && queryStages}
-      {restrictedToggle}
+      {context === 'settings' && showQuery && queryStages}
+      {showQuery && restrictedToggle}
     </div>
   );
 }

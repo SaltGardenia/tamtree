@@ -426,6 +426,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
 - **The knowledge Test tab opens with only the controls you need.** Search mode
   and Results stay in view. Everything else, including "Also search", is under
   **More tuning**, which shows how many of its settings this test has changed.
+- **Knowledge base settings are shorter and in a clearer order.** The Settings
+  tab leads with **About** and **Search**, which now also holds question
+  rewrites, the combined-search weight and the "only answer for people allowed"
+  switch. **Preparation** (parsing, splitting with its preview, enrichment and
+  Prepare content) and **Storage & embedding** are folded, each with a one-line
+  summary of what it's set to. The separate Pipeline and Splitting cards are
+  gone, so nothing is said twice. **Sync** shows only when something can be
+  re-read. The relevance floor moved to **Advanced settings**. The save bar
+  names these sections, and **Fix it** opens a folded one.
 - **The new knowledge base wizard no longer locks the obvious choice.** In
   "What is this knowledge for?", **Policies and contracts** and **Reports and
   research** work on any install now, and say what extension would make them

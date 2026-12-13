@@ -302,9 +302,10 @@ describe('KnowledgeDetailPage', () => {
   it('shows a provider base its provider, not splitting or a vector store (4.8)', async () => {
     stubApi([kb({ backing: 'provider', provider: 'acme-rag', provider_config: {} })], []);
     mount('settings');
-    expect(await screen.findByRole('heading', { name: /Provider/ })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: /Splitting/ })).toBeNull();
-    expect(screen.queryByRole('heading', { name: /Storage & embedding/ })).toBeNull();
+    // Journey review #4: folded, with a one-line summary.
+    expect(await screen.findByText('Provider', { exact: true })).toBeTruthy();
+    expect(screen.queryByText('Preparation', { exact: true })).toBeNull();
+    expect(screen.queryByText('Storage & embedding', { exact: true })).toBeNull();
   });
 
   it('shows an attached base where its documents really are, with no write actions (ADR D3)', async () => {
@@ -507,7 +508,7 @@ describe('KnowledgeDetailPage', () => {
     stubApi([kb({ chunk_target_tokens: 800 })], []);
     mount('settings');
     await screen.findByLabelText('Piece size (tokens)');
-    expect(screen.getByText(/Applies the next time each document is re-read/)).toBeTruthy();
+    expect(screen.getByText(/reaches a document the next time it is read/)).toBeTruthy();
   });
 
   it('saves the split settings together', async () => {
@@ -780,7 +781,8 @@ describe('KnowledgeDetailPage', () => {
   });
 
   it('saves a chosen sync cadence', async () => {
-    const fetchMock = stubApi([kb({})], []);
+    // Sync shows where it applies: a document from a web address can be re-read.
+    const fetchMock = stubApi([kb({})], [doc({})]);
     mount('settings');
 
     // P11.2's intent is unchanged — the page never offers to write back what is
@@ -1244,10 +1246,10 @@ describe('fed by workflow (P9.3)', () => {
     fireEvent.change(await screen.findByLabelText('Results per search'), {
       target: { value: '9' },
     });
-    expect(await screen.findByText(/Unsaved changes in Retrieval\./)).toBeTruthy();
+    expect(await screen.findByText(/Unsaved changes in Search\./)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Piece size (tokens)'), { target: { value: '400' } });
-    expect(await screen.findByText(/Unsaved changes in Retrieval, Splitting\./)).toBeTruthy();
+    expect(await screen.findByText(/Unsaved changes in Search, Preparation\./)).toBeTruthy();
   });
 
   it('saves every dirty section in one request', async () => {
@@ -1385,10 +1387,10 @@ describe('fed by workflow (P9.3)', () => {
     mount();
     expect(await screen.findByRole('heading', { name: 'Documents' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Documents' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('heading', { name: 'Retrieval' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Search' })).toBeNull();
 
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Settings' }));
-    expect(await screen.findByRole('heading', { name: 'Retrieval' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Search' })).toBeTruthy();
   });
 
   it('keeps an unsaved edit, and says so on the tab, when switching away', async () => {
@@ -1412,6 +1414,24 @@ describe('fed by workflow (P9.3)', () => {
     mount('settings');
     expect(await screen.findByText('Advanced settings')).toBeTruthy();
     expect(screen.getByText('Prepare content')).toBeTruthy();
+  });
+
+  it('leads with search, folds preparation and storage with a summary (journey review #4)', async () => {
+    stubApi([kb({ chunk_strategy: 'auto', chunk_target_tokens: 800 })], []);
+    mount('settings');
+    const search = await screen.findByRole('heading', { name: 'Search' });
+    const preparation = screen.getByText('Preparation', { exact: true }).closest('details')!;
+    expect(preparation.open).toBe(false);
+    expect(preparation).toHaveTextContent('Automatic split, 800 tokens · no enrichment');
+    // Search comes first; the old Pipeline and Splitting cards are gone.
+    expect(search.compareDocumentPosition(preparation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Pipeline' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Splitting' })).toBeNull();
+    // The relevance floor is under Advanced, not beside mode and results.
+    const advanced = screen.getByText('Advanced settings').closest('details')!;
+    expect(advanced.contains(screen.getByLabelText('Relevance floor'))).toBe(true);
+    // Uploads only: nothing to sync, so no Sync section.
+    expect(screen.queryByRole('heading', { name: 'Sync' })).toBeNull();
   });
 });
 
