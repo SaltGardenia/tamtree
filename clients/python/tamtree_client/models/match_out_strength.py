@@ -1,0 +1,10 @@
+from enum import Enum
+
+
+class MatchOutStrength(str, Enum):
+    STRONG = "strong"
+    UNKNOWN = "unknown"
+    WEAK = "weak"
+
+    def __str__(self) -> str:
+        return str(self.value)

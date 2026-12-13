@@ -451,6 +451,9 @@ from .linked_identity_list import LinkedIdentityList
 from .linked_identity_out import LinkedIdentityOut
 from .load_options_spec import LoadOptionsSpec
 from .login_body import LoginBody
+from .match_out import MatchOut
+from .match_out_reason import MatchOutReason
+from .match_out_strength import MatchOutStrength
 from .mcp_server_create import McpServerCreate
 from .mcp_server_create_auth import McpServerCreateAuth
 from .mcp_server_create_auth_type import McpServerCreateAuthType
@@ -863,6 +866,7 @@ from .test_question_in import TestQuestionIn
 from .test_question_out import TestQuestionOut
 from .test_question_page import TestQuestionPage
 from .test_result_out import TestResultOut
+from .test_result_out_match import TestResultOutMatch
 from .test_run_config import TestRunConfig
 from .test_run_in import TestRunIn
 from .test_run_out import TestRunOut
@@ -1393,6 +1397,9 @@ __all__ = (
     "LinkedIdentityOut",
     "LoadOptionsSpec",
     "LoginBody",
+    "MatchOut",
+    "MatchOutReason",
+    "MatchOutStrength",
     "McpServerCreate",
     "McpServerCreateAuth",
     "McpServerCreateAuthType",
@@ -1801,6 +1808,7 @@ __all__ = (
     "TestQuestionOut",
     "TestQuestionPage",
     "TestResultOut",
+    "TestResultOutMatch",
     "TestRunConfig",
     "TestRunIn",
     "TestRunOut",

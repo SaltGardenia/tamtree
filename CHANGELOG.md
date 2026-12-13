@@ -420,9 +420,10 @@ section as the GitHub Release notes (see `RELEASING.md`).
   a threshold measured for the embedding model; `nomic-embed-text` for now)
   and from how many of the question's words the top passage uses. A test
   question whose expected document comes back only by a weak match now counts
-  as a miss. The raw score is in **Show why each result matched**. The
-  `/api/knowledge-bases/{id}/search` response gains a `match` object, and a test
-  run's results gain `match`.
+  as a miss. The raw score is in **Show why each result matched**. API: the
+  knowledge search response (`/api` and `/v1`) gains an optional `match`
+  object, and a test run's results gain `match`; the generated Python and
+  TypeScript clients include them. Both are additions; nothing is removed.
 - **The knowledge Test tab opens with only the controls you need.** Search mode
   and Results stay in view. Everything else, including "Also search", is under
   **More tuning**, which shows how many of its settings this test has changed.
