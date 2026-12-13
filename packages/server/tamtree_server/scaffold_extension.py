@@ -369,15 +369,35 @@ class __CLASS__:
 '''
 
 _VECTOR_STORE_BODY = """\
-#: The store's client type. A dict stands in for it here, so the scaffold runs
-#: and passes its contract suite with nothing installed; replace it with the
-#: real client (an `AsyncQdrantClient`, an `AsyncOpenSearch`, ...).
-_Client = dict[tuple[str, str], list[Chunk]]
+@dataclass
+class _Client:
+    \"\"\"Stands in for the store's client, so the scaffold runs and passes its
+    contract suite with nothing installed: a working in-memory store. Replace
+    it with the real client (an `AsyncQdrantClient`, an `AsyncOpenSearch`, ...)
+    and each method below with the store's own call.\"\"\"
+
+    chunks: dict[tuple[str, str], list[Chunk]] = field(default_factory=dict)
+    #: The width each collection was made at: a store keeps one per collection.
+    dims: dict[tuple[str, str], int] = field(default_factory=dict)
 
 
 async def _close(client: _Client) -> None:
     \"\"\"Close a client the cache let go of. Replace with the client's own close.\"\"\"
-    client.clear()
+    client.chunks.clear()
+    client.dims.clear()
+
+
+def _matches(chunk: Chunk, filters: dict[str, Any] | None) -> bool:
+    \"\"\"Metadata containment, as a store's payload filter does it.\"\"\"
+    return all(chunk.metadata.get(key) == value for key, value in (filters or {}).items())
+
+
+def _cosine(left: list[float], right: list[float] | None) -> float:
+    if not right:
+        return 0.0
+    dot = sum(a * b for a, b in zip(left, right, strict=False))
+    norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
+    return dot / norm if norm else 0.0
 
 
 #: One client per connection configuration, shared by every adapter bound to it.
@@ -443,7 +463,7 @@ class __CLASS__(VectorStoreAdapterBase):
     def _client(self) -> _Client:
         if self._client_obj is None:
             self._client_obj = _CLIENTS.lease(
-                (self._endpoint, self._api_key), dict, holder=self
+                (self._endpoint, self._api_key), _Client, holder=self
             )
         return self._client_obj
 
@@ -471,13 +491,23 @@ class __CLASS__(VectorStoreAdapterBase):
         ).model_dump()
 
     async def ensure_collection(self, workspace_id: str, kb_id: str, dim: int) -> None:
-        self._client().setdefault((workspace_id, kb_id), [])
+        \"\"\"Create the collection at `dim`, or leave one of that width. One of
+        another width is refused, never dropped: that would take every other
+        document's vectors with it.\"\"\"
+        client, key = self._client(), (workspace_id, kb_id)
+        stored = client.dims.get(key)
+        if stored is not None and stored != dim:
+            raise CollectionWidthError(
+                f"{workspace_id}/{kb_id}", stored_dim=stored, requested_dim=dim
+            )
+        client.dims[key] = dim
+        client.chunks.setdefault(key, [])
 
     async def upsert(self, workspace_id: str, kb_id: str, chunks: list[Chunk]) -> None:
-        existing = self._client().setdefault((workspace_id, kb_id), [])
-        by_id = {chunk.id: chunk for chunk in existing}
+        client, key = self._client(), (workspace_id, kb_id)
+        by_id = {chunk.id: chunk for chunk in client.chunks.setdefault(key, [])}
         by_id.update({chunk.id: chunk for chunk in chunks})
-        self._client()[(workspace_id, kb_id)] = list(by_id.values())
+        client.chunks[key] = list(by_id.values())
 
     async def delete(
         self,
@@ -487,13 +517,16 @@ class __CLASS__(VectorStoreAdapterBase):
         document_id: str | None = None,
         chunk_ids: list[str] | None = None,
     ) -> None:
-        kept = [
+        client, key = self._client(), (workspace_id, kb_id)
+        if document_id is None and chunk_ids is None:
+            client.chunks[key] = []  # purge the KB's chunks; the width stays
+            return
+        client.chunks[key] = [
             chunk
-            for chunk in self._client().get((workspace_id, kb_id), [])
+            for chunk in client.chunks.get(key, [])
             if not (document_id is not None and chunk.document_id == document_id)
             and not (chunk_ids is not None and chunk.id in chunk_ids)
         ]
-        self._client()[(workspace_id, kb_id)] = kept
 
     async def dense_search(
         self,
@@ -505,13 +538,21 @@ class __CLASS__(VectorStoreAdapterBase):
         *,
         metric: str = "cosine",
     ) -> list[ScoredChunk]:
-        # Replace with a real vector search. Tenant scoping is not optional:
-        # the (workspace_id, kb_id) key is what keeps one tenant out of another.
-        # `metric` is "cosine" | "dot" | "l2"; honour what the store supports and
-        # ignore the rest (declaring `fixed_metric` above if it cannot vary).
-        # Whatever the metric, return scores where higher means nearer.
-        rows = self._client().get((workspace_id, kb_id), [])
-        return [ScoredChunk(chunk=chunk, score=1.0) for chunk in rows[:k]]
+        # Replace with the store's vector search. Tenant scoping is not
+        # optional: the (workspace_id, kb_id) key keeps one tenant out of
+        # another. `metric` is "cosine" | "dot" | "l2"; honour what the store
+        # supports (declaring `fixed_metric` above if it cannot vary). Whatever
+        # the metric, return scores where higher means nearer.
+        rows = [
+            chunk
+            for chunk in self._client().chunks.get((workspace_id, kb_id), [])
+            if _matches(chunk, filters)
+        ]
+        scored = [
+            ScoredChunk(chunk=chunk, score=_cosine(embedding, chunk.embedding)) for chunk in rows
+        ]
+        scored.sort(key=lambda hit: -hit.score)
+        return scored[:k]
 
     async def keyword_search(
         self,
@@ -521,12 +562,27 @@ class __CLASS__(VectorStoreAdapterBase):
         k: int,
         filters: dict[str, Any] | None = None,
     ) -> list[ScoredChunk]:
+        # Replace with the store's full-text search. This scores each query
+        # word by how rare it is in the collection (IDF), so a question full of
+        # common words still ranks the chunk about its subject first.
         rows = [
             chunk
-            for chunk in self._client().get((workspace_id, kb_id), [])
-            if query.lower() in chunk.text.lower()
+            for chunk in self._client().chunks.get((workspace_id, kb_id), [])
+            if _matches(chunk, filters)
         ]
-        return [ScoredChunk(chunk=chunk, score=1.0) for chunk in rows[:k]]
+        words = [word for word in query.lower().split() if word]
+        bags = [set(chunk.text.lower().replace(":", " ").split()) for chunk in rows]
+        total = len(rows) or 1
+        weight = {
+            word: math.log(1 + total / (1 + sum(word in bag for bag in bags))) for word in words
+        }
+        scored = [
+            ScoredChunk(chunk=chunk, score=sum(weight[word] for word in words if word in bag))
+            for chunk, bag in zip(rows, bags, strict=True)
+        ]
+        hits = [hit for hit in scored if hit.score > 0]
+        hits.sort(key=lambda hit: -hit.score)
+        return hits[:k]
 """
 
 _VECTOR_STORE_TEST = '''\
@@ -1599,6 +1655,7 @@ _TABLE: dict[str, _Family] = {
             "AdapterCapabilities",
             "Chunk",
             "ClientCache",
+            "CollectionWidthError",
             "ExtensionManifest",
             "ParamField",
             "ProviderHealth",
@@ -1807,10 +1864,14 @@ def _plugin_module(spec: _Family) -> str:
     # one `collections.abc` line carries every name — both are what ruff would
     # rewrite the file to, and a scaffold ruff would reformat is not green when
     # it lands.
+    if "math." in body:
+        stdlib.append("import math")
     if "shutil." in body:
         stdlib.append("import shutil")
     if abc_names:
         stdlib.append(f"from collections.abc import {', '.join(sorted(abc_names))}")
+    if "@dataclass" in body:
+        stdlib.append("from dataclasses import dataclass, field")
     if typing_names:
         stdlib.append(f"from typing import {', '.join(sorted(set(typing_names)))}")
 

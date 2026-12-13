@@ -119,6 +119,7 @@ from tamtree_plugin_sdk.vectorstore import (
     CollectionLifecycle,
     CollectionMetricError,
     CollectionWidthError,
+    DocumentPrunable,
     NeighborSearchable,
     ScoredChunk,
     StoreProbe,
@@ -473,6 +474,21 @@ class CuratedBackendContract:
 
 
 class VectorStoreAdapterContract:
+    #: Fresh tenant ids for every test (Phase 7), so the suite can run against
+    #: a real, shared store without one test reading another's writes.
+    ws_a: str = "ws_a"
+    ws_b: str = "ws_b"
+    kb1: str = "kb1"
+    kb2: str = "kb2"
+
+    @pytest.fixture(autouse=True)
+    def _fresh_tenants(self) -> None:
+        import uuid
+
+        run = uuid.uuid4().hex[:10]
+        self.ws_a, self.ws_b = f"wsa{run}", f"wsb{run}"
+        self.kb1, self.kb2 = f"kba{run}", f"kbb{run}"
+
     def make_adapter(self) -> VectorStoreAdapter:
         raise NotImplementedError("override make_adapter()")
 
@@ -480,21 +496,325 @@ class VectorStoreAdapterContract:
         return Chunk(id=chunk_id, document_id="doc1", ord=0, text=text, embedding=embedding)
 
     async def _seed(self, adapter: VectorStoreAdapter) -> None:
-        await adapter.ensure_collection("ws_a", "kb1", 2)
+        await adapter.ensure_collection(self.ws_a, self.kb1, 2)
         await adapter.upsert(
-            "ws_a",
-            "kb1",
+            self.ws_a,
+            self.kb1,
             [
                 self.make_chunk("c1", "green tea brewing guide", [1.0, 0.0]),
                 self.make_chunk("c2", "black coffee roasting notes", [0.0, 1.0]),
             ],
         )
 
+    # -- the behaviour every store shares (Phase 7: one suite, from the server's) --
+    #
+    # Written against a store's *behaviour*, so a plugin is held to what core
+    # relies on: ranking, idempotent upserts, k, alpha, explain, filters,
+    # tenancy and widths. `make_tenant` and `established_dim` are the two
+    # hooks a store with referential constraints or a recorded width overrides.
+
+    #: A dim-4 corpus: distinct one-hot vectors and disjoint keyword content,
+    #: so each mode has one unambiguous best hit.
+    CAT: ClassVar[str] = "the cat sat on the warm mat"
+    DOG: ClassVar[str] = "a dog barked loudly at the moon"
+    REV: ClassVar[str] = "quarterly revenue exceeded every forecast"
+
+    async def make_tenant(self) -> tuple[str, str, str]:
+        """A fresh (workspace_id, kb_id, document_id) the adapter may write to.
+        Override where a store needs rows seeded first."""
+        import uuid
+
+        return str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+
+    async def established_dim(self, workspace_id: str, kb_id: str) -> int | None:
+        """The width `ensure_collection` recorded, or `None` when the store
+        keeps no separately observable record (that assertion is then skipped)."""
+        return None
+
+    @staticmethod
+    def _corpus_chunk(doc: str, ordinal: int, txt: str, embedding: list[float]) -> Chunk:
+        import uuid
+
+        return Chunk(
+            id=str(uuid.uuid4()),
+            document_id=doc,
+            ord=ordinal,
+            text=txt,
+            embedding=embedding,
+            metadata={"ord": ordinal},
+        )
+
+    async def _seed_corpus(self) -> tuple[VectorStoreAdapter, str, str, str, list[Chunk]]:
+        adapter = self.make_adapter()
+        ws, kb, doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        chunks = [
+            self._corpus_chunk(doc, 0, self.CAT, [1.0, 0.0, 0.0, 0.0]),
+            self._corpus_chunk(doc, 1, self.DOG, [0.0, 1.0, 0.0, 0.0]),
+            self._corpus_chunk(doc, 2, self.REV, [0.0, 0.0, 1.0, 0.0]),
+        ]
+        await adapter.upsert(ws, kb, chunks)
+        return adapter, ws, kb, doc, chunks
+
+    async def _seed_labeled_corpus(self) -> tuple[VectorStoreAdapter, str, str]:
+        """Four chunks sharing the keyword `annual`, split across a `lang` tag —
+        two `en`, two `fr` — each with a distinct one-hot embedding."""
+        import uuid
+
+        adapter = self.make_adapter()
+        ws, kb, doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        labels = [
+            ("en", "annual report summary", [1.0, 0.0, 0.0, 0.0]),
+            ("en", "annual budget outline", [0.0, 1.0, 0.0, 0.0]),
+            ("fr", "annual rapport global", [0.0, 0.0, 1.0, 0.0]),
+            ("fr", "annual document final", [0.0, 0.0, 0.0, 1.0]),
+        ]
+        chunks = [
+            Chunk(
+                id=str(uuid.uuid4()),
+                document_id=doc,
+                ord=i,
+                text=txt,
+                embedding=emb,
+                metadata={"lang": lang},
+            )
+            for i, (lang, txt, emb) in enumerate(labels)
+        ]
+        await adapter.upsert(ws, kb, chunks)
+        return adapter, ws, kb
+
+    async def test_keyword_search_finds_the_best_match_among_many_common_word_matches(self) -> None:
+        """A question full of common words still ranks the one chunk about its
+        subject first, however many chunks share only the common words, and
+        wherever that chunk sits in the store's own order."""
+        adapter = self.make_adapter()
+        ws, kb, doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        filler = [
+            self._corpus_chunk(
+                doc,
+                n,
+                f"this is the note for day {n} and it is the usual policy",
+                [0.0, 0.0, 0.0, 1.0],
+            )
+            for n in range(150)
+        ]
+        refund = self._corpus_chunk(
+            doc, 150, "how a refund works: our refund policy for returns", [1.0, 0.0, 0.0, 0.0]
+        )
+        await adapter.upsert(ws, kb, [*filler, refund])
+
+        hits = await adapter.keyword_search(ws, kb, "what is the refund policy", 5)
+
+        assert hits and hits[0].chunk.id == refund.id
+
+    async def test_dense_keyword_hybrid_find_the_right_chunk(self) -> None:
+        adapter, ws, kb, _doc, chunks = await self._seed_corpus()
+
+        dense = await adapter.dense_search(ws, kb, [1.0, 0.0, 0.0, 0.0], 3)
+        assert dense and dense[0].chunk.id == chunks[0].id
+        assert dense[0].score >= dense[-1].score  # sane descending order
+
+        keyword = await adapter.keyword_search(ws, kb, "revenue forecast", 5)
+        assert keyword and keyword[0].chunk.id == chunks[2].id
+
+        hybrid = await adapter.hybrid_search(ws, kb, "cat", [1.0, 0.0, 0.0, 0.0], 3)
+        assert hybrid and hybrid[0].chunk.id == chunks[0].id
+
+    async def test_ensure_collection_records_dim(self) -> None:
+        adapter = self.make_adapter()
+        ws, kb, _doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        recorded = await self.established_dim(ws, kb)
+        if recorded is not None:
+            assert recorded == 4
+
+    async def test_a_populated_collection_is_never_dropped_for_another_width(self) -> None:
+        """Indexing one document at a new width used to drop the collection, and
+        every other document's vectors with it. A populated collection refuses."""
+        adapter = self.make_adapter()
+        ws, kb, doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        kept = self._corpus_chunk(doc, 0, "kept text", [1.0, 0.0, 0.0, 0.0])
+        await adapter.upsert(ws, kb, [kept])
+
+        with pytest.raises(CollectionWidthError) as refused:
+            await adapter.ensure_collection(ws, kb, 8)
+
+        assert (refused.value.stored_dim, refused.value.requested_dim) == (4, 8)
+        hits = await adapter.dense_search(ws, kb, [1.0, 0.0, 0.0, 0.0], 5)
+        assert [hit.chunk.id for hit in hits] == [kept.id]
+
+    async def test_an_empty_collection_is_dropped_to_take_a_new_width(self) -> None:
+        """2.17.0: `ensure_collection` refuses even an empty collection of another
+        width. A re-index that switches models drops it (`CollectionLifecycle`)."""
+        adapter = self.make_adapter()
+        ws, kb, doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        await adapter.upsert(ws, kb, [self._corpus_chunk(doc, 0, "old", [1.0, 0.0, 0.0, 0.0])])
+        await adapter.delete(ws, kb)
+        with pytest.raises(CollectionWidthError):
+            await adapter.ensure_collection(ws, kb, 8)
+
+        if not isinstance(adapter, CollectionLifecycle):
+            pytest.skip("adapter is not CollectionLifecycle")
+        await adapter.drop(ws, kb)
+        await adapter.ensure_collection(ws, kb, 8)
+        new = self._corpus_chunk(doc, 0, "new", [0.0] * 7 + [1.0])
+        await adapter.upsert(ws, kb, [new])
+
+        hits = await adapter.dense_search(ws, kb, [0.0] * 7 + [1.0], 5)
+        assert [hit.chunk.id for hit in hits] == [new.id]
+        recorded = await self.established_dim(ws, kb)
+        if recorded is not None:
+            assert recorded == 8
+
+    async def test_pruning_keeps_what_was_just_written_and_nothing_else(self) -> None:
+        """1.7 (`DocumentPrunable`): a re-index upserts the new chunks, then deletes
+        the document's others. Another document's chunks are never touched."""
+        adapter = self.make_adapter()
+        if not isinstance(adapter, DocumentPrunable):
+            pytest.skip("adapter is not DocumentPrunable")
+        ws, kb, doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        old = self._corpus_chunk(doc, 0, "old wording", [1.0, 0.0, 0.0, 0.0])
+        new = self._corpus_chunk(doc, 0, "new wording", [0.0, 1.0, 0.0, 0.0])
+        other = self._corpus_chunk("another-document", 0, "unrelated", [0.0, 0.0, 1.0, 0.0])
+        await adapter.upsert(ws, kb, [old, other])
+        await adapter.upsert(ws, kb, [new])
+
+        await adapter.delete_document_except(ws, kb, doc, [new.id])
+
+        hits = await adapter.dense_search(ws, kb, [0.5, 0.5, 0.5, 0.0], 10)
+        assert sorted(hit.chunk.id for hit in hits) == sorted([new.id, other.id])
+
+    async def test_upsert_twice_updates_not_duplicates(self) -> None:
+        adapter = self.make_adapter()
+        ws, kb, doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        chunk = self._corpus_chunk(doc, 0, "original text", [1.0, 0.0, 0.0, 0.0])
+        await adapter.upsert(ws, kb, [chunk])
+        # Same id, new content — an update, not a second row.
+        updated = chunk.model_copy(update={"text": "revised text"})
+        await adapter.upsert(ws, kb, [updated])
+        results = await adapter.dense_search(ws, kb, [1.0, 0.0, 0.0, 0.0], 10)
+        assert len(results) == 1
+        assert results[0].chunk.text == "revised text"
+
+    async def test_empty_kb_returns_empty(self) -> None:
+        adapter = self.make_adapter()
+        ws, kb, _doc = await self.make_tenant()
+        await adapter.ensure_collection(ws, kb, 4)
+        assert await adapter.dense_search(ws, kb, [1.0, 0.0, 0.0, 0.0], 5) == []
+        assert await adapter.keyword_search(ws, kb, "anything", 5) == []
+        assert await adapter.hybrid_search(ws, kb, "anything", [1.0, 0.0, 0.0, 0.0], 5) == []
+
+    async def test_hybrid_respects_k(self) -> None:
+        adapter, ws, kb, _doc, _chunks = await self._seed_corpus()
+        fused = await adapter.hybrid_search(ws, kb, "cat dog revenue", [1.0, 0.0, 0.0, 0.0], 2)
+        assert len(fused) <= 2
+
+    async def test_alpha_none_is_ranking_identical_to_no_alpha(self) -> None:
+        """BC1 at the adapter boundary: an existing KB has a NULL alpha, and passing
+        that through must not perturb a single position of the ranking."""
+        adapter, ws, kb, _doc, _chunks = await self._seed_corpus()
+        query, embedding = "cat revenue", [1.0, 0.0, 0.0, 0.0]
+
+        legacy = await adapter.hybrid_search(ws, kb, query, embedding, 3)
+        explicit_none = await adapter.hybrid_search(ws, kb, query, embedding, 3, alpha=None)
+        assert [s.chunk.id for s in explicit_none] == [s.chunk.id for s in legacy]
+
+    async def test_alpha_extremes_match_single_mode_orderings(self) -> None:
+        """alpha=1 collapses hybrid onto the dense ordering, alpha=0 onto keyword.
+
+        Asserted as a prefix rather than an equality, because at an extreme the
+        zero-weighted list still contributes *candidates* — scored 0, but present —
+        that the corresponding single-mode search never returns at all. What has to
+        agree is the weighted part of the ranking: everything a user actually reads
+        at the top of the list.
+
+        The query vector deliberately has a distinct component per corpus chunk.
+        The suite's usual one-hot probe is equidistant from the two chunks it does
+        not name, and `dense_search` breaks that tie by whatever order the store
+        hands back, so a comparison against it would be asserting on chance rather
+        than on the weighting.
+        """
+        adapter, ws, kb, _doc, _chunks = await self._seed_corpus()
+        query, embedding = "cat revenue", [1.0, 0.5, 0.25, 0.0]
+
+        dense = await adapter.dense_search(ws, kb, embedding, 3)
+        dense_weighted = await adapter.hybrid_search(ws, kb, query, embedding, 3, alpha=1.0)
+        assert [s.chunk.id for s in dense_weighted][: len(dense)] == [s.chunk.id for s in dense]
+
+        keyword = await adapter.keyword_search(ws, kb, query, 3)
+        keyword_weighted = await adapter.hybrid_search(ws, kb, query, embedding, 3, alpha=0.0)
+        assert [s.chunk.id for s in keyword_weighted][: len(keyword)] == [
+            s.chunk.id for s in keyword
+        ]
+
+    async def test_explain_populates_ranks_and_is_off_by_default(self) -> None:
+        adapter, ws, kb, _doc, _chunks = await self._seed_corpus()
+        query, embedding = "cat revenue", [1.0, 0.0, 0.0, 0.0]
+
+        plain = await adapter.hybrid_search(ws, kb, query, embedding, 3)
+        assert all(s.debug is None for s in plain)
+
+        explained = await adapter.hybrid_search(ws, kb, query, embedding, 3, explain=True)
+        assert explained
+        for scored in explained:
+            assert scored.debug is not None
+            dense_rank = scored.debug["dense_rank"]
+            keyword_rank = scored.debug["keyword_rank"]
+            # A chunk in the fused result matched at least one list, and any rank it
+            # does carry is a real 1-based position — never 0, never a sentinel.
+            assert dense_rank is not None or keyword_rank is not None
+            assert all(rank is None or rank >= 1 for rank in (dense_rank, keyword_rank))
+
+    async def test_tuning_params_do_not_break_tenant_isolation(self) -> None:
+        """The tuning params are not a way around §7.1 — re-run the leakage check
+        with each of them set."""
+        adapter, ws_a, kb_a, _doc, _chunks = await self._seed_corpus()
+        ws_b, _kb_b, _doc_b = await self.make_tenant()
+        # Tenant A still retrieves through the tuned path, so an empty result for
+        # tenant B below is isolation rather than the params breaking the search.
+        assert await adapter.hybrid_search(
+            ws_a, kb_a, "cat", [1.0, 0.0, 0.0, 0.0], 5, alpha=0.5, explain=True
+        )
+        for alpha in (0.0, 0.5, 1.0):
+            assert (
+                await adapter.hybrid_search(
+                    ws_b, kb_a, "cat", [1.0, 0.0, 0.0, 0.0], 5, alpha=alpha, explain=True
+                )
+                == []
+            )
+        assert await adapter.dense_search(ws_b, kb_a, [1.0, 0.0, 0.0, 0.0], 5, metric="l2") == []
+
+    async def test_metadata_filter_narrows_every_mode(self) -> None:
+        """A `{lang: en}` filter restricts dense, keyword, and hybrid to en chunks —
+        even when the nearest vector / a matching keyword is on an fr chunk."""
+        adapter, ws, kb = await self._seed_labeled_corpus()
+        en = {"lang": "en"}
+
+        # Dense query points straight at an fr chunk; the filter still returns en only.
+        dense = await adapter.dense_search(ws, kb, [0.0, 0.0, 1.0, 0.0], 5, en)
+        assert dense and all(s.chunk.metadata.get("lang") == "en" for s in dense)
+
+        keyword = await adapter.keyword_search(ws, kb, "annual", 5, en)
+        assert len(keyword) == 2 and all(s.chunk.metadata.get("lang") == "en" for s in keyword)
+
+        hybrid = await adapter.hybrid_search(ws, kb, "annual", [0.0, 0.0, 1.0, 0.0], 5, en)
+        assert hybrid and all(s.chunk.metadata.get("lang") == "en" for s in hybrid)
+
+        # Sanity: without the filter, fr chunks are reachable (the filter is doing work).
+        unfiltered = await adapter.keyword_search(ws, kb, "annual", 5)
+        assert any(s.chunk.metadata.get("lang") == "fr" for s in unfiltered)
+
     async def test_dense_search_finds_upserted_chunk(self) -> None:
         adapter = self.make_adapter()
         assert isinstance(adapter, VectorStoreAdapter)
         await self._seed(adapter)
-        results = await adapter.dense_search("ws_a", "kb1", [1.0, 0.0], 5)
+        results = await adapter.dense_search(self.ws_a, self.kb1, [1.0, 0.0], 5)
         assert results and results[0].chunk.id == "c1"
         assert all(isinstance(r, ScoredChunk) for r in results)
 
@@ -503,24 +823,24 @@ class VectorStoreAdapterContract:
         Tamtree keeps no copy, so a store that held only vectors and ids would
         answer every search with nothing to read."""
         adapter = self.make_adapter()
-        await adapter.ensure_collection("ws_a", "kb1", 2)
+        await adapter.ensure_collection(self.ws_a, self.kb1, 2)
         chunk = self.make_chunk("c9", "the text must come back", [1.0, 0.0])
         chunk = chunk.model_copy(update={"metadata": {"page": 3, "tag": "kept"}})
-        await adapter.upsert("ws_a", "kb1", [chunk])
-        (hit,) = [r for r in await adapter.dense_search("ws_a", "kb1", [1.0, 0.0], 5)]
+        await adapter.upsert(self.ws_a, self.kb1, [chunk])
+        (hit,) = [r for r in await adapter.dense_search(self.ws_a, self.kb1, [1.0, 0.0], 5)]
         assert hit.chunk.text == "the text must come back"
         assert hit.chunk.metadata.get("page") == 3 and hit.chunk.metadata.get("tag") == "kept"
 
     async def test_keyword_search_finds_upserted_chunk(self) -> None:
         adapter = self.make_adapter()
         await self._seed(adapter)
-        results = await adapter.keyword_search("ws_a", "kb1", "coffee", 5)
+        results = await adapter.keyword_search(self.ws_a, self.kb1, "coffee", 5)
         assert any(r.chunk.id == "c2" for r in results)
 
     async def test_hybrid_search_returns_fused_results(self) -> None:
         adapter = self.make_adapter()
         await self._seed(adapter)
-        results = await adapter.hybrid_search("ws_a", "kb1", "green tea", [1.0, 0.0], 5)
+        results = await adapter.hybrid_search(self.ws_a, self.kb1, "green tea", [1.0, 0.0], 5)
         assert results and results[0].chunk.id == "c1"
 
     async def test_iter_chunks_reads_back_every_chunk_in_order(self) -> None:
@@ -529,32 +849,32 @@ class VectorStoreAdapterContract:
         if not isinstance(adapter, ChunkIterable):
             pytest.skip("adapter does not implement ChunkIterable")
         await self._seed(adapter)
-        chunks = [chunk async for chunk in adapter.iter_chunks("ws_a", "kb1")]
+        chunks = [chunk async for chunk in adapter.iter_chunks(self.ws_a, self.kb1)]
         assert {chunk.id for chunk in chunks} == {"c1", "c2"}
         assert all(chunk.text for chunk in chunks)
-        only = [c async for c in adapter.iter_chunks("ws_a", "kb1", document_id="nope")]
+        only = [c async for c in adapter.iter_chunks(self.ws_a, self.kb1, document_id="nope")]
         assert only == []
-        assert [c async for c in adapter.iter_chunks("ws_b", "kb1")] == []
+        assert [c async for c in adapter.iter_chunks(self.ws_b, self.kb1)] == []
 
     async def test_tenant_isolation_is_unbypassable(self) -> None:
         adapter = self.make_adapter()
         await self._seed(adapter)
-        await adapter.ensure_collection("ws_b", "kb1", 2)
-        assert await adapter.dense_search("ws_b", "kb1", [1.0, 0.0], 5) == []
-        assert await adapter.keyword_search("ws_b", "kb1", "green", 5) == []
+        await adapter.ensure_collection(self.ws_b, self.kb1, 2)
+        assert await adapter.dense_search(self.ws_b, self.kb1, [1.0, 0.0], 5) == []
+        assert await adapter.keyword_search(self.ws_b, self.kb1, "green", 5) == []
 
     async def test_delete_by_chunk_ids(self) -> None:
         adapter = self.make_adapter()
         await self._seed(adapter)
-        await adapter.delete("ws_a", "kb1", chunk_ids=["c1"])
-        results = await adapter.dense_search("ws_a", "kb1", [1.0, 0.0], 5)
+        await adapter.delete(self.ws_a, self.kb1, chunk_ids=["c1"])
+        results = await adapter.dense_search(self.ws_a, self.kb1, [1.0, 0.0], 5)
         assert all(r.chunk.id != "c1" for r in results)
 
     async def test_delete_by_document_id(self) -> None:
         adapter = self.make_adapter()
         await self._seed(adapter)
-        await adapter.delete("ws_a", "kb1", document_id="doc1")
-        assert await adapter.dense_search("ws_a", "kb1", [1.0, 0.0], 5) == []
+        await adapter.delete(self.ws_a, self.kb1, document_id="doc1")
+        assert await adapter.dense_search(self.ws_a, self.kb1, [1.0, 0.0], 5) == []
 
     # -- P3.2 (D-K4): optional neighbour expansion ----------------------------
     #
@@ -565,10 +885,10 @@ class VectorStoreAdapterContract:
     # is held to the full contract, which is the point of testing it at all.
 
     async def _seed_ordered(self, adapter: VectorStoreAdapter) -> None:
-        await adapter.ensure_collection("ws_a", "kb1", 2)
+        await adapter.ensure_collection(self.ws_a, self.kb1, 2)
         await adapter.upsert(
-            "ws_a",
-            "kb1",
+            self.ws_a,
+            self.kb1,
             [
                 Chunk(
                     id=f"n{i}", document_id="doc1", ord=i, text=f"piece {i}", embedding=[1.0, 0.0]
@@ -582,7 +902,7 @@ class VectorStoreAdapterContract:
         if not isinstance(adapter, NeighborSearchable):
             pytest.skip("adapter does not declare NeighborSearchable")
         await self._seed_ordered(adapter)
-        neighbors = await adapter.get_neighbors("ws_a", "kb1", "doc1", 2, 1)
+        neighbors = await adapter.get_neighbors(self.ws_a, self.kb1, "doc1", 2, 1)
         # Ordered by position, and the hit itself excluded — the caller has it.
         assert [c.ord for c in neighbors] == [1, 3]
 
@@ -591,15 +911,21 @@ class VectorStoreAdapterContract:
         if not isinstance(adapter, NeighborSearchable):
             pytest.skip("adapter does not declare NeighborSearchable")
         await self._seed_ordered(adapter)
-        assert [c.ord for c in await adapter.get_neighbors("ws_a", "kb1", "doc1", 0, 2)] == [1, 2]
-        assert [c.ord for c in await adapter.get_neighbors("ws_a", "kb1", "doc1", 4, 2)] == [2, 3]
+        assert [c.ord for c in await adapter.get_neighbors(self.ws_a, self.kb1, "doc1", 0, 2)] == [
+            1,
+            2,
+        ]
+        assert [c.ord for c in await adapter.get_neighbors(self.ws_a, self.kb1, "doc1", 4, 2)] == [
+            2,
+            3,
+        ]
 
     async def test_get_neighbors_at_radius_zero_returns_nothing(self) -> None:
         adapter = self.make_adapter()
         if not isinstance(adapter, NeighborSearchable):
             pytest.skip("adapter does not declare NeighborSearchable")
         await self._seed_ordered(adapter)
-        assert await adapter.get_neighbors("ws_a", "kb1", "doc1", 2, 0) == []
+        assert await adapter.get_neighbors(self.ws_a, self.kb1, "doc1", 2, 0) == []
 
     async def test_get_neighbors_cannot_cross_a_tenant_boundary(self) -> None:
         """BC3 on the new query path: `document_id` reaches this method from a
@@ -608,8 +934,8 @@ class VectorStoreAdapterContract:
         if not isinstance(adapter, NeighborSearchable):
             pytest.skip("adapter does not declare NeighborSearchable")
         await self._seed_ordered(adapter)
-        await adapter.ensure_collection("ws_b", "kb1", 2)
-        assert await adapter.get_neighbors("ws_b", "kb1", "doc1", 2, 2) == []
+        await adapter.ensure_collection(self.ws_b, self.kb1, 2)
+        assert await adapter.get_neighbors(self.ws_b, self.kb1, "doc1", 2, 2) == []
 
     # -- P10.2 (D-K13): optional fetch-by-id ----------------------------------
     #
@@ -623,7 +949,7 @@ class VectorStoreAdapterContract:
         if not isinstance(adapter, ChunkFetchable):
             pytest.skip("adapter does not declare ChunkFetchable")
         await self._seed_ordered(adapter)
-        fetched = await adapter.get_chunks("ws_a", "kb1", ["n1", "n3"])
+        fetched = await adapter.get_chunks(self.ws_a, self.kb1, ["n1", "n3"])
         assert sorted(chunk.id for chunk in fetched) == ["n1", "n3"]
 
     async def test_get_chunks_drops_ids_it_does_not_have(self) -> None:
@@ -633,9 +959,9 @@ class VectorStoreAdapterContract:
         if not isinstance(adapter, ChunkFetchable):
             pytest.skip("adapter does not declare ChunkFetchable")
         await self._seed_ordered(adapter)
-        fetched = await adapter.get_chunks("ws_a", "kb1", ["n1", "gone"])
+        fetched = await adapter.get_chunks(self.ws_a, self.kb1, ["n1", "gone"])
         assert [chunk.id for chunk in fetched] == ["n1"]
-        assert await adapter.get_chunks("ws_a", "kb1", []) == []
+        assert await adapter.get_chunks(self.ws_a, self.kb1, []) == []
 
     async def test_get_chunks_cannot_cross_a_tenant_boundary(self) -> None:
         """BC3, and it bites harder here than on `get_neighbors`: these ids come
@@ -645,8 +971,8 @@ class VectorStoreAdapterContract:
         if not isinstance(adapter, ChunkFetchable):
             pytest.skip("adapter does not declare ChunkFetchable")
         await self._seed_ordered(adapter)
-        await adapter.ensure_collection("ws_b", "kb1", 2)
-        assert await adapter.get_chunks("ws_b", "kb1", ["n1", "n2"]) == []
+        await adapter.ensure_collection(self.ws_b, self.kb1, 2)
+        assert await adapter.get_chunks(self.ws_b, self.kb1, ["n1", "n2"]) == []
 
 
 class CollectionLifecycleContract:

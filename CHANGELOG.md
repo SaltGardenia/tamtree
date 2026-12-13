@@ -133,6 +133,16 @@ section as the GitHub Release notes (see `RELEASING.md`).
   picks the right one. The "only answer for people allowed to see each passage"
   setting is offered only where a source can tell who may see what (a provider
   that declares it), or where it is already on.
+- **One conformance suite for vector stores.** `testing.VectorStoreAdapterContract`
+  now carries the behaviour checks core relies on, which used to run only
+  inside Tamtree's own test suite: keyword ranking among common words,
+  idempotent upserts, `k` and `alpha` in hybrid search, `explain`, metadata
+  filters in every mode, tenant isolation under tuning, and refusing a
+  collection of another width. A plugin's `tamtree plugin test` now holds it
+  to them. Two hooks, `make_tenant` and `established_dim`, cover stores that
+  need rows seeded or record a width. Each test uses fresh tenant ids, so the
+  suite runs against a real, shared store. The scaffolded vector store is now
+  a working in-memory reference that passes it.
 - **Writing a vector store plugin.** `tamtree plugin new vector_stores …`
   now scaffolds an adapter that is configured per connection
   (`for_connection`), shares one client per configuration through
