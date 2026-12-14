@@ -6,7 +6,7 @@
 
 COMPOSE := docker compose -f deploy/docker/docker-compose.dev.yml
 
-.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check workflow-determinism-check folder-size-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check plugins-recycle plugins-requirements-check journey clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
+.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check plugins-recycle plugins-requirements-check journey clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
 
 # A bare `make` lists the targets rather than running the first one — nobody
 # wants `make` to mean `make bootstrap` by accident. Every target's `## text`
@@ -236,6 +236,7 @@ lint: ## ruff + mypy + import-linter + migration history + pnpm lint/typecheck
 	$(MAKE) --no-print-directory sql-composition-check
 	$(MAKE) --no-print-directory workflow-determinism-check
 	$(MAKE) --no-print-directory folder-size-check
+	$(MAKE) --no-print-directory module-paths-check
 	pnpm lint
 	pnpm typecheck
 
@@ -268,6 +269,11 @@ workflow-determinism-check: ## workflow code makes no non-deterministic call
 # subfolder or another module. Caps are in scripts/folder_size_allow.txt.
 folder-size-check: ## no listed folder gains files; no source file grows past its line cap
 	python3 scripts/check_folder_size.py
+
+# Entry points, uvicorn app paths and mock.patch targets name modules in
+# strings, which no import check sees. A module move must keep them right.
+module-paths-check: ## every tamtree_* module path written as a string exists
+	python3 scripts/check_module_paths.py
 
 test: ## pytest + the JS test suites
 	uv run pytest
