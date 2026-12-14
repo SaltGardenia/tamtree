@@ -10,6 +10,17 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ## [Unreleased]
 
+### Security
+
+- **`tamtree db provision-roles` no longer puts passwords in the database's
+  statement log.** It used to send each runtime role's password in plain text
+  in `ALTER ROLE ... PASSWORD`, and Postgres can record that statement (with
+  `log_statement = 'ddl'` or `'all'`, or in `pg_stat_statements`). It now
+  sends a SCRAM-SHA-256 verifier computed from the password, which Postgres
+  stores as is, so only the verifier can reach a log. Logins work as before.
+  If your database logged DDL and you ran `provision-roles` before this
+  release, consider rotating the runtime role passwords.
+
 ## [0.2.0] - 2026-12-12
 
 ### Changed
