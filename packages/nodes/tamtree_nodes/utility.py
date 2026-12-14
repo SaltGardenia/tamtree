@@ -9,9 +9,9 @@ also behaves sanely outside a workflow.
 """
 
 import json
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest
 
 __all__ = [
     "RESPONSE_CONTENT_TYPES",
@@ -119,7 +119,7 @@ def _filter_param(example: str) -> dict[str, Any]:
     }
 
 
-class ManualTriggerNode:
+class ManualTriggerNode(Node):
     name: ClassVar[str] = "tamtree.manual_trigger"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.manual_trigger",
@@ -131,6 +131,7 @@ class ManualTriggerNode:
         params=[_payload_schema_param()],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         # Pass through any payload injected as the trigger's input — an eval
         # case's staged input, a CLI/editor run's payload — falling back to a
@@ -139,7 +140,7 @@ class ManualTriggerNode:
         return {"main": ctx.input_items() or [Item()]}
 
 
-class WebhookTriggerNode:
+class WebhookTriggerNode(Node):
     """Webhook trigger: the ingress persists the inbound request as the
     run's trigger items (auth headers already stripped) and the engine
     injects them as this node's "main" input — execute passes them through.
@@ -225,11 +226,12 @@ class WebhookTriggerNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}
 
 
-class ScheduleTriggerNode:
+class ScheduleTriggerNode(Node):
     """Cron trigger: activation creates a Temporal Schedule from the
     `cron` param; each fire creates a run whose trigger items — if the fire
     recorded any — are injected like any other trigger's. Execute passes them
@@ -305,11 +307,12 @@ class ScheduleTriggerNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}
 
 
-class NoOpNode:
+class NoOpNode(Node):
     name: ClassVar[str] = "tamtree.noop"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.noop",
@@ -318,11 +321,12 @@ class NoOpNode:
         category="Logic",
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items()}
 
 
-class SetNode:
+class SetNode(Node):
     name: ClassVar[str] = "tamtree.set"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.set",
@@ -349,6 +353,7 @@ class SetNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         keep_only_set = bool(ctx.param("keep_only_set"))
         outputs: list[Item] = []
@@ -362,7 +367,7 @@ class SetNode:
         return {"main": outputs}
 
 
-class IfNode:
+class IfNode(Node):
     name: ClassVar[str] = "tamtree.if"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.if",
@@ -373,6 +378,7 @@ class IfNode:
         params=[{"name": "condition", "label": "Condition", "type": "string", "required": True}],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         routed: dict[str, list[Item]] = {"true": [], "false": []}
         for item in ctx.input_items():
@@ -381,7 +387,7 @@ class IfNode:
         return {port: items for port, items in routed.items() if items}
 
 
-class SwitchNode:
+class SwitchNode(Node):
     name: ClassVar[str] = "tamtree.switch"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.switch",
@@ -404,6 +410,7 @@ class SwitchNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         routed: dict[str, list[Item]] = {}
         for item in ctx.input_items():
@@ -418,7 +425,7 @@ class SwitchNode:
         return routed
 
 
-class MergeNode:
+class MergeNode(Node):
     name: ClassVar[str] = "tamtree.merge"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.merge",
@@ -437,11 +444,12 @@ class MergeNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items("main") + ctx.input_items("secondary")}
 
 
-class FilterNode:
+class FilterNode(Node):
     name: ClassVar[str] = "tamtree.filter"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.filter",
@@ -451,12 +459,13 @@ class FilterNode:
         params=[{"name": "condition", "label": "Condition", "type": "string", "required": True}],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         kept = [item for item in ctx.input_items() if ctx.param("condition", item=item)]
         return {"main": kept}
 
 
-class ApprovalNode:
+class ApprovalNode(Node):
     """Registered as `tamtree.approval` — the reserved type the engine parks
     on until a person decides (in a pipeline, not only in a crew).
 
@@ -545,11 +554,12 @@ class ApprovalNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         raise AssertionError("approval nodes park in the workflow, not in an activity")
 
 
-class WaitNode:
+class WaitNode(Node):
     """Registered as `tamtree.wait` — the reserved type the engine turns
     into a durable `workflow.sleep` timer; items pass through."""
 
@@ -625,11 +635,12 @@ class WaitNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items()}
 
 
-class CrewNode:
+class CrewNode(Node):
     """Registered as `tamtree.crew` — the reserved type the engine runs as a
     child `CrewWorkflow` (crew-as-node), not as an activity. It
     references a published crew flow by id; the workflow pins that flow's
@@ -685,11 +696,12 @@ class CrewNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         raise AssertionError("crew nodes run as child workflows, not activities")
 
 
-class SubworkflowTriggerNode:
+class SubworkflowTriggerNode(Node):
     """Sub-workflow trigger: marks a pipeline as callable from a parent
     flow's Run Sub-workflow step and declares the input contract. The parent's
     staging activity validates each incoming item against `input_schema`
@@ -718,11 +730,12 @@ class SubworkflowTriggerNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}
 
 
-class SubworkflowNode:
+class SubworkflowNode(Node):
     """Registered as `tamtree.subworkflow` — the reserved type the engine runs
     as a child `PipelineWorkflow` (Execute Sub-workflow), not as an
     activity. It references a published pipeline flow that carries a
@@ -758,11 +771,12 @@ class SubworkflowNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         raise AssertionError("sub-workflow nodes run as child workflows, not activities")
 
 
-class LoopNode:
+class LoopNode(Node):
     """Registered as `tamtree.loop` — the reserved type the engine runs as a
     *repeated* child `PipelineWorkflow` (Loop), not as an activity. The
     loop body is a separate published pipeline carrying a Sub-workflow
@@ -884,6 +898,7 @@ class LoopNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         raise AssertionError("loop nodes run as child workflows, not activities")
 
@@ -900,7 +915,7 @@ RETURN_KEY = "_return"
 RETURN_STATUSES = ("succeeded", "skipped", "failed")
 
 
-class ReturnNode:
+class ReturnNode(Node):
     """Ends a sub-workflow or loop body by saying what it produced, and how it went.
 
     Without it the caller guesses: the pass's output is whichever node sorts
@@ -972,6 +987,7 @@ class ReturnNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         first = items[0] if items else Item()
@@ -1030,7 +1046,7 @@ RESPONSE_CONTENT_TYPES = {
 }
 
 
-class RespondToWebhookNode:
+class RespondToWebhookNode(Node):
     """Respond to Webhook: the author decides what the webhook caller
     gets back, instead of being handed whichever node happened to sort last.
 
@@ -1094,6 +1110,7 @@ class RespondToWebhookNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         first = items[0] if items else None
@@ -1174,7 +1191,7 @@ def _as_text(value: Any) -> str:
     return json.dumps(value)
 
 
-class ErrorTriggerNode:
+class ErrorTriggerNode(Node):
     """Error workflows: the entry node of an error-handler pipeline.
     When a flow that names this pipeline in its settings fails, the engine
     starts a run of this flow with the error payload as the trigger items —
@@ -1190,5 +1207,6 @@ class ErrorTriggerNode:
         inputs=[],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}

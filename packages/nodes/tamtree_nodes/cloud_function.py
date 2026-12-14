@@ -35,7 +35,7 @@ import json
 import mimetypes
 import uuid
 from collections.abc import Callable, Mapping
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 import httpx
 from pydantic import ValidationError
@@ -67,6 +67,7 @@ from tamtree_plugin_sdk import (
     IdentityUnavailable,
     Invocation,
     Item,
+    Node,
     NodeConfigurationError,
     NodeManifest,
     PollHandle,
@@ -100,7 +101,7 @@ _MAX_CONCURRENCY = 32
 _EXCERPT = 300
 
 
-class CloudFunctionNode:
+class CloudFunctionNode(Node):
     """Registered as `tamtree.cloud_function`."""
 
     name: ClassVar[str] = "tamtree.cloud_function"
@@ -371,6 +372,7 @@ class CloudFunctionNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         provider_name = str(ctx.param("provider") or "https")
         provider = ctx.function_provider(provider_name)

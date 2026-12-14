@@ -13,7 +13,7 @@ pypdf), so each runs off the event loop, as the ingest pipeline always did.
 from __future__ import annotations
 
 import asyncio
-from typing import ClassVar
+from typing import ClassVar, override
 
 from tamtree_plugin_sdk import Chunker, DocumentParser
 from tamtree_plugin_sdk.pipeline import Block, ChunkDraft, ChunkerConfig, PipelineContext
@@ -68,6 +68,7 @@ class MarkdownParser(_TextualParser):
     name: ClassVar[str] = "markdown"
     mime_types: ClassVar[tuple[str, ...]] = _MARKDOWN_MIMES
 
+    @override
     def _blocks(self, text: str) -> list[Block]:
         return _markdown_blocks(text)
 
@@ -78,6 +79,7 @@ class HtmlParser(_TextualParser):
     name: ClassVar[str] = "html"
     mime_types: ClassVar[tuple[str, ...]] = _HTML_MIMES
 
+    @override
     def _blocks(self, text: str) -> list[Block]:
         return _html_blocks(text)
 
@@ -88,6 +90,7 @@ class TextParser(_TextualParser):
     name: ClassVar[str] = "text"
     mime_types: ClassVar[tuple[str, ...]] = ("text/plain", "*/*")
 
+    @override
     def _blocks(self, text: str) -> list[Block]:
         return [Block(text=text)] if text.strip() else []
 

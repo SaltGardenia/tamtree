@@ -21,9 +21,9 @@ but its local backend is off on multi-tenant SaaS.
 from __future__ import annotations
 
 import os
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest, ToolLimits, ToolSpec
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest, ToolLimits, ToolSpec
 
 from tamtree_nodes.curated import CuratedCliToolRuntime, WorkspaceConcurrencyGate
 from tamtree_nodes.ffmpeg import FfmpegBackend
@@ -54,7 +54,7 @@ def _default_runtime() -> CuratedCliToolRuntime:
     return CuratedCliToolRuntime({_BACKEND_ID: FfmpegBackend()})
 
 
-class MediaNode:
+class MediaNode(Node):
     name: ClassVar[str] = "tamtree.media"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.media",
@@ -146,6 +146,7 @@ class MediaNode:
             refs.append(ref.model_dump(mode="json"))
         return refs
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         preset = str(ctx.param("preset") or "concat")
         attachment = str(ctx.param("attachment") or "").strip()

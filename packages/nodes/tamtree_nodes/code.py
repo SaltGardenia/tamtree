@@ -14,7 +14,7 @@ import json
 import os
 import time
 from collections.abc import Callable
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from tamtree_exec.code_execution import (
     EMPTY_CODE_MESSAGE,
@@ -43,6 +43,7 @@ from tamtree_plugin_sdk import (
     BinaryStore,
     ExecutionContext,
     Item,
+    Node,
     NodeConfigurationError,
     NodeManifest,
     StepExecutionError,
@@ -645,7 +646,7 @@ class SubprocessToolRuntime:
         )
 
 
-class CodeNode:
+class CodeNode(Node):
     name: ClassVar[str] = "tamtree.code"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.code",
@@ -787,6 +788,7 @@ class CodeNode:
         """
         self._runtime = runtime
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         # A step with an empty code box does nothing, so it *is* nothing: the
         # items go straight out and the run carries on. Short-circuited here

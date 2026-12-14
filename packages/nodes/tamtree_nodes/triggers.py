@@ -11,16 +11,16 @@ Split out of `utility.py` (which was getting long); registered through the
 same `tamtree.nodes` entry point via `UTILITY_NODES`.
 """
 
-from typing import ClassVar
+from typing import ClassVar, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest
 
 from tamtree_nodes.utility import _filter_param, _manifest, _payload_schema_param
 
 __all__ = ["DigestTriggerNode", "PollTriggerNode"]
 
 
-class PollTriggerNode:
+class PollTriggerNode(Node):
     """Generic polling trigger: on a Temporal-Schedule interval the worker
     fetches `url`, extracts items via `items_path`, deduplicates them against a
     durable per-trigger cursor, and starts a run for the new items. Optional
@@ -119,11 +119,12 @@ class PollTriggerNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}
 
 
-class DigestTriggerNode:
+class DigestTriggerNode(Node):
     """Digest: the receiving end of a digest. *Add to Digest* steps in
     other workflows drop items into the digest named here; once a key goes
     quiet (or has waited long enough, or has enough items) the digest releases
@@ -207,5 +208,6 @@ class DigestTriggerNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}

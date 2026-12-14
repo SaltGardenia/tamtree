@@ -24,7 +24,7 @@ spending more of that allowance on a step retry.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, ClassVar, Final
+from typing import Any, ClassVar, Final, override
 
 import httpx
 from tamtree_plugin_sdk import (
@@ -222,6 +222,7 @@ class TikTokUploadToInboxNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         bearer = await Bearer(ctx, CREDENTIAL_TYPE, platform="TikTok").load()
         http = ctx.http()

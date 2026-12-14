@@ -13,9 +13,9 @@ a missing key resolves to nothing, not an error.
 """
 
 from collections.abc import Callable
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeConfigurationError, NodeManifest
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeConfigurationError, NodeManifest
 
 from tamtree_nodes.utility import _item, _manifest
 
@@ -58,7 +58,7 @@ def _without_path(json_: dict[str, Any], path: str) -> dict[str, Any]:
     return root
 
 
-class SplitOutNode:
+class SplitOutNode(Node):
     name: ClassVar[str] = "tamtree.split_out"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.split_out",
@@ -104,6 +104,7 @@ class SplitOutNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         outputs: list[Item] = []
         for item in ctx.input_items():
@@ -165,7 +166,7 @@ def _aggregate(op: str, values: list[Any]) -> Any:
     return max(numbers)  # "max" — the op set is validated before we get here
 
 
-class AggregateNode:
+class AggregateNode(Node):
     name: ClassVar[str] = "tamtree.aggregate"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.aggregate",
@@ -224,6 +225,7 @@ class AggregateNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         mode = ctx.param("mode") or "all_items"
@@ -329,7 +331,7 @@ def _by_path(path: str) -> Callable[[Item], tuple[int, Any]]:
     return key
 
 
-class SortNode:
+class SortNode(Node):
     name: ClassVar[str] = "tamtree.sort"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.sort",
@@ -351,6 +353,7 @@ class SortNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         keys = ctx.param("keys") or []
         if not isinstance(keys, list):
@@ -368,7 +371,7 @@ class SortNode:
         return {"main": ordered}
 
 
-class SetVariableNode:
+class SetVariableNode(Node):
     """Registered as `tamtree.set_variable` — the `$vars` writer.
 
     An **ordinary activity node**, deliberately, and this is the load-bearing
@@ -404,6 +407,7 @@ class SetVariableNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         # No items is not nothing to do: a Set Variable at the top of a flow
@@ -422,7 +426,7 @@ class SetVariableNode:
         return {"main": items}
 
 
-class AddToDigestNode:
+class AddToDigestNode(Node):
     """Digest: drop each input item into a named digest, under a key.
     The step finishes straight away — the run does not wait. The digest's own
     flow (the one starting with that Digest Trigger) runs later, once, with
@@ -478,6 +482,7 @@ class AddToDigestNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         digests = getattr(ctx, "digests", None)
         if digests is None:

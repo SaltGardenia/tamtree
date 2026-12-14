@@ -13,9 +13,9 @@ import the engine or server (lint-imports Rule 1). Registered through the same
 `tamtree.nodes` entry point as the utility nodes, via `UTILITY_NODES`.
 """
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
-from tamtree_plugin_sdk import AssetInfo, BinaryRef, ExecutionContext, Item, NodeManifest
+from tamtree_plugin_sdk import AssetInfo, BinaryRef, ExecutionContext, Item, Node, NodeManifest
 from tamtree_plugin_sdk.assets import ASSET_KINDS
 
 from tamtree_nodes.utility import _manifest
@@ -120,7 +120,7 @@ def _asset_port(
     return {"name": "main", "output_schema": schema}
 
 
-class SaveAssetNode:
+class SaveAssetNode(Node):
     """Persist each input item's binary attachment(s) into the workspace Asset
     Library. One asset per binary (an item with several attachments yields
     several assets), immutably and content-hash deduped — a re-run producing
@@ -172,6 +172,7 @@ class SaveAssetNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         saved: list[Item] = []
         for item in ctx.input_items():
@@ -208,7 +209,7 @@ class SaveAssetNode:
         return {"main": saved}
 
 
-class LoadAssetNode:
+class LoadAssetNode(Node):
     """Resolve a library asset (by id, else by exact name) and attach its bytes
     as a `BinaryRef` for a downstream node to read. Driven per input item so
     the id/name can come from the data (expressions); with no input it runs
@@ -247,6 +248,7 @@ class LoadAssetNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items() or [Item()]
         out: list[Item] = []
@@ -273,7 +275,7 @@ class LoadAssetNode:
         return {"main": out}
 
 
-class ListAssetsNode:
+class ListAssetsNode(Node):
     """List Asset Library entries matching the given filters — one item per
     asset (its library record as JSON), newest first. A read-only query over
     `ctx.assets`, tenant-scoped to the run's workspace."""
@@ -330,6 +332,7 @@ class ListAssetsNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         kind_raw = ctx.param("kind")
         source = ctx.param("source")

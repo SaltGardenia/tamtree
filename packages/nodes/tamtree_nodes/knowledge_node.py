@@ -20,9 +20,9 @@ and is untouched by this.
 """
 
 import json
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest
 
 from tamtree_nodes.utility import _item, _manifest
 
@@ -31,7 +31,7 @@ __all__ = ["CheckNode", "RetrieveNode"]
 _CHUNKS_ON_ITEM = "chunks_on_item"
 
 
-class RetrieveNode:
+class RetrieveNode(Node):
     """Registered as `tamtree.retrieve` — one knowledge-base search per input
     item (per-item param resolution, like the declarative connectors).
 
@@ -130,6 +130,7 @@ class RetrieveNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         shape = str(ctx.param("output") or "one_item_per_chunk")
@@ -180,7 +181,7 @@ class RetrieveNode:
         return {"main": out}
 
 
-class CheckNode:
+class CheckNode(Node):
     """Registered as `tamtree.check` — one safety or quality check, with the
     items that fail routed to their own port.
 
@@ -254,6 +255,7 @@ class CheckNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         main: list[Item] = []
         failed: list[Item] = []

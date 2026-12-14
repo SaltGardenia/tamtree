@@ -24,12 +24,13 @@ otherwise becomes the "file" and the failure surfaces a step later, as a broken
 upload or an unplayable video."""
 
 from collections.abc import Mapping
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 import httpx
 from tamtree_plugin_sdk import (
     ExecutionContext,
     Item,
+    Node,
     NodeManifest,
     SentLog,
     StepExecutionError,
@@ -135,7 +136,7 @@ def _response_mime(response: Any) -> str:
     return raw.split(";", 1)[0].strip() or "application/octet-stream"
 
 
-class HttpRequestNode:
+class HttpRequestNode(Node):
     name: ClassVar[str] = "tamtree.http_request"
 
     @classmethod
@@ -261,6 +262,7 @@ class HttpRequestNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items() or [Item()]
         outputs: list[Item] = []

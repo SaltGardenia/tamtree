@@ -24,7 +24,7 @@ whole step rather than per item — each read is a decrypt-audit row.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from tamtree_plugin_sdk import (
     ExecutionContext,
@@ -188,6 +188,7 @@ class MinioListObjectsNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         credential, endpoint_url = await _connect(ctx)
         outputs: list[Item] = []
@@ -310,6 +311,7 @@ class MinioReadObjectNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         credential, endpoint_url = await _connect(ctx)
         outputs: list[Item] = []
