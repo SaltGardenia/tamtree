@@ -485,10 +485,10 @@ class PgTraceStore:
             enabled = (
                 await conn.execute(
                     text(
-                        f"SELECT COALESCE((settings->>'{CAPTURE_SETTING}')::boolean, false)"
+                        "SELECT COALESCE((settings->>CAST(:key AS text))::boolean, false)"
                         " FROM workspaces WHERE id = :ws"
                     ),
-                    {"ws": workspace_id},
+                    {"key": CAPTURE_SETTING, "ws": workspace_id},
                 )
             ).scalar_one_or_none()
         return bool(enabled)
@@ -554,10 +554,11 @@ class PgTraceStore:
                 await conn.execute(
                     text(
                         "SELECT id,"
-                        f" COALESCE((settings->>'{RETENTION_SETTING}')::int,"
-                        f" {DEFAULT_RETENTION_DAYS}) AS retention_days"
+                        " COALESCE((settings->>CAST(:key AS text))::int,"
+                        " CAST(:default_days AS int)) AS retention_days"
                         " FROM workspaces"
-                    )
+                    ),
+                    {"key": RETENTION_SETTING, "default_days": DEFAULT_RETENTION_DAYS},
                 )
             ).all()
         return [(str(row.id), clamp_retention_days(int(row.retention_days))) for row in rows]

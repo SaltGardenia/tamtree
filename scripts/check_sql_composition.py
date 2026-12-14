@@ -11,6 +11,8 @@ are fixed when the code is written:
 
 Anything else put into the SQL (a parameter, a request value, a variable built
 at run time) is a hit, because nothing here can prove it is not user input.
+So is any part put inside a SQL string literal (`'{STATUS}'`), constant or not:
+it is a value, and values are always bound, so only identifiers are ever put in.
 Bind it as a parameter instead (`:name` plus `.bindparams()` or the execute
 parameters). Where the value really is an identifier chosen by the code, the
 function can be listed in `scripts/sql_composition_allow.txt` as
@@ -103,6 +105,20 @@ def call_name(node: ast.Call) -> str | None:
     if isinstance(node.func, ast.Attribute):
         return node.func.attr
     return None
+
+
+def quoted(values: list[ast.expr], index: int) -> bool:
+    """Whether the part at `index` sits inside a SQL string literal: `'{X}'`."""
+    before = values[index - 1] if index > 0 else None
+    after = values[index + 1] if index + 1 < len(values) else None
+    return (
+        isinstance(before, ast.Constant)
+        and isinstance(before.value, str)
+        and before.value.endswith("'")
+        and isinstance(after, ast.Constant)
+        and isinstance(after.value, str)
+        and after.value.startswith("'")
+    )
 
 
 @dataclass
@@ -249,8 +265,10 @@ class Checker:
         if isinstance(node, ast.Constant):
             return None
         if isinstance(node, ast.JoinedStr):
-            for value in node.values:
+            for index, value in enumerate(node.values):
                 if isinstance(value, ast.FormattedValue):
+                    if quoted(node.values, index):
+                        return value.value  # a value, even a constant one: bind it
                     bad = self.fixed_part(value.value, scope, seen)
                     if bad is not None:
                         return bad
@@ -357,7 +375,8 @@ def main(argv: list[str]) -> int:
             print(f"  {error}")
         print(
             "Bind the value as a parameter (`:name`). If it is an identifier chosen by the code, "
-            f"use an UPPER_CASE constant, or list the function in {ALLOW_FILE} with a reason."
+            f"use an UPPER_CASE constant, or list the function in {ALLOW_FILE} with a reason. "
+            "A part inside quotes ('{X}') is a value even when X is a constant: bind it."
         )
         return 1
     print(f"SQL composition check passed ({len(hits)} allow-listed hits).")
