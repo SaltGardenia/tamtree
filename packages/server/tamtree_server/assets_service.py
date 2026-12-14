@@ -217,8 +217,8 @@ async def get_retention_days(conn: AsyncConnection, workspace_id: str) -> int | 
     """The workspace's output retention in days, or None when off."""
     raw = (
         await conn.execute(
-            text(f"SELECT settings->>'{ASSET_RETENTION_SETTING}' FROM workspaces WHERE id = :ws"),
-            {"ws": workspace_id},
+            text("SELECT settings->>CAST(:key AS text) FROM workspaces WHERE id = :ws"),
+            {"key": ASSET_RETENTION_SETTING, "ws": workspace_id},
         )
     ).scalar_one_or_none()
     try:

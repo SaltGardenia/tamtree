@@ -424,7 +424,7 @@ async def publish_version(
                 "        :label, :hash, CAST(:manifest AS jsonb),"
                 "        CAST(:entrypoints AS text[]), CAST(:package_set AS uuid), :source_ref,"
                 "        :context_uri,"
-                f"       '{STATUS_PENDING}', CAST(:published_by AS uuid)"
+                "       :status, CAST(:published_by AS uuid)"
                 "   FROM app_versions WHERE app_id = :app"
                 " RETURNING id, version"
             ),
@@ -438,6 +438,7 @@ async def publish_version(
                 "package_set": package_set_id,
                 "source_ref": source_ref,
                 "context_uri": context_uri,
+                "status": STATUS_PENDING,
                 "published_by": published_by,
             },
         )
