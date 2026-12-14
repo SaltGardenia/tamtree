@@ -6,6 +6,7 @@ for user-supplied URLs is prohibited anywhere in the tree.
 """
 
 import logging
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, Protocol, runtime_checkable
 
 import httpx
@@ -402,3 +403,24 @@ class Node(Protocol):
     manifest: ClassVar[NodeManifest]
 
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]: ...  # port -> items
+
+
+@runtime_checkable
+class TargetDescribing(Node, Protocol):
+    """2.16.0: a node that says what a live run of it reaches.
+
+    Subclass it explicitly and mark the method `@override`: a type checker then
+    reports a misspelled `describe_target` (the class stays abstract) or a wrong
+    signature. The server asks with `isinstance`, so a node that only has the
+    method still works. `ProgrammaticNode` subclasses it, with a default that
+    returns `None`."""
+
+    @classmethod
+    def describe_target(cls, params: Mapping[str, Any]) -> str | None:
+        """What a live run of a side-effecting step with these stored params
+        reaches, in a few words the editor shows before it starts:
+        `"POST api.example.com"`, `"s3://media-bucket"`. `None` makes the editor
+        show the step's name only. Read params only; a value that is an
+        expression is known at run time, not here, so say less rather than
+        guess."""
+        ...

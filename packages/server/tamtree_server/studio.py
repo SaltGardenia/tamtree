@@ -84,7 +84,7 @@ from tamtree_kernel import FlowDefinition, PluginRegistry, WorkspaceContext
 from tamtree_kernel.contract import answer_text, output_schema
 from tamtree_kernel.errors import TamtreeRunError
 from tamtree_kernel.ids import uuid7
-from tamtree_plugin_sdk import Item, ToolLimits, ToolSpec
+from tamtree_plugin_sdk import Item, TargetDescribing, ToolLimits, ToolSpec
 
 from tamtree_server.agent_pins import agent_pins, strip_agent_pins
 from tamtree_server.assets_api import _content_disposition
@@ -3212,19 +3212,24 @@ def _fixture_overrides(fixture: Any) -> dict[str, dict[str, Any]]:
 
 
 def _target_describer(registry: PluginRegistry) -> TargetDescriber:
-    """Each node's optional `describe_target(params)` (SDK 2.11.0),
-    looked up by node type. A node without it, or whose hook fails or answers
-    nothing useful, has no target: the editor then shows the step's name only.
-    A plugin's bug here must not take the run plan down with it."""
+    """Each node's optional `describe_target(params)` (SDK 2.11.0,
+    `TargetDescribing` since 2.16.0), looked up by node type. A node without it,
+    or whose hook fails or answers nothing useful, has no target: the editor
+    then shows the step's name only. A plugin's bug here must not take the run
+    plan down with it, but it is logged, once per node type, so it is found."""
     nodes = registry.nodes()
+    failed: set[str] = set()
 
     def describe(node_type: str, params: Mapping[str, Any]) -> str | None:
-        hook = getattr(nodes.get(node_type), "describe_target", None)
-        if hook is None:
+        node = nodes.get(node_type)
+        if not isinstance(node, TargetDescribing):
             return None
         try:
-            target = hook(params)
+            target = node.describe_target(params)
         except Exception:
+            if node_type not in failed:
+                failed.add(node_type)
+                logger.warning("describe_target failed for node %s", node_type, exc_info=True)
             return None
         return target if isinstance(target, str) and target.strip() else None
 

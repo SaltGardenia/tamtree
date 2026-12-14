@@ -18,6 +18,7 @@ from tamtree_plugin_sdk.context import (
     Node,
     NodeConfigurationError,
     StepExecutionError,
+    TargetDescribing,
 )
 from tamtree_plugin_sdk.contract import SCHEMA_TYPES, validate_schema
 from tamtree_plugin_sdk.credential_setup import (
@@ -485,6 +486,7 @@ __all__ = [
     "SuspensionStateTooLarge",
     "SyncStatus",
     "Syncable",
+    "TargetDescribing",
     "TelemetryExporter",
     "TemplateError",
     "TextBlock",

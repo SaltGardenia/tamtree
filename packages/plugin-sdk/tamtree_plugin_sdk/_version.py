@@ -813,4 +813,13 @@ from typing import Final
 # content the model did not write (URL provenance). The first-party
 # `web_fetch`, `web_search` and `http_request` set it; every `mcp_external` tool
 # is treated as egress whatever it says. `^2.0` pins load unchanged.
-CONTRACTS_VERSION: Final = "2.15.0"
+#
+# 2.16.0 (node hooks): additive — `TargetDescribing(Node, Protocol)` names the
+# optional `describe_target(params)` classmethod of 2.11.0, so a node that
+# subclasses it explicitly has a misspelled hook or a wrong signature reported
+# by its type checker. `ProgrammaticNode` now subclasses it (its default still
+# returns `None`). The server asks with `isinstance`, so a node that has the
+# method without subclassing works as before. `NodeContract` gains
+# `test_describe_target_shape` (a classmethod returning `str | None`).
+# `^2.0` pins load unchanged.
+CONTRACTS_VERSION: Final = "2.16.0"
