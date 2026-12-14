@@ -428,6 +428,19 @@ forbidden_modules = [
 ]
 ignore_uninstalled = true
 
+[[tool.importlinter.contracts]]
+name = "Rule 10: workflow modules do no I/O of their own"
+# Temporal replays workflow code, so a query or an HTTP call made from it would
+# run again on every replay. Workflows reach the database and the network only
+# through activities. Workflow modules do import activity classes (to name
+# their methods), and those import sqlalchemy and httpx, so only a direct
+# import is forbidden here. scripts/check_workflow_determinism.py covers calls.
+type = "forbidden"
+source_modules = ["tamtree_engine.workflows", "tamtree_engine.temporal"]
+forbidden_modules = ["sqlalchemy", "httpx", "requests", "asyncpg", "psycopg"]
+allow_indirect_imports = true
+ignore_uninstalled = true
+
 [tool.pytest.ini_options]
 testpaths = ["packages", "plugins"]
 # `-n auto` because the suite is ~4.8k mostly-small tests whose cost is spread
