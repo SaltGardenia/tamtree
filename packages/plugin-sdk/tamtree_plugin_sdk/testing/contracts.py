@@ -15,7 +15,7 @@ import httpx
 import pytest
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from tamtree_plugin_sdk.context import ExecutionContext, Node
+from tamtree_plugin_sdk.context import ExecutionContext, Node, TargetDescribing
 from tamtree_plugin_sdk.credential_setup import (
     CredentialSetupProvider,
     SetupBlock,
@@ -974,6 +974,20 @@ class NodeContract:
         for name, has in (("resume", can_resume(node)), ("poll", can_poll(node))):
             if has:
                 assert inspect.iscoroutinefunction(getattr(node, name)), f"{name} must be async"
+
+    def test_describe_target_shape(self) -> None:
+        """2.16.0: the editor calls `describe_target(params)` on the class, with
+        params that may be empty, and expects a string or `None` back. A node
+        without the hook passes."""
+        node = self.make_node()
+        if not isinstance(node, TargetDescribing):
+            return
+        hook = inspect.getattr_static(type(node), "describe_target")
+        assert isinstance(hook, classmethod), "describe_target must be a classmethod"
+        target = node.describe_target({})
+        assert target is None or isinstance(target, str), (
+            f"describe_target must return str or None, not {type(target).__name__}"
+        )
 
     @pytest.mark.parametrize("kind", ["callback", "poll"])
     async def test_a_suspending_node_finishes_what_it_started(
