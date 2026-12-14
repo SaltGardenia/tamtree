@@ -22,6 +22,7 @@ the caller, and is the same for every workspace, so any member may read it.
 
 import uuid
 from collections import defaultdict
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -87,7 +88,7 @@ async def _projects(
     return found
 
 
-async def _exists(conn: AsyncConnection, table: str, ids: list[str]) -> set[str]:
+async def _exists(conn: AsyncConnection, table: Literal["assets"], ids: list[str]) -> set[str]:
     rows = await conn.execute(
         text(f"SELECT id FROM {table} WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": ids}
     )

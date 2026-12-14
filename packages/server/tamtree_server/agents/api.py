@@ -1319,12 +1319,17 @@ async def _insert_version(
     return version_id
 
 
+# Put into SQL as identifiers, so only these names type-check.
+AgentJoinTable = Literal["agent_skills", "agent_tools", "agent_knowledge"]
+AgentJoinColumn = Literal["skill_version_id", "tool_id", "knowledge_base_id"]
+
+
 async def _insert_join(
     conn: AsyncConnection,
     workspace_id: str,
     version_id: str,
-    table: str,
-    column: str,
+    table: AgentJoinTable,
+    column: AgentJoinColumn,
     ids: Sequence[str],
     *,
     allow_autonomous: dict[str, bool] | None = None,
