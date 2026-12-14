@@ -231,6 +231,7 @@ lint: ## ruff + mypy + import-linter + migration history + pnpm lint/typecheck
 	uv run mypy
 	uv run lint-imports
 	$(MAKE) --no-print-directory private-imports-check
+	$(MAKE) --no-print-directory node-names-check
 	$(MAKE) --no-print-directory migrations-check
 	$(MAKE) --no-print-directory edition-check
 	$(MAKE) --no-print-directory internal-refs-check
@@ -247,6 +248,11 @@ migrations-check: ## fail if this branch edits a migration already on origin/mai
 # package, so this reads the source itself.
 private-imports-check: ## no private name imported from another module
 	python3 scripts/check_private_imports.py
+
+# A node type name is stored in every saved flow that uses it: a literal,
+# unique, and the one the registry keys on.
+node-names-check: ## node type names are literal, unique and registered
+	python3 scripts/check_node_names.py
 
 # Extensions and hosted deployments live in other repositories and the core
 # never names them, so this tree builds, tests and ships on its own.
