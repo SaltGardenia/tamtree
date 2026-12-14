@@ -28,7 +28,7 @@ import io
 import json
 import zipfile
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import ValidationError
@@ -428,7 +428,23 @@ def _spec_str(envelope: ResourceEnvelope, key: str, default: str = "") -> str:
     return value
 
 
-async def _existing(conn: AsyncConnection, table: str) -> dict[str, str]:
+# Put into SQL as identifiers, so only these names type-check.
+NamedTable = Literal[
+    "agents",
+    "credentials",
+    "flows",
+    "knowledge_bases",
+    "model_profiles",
+    "personas",
+    "policies",
+    "tools",
+]
+VersionedTable = Literal["personas", "policies"]
+VersionTable = Literal["persona_versions", "policy_versions"]
+VersionKey = Literal["persona_id", "policy_id"]
+
+
+async def _existing(conn: AsyncConnection, table: NamedTable) -> dict[str, str]:
     """name -> id for a per-workspace-named table (RLS-scoped)."""
     rows = (await conn.execute(text(f"SELECT id, name FROM {table}"))).all()
     return {str(r.name): str(r.id) for r in rows}
@@ -643,9 +659,9 @@ async def import_workspace(
 async def _create_versioned(
     conn: AsyncConnection,
     workspace_id: str,
-    parent_table: str,
-    version_table: str,
-    fk: str,
+    parent_table: VersionedTable,
+    version_table: VersionTable,
+    fk: VersionKey,
     name: str,
     version_cols: dict[str, str],
     *,
@@ -672,8 +688,8 @@ async def _create_versioned(
 async def _insert_version_row(
     conn: AsyncConnection,
     workspace_id: str,
-    version_table: str,
-    fk: str,
+    version_table: VersionTable,
+    fk: VersionKey,
     parent_id: str,
     version: int,
     cols: dict[str, str],
@@ -691,9 +707,9 @@ async def _insert_version_row(
 async def _new_version(
     conn: AsyncConnection,
     workspace_id: str,
-    parent_table: str,
-    version_table: str,
-    fk: str,
+    parent_table: VersionedTable,
+    version_table: VersionTable,
+    fk: VersionKey,
     parent_id: str,
     version_cols: dict[str, str],
 ) -> str:

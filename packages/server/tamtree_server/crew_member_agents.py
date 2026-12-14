@@ -34,7 +34,7 @@ applied change creates agents, and a saved draft never holds the marker.
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -89,7 +89,11 @@ def _uuid_strs(values: object) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-async def _existing(conn: AsyncConnection, table: str, ids: list[str]) -> set[str]:
+# Put into SQL as an identifier, so only these names type-check.
+CrewRefTable = Literal["personas", "policies", "tools", "skill_versions"]
+
+
+async def _existing(conn: AsyncConnection, table: CrewRefTable, ids: list[str]) -> set[str]:
     if not ids:
         return set()
     rows = await conn.execute(
