@@ -110,6 +110,27 @@ def test_register_hook_rejects_non_conforming_implementation() -> None:
         registry.register_hook("entitlement_gate", object())
 
 
+def test_a_second_plugin_cannot_take_a_registered_name() -> None:
+    """It used to replace the first one silently, so which ran depended on
+    load order. Now the boot stops and names both plugins."""
+    registry = PluginRegistry()
+    first = _NoopExporter()
+    registry.register(GROUP_TELEMETRY_EXPORTERS, "noop", first, plugin="acme-one")
+    with pytest.raises(
+        PluginRefusedError, match="'noop' is already registered by plugin 'acme-one'"
+    ):
+        registry.register(GROUP_TELEMETRY_EXPORTERS, "noop", _NoopExporter(), plugin="acme-two")
+    assert registry.telemetry_exporters()["noop"] is first
+
+
+def test_a_plugin_may_register_its_own_name_again() -> None:
+    registry = PluginRegistry()
+    registry.register(GROUP_TELEMETRY_EXPORTERS, "noop", _NoopExporter(), plugin="acme-one")
+    again = _NoopExporter()
+    registry.register(GROUP_TELEMETRY_EXPORTERS, "noop", again, plugin="acme-one")
+    assert registry.telemetry_exporters()["noop"] is again
+
+
 def test_register_rejects_unknown_group() -> None:
     registry = PluginRegistry()
     with pytest.raises(PluginRefusedError, match="unknown entry-point group"):
