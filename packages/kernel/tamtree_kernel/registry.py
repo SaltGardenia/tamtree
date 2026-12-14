@@ -584,6 +584,16 @@ class PluginRegistry:
                 f"{protocol.__name__} contract for group {group!r}"
                 f"{_missing_members(protocol, implementation)}"
             )
+        existing = self._family_plugins.get((group, name))
+        if existing is not None and existing != plugin:
+            # A second plugin under the same name used to replace the first
+            # silently, so which one ran depended on load order. Refused like a
+            # credential type clash: the ambiguity stops the boot. The same
+            # plugin registering a name again (a second discovery) is allowed.
+            raise PluginRefusedError(
+                f"plugin {plugin!r}: {group!r} name {name!r} is already registered by "
+                f"plugin {existing!r}; rename one of them or uninstall one plugin"
+            )
         self._validate_extension_manifest(group, name, implementation, plugin=plugin)
         self._register_icon(group, name, implementation, plugin=plugin)
         self._families[group][name] = implementation

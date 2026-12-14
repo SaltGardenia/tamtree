@@ -23,6 +23,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
   for empty params. A node that defines it as a plain method now fails this
   test: add `@classmethod`.
 
+### Changed
+
+- **Two plugins can no longer register the same name.** If two installed
+  plugins register a node, tool or other extension under the same name in the
+  same group, Tamtree now refuses to start and names both plugins. Before, the
+  one loaded last silently replaced the other. To fix it, uninstall one of the
+  plugins, or rename the extension in the one you maintain.
+
 ## [0.2.0] - 2026-12-12
 
 ### Changed
