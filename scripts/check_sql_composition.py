@@ -6,8 +6,12 @@ are fixed when the code is written:
 
 - an UPPER_CASE name (`_SELECT`, `_COLUMNS`, `self._TABLE`), a module constant;
 - `", ".join(<UPPER_CASE name>)`;
-- a call to one of `SAFE_HELPERS`, which build SQL text from fixed parts;
-- a local variable whose every assignment in the function is one of the above.
+- a call to one of `SAFE_HELPERS`, which build SQL text from fixed parts and
+  from the arguments listed for them, when those arguments are fixed too;
+- a local variable whose every assignment in the function is one of the above,
+  including `sql, params = helper(...)`;
+- an attribute of such a local (`ks.where` after `ks = keyset(...)`), or of a
+  lookup in a constant mapping (`RESOURCE_TYPES[name].project_sql`).
 
 Anything else put into the SQL (a parameter, a request value, a variable built
 at run time) is a hit, because nothing here can prove it is not user input.
@@ -39,10 +43,23 @@ from pathlib import Path
 ROOTS = (Path("packages"), Path("plugins"))
 ALLOW_FILE = Path("scripts/sql_composition_allow.txt")
 
-# Functions that return SQL text built only from fixed parts. A call to one of
-# these may be put into SQL. Add a helper here only with a test that shows it
-# never puts a value into the text.
-SAFE_HELPERS: frozenset[str] = frozenset()
+# Functions whose SQL text is built from fixed parts plus the arguments listed
+# here (by position and keyword); everything else they take is bound. A call is
+# fixed when each listed argument is. They return the text, a `(text, params)`
+# tuple or an object holding the text. Add one only with a test that shows no
+# value reaches its text (`packages/server/tests/test_sql_parts.py`).
+SAFE_HELPERS: dict[str, tuple[tuple[int | None, str], ...]] = {
+    # tamtree_server.authz: the column is put in; the project ids are bound.
+    "folder_filter": ((2, "folder_col"),),
+    "flow_filter": ((2, "flow_col"),),
+    "project_filter": ((2, "project_col"),),
+    # tamtree_server.search_api: the column and the bind name are put in.
+    "_scope_clause": ((1, "column"), (2, "name")),
+    # tamtree_server.keyset: the key and id expressions; the cursor is bound.
+    "keyset": ((None, "key"), (None, "row_id")),
+    # tamtree_server.db.sql_parts: keys are checked against `columns` at run time.
+    "set_clause": ((1, "columns"), (None, "jsonb")),
+}
 
 # Modules that name `sqlalchemy` under another name in `<alias>.text(...)`.
 SQLALCHEMY_ALIASES = frozenset({"sa", "sqlalchemy"})
@@ -145,6 +162,8 @@ class Scope:
                 for target in node.targets:
                     if isinstance(target, ast.Name):
                         self.assigned.setdefault(target.id, []).append(node.value)
+                    elif isinstance(target, ast.Tuple):
+                        self.unpack(target, node.value)
             elif isinstance(node, ast.AnnAssign) and node.value is not None:
                 if isinstance(node.target, ast.Name):
                     self.assigned.setdefault(node.target.id, []).append(node.value)
@@ -170,6 +189,15 @@ class Scope:
                     self.assigned.setdefault(node.func.value.id, []).append(
                         ast.List(elts=[added], ctx=ast.Load())
                     )
+
+    def unpack(self, target: ast.Tuple, value: ast.expr) -> None:
+        """`a, b = x, y` pairs the names up; `a, b = call()` gives each the call,
+        which is fixed exactly when the call is (a `SAFE_HELPERS` one)."""
+        paired = isinstance(value, ast.Tuple) and len(value.elts) == len(target.elts)
+        for index, element in enumerate(target.elts):
+            if isinstance(element, ast.Name):
+                part = value.elts[index] if paired else value  # type: ignore[attr-defined]
+                self.assigned.setdefault(element.id, []).append(part)
 
 
 def walk_own(node: ast.AST) -> Iterator[ast.AST]:
@@ -206,6 +234,12 @@ class Checker:
             return self.local_sql(node, scope, seen)
         if isinstance(node, ast.Attribute) and is_constant_name(node.attr):
             return None
+        if isinstance(node, ast.Attribute) and isinstance(node.value, (ast.Name, ast.Subscript)):
+            # An attribute of a fixed value (a helper's result, a constant
+            # mapping's entry) is fixed; of anything else, it is not.
+            if isinstance(node.value, ast.Name) and is_constant_name(node.value.id):
+                return None
+            return node if self.fixed_part(node.value, scope, seen) is not None else None
         if isinstance(node, ast.Subscript) and (
             self.is_constant_ref(node.value)
             or (
@@ -216,22 +250,7 @@ class Checker:
             # A lookup in a constant mapping yields one of the code's own values.
             return None
         if isinstance(node, ast.Call):
-            name = call_name(node)
-            if name in SAFE_HELPERS:
-                return None
-            if isinstance(node.func, ast.Name) and name == "int":
-                return None  # an int cannot carry SQL
-            if name == "format":
-                return self.sql_text(node, scope, seen)
-            if (
-                name == "join"
-                and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Constant)
-                and len(node.args) == 1
-                and not node.keywords
-            ):
-                return self.fixed_part(node.args[0], scope, seen)
-            return node
+            return self.fixed_call(node, scope, seen)
         if isinstance(node, (ast.List, ast.Tuple)):
             for element in node.elts:
                 bad = self.fixed_part(element, scope, seen)
@@ -241,6 +260,43 @@ class Checker:
         if isinstance(node, (ast.JoinedStr, ast.BinOp, ast.IfExp)):
             return self.sql_text(node, scope, seen)
         return node
+
+    def fixed_call(self, node: ast.Call, scope: Scope, seen: frozenset[str]) -> ast.expr | None:
+        """A call put into the SQL text: a safe helper, `int()`, `format` or `"…".join`."""
+        name = call_name(node)
+        if name in SAFE_HELPERS:
+            return self.helper_arguments(node, SAFE_HELPERS[name], scope, seen)
+        if isinstance(node.func, ast.Name) and name == "int":
+            return None  # an int cannot carry SQL
+        if name == "format":
+            return self.sql_text(node, scope, seen)
+        if (
+            name == "join"
+            and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Constant)
+            and len(node.args) == 1
+            and not node.keywords
+        ):
+            return self.fixed_part(node.args[0], scope, seen)
+        return node
+
+    def helper_arguments(
+        self,
+        node: ast.Call,
+        into_text: tuple[tuple[int | None, str], ...],
+        scope: Scope,
+        seen: frozenset[str],
+    ) -> ast.expr | None:
+        """The first argument a safe helper puts into its text that is not fixed."""
+        for position, keyword in into_text:
+            given = [k.value for k in node.keywords if k.arg == keyword]
+            if position is not None and position < len(node.args):
+                given.append(node.args[position])
+            for argument in given:
+                bad = self.fixed_part(argument, scope, seen)
+                if bad is not None:
+                    return bad
+        return None
 
     @staticmethod
     def is_constant_ref(node: ast.expr) -> bool:

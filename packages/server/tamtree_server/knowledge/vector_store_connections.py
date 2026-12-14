@@ -36,6 +36,7 @@ from tamtree_plugin_sdk.manifest import ParamField
 from tamtree_plugin_sdk.vectorstore import ConnectionConfigurable
 
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.db.sql_parts import set_clause
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.knowledge.vector_store_resolution import (
     CONNECTION_SELECT,
@@ -68,6 +69,7 @@ connections_router = APIRouter(
 vector_store_connections_router = connections_router
 
 _SELECT = CONNECTION_SELECT
+_UPDATE_COLUMNS = ("params", "credential_id", "name")
 
 
 class ConnectionCreate(BaseModel):
@@ -295,10 +297,7 @@ async def update_connection(
         fields: dict[str, Any] = {"params": json.dumps(validated), "credential_id": credential_id}
         if body.name is not None:
             fields["name"] = body.name
-        assignments = ", ".join(
-            f"{key} = CAST(:{key} AS jsonb)" if key == "params" else f"{key} = :{key}"
-            for key in fields
-        )
+        assignments = set_clause(fields, _UPDATE_COLUMNS, jsonb=("params",))
         try:
             await conn.execute(
                 text(
