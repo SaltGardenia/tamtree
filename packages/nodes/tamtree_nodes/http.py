@@ -39,9 +39,9 @@ from tamtree_plugin_sdk import (
 )
 from tamtree_plugin_sdk.http_client import credential_auth_headers
 
+from tamtree_nodes._support import node_manifest
 from tamtree_nodes.binary import require_binary
 from tamtree_nodes.targets import target_host
-from tamtree_nodes.utility import _manifest
 
 __all__ = ["HttpRequestNode"]
 
@@ -148,7 +148,7 @@ class HttpRequestNode(Node):
             method = "Request"
         return f"{method} {target_host(params.get('url'))}".strip()
 
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.http_request",
         display_name="HTTP Request",
         description="Calls a URL once per input item and outputs the response.",

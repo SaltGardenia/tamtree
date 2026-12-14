@@ -83,10 +83,10 @@ from tamtree_plugin_sdk import (
 from tamtree_plugin_sdk.contract import validate_schema
 from tamtree_plugin_sdk.functions import FunctionError, FunctionMisconfigured
 
+from tamtree_nodes._support import node_manifest
 from tamtree_nodes.code import build_inputs
 from tamtree_nodes.functions.aws_identity import aws_credentials_for
 from tamtree_nodes.functions.aws_lambda import LAMBDA_REGIONS
-from tamtree_nodes.utility import _manifest
 
 __all__ = ["CloudFunctionNode", "describe_function", "parse_reply"]
 
@@ -105,7 +105,7 @@ class CloudFunctionNode(Node):
     """Registered as `tamtree.cloud_function`."""
 
     name: ClassVar[str] = "tamtree.cloud_function"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.cloud_function",
         display_name="Cloud Function",
         # Step Workbench: the function may do anything, and only it knows

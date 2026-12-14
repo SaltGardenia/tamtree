@@ -25,10 +25,10 @@ from typing import Any, ClassVar, override
 
 from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest, ToolLimits, ToolSpec
 
+from tamtree_nodes._support import node_manifest
 from tamtree_nodes.curated import CuratedCliToolRuntime, WorkspaceConcurrencyGate
 from tamtree_nodes.ffmpeg import FfmpegBackend
 from tamtree_nodes.runtime_base import CtxBinaryStore
-from tamtree_nodes.utility import _manifest
 
 __all__ = ["MediaNode"]
 
@@ -56,7 +56,7 @@ def _default_runtime() -> CuratedCliToolRuntime:
 
 class MediaNode(Node):
     name: ClassVar[str] = "tamtree.media"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.media",
         display_name="Media",
         category="Files & media",

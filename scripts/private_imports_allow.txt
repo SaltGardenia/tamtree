@@ -1,0 +1,6 @@
+# Private imports the private import check allows, one `path:module:name  reason`
+# per line (`name` is `*` for an import of a private module).
+#
+# The check (scripts/check_private_imports.py) fails when a private name is
+# imported from another module, or a private module from another package. A
+# stale entry fails the check, so this list only ever shrinks.

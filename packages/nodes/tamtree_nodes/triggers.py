@@ -15,7 +15,7 @@ from typing import ClassVar, override
 
 from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest
 
-from tamtree_nodes.utility import _filter_param, _manifest, _payload_schema_param
+from tamtree_nodes._support import filter_param, node_manifest, payload_schema_param
 
 __all__ = ["DigestTriggerNode", "PollTriggerNode"]
 
@@ -29,7 +29,7 @@ class PollTriggerNode(Node):
     test-runs, like Manual)."""
 
     name: ClassVar[str] = "tamtree.poll_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.poll_trigger",
         display_name="Poll for new data",
         description="Checks an address on a schedule and starts the flow for anything new.",
@@ -114,8 +114,8 @@ class PollTriggerNode(Node):
             },
             # A poll item is the feed entry itself, so its fields are top-level
             # — unlike the webhook's wrapped {'body': …} shape.
-            _filter_param("{{ $json['status'] == 'open' }}"),
-            _payload_schema_param(),
+            filter_param("{{ $json['status'] == 'open' }}"),
+            payload_schema_param(),
         ],
     )
 
@@ -137,7 +137,7 @@ class DigestTriggerNode(Node):
     test-run, like Manual)."""
 
     name: ClassVar[str] = "tamtree.digest_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.digest_trigger",
         display_name="Digest Trigger",
         description=(

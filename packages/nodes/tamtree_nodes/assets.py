@@ -18,7 +18,7 @@ from typing import Any, ClassVar, override
 from tamtree_plugin_sdk import AssetInfo, BinaryRef, ExecutionContext, Item, Node, NodeManifest
 from tamtree_plugin_sdk.assets import ASSET_KINDS
 
-from tamtree_nodes.utility import _manifest
+from tamtree_nodes._support import node_manifest
 
 __all__ = ["ListAssetsNode", "LoadAssetNode", "SaveAssetNode"]
 
@@ -128,7 +128,7 @@ class SaveAssetNode(Node):
     Emits one item per saved asset (its library record as JSON)."""
 
     name: ClassVar[str] = "tamtree.save_asset"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.save_asset",
         display_name="Save Asset",
         outputs=[_asset_port({"deduped": {"type": "boolean"}}, ["deduped"])],
@@ -216,7 +216,7 @@ class LoadAssetNode(Node):
     once. Fails loudly when the asset does not resolve in this workspace."""
 
     name: ClassVar[str] = "tamtree.load_asset"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.load_asset",
         display_name="Load Asset",
         outputs=[_asset_port()],
@@ -281,7 +281,7 @@ class ListAssetsNode(Node):
     `ctx.assets`, tenant-scoped to the run's workspace."""
 
     name: ClassVar[str] = "tamtree.list_assets"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.list_assets",
         display_name="List Assets",
         outputs=[_asset_port()],

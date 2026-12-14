@@ -13,6 +13,8 @@ from typing import Any, ClassVar, override
 
 from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest
 
+from tamtree_nodes._support import filter_param, make_item, node_manifest, payload_schema_param
+
 __all__ = [
     "RESPONSE_CONTENT_TYPES",
     "RESPONSE_KEY",
@@ -37,98 +39,16 @@ __all__ = [
 SWITCH_PORTS = 4  # Switch routes to named ports "0".."3"
 
 
-def _manifest(**overrides: Any) -> NodeManifest:
-    base: dict[str, Any] = {
-        "display_name": "",
-        "description": "",
-        # Palette section (display only — `category` is never persisted in a
-        # FlowDefinition, a run_steps row or a port contract). "Flow" is the
-        # fallback because an uncategorised utility usually turns out to be an
-        # escape hatch out of the graph; every call site below still passes its
-        # own, so the palette never silently depends on this.
-        "category": "Flow",
-        "kind": "action",
-        "inputs": [{"name": "main"}],
-        "outputs": [{"name": "main"}],
-        "params": [],
-    }
-    return NodeManifest.model_validate(base | overrides)
-
-
-def _item(json: dict[str, Any], source: Item | None = None) -> Item:
-    return Item.model_validate({"json": json, "binary": source.binary if source else None})
-
-
-# The "what does this trigger send?" declaration, shared by the
-# kinds whose payload only the author knows (manual/webhook/poll). Same value
-# shape as `subworkflow_trigger.input_schema` — JSON Schema over an item's json
-# payload — so one editor control and one mental model cover all of them.
-#
-# Unlike the sub-workflow trigger's, this one is **descriptive, not enforced**:
-# nothing is rejected for failing to match. It exists so the very first step of
-# a flow can offer real fields to pick from (pills) before the trigger
-# has ever fired. Enforcing it would mean a webhook silently 4xx-ing a tenant's
-# live events over a stale declaration — a much worse trade than a wrong pill.
-#
-# A factory, not a shared dict: the schema describes the item's *json payload*,
-# and that shape differs per kind — a webhook wraps the request in
-# {'body': …, 'headers': …, 'query': …}, a poll's item is the feed entry
-# itself. A shared description would coach webhook authors into declaring
-# fields the pills then reference at the wrong depth.
-def _payload_schema_param(shape_note: str = "") -> dict[str, Any]:
-    return {
-        "name": "input_schema",
-        "label": "Fields it sends to later steps",
-        "type": "json",
-        "description": (
-            # The sentence leads with what this is *not*, because that is the
-            # mistake authors actually make: a shape one line under a box that
-            # wants JSON reads as the place to put the payload, and a flow
-            # described but never supplied runs with `{}`. Said at the source,
-            # so every surface that renders the manifest says it too.
-            "This does not change what a test run starts with — set that under "
-            "Test data. Optional JSON Schema describing the data this trigger "
-            "produces, so later steps can offer its fields before it has ever "
-            "run. Nothing is rejected for not matching." + shape_note
-        ),
-    }
-
-
-# The ingress filter, shared by the kinds that receive items from
-# outside (webhook/poll). Evaluated per item at ingress — an item that does not
-# match starts no run at all, which is the point: it costs nothing.
-#
-# A factory for the same reason as the schema param: the in-product example is
-# what authors copy, so it must match the kind's item shape — a webhook's
-# request body sits under `$json['body']`, a poll's feed entry IS `$json`. A
-# flat example on the webhook kind would make a copied filter compare a key
-# that resolves to None, silently dropping every delivery.
-#
-# Field access is subscript-only (the expression language has no dot access on dicts), so the
-# example must read `$json['status']`, never `$json.status`.
-def _filter_param(example: str) -> dict[str, Any]:
-    return {
-        "name": "filter",
-        "label": "Only start when",
-        "type": "string",
-        "description": (
-            f"Optional condition each item must meet to start a run, e.g. "
-            f"{example}. Items that do not match are ignored. "
-            f"Leave empty to accept everything."
-        ),
-    }
-
-
 class ManualTriggerNode(Node):
     name: ClassVar[str] = "tamtree.manual_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.manual_trigger",
         display_name="Manual Trigger",
         description="Starts the flow only when you run it, from the editor or the CLI.",
         category="Triggers",
         kind="trigger",
         inputs=[],
-        params=[_payload_schema_param()],
+        params=[payload_schema_param()],
     )
 
     @override
@@ -147,7 +67,7 @@ class WebhookTriggerNode(Node):
     `respond` picks the respond mode the ingress serves."""
 
     name: ClassVar[str] = "tamtree.webhook_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.webhook_trigger",
         display_name="Webhook Trigger",
         description="Starts the flow when an HTTP request hits its URL.",
@@ -217,8 +137,8 @@ class WebhookTriggerNode(Node):
             # `$json['body']`, next to `headers` and `query` — both the filter
             # example and the schema note must say so, or a copied filter/pill
             # compares a top-level key that is never there.
-            _filter_param("{{ $json['body']['status'] == 'open' }}"),
-            _payload_schema_param(
+            filter_param("{{ $json['body']['status'] == 'open' }}"),
+            payload_schema_param(
                 " A webhook's data is {'body': …, 'headers': …, 'query': …} — "
                 "declare those top-level keys (the request payload goes under "
                 "'body'), not the payload's own fields."
@@ -242,7 +162,7 @@ class ScheduleTriggerNode(Node):
     no catch-up, no jitter — still the defaults)."""
 
     name: ClassVar[str] = "tamtree.schedule_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.schedule_trigger",
         display_name="Schedule Trigger",
         description="Starts the flow on a repeating schedule.",
@@ -314,7 +234,7 @@ class ScheduleTriggerNode(Node):
 
 class NoOpNode(Node):
     name: ClassVar[str] = "tamtree.noop"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.noop",
         display_name="No Operation",
         description="Passes items through unchanged.",
@@ -328,7 +248,7 @@ class NoOpNode(Node):
 
 class SetNode(Node):
     name: ClassVar[str] = "tamtree.set"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.set",
         display_name="Set Fields",
         description="Sets or edits fields on every item; values may use expressions.",
@@ -363,13 +283,13 @@ class SetNode(Node):
                 raise ValueError("'fields' must resolve to an object of name -> value")
             json_ = {} if keep_only_set else dict(item.json_)
             json_.update(fields)
-            outputs.append(_item(json_, item))
+            outputs.append(make_item(json_, item))
         return {"main": outputs}
 
 
 class IfNode(Node):
     name: ClassVar[str] = "tamtree.if"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.if",
         display_name="If",
         description="Routes each item to the true or false branch.",
@@ -389,7 +309,7 @@ class IfNode(Node):
 
 class SwitchNode(Node):
     name: ClassVar[str] = "tamtree.switch"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.switch",
         display_name="Switch",
         description=(
@@ -427,7 +347,7 @@ class SwitchNode(Node):
 
 class MergeNode(Node):
     name: ClassVar[str] = "tamtree.merge"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.merge",
         display_name="Merge",
         description="Combines two branches into one stream of items.",
@@ -451,7 +371,7 @@ class MergeNode(Node):
 
 class FilterNode(Node):
     name: ClassVar[str] = "tamtree.filter"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.filter",
         display_name="Filter",
         description="Keeps only the items whose condition is true.",
@@ -478,7 +398,7 @@ class ApprovalNode(Node):
     intercepts the "approval" role), but fails loudly if it somehow does."""
 
     name: ClassVar[str] = "tamtree.approval"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.approval",
         display_name="Approval",
         description="Pauses the run until someone approves or rejects, then continues.",
@@ -564,7 +484,7 @@ class WaitNode(Node):
     into a durable `workflow.sleep` timer; items pass through."""
 
     name: ClassVar[str] = "tamtree.wait"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.wait",
         display_name="Wait",
         description=(
@@ -650,7 +570,7 @@ class CrewNode(Node):
     the WaitNode pattern of failing loudly if it somehow does."""
 
     name: ClassVar[str] = "tamtree.crew"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.crew",
         display_name="Crew",
         description="Runs a whole crew as one step; its final answer becomes this step's output.",
@@ -710,7 +630,7 @@ class SubworkflowTriggerNode(Node):
     editor test-runs, like Manual)."""
 
     name: ClassVar[str] = "tamtree.subworkflow_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.subworkflow_trigger",
         display_name="Sub-workflow Trigger",
         description="Starts the flow when another flow runs it as a step.",
@@ -745,7 +665,7 @@ class SubworkflowNode(Node):
     intercepts the "subflow" role), but fails loudly if it somehow does."""
 
     name: ClassVar[str] = "tamtree.subworkflow"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.subworkflow",
         display_name="Run Sub-workflow",
         description="Runs another flow as one step; its output becomes this step's output.",
@@ -799,7 +719,7 @@ class LoopNode(Node):
     recoverable downstream (`Merge` appends, it does not zip)."""
 
     name: ClassVar[str] = "tamtree.loop"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.loop",
         display_name="Loop",
         description=(
@@ -938,7 +858,7 @@ class ReturnNode(Node):
     return many."""
 
     name: ClassVar[str] = "tamtree.return"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.return",
         display_name="Return",
         description="Ends a sub-workflow or loop body with the result and outcome it chooses.",
@@ -1061,7 +981,7 @@ class RespondToWebhookNode(Node):
     one answer."""
 
     name: ClassVar[str] = "tamtree.respond_to_webhook"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.respond_to_webhook",
         display_name="Respond to Webhook",
         description="Sets the HTTP response this run's webhook caller receives.",
@@ -1158,8 +1078,10 @@ class RespondToWebhookNode(Node):
             )
 
         if not items:
-            return {"main": [_item({RESPONSE_KEY: envelope})]}
-        return {"main": [_item({**items[0].json_, RESPONSE_KEY: envelope}, items[0]), *items[1:]]}
+            return {"main": [make_item({RESPONSE_KEY: envelope})]}
+        return {
+            "main": [make_item({**items[0].json_, RESPONSE_KEY: envelope}, items[0]), *items[1:]]
+        }
 
 
 def _as_json_object(value: Any) -> dict[str, Any]:
@@ -1198,7 +1120,7 @@ class ErrorTriggerNode(Node):
     execute passes them through (empty item on editor test-runs)."""
 
     name: ClassVar[str] = "tamtree.error_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.error_trigger",
         display_name="Error Trigger",
         description="Starts the flow when another flow fails and names this one as its handler.",

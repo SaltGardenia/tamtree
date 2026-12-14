@@ -55,6 +55,7 @@ from tamtree_plugin_sdk import (
 from tamtree_plugin_sdk.items import BinaryRef
 from tamtree_plugin_sdk.tools import NetworkLevel
 
+from tamtree_nodes._support import node_manifest
 from tamtree_nodes.packages import (
     PackageProvider,
     PackageUnavailable,
@@ -62,7 +63,6 @@ from tamtree_nodes.packages import (
     set_hash,
 )
 from tamtree_nodes.runtime_base import CtxBinaryStore
-from tamtree_nodes.utility import _manifest
 
 # Shared with the curated-CLI runtime, kept under its historical private
 # name here so existing call sites stay valid.
@@ -648,7 +648,7 @@ class SubprocessToolRuntime:
 
 class CodeNode(Node):
     name: ClassVar[str] = "tamtree.code"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.code",
         display_name="Code",
         description=(

@@ -34,6 +34,7 @@ from tamtree_plugin_sdk import (
     ToolSpec,
 )
 
+from tamtree_nodes._support import node_manifest
 from tamtree_nodes.code import (
     SubprocessToolRuntime,
     build_hosts,
@@ -41,14 +42,13 @@ from tamtree_nodes.code import (
     resolve_network_level,
     step_failure,
 )
-from tamtree_nodes.utility import _manifest
 
 __all__ = ["AppNode"]
 
 
 class AppNode(Node):
     name: ClassVar[str] = "tamtree.app"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.app",
         display_name="App",
         description=(

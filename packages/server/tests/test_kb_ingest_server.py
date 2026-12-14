@@ -207,7 +207,7 @@ async def test_parse_does_not_block_the_event_loop(
 ) -> None:
     """The gate: a slow parse must not starve the loop the heartbeat rides on.
 
-    `_pdf_blocks` is synchronous pypdf called straight from `async def ingest`.
+    `pdf_blocks` is synchronous pypdf called straight from `async def ingest`.
     On a several-thousand-page manual that is minutes of pure CPU with no await
     in it, so the loop runs nothing at all for the duration — which is what made
      decorative on their own: the beat cannot be *sent* while the

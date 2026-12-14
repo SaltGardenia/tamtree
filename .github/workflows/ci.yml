@@ -51,6 +51,7 @@ jobs:
     # Stdlib + git only, like the migration check: seconds, no uv sync.
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/check_private_imports.py
       - run: python3 scripts/check_edition_boundary.py
       - run: python3 scripts/check_internal_refs.py
 
