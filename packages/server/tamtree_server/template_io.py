@@ -766,7 +766,7 @@ def _is_expression(value: object) -> bool:
     return isinstance(value, str) and "{{" in value
 
 
-async def export_flow_package(
+async def export_flow_package(  # noqa: C901, PLR0912, PLR0915
     conn: AsyncConnection,
     registry: PluginRegistry,
     flow_id: str,
@@ -1131,7 +1131,7 @@ async def export_flow_package(
     plugin_names: set[str] = set()
     node_plugins = registry.node_plugins()
 
-    async def _rewrite_definition(definition: FlowDefinition) -> FlowDefinition:
+    async def _rewrite_definition(definition: FlowDefinition) -> FlowDefinition:  # noqa: C901
         data = definition.model_dump()
         data["pinned_data"] = {}  # draft-only editor pins never travel
         data["settings"]["test_data_sources"] = {}  # nor what they came from
@@ -1536,7 +1536,7 @@ async def install_template_package(
         ) from error
 
 
-async def _install_template_package(
+async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
     conn: AsyncConnection,
     workspace_id: str,
     registry: PluginRegistry,

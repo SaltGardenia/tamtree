@@ -3085,7 +3085,7 @@ class CrewSegmentRunner:
             return command
         return Command(resume={parked.id: command.resume})
 
-    async def run_segment(
+    async def run_segment(  # noqa: C901, PLR0912, PLR0915
         self,
         segment: dict[str, Any],
         *,

@@ -351,7 +351,7 @@ class _DryRunner:
         return True, (result.error or "the test run failed with no message").strip()
 
 
-def composer_tools(
+def composer_tools(  # noqa: C901
     draft: ComposerDraft,
     manifests: Mapping[str, NodeManifest],
     emitter: ComposerEventEmitter | None = None,

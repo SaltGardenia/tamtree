@@ -3600,7 +3600,7 @@ async def _test_step_trigger_items(
 
 
 @studio_flows_router.post("/flows/{flow_id}/nodes/{node_id}/test-step")
-async def test_step(
+async def test_step(  # noqa: C901
     flow_id: str,
     node_id: str,
     body: StepTestIn,

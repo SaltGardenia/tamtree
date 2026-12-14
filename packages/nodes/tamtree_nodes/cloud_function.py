@@ -371,7 +371,7 @@ class CloudFunctionNode:
         ],
     )
 
-    async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
+    async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:  # noqa: C901
         provider_name = str(ctx.param("provider") or "https")
         provider = ctx.function_provider(provider_name)
         if provider is None:
@@ -935,7 +935,7 @@ def _reported_error(error: EnvelopeError, *, logged: bool) -> StepExecutionError
 Attacher = Callable[[str, EnvelopeBinary], BinaryRef]
 
 
-def parse_reply(
+def parse_reply(  # noqa: C901
     body: bytes, content_type: str | None, *, mode: str, attach: Attacher | None = None
 ) -> tuple[list[Item], list[str], EnvelopeError | None, list[dict[str, Any]] | None]:
     """A function's reply as `(items, logs, error, findings)`.

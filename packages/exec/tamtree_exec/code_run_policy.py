@@ -71,7 +71,7 @@ def _import_refusal(name: str) -> str | None:
     return f"`import {name}` isn't allowed in code_run. You can import: {allowed}."
 
 
-def check_code(code: str) -> str | None:
+def check_code(code: str) -> str | None:  # noqa: C901
     """None when `code` passes the pre-check, else why not, in a sentence the
     model can act on. A syntax error is reported here too, so it costs no
     sandbox run."""

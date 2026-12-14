@@ -82,7 +82,7 @@ def _terms(text: str) -> set[str]:
     return {word.lower() for word in _WORD.findall(text)}
 
 
-def create_app(path: Path | None = None) -> FastAPI:
+def create_app(path: Path | None = None) -> FastAPI:  # noqa: C901
     store = Store(path or Path(os.environ.get("KNOWLEDGE_MOCK_FILE", "data.json")))
     token = os.environ.get("KNOWLEDGE_MOCK_TOKEN", "")
     secret = os.environ.get("KNOWLEDGE_MOCK_SIGNING_SECRET", "")

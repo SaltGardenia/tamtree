@@ -355,7 +355,7 @@ def _reraise(signum: int) -> None:
     os._exit(128 + signum)  # pragma: no cover - SIGSTOP-style signals only
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str]) -> int:  # noqa: C901
     if argv and argv[0] == PROBE_PIDNS:
         return _probe_pidns()
     if argv and argv[0] in (PROBE_NETNS, PROBE_LOOPBACK):

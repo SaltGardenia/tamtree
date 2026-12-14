@@ -135,7 +135,18 @@ target-version = "py312"
 extend-exclude = ["docs", "demo", "clients/python", "clients/typescript"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# C901 / PLR0912 / PLR0915 cap a function's size. The thresholds are set above
+# ruff's defaults so they bite on the outliers, not on ordinary code. Functions
+# over them today carry a `# noqa` that each split removes; a new long function
+# fails `make lint`.
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "C901", "PLR0912", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-branches = 20
+max-statements = 80
 
 [tool.mypy]
 strict = true

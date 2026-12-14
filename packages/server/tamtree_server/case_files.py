@@ -165,7 +165,7 @@ def _errors(
     return out
 
 
-def parse_suite_file(
+def parse_suite_file(  # noqa: C901, PLR0912, PLR0915
     text: str,
     *,
     suite_kind: str,

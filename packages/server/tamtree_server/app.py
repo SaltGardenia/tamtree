@@ -292,7 +292,7 @@ def _start_notification_sweep(
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: C901, PLR0912, PLR0915
     settings = Settings()
     # Two engines. `admin_engine` owns the schema and creates
     # the default workspace on first boot; `engine` (the runtime engine) is the
@@ -581,7 +581,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await owner_engine.dispose()
 
 
-def create_app(
+def create_app(  # noqa: C901, PLR0915
     deps: V1Deps | None = None,
     auth: AuthDeps | None = None,
     *,

@@ -1055,7 +1055,7 @@ class PipelineWorkflow:
                 "could not finalize run %s as failed (ref=%s)", inp.run_id, err.ref, exc_info=True
             )
 
-    async def _execute(self, inp: RunInput) -> RunOutput:
+    async def _execute(self, inp: RunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
         plan = await workflow.execute_activity_method(
             PipelineActivities.load_execution_plan,
             inp,
@@ -1696,7 +1696,7 @@ class PipelineWorkflow:
             retry_policy=_HOUSEKEEPING_RETRY,
         )
 
-    async def _run_loop(
+    async def _run_loop(  # noqa: C901
         self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
     ) -> StepResult | RunOutput:
         """Loop: run the body flow pass after pass.
@@ -2496,7 +2496,7 @@ class CrewWorkflow:
             return RunOutput(run_id=inp.run_id, status="failed", error=err.message, run_error=err)
         raise error
 
-    async def _execute(self, inp: CrewRunInput) -> RunOutput:
+    async def _execute(self, inp: CrewRunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
         # finalize_run takes the plain run coordinates.
         run = RunInput(
             run_id=inp.run_id,

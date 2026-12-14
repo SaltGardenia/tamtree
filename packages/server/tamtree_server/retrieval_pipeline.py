@@ -697,7 +697,7 @@ class RetrievalPipeline:
 
     # -- several rankings --------------------------------------------------------------
 
-    async def _fused(
+    async def _fused(  # noqa: C901
         self,
         workspace_id: str,
         sources: list[Source],

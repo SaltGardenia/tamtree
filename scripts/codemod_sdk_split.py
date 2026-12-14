@@ -173,7 +173,7 @@ def _alias(a: ast.alias) -> str:
     return f"{a.name} as {a.asname}" if a.asname else a.name
 
 
-def rewrite_imports(table: Table, source: str, where: str) -> str:
+def rewrite_imports(table: Table, source: str, where: str) -> str:  # noqa: C901
     tree = ast.parse(source)
     lines = source.splitlines(keepends=True)
     offsets = [0]
