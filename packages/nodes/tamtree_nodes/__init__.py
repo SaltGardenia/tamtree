@@ -2,7 +2,7 @@
 registers through the same `tamtree.nodes` / `tamtree.tools` entry points
 any third-party plugin would use."""
 
-from typing import Any
+from tamtree_plugin_sdk import Node, ToolRuntime
 
 from tamtree_nodes.app_node import AppNode
 from tamtree_nodes.assets import ListAssetsNode, LoadAssetNode, SaveAssetNode
@@ -117,7 +117,7 @@ UtilityNode = (
 
 # `tamtree.nodes` entry-point target: the registry registers each instance
 # under its `name` attribute.
-UTILITY_NODES: list[Any] = [
+UTILITY_NODES: list[Node] = [
     ManualTriggerNode(),
     NoOpNode(),
     SetNode(),
@@ -168,7 +168,7 @@ UTILITY_NODES: list[Any] = [
 # (`subprocess`, `curated`), so one entry point registers both under the right
 # key — and the curated one arrives with an empty backend map that the host
 # fills from `registry.curated_backends()`.
-TOOL_RUNTIMES: list[Any] = [SubprocessToolRuntime, CuratedCliToolRuntime]
+TOOL_RUNTIMES: list[type[ToolRuntime]] = [SubprocessToolRuntime, CuratedCliToolRuntime]
 
 __all__ = [
     "CONNECTOR_NODES",

@@ -13,8 +13,9 @@ pypdf), so each runs off the event loop, as the ingest pipeline always did.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, ClassVar
+from typing import ClassVar
 
+from tamtree_plugin_sdk import Chunker, DocumentParser
 from tamtree_plugin_sdk.pipeline import Block, ChunkDraft, ChunkerConfig, PipelineContext
 
 from tamtree_nodes.chunking import (
@@ -186,5 +187,17 @@ class RecordsChunker:
 
 
 #: Entry-point targets (`packages/nodes/pyproject.toml`).
-DOCUMENT_PARSERS: list[Any] = [MarkdownParser, HtmlParser, PdfParser, DocxParser, TextParser]
-CHUNKERS: list[Any] = [AutoChunker, HeadingChunker, FixedChunker, WholeChunker, RecordsChunker]
+DOCUMENT_PARSERS: list[type[DocumentParser]] = [
+    MarkdownParser,
+    HtmlParser,
+    PdfParser,
+    DocxParser,
+    TextParser,
+]
+CHUNKERS: list[type[Chunker]] = [
+    AutoChunker,
+    HeadingChunker,
+    FixedChunker,
+    WholeChunker,
+    RecordsChunker,
+]

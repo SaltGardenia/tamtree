@@ -29,6 +29,7 @@ from typing import Any, ClassVar
 from tamtree_plugin_sdk import (
     ExecutionContext,
     Item,
+    Node,
     NodeConfigurationError,
     NodeManifest,
     ProgrammaticNode,
@@ -383,4 +384,4 @@ class MinioReadObjectNode(ProgrammaticNode):
 
 # `tamtree.nodes` entry-point target. Instances, matching how the first-party
 # node package exports its own; the registry accepts a class or a list of either.
-NODES: list[object] = [MinioListObjectsNode(), MinioReadObjectNode()]
+NODES: list[Node] = [MinioListObjectsNode(), MinioReadObjectNode()]
