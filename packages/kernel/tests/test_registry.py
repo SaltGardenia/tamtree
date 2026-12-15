@@ -131,6 +131,14 @@ def test_a_plugin_may_register_its_own_name_again() -> None:
     assert registry.telemetry_exporters()["noop"] is again
 
 
+def test_the_application_can_replace_a_registered_name_on_purpose() -> None:
+    registry = PluginRegistry()
+    registry.register(GROUP_TELEMETRY_EXPORTERS, "noop", _NoopExporter(), plugin="acme-one")
+    fake = _NoopExporter()
+    registry.replace(GROUP_TELEMETRY_EXPORTERS, "noop", fake, plugin="tests")
+    assert registry.telemetry_exporters()["noop"] is fake
+
+
 def test_register_rejects_unknown_group() -> None:
     registry = PluginRegistry()
     with pytest.raises(PluginRefusedError, match="unknown entry-point group"):
