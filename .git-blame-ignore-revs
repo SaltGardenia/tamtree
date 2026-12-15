@@ -10,3 +10,6 @@
 
 # refactor(frontend): move pages into feature folders
 f1a8f454778b8687687f2aaf0baf1b580c6c58d6
+
+# refactor(frontend): move lib into api/, ui/ and feature folders
+85f4bd4c225114d87e2fbf378604f037d06e2a40

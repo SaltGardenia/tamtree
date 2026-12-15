@@ -23,10 +23,17 @@ for editing surfaces, Radix UI primitives.
 - `src/layouts/AppShell.tsx` — owns the page `<h1>` and nav via
   `usePageHeader(...)`; pages never render their own back-link or duplicate
   heading.
-- `src/lib/` — one pure, typed fetch module per resource (mirrors the API,
-  e.g. `agents.ts`, `flows.ts`), plus `api.ts` (fetch wrapper, cookie session
-  auth, `X-Tamtree-Client: studio` header, typed `ApiError`), `session.tsx`,
-  `theme.ts`, `dialog-stack.ts`, `focus-trap.ts`, `use-cursor-pager.ts`.
+- `src/lib/` — code that renders nothing:
+  - `api/`: one pure, typed fetch module per resource (mirrors the API, e.g.
+    `agents.ts`, `flows.ts`), plus `api.ts` (fetch wrapper, cookie session
+    auth, `X-Tamtree-Client: studio` header, typed `ApiError`) and the
+    generated `studio-api.gen.ts`.
+  - `ui/`: shared UI helpers (`theme.ts`, `dialog-stack.ts`, `focus-trap.ts`,
+    `format.ts`, `use-cursor-pager.ts`, the list-page state).
+  - `<feature>/`: helpers only one feature uses, named like `components/`
+    (`flows/flow-hierarchy.ts`).
+  - At the top: app-wide modules such as `session.tsx`.
+  File names are kebab-case.
 - `src/hooks/` — currently just `useRunStream.ts`, the run-log SSE hook.
 - `src/ask/`, `src/editor/`, `src/trust/` — feature-specific subtrees.
 - `App.tsx` — the 37-route table.
@@ -64,7 +71,7 @@ token.
 ## State/API pattern
 
 TanStack Query is used directly in page components (`useQuery`/`useMutation`)
-— there is no per-resource custom-hook wrapper layer. Instead, `src/lib/*.ts`
+— there is no per-resource custom-hook wrapper layer. Instead, `src/lib/api/*.ts`
 files hold pure typed fetch functions the pages call inside `useQuery`
 themselves. Derived/presentational logic (card summaries, rollups) lives in
 dedicated pure `lib/*-card.ts`/`*-rollup.ts` files.
