@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { RunEventOut, RunEventPayload } from '../../lib/flows';
+import type { RunEventOut, RunEventPayload } from '../../lib/api/flows';
 import { findRanges, firstNewMessage, StepInspector, stepLink, tabsFor } from './StepInspector';
 import { turnTree } from './step-tree';
 

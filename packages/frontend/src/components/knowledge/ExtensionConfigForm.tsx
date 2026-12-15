@@ -16,10 +16,10 @@ import { useState } from 'react';
 import { Label, Switch } from '../ui';
 import { CONTROL_CLASS, toText } from '../../editor/controls';
 import type { CredentialRequirement, ParamField } from '../../editor/types';
-import type { Extension, ProbeResult } from '../../lib/extensions';
-import { probeExtension } from '../../lib/extensions';
-import { safeHref } from '../../lib/safe-href';
-import { cn } from '../../lib/utils';
+import type { Extension, ProbeResult } from '../../lib/api/extensions';
+import { probeExtension } from '../../lib/api/extensions';
+import { safeHref } from '../../lib/ui/safe-href';
+import { cn } from '../../lib/ui/utils';
 import {
   CredentialControl,
   JsonControl,

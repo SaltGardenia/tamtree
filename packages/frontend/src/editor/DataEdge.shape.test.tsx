@@ -5,8 +5,8 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const getStepContract = vi.fn();
-vi.mock('../lib/flows', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/flows')>()),
+vi.mock('../lib/api/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/flows')>()),
   getStepContract: (...args: unknown[]) => getStepContract(...args),
 }));
 

@@ -17,16 +17,16 @@ import { useState } from 'react';
 import { CaseIssuesNotice, issueText } from '../../components/evals/CaseIssuesNotice';
 import { Button, Checkbox, Input, Modal, Textarea } from '../../components/ui';
 import type { NodeInstance, NodeManifest } from '../../editor/types';
-import { api } from '../../lib/api';
+import { api } from '../../lib/api/api';
 import {
   type EvalCase,
   type FlowCase,
   createFlowCase,
   flowSuitesKey,
   updateEvalCase,
-} from '../../lib/evals';
-import { assertionClause } from '../../lib/eval-card';
-import { getFlow, getRunDefinition } from '../../lib/flows';
+} from '../../lib/api/evals';
+import { assertionClause } from '../../lib/evals/eval-card';
+import { getFlow, getRunDefinition } from '../../lib/api/flows';
 import { CaseStepSettings } from './CaseStepSettings';
 import {
   CHECK_LABEL,

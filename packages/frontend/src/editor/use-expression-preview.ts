@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { type FieldPreview, previewExpressions } from '../lib/flows';
+import { type FieldPreview, previewExpressions } from '../lib/api/flows';
 
 export const PREVIEW_DEBOUNCE_MS = 350;
 

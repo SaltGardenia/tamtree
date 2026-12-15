@@ -22,10 +22,10 @@ import { Link } from 'react-router';
 
 import { CONTROL_CLASS, toText } from '../../editor/controls';
 import type { ParamField } from '../../editor/types';
-import { listCredentialTypes, listCredentials, oauthAuthorizeUrl } from '../../lib/credentials';
-import { loadParamOptions } from '../../lib/extensions';
-import { isUsable, listKnowledgeBases } from '../../lib/knowledge';
-import { cn } from '../../lib/utils';
+import { listCredentialTypes, listCredentials, oauthAuthorizeUrl } from '../../lib/api/credentials';
+import { loadParamOptions } from '../../lib/api/extensions';
+import { isUsable, listKnowledgeBases } from '../../lib/api/knowledge';
+import { cn } from '../../lib/ui/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
 import { ConnectionStatus } from './ConnectionStatus';
 

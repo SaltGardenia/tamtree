@@ -15,7 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Button, Input, Label, Modal, fieldClass } from '../components/ui';
-import { listFlows } from '../lib/flows';
+import { listFlows } from '../lib/api/flows';
 import { oppositeKind, type ConversionEligibility } from './conversion';
 // The name rule lives with the other mirrors of the server's flow checks.
 import { VARIABLE_NAME, VARIABLE_TYPES } from './flow-lint';

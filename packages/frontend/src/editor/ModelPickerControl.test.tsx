@@ -18,8 +18,8 @@ async function openMenu() {
   return trigger;
 }
 
-import type { ModelCollection } from '../lib/model-collections';
-import type { ModelProfile } from '../lib/models';
+import type { ModelCollection } from '../lib/api/model-collections';
+import type { ModelProfile } from '../lib/api/models';
 import { applySelection, ModelPickerControl } from './ModelPickerControl';
 
 const profile = (name: string, overrides: Partial<ModelProfile> = {}): ModelProfile => ({

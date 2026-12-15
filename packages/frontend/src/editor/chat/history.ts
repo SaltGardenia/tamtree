@@ -25,7 +25,7 @@ import {
   type StudioRun,
   type StudioRunGroupItem,
   type TranscriptEntry,
-} from '../../lib/flows';
+} from '../../lib/api/flows';
 import {
   applyRunEvent,
   continueRunProgress,

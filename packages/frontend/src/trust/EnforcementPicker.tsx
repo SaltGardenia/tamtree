@@ -7,9 +7,9 @@
 
 import type { LucideIcon } from 'lucide-react';
 
-import { ADVISORY_ICON, MANDATORY_ICON } from '../lib/icons';
-import { cn } from '../lib/utils';
-import type { PolicyEnforcement } from '../lib/policies';
+import { ADVISORY_ICON, MANDATORY_ICON } from '../lib/ui/icons';
+import { cn } from '../lib/ui/utils';
+import type { PolicyEnforcement } from '../lib/api/policies';
 
 export const ENFORCEMENT_CHOICES: {
   value: PolicyEnforcement;

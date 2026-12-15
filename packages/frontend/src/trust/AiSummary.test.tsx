@@ -11,8 +11,8 @@ import {
   type GuardrailStats,
   type GuardrailSummary,
   type GuardrailSummaryFingerprint,
-} from '../lib/guardrails';
-import type { Policy } from '../lib/policies';
+} from '../lib/api/guardrails';
+import type { Policy } from '../lib/api/policies';
 import { AiSummary, buildMechanicalSummary, parseSummaryBlocks } from './AiSummary';
 
 const STATS: GuardrailStats = {

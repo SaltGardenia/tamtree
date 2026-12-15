@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { InsightsSummary } from '../lib/insights';
+import type { InsightsSummary } from '../lib/api/insights';
 import { DashboardPage } from './DashboardPage';
 
 const POPULATED: InsightsSummary = {

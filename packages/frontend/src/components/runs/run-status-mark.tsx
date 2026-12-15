@@ -6,7 +6,7 @@
  * markup and that half is strings and a pure function.
  */
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import {
   RUN_STATUS_GLYPH,
   RUN_STATUS_ICON,

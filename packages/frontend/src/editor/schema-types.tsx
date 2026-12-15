@@ -19,7 +19,7 @@
 import { ToggleLeft } from 'lucide-react';
 
 import type { RowType } from './schema-rows';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 export interface TypeMeta {
   /** What a two-character glyph can't say, e.g. "Whole number" for `integer`. */

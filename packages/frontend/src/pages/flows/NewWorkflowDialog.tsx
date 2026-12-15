@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui';
-import type { Folder, Project } from '../../lib/organization';
+import type { Folder, Project } from '../../lib/api/organization';
 import { TemplateThumbnail, WorkflowKindThumbnail } from '../../editor/WorkflowKindThumbnail';
 import type { WorkflowKind } from './FlowsPage';
 

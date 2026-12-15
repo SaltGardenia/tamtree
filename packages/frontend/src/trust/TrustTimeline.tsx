@@ -15,8 +15,8 @@
 
 import { useState, type KeyboardEvent } from 'react';
 
-import type { GuardrailBucketOut } from '../lib/guardrails';
-import { formatWith } from '../lib/format';
+import type { GuardrailBucketOut } from '../lib/api/guardrails';
+import { formatWith } from '../lib/ui/format';
 
 export interface TrustTimelineProps {
   points: GuardrailBucketOut[];

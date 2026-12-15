@@ -13,7 +13,7 @@
  * only invalidates this query; it never feeds a second reader.
  */
 
-import type { RunEventOut, StudioRun } from './flows';
+import type { RunEventOut, StudioRun } from './api/flows';
 
 /** What a parked run is asking, read off the `awaiting_human` frame. */
 export interface PendingApproval {

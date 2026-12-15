@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { CredentialTypeSpec } from '../../lib/credentials';
+import type { CredentialTypeSpec } from '../../lib/api/credentials';
 import { CredentialSecretFields } from './CredentialFields';
 
 const youtube: CredentialTypeSpec = {

@@ -43,8 +43,8 @@
  * instead of claiming an override.
  */
 
-import type { Agent } from '../lib/agents';
-import { collectionLabel } from '../lib/model-collections';
+import type { Agent } from '../lib/api/agents';
+import { collectionLabel } from '../lib/api/model-collections';
 import {
   memberPersonaId,
   memberPolicyIds,

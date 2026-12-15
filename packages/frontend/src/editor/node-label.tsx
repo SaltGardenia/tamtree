@@ -17,7 +17,7 @@
  * `TamtreeNode`.
  */
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { TILE_SIZE } from './tiles';
 
 /** How wide a name or meta line may run before it truncates. Wider than the

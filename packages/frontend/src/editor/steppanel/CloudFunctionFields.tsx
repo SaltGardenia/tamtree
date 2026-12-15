@@ -37,8 +37,8 @@ import {
   SelectValue,
 } from '../../components/ui';
 import { ConnectionStatus } from '../../components/fields/ConnectionStatus';
-import { describeCloudFunction, listCloudFunctions } from '../../lib/cloud-functions';
-import { listCredentials, listCredentialTypes } from '../../lib/credentials';
+import { describeCloudFunction, listCloudFunctions } from '../../lib/api/cloud-functions';
+import { listCredentials, listCredentialTypes } from '../../lib/api/credentials';
 import { PanelField } from '../PanelField';
 
 /** Pages fetched for the list before it stops asking: the provider pages at 50,

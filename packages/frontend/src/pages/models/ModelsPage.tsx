@@ -42,8 +42,8 @@ import {
   Tr,
   useToast,
 } from '../../components/ui';
-import { byKey, byNameThenId, timeValue, type SortValue } from '../../lib/compare';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
+import { byKey, byNameThenId, timeValue, type SortValue } from '../../lib/ui/compare';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
 import { providerLabel } from '../../lib/model-providers';
 import {
   deleteModelProfile,
@@ -51,7 +51,7 @@ import {
   modalityLabel,
   updateModelProfile,
   type ModelProfile,
-} from '../../lib/models';
+} from '../../lib/api/models';
 
 type SortKey = 'name' | 'model' | 'for' | 'updated';
 

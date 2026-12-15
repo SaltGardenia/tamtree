@@ -12,10 +12,10 @@
  * not append).
  */
 import { LOAD_OPTIONS_METHODS } from '../components/fields/paramFields';
-import { listApps } from './apps';
-import { listDigests } from './flows';
-import { detectorCopy, listGuardrails } from './guardrails';
-import { isUsable, listKnowledgeBases } from './knowledge';
+import { listApps } from './api/apps';
+import { listDigests } from './api/flows';
+import { detectorCopy, listGuardrails } from './api/guardrails';
+import { isUsable, listKnowledgeBases } from './api/knowledge';
 
 /** `Search Knowledge`'s knowledge-base picker. */
 LOAD_OPTIONS_METHODS.knowledge_bases = async () => {

@@ -63,8 +63,8 @@ import {
   getNodeOutput,
   getRunSteps,
   testStep,
-} from '../../lib/flows';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/flows';
+import { cn } from '../../lib/ui/utils';
 import { type Catalog, fieldDragKey } from '../insertpicker/catalog';
 import { buildExpressionCatalog, VARIABLES_GROUP_ID } from '../insertpicker/expression-adapter';
 import { InsertPanel } from '../insertpicker/InsertPicker';
@@ -96,7 +96,7 @@ import { TestStepPlan, WorkbenchHeader } from './WorkbenchHeader';
 import { TestsMenu } from './CaseStrip';
 import { AgentActions } from './AgentActions';
 import { CaseControls, useCaseMock } from './CaseControls';
-import type { FixtureMock } from '../../lib/evals';
+import type { FixtureMock } from '../../lib/api/evals';
 import { shortRunId } from '../use-editor-run';
 import type { RunChange } from '../staleness';
 import type { SendPlanSteps } from '../send-plan';

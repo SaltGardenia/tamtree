@@ -11,7 +11,7 @@
  * constraints this system doesn't need.
  */
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 interface ProviderMark {
   abbr: string;

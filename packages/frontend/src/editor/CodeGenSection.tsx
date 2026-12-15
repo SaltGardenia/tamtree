@@ -13,8 +13,8 @@
 import { Sparkles } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 
-import { diffLines, generateCode, type CodeGenMode, type DiffLine } from '../lib/codegen';
-import { cn } from '../lib/utils';
+import { diffLines, generateCode, type CodeGenMode, type DiffLine } from '../lib/api/codegen';
+import { cn } from '../lib/ui/utils';
 
 export interface CodeGenState {
   /** Open the prompt bar. `fix` pre-fills from the failed run. */

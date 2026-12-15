@@ -2,7 +2,7 @@
  * /skills/:id — read, edit and re-check one SKILL.md.
  *
  * Replaces the read-only viewer this route used to be: skills had no edit
- * affordance at all, which is why `updateSkill` existed in `lib/skills.ts`
+ * affordance at all, which is why `updateSkill` existed in `lib/api/skills.ts`
  * and was never called from anywhere. Laid out on the shared detail
  * primitives (the `detail-page` benchmark, which named this page in its
  * retrofit backlog): `PageHeader` hero, a two-column grid of editor sections
@@ -40,16 +40,16 @@ import { useSkillEditor } from '../components/skills/useSkillEditor';
 import { InstructionsEditor } from '../components/editor/InstructionsEditor';
 import { Button, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, IdentityTile, Input, Label, Menu, MenuContent, MenuItem, MenuTrigger, MetaBar, Notice, PageHeader, RailEmpty, RailStat, RailWidget, Section, Skeleton, StatusDot, StickyActionBar, Tooltip, useToast, Timestamp } from '../components/ui';
 import { useLeaveGuard, usePageHeader } from '../layouts/AppShell';
-import { ApiError } from '../lib/api';
-import { useRecordOpen } from '../lib/search';
+import { ApiError } from '../lib/api/api';
+import { useRecordOpen } from '../lib/api/search';
 import {
   attachmentLabel,
   hasUpdateAvailable,
   provenanceLabel,
   repoLabel,
   skillStatus,
-} from '../lib/skill-card';
-import { checkSkillUpstream, deleteSkill, type Skill } from '../lib/skills';
+} from '../lib/skills/skill-card';
+import { checkSkillUpstream, deleteSkill, type Skill } from '../lib/api/skills';
 import { NAME_MAX_LENGTH } from '../lib/skillmd';
 
 

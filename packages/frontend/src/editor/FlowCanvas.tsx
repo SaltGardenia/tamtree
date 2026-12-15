@@ -65,10 +65,10 @@ import { hasAgentTrace } from '../components/runs/AgentTracePanel';
 import { RunDetailsFold } from '../components/runs/RunDetailsFold';
 import { RunSwitcher } from '../components/runs/RunSwitcher';
 import { runProgress } from '../components/runs/run-hero';
-import { runTraceLinks } from '../lib/observability';
+import { runTraceLinks } from '../lib/api/observability';
 import type { RunOverallStatus } from '../components/runs/runtree/run-detail';
 import { Button, SegmentedTabs, useToast } from '../components/ui';
-import { ApiError } from '../lib/api';
+import { ApiError } from '../lib/api/api';
 import {
   createFlow,
   getFlow,
@@ -82,7 +82,7 @@ import {
   publishFlow,
   type StudioFlow,
   type TriggerHealth,
-} from '../lib/flows';
+} from '../lib/api/flows';
 import { pendingApproval } from '../lib/run-approval';
 import { parseRunFailure } from '../lib/run-errors';
 import { convergeLanes } from './edge-lanes';
@@ -92,7 +92,7 @@ import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
 import { RunPlanPanel, type RunPlanPanelProps } from './RunPlanPanel';
 import { DEFAULT_CANVAS_TOOL, gesturesFor, toolForKeyCode } from './canvas-tool';
 import type { CanvasTool } from './canvas-tool';
-import { openGlobalSearch } from '../lib/search';
+import { openGlobalSearch } from '../lib/api/search';
 import { CommandPalette, type Command } from './CommandPalette';
 import { EmptyCanvasState } from './EmptyCanvasState';
 import { AddStepDialog } from './AddStepDialog';
@@ -242,7 +242,7 @@ import {
 } from './members-projection';
 import { nodeIdProblem, renameRefsInParams } from './node-rename';
 import { AgentDriftContext } from './AgentReferenceControl';
-import type { AgentDrift } from '../lib/flows';
+import type { AgentDrift } from '../lib/api/flows';
 
 const NO_DRIFT: readonly AgentDrift[] = [];
 import { ComposerChatPanel } from './ComposerChatPanel';
@@ -273,7 +273,7 @@ import { type RunChange, changedSince, runChangeFor, staleDownstream } from './s
 import { type BuildProgress, buildProgress } from './build-progress';
 import { attemptsFor, useAttemptsRevision } from './steppanel/attempts';
 import { useTestWith } from './use-test-with';
-import { flowSuitesKey, getFlowSuites } from '../lib/evals';
+import { flowSuitesKey, getFlowSuites } from '../lib/api/evals';
 import { type Rail, railFor } from './steppanel/step-rail';
 import type { InboundSource } from './steppanel/MergeInputsCard';
 import { arePortsCompatible } from './ports';
@@ -306,8 +306,8 @@ import type {
   PortType,
   VariableSpec,
 } from './types';
-import { listAgents } from '../lib/agents';
-import { cn } from '../lib/utils';
+import { listAgents } from '../lib/api/agents';
+import { cn } from '../lib/ui/utils';
 import { CaseScopeBand } from './CaseScopeBand';
 import { RunDataBand } from './RunDataBand';
 import { caseEditHref } from './CaseUnfitDialog';

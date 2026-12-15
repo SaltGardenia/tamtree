@@ -15,7 +15,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { createModelProfile, type ModelProfile } from '../../lib/models';
+import { createModelProfile, type ModelProfile } from '../../lib/api/models';
 import { Button, SlidePanel } from '../ui';
 import {
   EMPTY_MODEL_PROFILE_FORM,

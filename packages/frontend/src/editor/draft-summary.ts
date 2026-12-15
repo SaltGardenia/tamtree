@@ -12,7 +12,7 @@
  *   rows of a field list, not the one `fields` param that holds them.
  */
 
-import type { DraftRevision, DraftSource, DraftSummary } from '../lib/flows';
+import type { DraftRevision, DraftSource, DraftSummary } from '../lib/api/flows';
 import { equalValue } from './diff';
 import type { FlowDefinition, NodeInstance } from './types';
 

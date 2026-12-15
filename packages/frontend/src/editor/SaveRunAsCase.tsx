@@ -19,14 +19,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button, Checkbox, Field, Input, Modal, Table, Td, Th, Tr } from '../components/ui';
-import { assertionClause } from '../lib/eval-card';
+import { assertionClause } from '../lib/evals/eval-card';
 import {
   type EvalAssertion,
   type SeededCase,
   flowSuitesKey,
   saveFlowCaseFromRun,
   updateEvalCase,
-} from '../lib/evals';
+} from '../lib/api/evals';
 import { type Selection, overridesFor, selectionFor } from './case-config';
 import { KeepConfigSection } from './KeepConfigSection';
 import { shortRunId } from './use-editor-run';

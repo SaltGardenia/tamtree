@@ -9,14 +9,14 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Extension } from '../../lib/extensions';
+import type { Extension } from '../../lib/api/extensions';
 import {
   DEFAULT_PIPELINE,
   DEFAULT_QUERY_PIPELINE,
   storedPipeline,
   storedQueryPipeline,
   type KnowledgeBase,
-} from '../../lib/knowledge';
+} from '../../lib/api/knowledge';
 import { PipelineSettings, type PipelineDraft } from './PipelineSettings';
 
 const ext = (family: string, name: string, overrides: Partial<Extension> = {}): Extension => ({
@@ -64,9 +64,9 @@ const FAMILIES: Record<string, Extension[]> = {
   ],
 };
 
-vi.mock('../../lib/extensions', async () => {
-  const actual = await vi.importActual<typeof import('../../lib/extensions')>(
-    '../../lib/extensions',
+vi.mock('../../lib/api/extensions', async () => {
+  const actual = await vi.importActual<typeof import('../../lib/api/extensions')>(
+    '../../lib/api/extensions',
   );
   return {
     ...actual,

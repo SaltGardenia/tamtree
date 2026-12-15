@@ -31,7 +31,7 @@
 import { AlertTriangle, ChevronDown, Hand, History, RotateCcw } from 'lucide-react';
 
 import { Button, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Switch, Timestamp, Tooltip } from '../components/ui';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { activeLine, pausedTriggersTitle } from './live-triggers';
 import { liveStatus } from './toolbar-layout';
 

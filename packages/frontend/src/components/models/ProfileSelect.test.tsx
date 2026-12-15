@@ -7,7 +7,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ProfileSelect } from './ProfileSelect';
-import type { ModelProfile } from '../../lib/models';
+import type { ModelProfile } from '../../lib/api/models';
 
 beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();

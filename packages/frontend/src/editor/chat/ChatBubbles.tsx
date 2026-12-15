@@ -7,8 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Markdown } from '../../components/templates/ReadmeMarkdown';
 import { Badge, Button, Input } from '../../components/ui';
-import type { QueuedMessage } from '../../lib/conversations';
-import { cn } from '../../lib/utils';
+import type { QueuedMessage } from '../../lib/api/conversations';
+import { cn } from '../../lib/ui/utils';
 import { CodeEditor } from '../CodeEditor';
 import type {
   AnswerCitation,

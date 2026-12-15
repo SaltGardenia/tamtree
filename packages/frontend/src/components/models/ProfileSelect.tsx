@@ -25,7 +25,7 @@
 
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../ui';
 import { buildModelChoices } from '../../lib/model-choices';
-import type { Modality, ModelProfile } from '../../lib/models';
+import type { Modality, ModelProfile } from '../../lib/api/models';
 
 /** The leading option, and what an empty stored value means on this surface. */
 export interface ProfileSelectEmpty {

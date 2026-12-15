@@ -33,10 +33,10 @@ import {
   getWebhookCapture,
   stopWebhookCapture,
   type WebhookCapture,
-} from '../lib/flows';
-import { cn } from '../lib/utils';
+} from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { rowsFromSample, schemaFromRows } from './schema-rows';
-import { formatTime } from '../lib/format';
+import { formatTime } from '../lib/ui/format';
 
 /** How often to ask "has anything arrived". Two seconds is the gate banner's
  *  cadence and is fast enough that the answer feels immediate on a URL you

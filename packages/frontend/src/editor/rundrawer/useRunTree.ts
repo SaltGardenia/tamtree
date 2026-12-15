@@ -32,7 +32,7 @@ import {
   RUN_STEP_PASS_SEP,
   RUN_STEP_PATH_SEP,
   type StepOut,
-} from '../../lib/flows';
+} from '../../lib/api/flows';
 import type { NodeRunState, RunProgress } from '../run';
 import { parseStepFailure } from '../../lib/run-errors';
 import { isRunInFlight } from '../use-editor-run';

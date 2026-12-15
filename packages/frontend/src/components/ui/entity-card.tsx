@@ -15,7 +15,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { Skeleton } from './skeleton';
 
 export interface EntityCardProps {

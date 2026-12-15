@@ -20,7 +20,7 @@ import {
   type ExtensionRoute,
 } from './ext/registry';
 import { AppShell } from './layouts/AppShell';
-import { useEdition } from './lib/edition';
+import { useEdition } from './lib/api/edition';
 // Side-effect import: fills the `load_options_method` registry the param
 // panel's dynamic dropdowns read. Here rather than in `main.tsx` so a test
 // that mounts `App` gets the same dropdowns the app has.

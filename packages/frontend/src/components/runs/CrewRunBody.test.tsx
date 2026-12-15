@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import type { RunEventOut } from '../../lib/flows';
+import type { RunEventOut } from '../../lib/api/flows';
 import { crewParts, isConversationRun } from './AgentTracePanel';
 import {
   CrewRunBody,

@@ -12,8 +12,8 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
-import { type FlowCase, flowSuitesKey, getFlowSuites } from '../lib/evals';
-import { getNodeOutput } from '../lib/flows';
+import { type FlowCase, flowSuitesKey, getFlowSuites } from '../lib/api/evals';
+import { getNodeOutput } from '../lib/api/flows';
 import type { PinnedItem } from './types';
 import { useTestWith } from './use-test-with';
 

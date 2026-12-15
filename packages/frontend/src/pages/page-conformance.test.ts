@@ -474,7 +474,7 @@ const ALLOW: Record<string, string[]> = {
        - the widget builder's `DEFAULT_ACCENT` used to be here, for the same
          reason — a colour the *customer* picks, data with a hex shape rather
          than a token, shipped into someone else's stylesheet. It now lives in
-         `src/lib/widgets.ts` beside the rest of the widget domain, which this
+         `src/lib/api/widgets.ts` beside the rest of the widget domain, which this
          glob does not scan, so the entry is gone rather than moved.
        - `editor/brand-marks/*` — the same reasoning as `AppShell`'s
          logo, at canvas scale: eight vendored, official multicolour SVGs

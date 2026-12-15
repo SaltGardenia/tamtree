@@ -24,8 +24,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Shuffle } from 'lucide-react';
 
-import { getNodeOutput } from '../../lib/flows';
-import { cn } from '../../lib/utils';
+import { getNodeOutput } from '../../lib/api/flows';
+import { cn } from '../../lib/ui/utils';
 import type { PortSpec } from '../types';
 import { CompactEmpty, StepCard } from './StepCard';
 

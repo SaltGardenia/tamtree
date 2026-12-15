@@ -24,8 +24,8 @@ import {
   MenuItem,
   MenuTrigger,
 } from '../../components/ui';
-import { cn } from '../../lib/utils';
-import { getRunPlan, type PlanStep, type TestStepMode } from '../../lib/flows';
+import { cn } from '../../lib/ui/utils';
+import { getRunPlan, type PlanStep, type TestStepMode } from '../../lib/api/flows';
 import type { SendPlanSteps } from '../send-plan';
 import { shortRunId } from '../use-editor-run';
 import type { TestWithSelection } from '../use-test-with';

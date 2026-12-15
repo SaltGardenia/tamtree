@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { AuditEntry } from '../lib/workspace';
+import type { AuditEntry } from '../lib/api/workspace';
 import { ChangeHistory } from './ChangeHistory';
 import { withPermissions } from '../test/permissions';
 

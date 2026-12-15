@@ -14,8 +14,8 @@ import { Bot, History } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { RailEmpty, RailStat, RailWidget, Timestamp } from '../../components/ui';
-import type { Agent } from '../../lib/agents';
-import type { Persona } from '../../lib/personas';
+import type { Agent } from '../../lib/api/agents';
+import type { Persona } from '../../lib/api/personas';
 
 /** Every agent whose voice is this persona. Derived from the agents the
  *  workspace already has in cache rather than from an endpoint of its own —

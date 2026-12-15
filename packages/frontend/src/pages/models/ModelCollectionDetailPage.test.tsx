@@ -15,7 +15,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { ModelCollection } from '../../lib/model-collections';
+import type { ModelCollection } from '../../lib/api/model-collections';
 import { ModelCollectionDetailPage } from './ModelCollectionDetailPage';
 
 vi.mock('../../layouts/AppShell', () => ({

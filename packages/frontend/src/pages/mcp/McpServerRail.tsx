@@ -13,9 +13,9 @@ import { Activity, Cable, Users, Wrench } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { RailEmpty, RailStat, RailWidget, Skeleton, Sparkline, Timestamp } from '../../components/ui';
-import type { McpServerRollupItem } from '../../lib/mcp-rollup';
-import { authTypeLabel } from '../../lib/mcp-server-card';
-import type { McpServer, McpServerUsageAgent, Tool } from '../../lib/tools';
+import type { McpServerRollupItem } from '../../lib/mcp/mcp-rollup';
+import { authTypeLabel } from '../../lib/mcp/mcp-server-card';
+import type { McpServer, McpServerUsageAgent, Tool } from '../../lib/api/tools';
 
 const nf = new Intl.NumberFormat('en-US');
 

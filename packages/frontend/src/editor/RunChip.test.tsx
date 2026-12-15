@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { StudioRun } from '../lib/flows';
+import type { StudioRun } from '../lib/api/flows';
 import { newRunProgress, type RunProgress } from './run';
 import { RunChip } from './RunChip';
 

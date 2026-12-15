@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router';
 
 import { CaseIssuesNotice } from '../components/evals/CaseIssuesNotice';
 import { Button, Modal } from '../components/ui';
-import type { FlowCase } from '../lib/evals';
+import type { FlowCase } from '../lib/api/evals';
 
 /** Where a case is edited: its suite on the Evals page, opened on the case. */
 export const caseEditHref = (testCase: FlowCase) => `/evals/${testCase.suite_id}?case=${testCase.id}`;

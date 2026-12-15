@@ -35,7 +35,7 @@ import {
   TabsTrigger,
   Timestamp,
 } from '../components/ui';
-import { pageCountOf } from '../lib/pagination';
+import { pageCountOf } from '../lib/ui/pagination';
 import {
   SEARCH_KINDS,
   kindInfo,
@@ -44,7 +44,7 @@ import {
   type SearchGroup,
   type SearchHit,
   type SearchKind,
-} from '../lib/search';
+} from '../lib/api/search';
 import { Sparkline, runs7d } from '../layouts/SearchPreview';
 import { Snippet, metaPill } from '../layouts/search-hit';
 

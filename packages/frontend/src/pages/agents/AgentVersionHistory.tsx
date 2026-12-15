@@ -16,8 +16,8 @@ import { useState } from 'react';
 import { versionToUpdate } from '../../components/attachments/agent-form';
 import type { AgentEditor } from '../../components/attachments/useAgentEditor';
 import { ConfirmDialog, Pager, RailEmpty, RailWidget, Skeleton, SlidePanel, Timestamp, useToast } from '../../components/ui';
-import { deriveChangeSummary } from '../../lib/agent-version-summary';
-import { type AgentVersionSummary, getAgentVersion, getAgentVersions } from '../../lib/agents';
+import { deriveChangeSummary } from '../../lib/agents/agent-version-summary';
+import { type AgentVersionSummary, getAgentVersion, getAgentVersions } from '../../lib/api/agents';
 
 const RAIL_ROW_COUNT = 5;
 const PAGE_SIZE = 20;

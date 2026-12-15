@@ -43,10 +43,10 @@ import {
   hasNewAgents,
   postComposerMessage,
   type ComposerChatTurn,
-} from '../lib/composer';
-import { listModelProfiles } from '../lib/models';
-import { builtinHead, listModelCollections } from '../lib/model-collections';
-import { cn } from '../lib/utils';
+} from '../lib/api/composer';
+import { listModelProfiles } from '../lib/api/models';
+import { builtinHead, listModelCollections } from '../lib/api/model-collections';
+import { cn } from '../lib/ui/utils';
 import { changesBetween } from './composer/proposal';
 import { ComposerInputBar } from './composer/ComposerInputBar';
 import { ComposerMessageList } from './composer/ComposerMessages';

@@ -31,8 +31,8 @@ import { useAttachmentCatalogs } from '../../components/attachments/useAttachmen
 import { TemplateOriginChip } from '../../components/TemplateOriginChip';
 import { Button, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, MetaBar, PageHeader, Skeleton, StickyActionBar, useToast } from '../../components/ui';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { getAgentInsights } from '../../lib/agents';
-import { useRecordOpen } from '../../lib/search';
+import { getAgentInsights } from '../../lib/api/agents';
+import { useRecordOpen } from '../../lib/api/search';
 import { AgentHeaderActions } from './AgentHeaderActions';
 import { AgentInsightsRail } from './AgentInsightsRail';
 import { AgentUsagePopover } from './AgentUsagePopover';

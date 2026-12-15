@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { StudioConversation, StudioRun } from '../../lib/flows';
+import type { StudioConversation, StudioRun } from '../../lib/api/flows';
 import { applyRunEvent } from '../run';
 import { reopenConversation } from './history';
 

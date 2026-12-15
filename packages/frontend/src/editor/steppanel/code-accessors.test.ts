@@ -44,7 +44,7 @@ describe('subscriptPath', () => {
   });
 
   it('matches what a contract already carries, so both sources insert one string', () => {
-    // `ContractField.expression` is this exact shape (`lib/flows.ts`). The
+    // `ContractField.expression` is this exact shape (`lib/api/flows.ts`). The
     // property that matters: a step going from never-run to run-once must not
     // start teaching a different string for the same field.
     expect(subscriptPath('customer.name')).toBe('["customer"]["name"]');

@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { Widget } from '../../lib/widgets';
+import type { Widget } from '../../lib/api/widgets';
 import { HeaderHarness } from '../../test/header-harness';
 import { WidgetDetailPage } from './WidgetDetailPage';
 import { flow, json, stubRadixJsdom, widget } from './widget-fixtures';

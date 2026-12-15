@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ExpressionModeField } from './ExpressionModeField';
 import { FIELD_DRAG_MIME, fieldDragKey } from './insertpicker/catalog';
-import type { ContractField, StepContract } from '../lib/flows';
+import type { ContractField, StepContract } from '../lib/api/flows';
 
 beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();

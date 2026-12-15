@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { GuardrailBadge, OpenItemsList, RetractedBubble, RunBanner } from '../chat/ChatBubbles';
 import type { ChatItem } from '../run';
 import type { ProposedChange } from './proposal';

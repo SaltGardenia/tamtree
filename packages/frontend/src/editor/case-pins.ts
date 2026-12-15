@@ -9,7 +9,7 @@
  * case shows up the same way as one typed here.
  */
 
-import type { FixtureMock } from '../lib/evals';
+import type { FixtureMock } from '../lib/api/evals';
 import type { NodeManifest } from './types';
 
 /** A pin's record, when the case replays it. An unpinned step (`replay:

@@ -32,8 +32,8 @@ import { ArrowDown, ArrowLeft, ArrowUp, Check, Copy, MoreHorizontal, Trash2 } fr
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CountChip, Input, Label, Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Textarea, Tooltip } from '../components/ui';
-import type { StepContract } from '../lib/flows';
-import { cn } from '../lib/utils';
+import type { StepContract } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { ExpressionModeField } from './ExpressionModeField';
 import type { VariableSpec } from './types';
 import type { UpstreamRef } from './upstream-ref';

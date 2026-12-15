@@ -7,7 +7,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface CardGridProps {
   /** Minimum card width before the grid wraps to fewer columns. */

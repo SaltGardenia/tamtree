@@ -19,11 +19,11 @@ import { ChevronRight, CornerDownRight } from 'lucide-react';
 import { RunFailureChip } from '../../components/runs/RunFailureBanner';
 import { RunStatusBadge, startedByLabel } from '../../components/runs/RunStatusBadge';
 import { Badge, Td, Tr, Timestamp } from '../../components/ui';
-import { formatDuration, formatRunVersion, runDurationMs } from '../../lib/format';
-import type { StudioRun } from '../../lib/flows';
+import { formatDuration, formatRunVersion, runDurationMs } from '../../lib/ui/format';
+import type { StudioRun } from '../../lib/api/flows';
 import { parseRunFailure } from '../../lib/run-errors';
 import { turnLabel } from '../../lib/run-grouping';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { runDetailText, runRowTone } from './run-list';
 import { shortRunId } from '../use-editor-run';
 

@@ -17,8 +17,8 @@ import {
   updateMemory,
   type Memory,
   type MemoryFilters,
-} from '../lib/memories';
-import { cn } from '../lib/utils';
+} from '../lib/api/memories';
+import { cn } from '../lib/ui/utils';
 
 export function MemoriesPage() {
   const queryClient = useQueryClient();

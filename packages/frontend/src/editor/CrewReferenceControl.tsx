@@ -18,11 +18,11 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api } from '../lib/api';
-import { listFlows, type StudioFlowSummary } from '../lib/flows';
+import { api } from '../lib/api/api';
+import { listFlows, type StudioFlowSummary } from '../lib/api/flows';
 import { createStarterFlow } from '../pages/flows/FlowsPage';
 import type { NodeManifest } from './types';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { OpenChildLink } from './drill-in';
 import { CONTROL_CLASS } from './controls';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui';

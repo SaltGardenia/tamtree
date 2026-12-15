@@ -3,13 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SeededCase } from '../lib/evals';
+import type { SeededCase } from '../lib/api/evals';
 
 const saveFlowCaseFromRun = vi.fn();
 const updateEvalCase = vi.fn();
 
-vi.mock('../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/evals')>()),
+vi.mock('../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/evals')>()),
   saveFlowCaseFromRun: (...args: unknown[]) => saveFlowCaseFromRun(...args),
   updateEvalCase: (...args: unknown[]) => updateEvalCase(...args),
 }));

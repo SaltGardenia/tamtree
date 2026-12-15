@@ -17,7 +17,7 @@
  * view renders — one `useMemo`, two renderers, so the two views can never
  * disagree about which agents match the current filters. The Cards/Table
  * choice persists to `localStorage` (`tamtree.agents.view`), guarded the same
- * way `lib/theme.ts` guards its own read — a corrupt or absent value falls
+ * way `lib/ui/theme.ts` guards its own read — a corrupt or absent value falls
  * back to Cards rather than throwing.
  */
 
@@ -28,18 +28,18 @@ import { Link, useNavigate } from 'react-router';
 
 import { AgentInitialTile } from '../../components/agents/AgentInitialTile';
 import { Button, CARD_TABLE_VIEW_OPTIONS, CardGrid, CountChip, EmptyState, EntityCard, EntityCardSkeleton, FilterBar, FilterChip, Identifier, LIST_PAGE_FRAME, ListToolbar, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, ModelChip, PageHeader, Pagination, Skeleton, SortableTh, SortChip, Sparkline, StatStrip, StatTile, TabCount, Table, TableFrame, Tabs, TabsList, TabsTrigger, Tooltip, Td, TdTitle, Th, Timestamp, Tr, ViewToggle, useToast, TdDate } from '../../components/ui';
-import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../../lib/compare';
-import { useListPipeline } from '../../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
-import { useListView } from '../../lib/list-view';
-import { agentAttentionTone, agentCapabilityChips } from '../../lib/agent-card';
-import { getAgentsRollup, type AgentRollupEntry, type AgentRollupTotals } from '../../lib/agent-rollup';
-import { countOrDash } from '../../lib/format';
-import { type Agent, deleteAgent, listAgents } from '../../lib/agents';
-import { listModelProfiles, type ModelProfile } from '../../lib/models';
-import { usePinned } from '../../lib/pinned';
-import { spendVolumeDelta, volumeDelta } from '../../lib/stat-delta';
-import { cn } from '../../lib/utils';
+import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../../lib/ui/compare';
+import { useListPipeline } from '../../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
+import { useListView } from '../../lib/ui/list-view';
+import { agentAttentionTone, agentCapabilityChips } from '../../lib/agents/agent-card';
+import { getAgentsRollup, type AgentRollupEntry, type AgentRollupTotals } from '../../lib/agents/agent-rollup';
+import { countOrDash } from '../../lib/ui/format';
+import { type Agent, deleteAgent, listAgents } from '../../lib/api/agents';
+import { listModelProfiles, type ModelProfile } from '../../lib/api/models';
+import { usePinned } from '../../lib/ui/pinned';
+import { spendVolumeDelta, volumeDelta } from '../../lib/ui/stat-delta';
+import { cn } from '../../lib/ui/utils';
 
 const nf = new Intl.NumberFormat('en-US');
 const money = (value: string | number) => `$${Number(value).toFixed(2)}`;
@@ -659,7 +659,7 @@ export function AgentsPage() {
 
   const needle = search.trim().toLowerCase();
 
-  /* The partition-sort-concatenate is now `lib/list-pipeline`, which does
+  /* The partition-sort-concatenate is now `lib/ui/list-pipeline`, which does
      the same four steps for every listing and returns the **clamped** page —
      filtering can shrink the set under the page you are standing on, and page 4
      of a two-page set renders an empty panel over a non-empty list. */

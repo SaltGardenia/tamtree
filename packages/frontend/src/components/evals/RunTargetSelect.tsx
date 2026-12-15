@@ -12,10 +12,10 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
-import type { EvalTarget } from '../../lib/evals';
-import { listFlowVersions } from '../../lib/flows';
-import { formatRunVersion } from '../../lib/format';
-import { cn } from '../../lib/utils';
+import type { EvalTarget } from '../../lib/api/evals';
+import { listFlowVersions } from '../../lib/api/flows';
+import { formatRunVersion } from '../../lib/ui/format';
+import { cn } from '../../lib/ui/utils';
 
 const encode = (target: EvalTarget) => (typeof target === 'number' ? `v${target}` : target);
 const decode = (value: string): EvalTarget =>

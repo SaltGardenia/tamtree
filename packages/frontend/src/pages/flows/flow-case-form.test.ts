@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { NodeInstance, NodeManifest } from '../../editor/types';
-import type { FlowCase } from '../../lib/evals';
+import type { FlowCase } from '../../lib/api/evals';
 import {
   caseFromForm,
   crewCaseFromForm,

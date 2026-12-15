@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PlanSource, PlanStep } from '../lib/flows';
+import type { PlanSource, PlanStep } from '../lib/api/flows';
 import {
   beforeSummary,
   canSendAll,

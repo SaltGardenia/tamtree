@@ -4,8 +4,8 @@ import type { ComponentProps } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { GuardrailRule } from '../../lib/guardrails';
-import type { ModelProfile } from '../../lib/models';
+import type { GuardrailRule } from '../../lib/api/guardrails';
+import type { ModelProfile } from '../../lib/api/models';
 import { AddRuleWizard } from './AddRuleWizard';
 import { withPermissions } from '../../test/permissions';
 

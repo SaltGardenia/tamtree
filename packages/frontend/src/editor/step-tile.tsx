@@ -45,7 +45,7 @@
 import { Handle, Position, useConnection } from '@xyflow/react';
 import type { CSSProperties, ReactNode } from 'react';
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { NodeIcon } from './node-icons';
 import { DATA_PORT_TYPES, PORT_COLORS } from './ports';
 import {

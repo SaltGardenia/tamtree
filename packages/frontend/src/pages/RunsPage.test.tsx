@@ -8,7 +8,7 @@ import type {
   StudioRun,
   StudioRunGroupItem,
   TriggerAttention,
-} from '../lib/flows';
+} from '../lib/api/flows';
 import { RunsPage } from './RunsPage';
 
 const run = (overrides: Partial<StudioRun>): StudioRun => ({

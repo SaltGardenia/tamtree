@@ -9,7 +9,7 @@
 
 import { unionColumns } from '../../components/runs/runtree/ItemRecords';
 import { Table, Td, Th, Tr } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import type { PinnedItem } from '../types';
 
 /** Rows past this go to the run page; a drawer table is a glance. */

@@ -37,9 +37,9 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { isTraceCheckError } from '../../lib/guardrails';
-import { safeHref } from '../../lib/safe-href';
-import { cn } from '../../lib/utils';
+import { isTraceCheckError } from '../../lib/api/guardrails';
+import { safeHref } from '../../lib/ui/safe-href';
+import { cn } from '../../lib/ui/utils';
 import {
   costSourceNote,
   formatTokens,
@@ -47,11 +47,11 @@ import {
   formatUsd,
   weakestCostSource,
   type CostSource,
-} from '../../lib/format';
+} from '../../lib/ui/format';
 import { runDurationLabel } from './runtree/run-detail';
 import { startedByLabel } from './RunStatusBadge';
 import { TrustStatusBadge, trustStatusLabel } from '../../trust/TrustStatusBadge';
-import type { RunEventOut, StepOut, StudioRun } from '../../lib/flows';
+import type { RunEventOut, StepOut, StudioRun } from '../../lib/api/flows';
 import type { ExtensionRunTraceLink } from '../../ext/registry';
 import type { RunUsage } from './run-usage';
 import { Timestamp } from '../ui/timestamp';

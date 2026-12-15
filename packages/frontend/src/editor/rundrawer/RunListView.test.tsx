@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { StudioConversationGroup, StudioRun } from '../../lib/flows';
+import type { StudioConversationGroup, StudioRun } from '../../lib/api/flows';
 import { RunListView } from './RunListView';
 import { useRunList } from './useRunList';
 

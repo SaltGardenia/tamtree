@@ -14,7 +14,7 @@
  * line of text under the field.
  */
 
-import type { ContractField, StepContract } from '../lib/flows';
+import type { ContractField, StepContract } from '../lib/api/flows';
 import {
   makeJsonRef,
   makePathRef,

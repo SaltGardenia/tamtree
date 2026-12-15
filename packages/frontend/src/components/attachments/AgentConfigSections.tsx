@@ -47,8 +47,8 @@ import { toolPickerAdapter } from './tool-picker';
 import { NONE, type AgentFormState } from './agent-form';
 import type { useAttachmentCatalogs } from './useAttachmentCatalogs';
 import type { AgentEditor } from './useAgentEditor';
-import type { Agent } from '../../lib/agents';
-import { isUsable } from '../../lib/knowledge';
+import type { Agent } from '../../lib/api/agents';
+import { isUsable } from '../../lib/api/knowledge';
 import { InstructionsEditor } from '../editor/InstructionsEditor';
 import { Disclosure, IconChip, Input, Label, Notice, RowAddButton, RowList, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from '../ui';
 import {
@@ -56,10 +56,10 @@ import {
   MEMORY_MODE_HINT,
   MEMORY_MODE_LABEL,
   type MemoryMode,
-} from '../../lib/memories';
+} from '../../lib/api/memories';
 import { ModelChoiceSelect } from '../models/ModelChoiceSelect';
 import { agentFormToChoice, choiceToAgentForm } from '../../lib/model-choices';
-import { hasUpdateAvailable } from '../../lib/skill-card';
+import { hasUpdateAvailable } from '../../lib/skills/skill-card';
 
 /** Which picker is open, if any — one at a time, by the field it fills. */
 type OpenPicker = 'tool_ids' | 'skill_version_ids' | 'knowledge_base_ids' | 'policy_ids' | null;

@@ -7,7 +7,7 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { forwardRef } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;

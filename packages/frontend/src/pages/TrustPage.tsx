@@ -22,7 +22,7 @@ import { UnusableJudgeBanner } from '../trust/UnusableJudgeBanner';
 import { WiderProtections } from '../trust/WiderProtections';
 import { AddRuleWizard } from '../trust/wizard/AddRuleWizard';
 import type { WizardKind } from '../trust/wizard/KindStep';
-import { RANGES, type RangeKey } from '../lib/trust';
+import { RANGES, type RangeKey } from '../lib/api/trust';
 
 export function TrustPage() {
   const [wizardOpen, setWizardOpen] = useState(false);

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { SetupBlock } from '../../lib/credentials';
+import type { SetupBlock } from '../../lib/api/credentials';
 import { SetupBlocks } from './CredentialSetupBlocks';
 
 afterEach(() => {

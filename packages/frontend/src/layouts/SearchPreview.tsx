@@ -8,10 +8,10 @@
  * fetches; a recent carries only its indexed meta, so its preview is shorter.
  */
 
-import { formatDuration, formatUsd, relativeTime } from '../lib/format';
-import { formatBytes } from '../lib/assets';
-import { kindInfo, secondaryAction, type RecentHit, type SearchHit } from '../lib/search';
-import { cn } from '../lib/utils';
+import { formatDuration, formatUsd, relativeTime } from '../lib/ui/format';
+import { formatBytes } from '../lib/api/assets';
+import { kindInfo, secondaryAction, type RecentHit, type SearchHit } from '../lib/api/search';
+import { cn } from '../lib/ui/utils';
 import { Timestamp } from '../components/ui';
 
 type Hit = SearchHit | RecentHit;

@@ -55,8 +55,8 @@ import { QueryClientContext, useQuery } from '@tanstack/react-query';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
 
-import { getStepContract } from '../lib/flows';
-import { cn } from '../lib/utils';
+import { getStepContract } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { useCanvasActions } from './canvas-actions';
 import { useEdgeInsert } from './edge-insert';
 import { laneLabelAnchor, laneStepPosition, type ConvergeLane } from './edge-lanes';

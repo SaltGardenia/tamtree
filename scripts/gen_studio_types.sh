@@ -7,7 +7,7 @@
 #   - packages/server/tests/data/openapi_studio.json: the `/api` paths of the
 #     app's OpenAPI schema, built without a database (no lifespan, so no plugin
 #     routes: they are not part of the core contract);
-#   - packages/frontend/src/lib/studio-api.gen.ts: its TypeScript types, by the
+#   - packages/frontend/src/lib/api/studio-api.gen.ts: its TypeScript types, by the
 #     same pinned openapi-typescript the /v1 clients use.
 # `make studio-types-check` regenerates both and fails if either is stale.
 # `lib/` modules re-export from the generated file, one module at a time.
@@ -15,7 +15,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCHEMA="$REPO_ROOT/packages/server/tests/data/openapi_studio.json"
-OUT="$REPO_ROOT/packages/frontend/src/lib/studio-api.gen.ts"
+OUT="$REPO_ROOT/packages/frontend/src/lib/api/studio-api.gen.ts"
 TS_CLIENT_VERSION="7.4.4"   # same pin as scripts/gen_clients.sh
 
 cd "$REPO_ROOT"
