@@ -1,47 +1,47 @@
-"""The worker's runtime context: every service a Temporal worker runs with."""
+"""The worker's runtime context: every service a Temporal worker runs with.
+
+One builder per service that takes more than a constructor call;
+`build_runtime_context` calls them in dependency order. Imports stay inside
+the functions: the CLI imports this module for every command, and only
+`tamtree worker` pays for the worker's stack.
+"""
 
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from tamtree_engine import RuntimeContext
+    from sqlalchemy.ext.asyncio import AsyncEngine
+    from tamtree_engine import EngineSettings, ObjectStore, RuntimeContext
+    from tamtree_kernel import PluginRegistry
 
-
-def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeContext":  # noqa: PLR0915
-    """Boot-time composition: discover plugins once, snapshot settings,
-    and hand the worker its run store + event stream."""
-    import importlib
-
-    from redis.asyncio import Redis
-    from sqlalchemy.engine import make_url
-    from tamtree_engine import ALL_TASK_QUEUES, EngineSettings, RuntimeContext
-
-    from tamtree_server.agentresolver import PostgresAgentResolver
-    from tamtree_server.crypto import EnvelopeCrypto, resolve_root_key
-    from tamtree_server.db import create_engine
-    from tamtree_server.declarative_extensions import PostgresDeclarativeNodeGate
-    from tamtree_server.errorstore import PostgresErrorReporter
-    from tamtree_server.events import RedisRunEventStream
-    from tamtree_server.flowprovider import PostgresFlowProvider
-    from tamtree_server.guardrail_gateway import PgGuardrailGateway
+    from tamtree_server.crypto import EnvelopeCrypto
     from tamtree_server.modelresolver import PostgresModelResolver
-    from tamtree_server.objectstore import build_object_store
-    from tamtree_server.runstore import PostgresPluginGate, PostgresRunStore
+    from tamtree_server.promotiongateway import PgPromotionGateway
+    from tamtree_server.runevents import PersistentRunEventSink, PgTraceStore
     from tamtree_server.settings import Settings
-    from tamtree_server.skillresolver import PostgresSkillResolver
-    from tamtree_server.telemetry import configure_telemetry
-    from tamtree_server.usage_ledger import NS_COMPOSER, node_id, record_usage
 
-    settings = Settings()
+
+def _worker_engine(settings: "Settings") -> "AsyncEngine":
+    from tamtree_server.db import create_engine
+
     # The worker's run/flow/eval/knowledge stores and the crew
     # runner's handed stores all run on the non-owner `tamtree_engine` login so
     # RLS enforces. The crew thread-store pool still uses the admin URL until
     # Batch 3 gives it the dedicated `tamtree_threads` role (it must CREATE the
     # `threads` schema, which a non-owner role cannot).
-    db_engine = create_engine(
+    return create_engine(
         settings.worker_database_url(),
         **settings.db_pool(),
         server_settings=settings.db_session_settings(worker=True),
     )
+
+
+def _configure_services(
+    settings: "Settings", db_engine: "AsyncEngine"
+) -> tuple["EnvelopeCrypto", "ObjectStore"]:
+    """Credentials, memory and the object store, as the API configures them."""
+    from tamtree_server.crypto import EnvelopeCrypto, resolve_root_key
+    from tamtree_server.objectstore import build_object_store
+
     crypto = EnvelopeCrypto(resolve_root_key(settings))
     from tamtree_server.credentials import configure as configure_credentials
 
@@ -50,8 +50,6 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.pgvector_memory import configure as configure_pgvector_memory
 
     configure_pgvector_memory(engine=db_engine)
-    from tamtree_server.plugin_boot import build_registry
-
     # Built before discovery so `registry.host` can carry it.
     object_store = build_object_store(
         settings.object_store_url,
@@ -59,6 +57,16 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         s3_endpoint_url=settings.s3_endpoint_url,
         s3_region=settings.s3_region,
     )
+    return crypto, object_store
+
+
+def _worker_registry(
+    settings: "Settings", db_engine: "AsyncEngine", object_store: "ObjectStore"
+) -> "PluginRegistry":
+    from tamtree_server.audit_sink import PgAuditSink
+    from tamtree_server.plugin_boot import build_registry
+    from tamtree_server.telemetry import configure_telemetry
+
     # Allowlisted discovery + TAMTREE_DEV_PLUGINS_DIR dev installs
     # (prod boot refuses the dev dir) — same secure boot path as the API.
     registry = build_registry(settings, engine=db_engine, object_store=object_store)
@@ -67,22 +75,28 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     configure_telemetry(settings, component="worker", registry=registry)
     # Hook-recorded audit entries (budget.kill_switch, …) land in audit_log
     # instead of the sdk logging default.
-    from tamtree_server.audit_sink import PgAuditSink
-
     registry.register_hook("audit_sink", PgAuditSink(db_engine))
+    return registry
+
+
+def _check_queues(queues: list[str]) -> None:
+    from tamtree_engine import ALL_TASK_QUEUES
+
     for queue in queues:
         if queue not in ALL_TASK_QUEUES:
             raise SystemExit(f"unknown task queue {queue!r}; expected one of {ALL_TASK_QUEUES}")
-    flows = PostgresFlowProvider(db_engine)
-    models = PostgresModelResolver(db_engine, crypto)
-    # The crew harness lives in packages/ai behind the SegmentRunner seam; a
-    # static import here would drag langchain/langgraph into the server
-    # (rule 3), so the boot factory resolves dynamically and the
-    # runner lazy-loads the harness stack on the first crew segment.
-    # The worker publishes nearly every lifecycle event, so this is the
-    # composition point that turns the ephemeral stream into a persisted
-    # trace. Redis first (the live surface never waits on Postgres), then a
-    # buffered, fail-soft write to `run_events`.
+
+
+def _run_event_stores(
+    settings: "Settings", db_engine: "AsyncEngine", object_store: "ObjectStore"
+) -> tuple["PersistentRunEventSink", "PgTraceStore"]:
+    """The worker publishes nearly every lifecycle event, so this is the
+    composition point that turns the ephemeral stream into a persisted
+    trace. Redis first (the live surface never waits on Postgres), then a
+    buffered, fail-soft write to `run_events`."""
+    from redis.asyncio import Redis
+
+    from tamtree_server.events import RedisRunEventStream
     from tamtree_server.runevents import PersistentRunEventSink, PgTraceStore
 
     events = PersistentRunEventSink(
@@ -90,38 +104,12 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         db_engine,
         object_store=object_store,
     )
-    traces = PgTraceStore(db_engine, object_store)
-    # The other end of the same lifecycle — retention deletes rows out
-    # of the month partitions, this creates the months to come.
-    from tamtree_server.partitions import PgPartitionMaintainer
+    return events, PgTraceStore(db_engine, object_store)
 
-    partitions = PgPartitionMaintainer(db_engine)
-    # The nightly repair of the trigger-maintained search index.
-    from tamtree_server.search_index import PgSearchIndexMaintainer
 
-    search_index = PgSearchIndexMaintainer(db_engine)
-    from tamtree_server.app_builds import build_app_build_reconciler
-    from tamtree_server.app_deployments import build_app_deployment_reconciler
-    from tamtree_server.app_runtime import build_channel_credentials
-    from tamtree_server.app_runtime_reconciler import build_workspace_runtime_reconciler
-    from tamtree_server.conversation_queue import PgConversationQueueSweeper
-    from tamtree_server.kb_sync import PgKbSyncScanner
-    from tamtree_server.knowledge_indexing import EngineIndexer, KnowledgeIndexService
-    from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
-    from tamtree_server.knowledge_retrieval import EngineRetriever, KnowledgeRetrievalService
-    from tamtree_server.provider_limits import PgProviderLimiter
-    from tamtree_server.stranded_runs import PgStrandedRunScanner
-    from tamtree_server.tool_runtime_wiring import build_tool_runtime
-
-    tool_runtime = build_tool_runtime(
-        db_engine=db_engine, registry=registry, crypto=crypto, models=models
-    )
-    # The object store is the seeding path's reader (the caught
-    # run's input and the response it produced).
-    guardrails = PgGuardrailGateway(db_engine, models=models, object_store=object_store)
-    from tamtree_server.evalgateway import PgEvalGateway
-
-    evals = PgEvalGateway(db_engine, registry=registry, object_store=object_store, models=models)
+def _promotion_gateway(
+    settings: "Settings", db_engine: "AsyncEngine", registry: "PluginRegistry"
+) -> "PgPromotionGateway":
     from tamtree_engine import NAMESPACE_RUNS
     from tamtree_engine.temporal import connect as _temporal_connect
     from temporalio.client import Client
@@ -133,20 +121,36 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         # the runs namespace; connected lazily on first activation.
         return await _temporal_connect(settings.temporal_address, NAMESPACE_RUNS)
 
-    promotions = PgPromotionGateway(
+    return PgPromotionGateway(
         db_engine, runs_client_factory=_promotion_runs_client, registry=registry
     )
-    from tamtree_server.codepackage_gateway import PgCodePackageGateway
-    from tamtree_server.skillscan_gateway import PgSkillScanGateway
 
-    skill_scans = PgSkillScanGateway(db_engine, registry=registry)
-    code_packages = PgCodePackageGateway(db_engine)
-    # Shared by the crew harness and the pipeline worker's node context: the
-    # Agent step reads the same published agents and pinned skills a crew lead
-    # does, so both ends resolve through one pair of resolvers.
-    agent_source = PostgresAgentResolver(db_engine)
-    skill_source = PostgresSkillResolver(db_engine)
-    crew = importlib.import_module("tamtree_ai.worker").build_crew_runner(
+
+def _crew_runner(
+    settings: "Settings",
+    db_engine: "AsyncEngine",
+    *,
+    registry: "PluginRegistry",
+    flows: Any,
+    models: "PostgresModelResolver",
+    object_store: "ObjectStore",
+    events: "PersistentRunEventSink",
+    skills: Any,
+    agents: Any,
+    tool_runtime: Any,
+    guardrails: Any,
+) -> Any:
+    """The crew harness lives in packages/ai behind the SegmentRunner seam; a
+    static import here would drag langchain/langgraph into the server
+    (rule 3), so the boot factory resolves dynamically and the
+    runner lazy-loads the harness stack on the first crew segment."""
+    import importlib
+
+    from sqlalchemy.engine import make_url
+
+    from tamtree_server.provider_limits import PgProviderLimiter
+
+    return importlib.import_module("tamtree_ai.worker").build_crew_runner(
         registry=registry,
         flows=flows,
         models=models,
@@ -158,8 +162,8 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         .set(drivername="postgresql")
         .render_as_string(hide_password=False),
         events=events,
-        skills=skill_source,
-        agents=agent_source,
+        skills=skills,
+        agents=agents,
         tool_runtime=tool_runtime,
         guardrails=guardrails,
         # One rate limit per provider key, shared by every
@@ -167,10 +171,24 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         provider_limiter=PgProviderLimiter(db_engine),
         provider_rpm=settings.crew_provider_rpm,
     )
-    # The composer keeps no state, so it needs no thread pool — just the
-    # catalog it composes against, the profile source (credentials decrypt
-    # worker-side only), the object store its turn document is parked in,
-    # and the event sink its edits stream on.
+
+
+def _composer_runner(
+    db_engine: "AsyncEngine",
+    *,
+    registry: "PluginRegistry",
+    models: "PostgresModelResolver",
+    object_store: "ObjectStore",
+    events: "PersistentRunEventSink",
+    tool_runtime: Any,
+) -> Any:
+    """The composer keeps no state, so it needs no thread pool — just the
+    catalog it composes against, the profile source (credentials decrypt
+    worker-side only), the object store its turn document is parked in,
+    and the event sink its edits stream on."""
+    import importlib
+
+    from tamtree_server.usage_ledger import NS_COMPOSER, node_id, record_usage
 
     async def _ledger_composer(entry: dict[str, Any]) -> None:
         """The Composer's own spend. It lands with a NULL `run_id` — a turn
@@ -189,7 +207,7 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
             tokens_out=int(entry["tokens_out"]),
         )
 
-    composer = importlib.import_module("tamtree_ai.worker").build_composer_runner(
+    return importlib.import_module("tamtree_ai.worker").build_composer_runner(
         registry=registry,
         models=models,
         object_store=object_store,
@@ -199,14 +217,9 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         tool_runtime=tool_runtime,
         ledger=_ledger_composer,
     )
-    from tamtree_server.callback_delivery import HttpOutputDeliverer
-    from tamtree_server.digests import PostgresDigestStore
-    from tamtree_server.resume_tokens import DbResumeTokenStore
 
-    callbacks = HttpOutputDeliverer(
-        db_engine, crypto, block_private=settings.egress_block_private_effective()
-    )
-    runs = PostgresRunStore(db_engine)
+
+def _register_s3_sources() -> None:
     # An attachment that names an S3 object is read with the AWS
     # code in `tamtree_nodes`, which the engine may not import; boot has both.
     from tamtree_engine.external_binaries import (
@@ -217,25 +230,114 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
 
     register_s3_source_reader(read_s3_source)
     register_s3_source_signer(sign_s3_source)
+
+
+def _engine_settings(
+    settings: "Settings", queues: list[str], namespace: str | None
+) -> "EngineSettings":
+    from tamtree_engine import ALL_TASK_QUEUES, EngineSettings
+
+    return EngineSettings(
+        temporal_address=settings.temporal_address,
+        namespace=namespace or settings.temporal_namespace_runs,
+        task_queues=tuple(queues) or ALL_TASK_QUEUES,
+        ws_max_concurrent_heavy=settings.ws_max_concurrent_heavy,
+        egress_block_private=settings.egress_block_private_effective(),
+        max_poll_response_bytes=settings.max_poll_response_bytes,
+        max_step_timeout_s=settings.max_step_timeout_s,
+        dev_mode=settings.env == "dev",  # Debugger-friendly node timeouts
+        # The window `purge_expired_traces` expires `error_reports` on.
+        error_report_retention_days=settings.error_report_retention_days,
+        max_suspend_s=settings.max_suspend_s,
+        public_url=settings.public_url,
+        code_run_available=settings.code_run_available(),
+        # From the pool size, so the two cannot drift apart.
+        max_concurrent_activities=settings.worker_activity_concurrency(),
+    )
+
+
+def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeContext":
+    """Boot-time composition: discover plugins once, snapshot settings,
+    and hand the worker its run store + event stream."""
+    from tamtree_engine import RuntimeContext
+
+    from tamtree_server.agentresolver import PostgresAgentResolver
+    from tamtree_server.app_builds import build_app_build_reconciler
+    from tamtree_server.app_deployments import build_app_deployment_reconciler
+    from tamtree_server.app_runtime import build_channel_credentials
+    from tamtree_server.app_runtime_reconciler import build_workspace_runtime_reconciler
+    from tamtree_server.callback_delivery import HttpOutputDeliverer
+    from tamtree_server.codepackage_gateway import PgCodePackageGateway
+    from tamtree_server.conversation_queue import PgConversationQueueSweeper
+    from tamtree_server.declarative_extensions import PostgresDeclarativeNodeGate
+    from tamtree_server.digests import PostgresDigestStore
+    from tamtree_server.errorstore import PostgresErrorReporter
+    from tamtree_server.evalgateway import PgEvalGateway
+    from tamtree_server.flowprovider import PostgresFlowProvider
+    from tamtree_server.guardrail_gateway import PgGuardrailGateway
+    from tamtree_server.kb_sync import PgKbSyncScanner
+    from tamtree_server.knowledge_indexing import EngineIndexer, KnowledgeIndexService
+    from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
+    from tamtree_server.knowledge_retrieval import EngineRetriever, KnowledgeRetrievalService
+    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.partitions import PgPartitionMaintainer
+    from tamtree_server.resume_tokens import DbResumeTokenStore
+    from tamtree_server.runstore import PostgresPluginGate, PostgresRunStore
+    from tamtree_server.search_index import PgSearchIndexMaintainer
+    from tamtree_server.settings import Settings
+    from tamtree_server.skillresolver import PostgresSkillResolver
+    from tamtree_server.skillscan_gateway import PgSkillScanGateway
+    from tamtree_server.stranded_runs import PgStrandedRunScanner
+    from tamtree_server.tool_runtime_wiring import build_tool_runtime
+
+    settings = Settings()
+    db_engine = _worker_engine(settings)
+    crypto, object_store = _configure_services(settings, db_engine)
+    registry = _worker_registry(settings, db_engine, object_store)
+    _check_queues(queues)
+    flows = PostgresFlowProvider(db_engine)
+    models = PostgresModelResolver(db_engine, crypto)
+    events, traces = _run_event_stores(settings, db_engine, object_store)
+    tool_runtime = build_tool_runtime(
+        db_engine=db_engine, registry=registry, crypto=crypto, models=models
+    )
+    # The object store is the seeding path's reader (the caught
+    # run's input and the response it produced).
+    guardrails = PgGuardrailGateway(db_engine, models=models, object_store=object_store)
+    # Shared by the crew harness and the pipeline worker's node context: the
+    # Agent step reads the same published agents and pinned skills a crew lead
+    # does, so both ends resolve through one pair of resolvers.
+    agent_source = PostgresAgentResolver(db_engine)
+    skill_source = PostgresSkillResolver(db_engine)
+    crew = _crew_runner(
+        settings,
+        db_engine,
+        registry=registry,
+        flows=flows,
+        models=models,
+        object_store=object_store,
+        events=events,
+        skills=skill_source,
+        agents=agent_source,
+        tool_runtime=tool_runtime,
+        guardrails=guardrails,
+    )
+    composer = _composer_runner(
+        db_engine,
+        registry=registry,
+        models=models,
+        object_store=object_store,
+        events=events,
+        tool_runtime=tool_runtime,
+    )
+    callbacks = HttpOutputDeliverer(
+        db_engine, crypto, block_private=settings.egress_block_private_effective()
+    )
+    runs = PostgresRunStore(db_engine)
+    _register_s3_sources()
     return RuntimeContext(
         registry=registry,
-        settings=EngineSettings(
-            temporal_address=settings.temporal_address,
-            namespace=namespace or settings.temporal_namespace_runs,
-            task_queues=tuple(queues) or ALL_TASK_QUEUES,
-            ws_max_concurrent_heavy=settings.ws_max_concurrent_heavy,
-            egress_block_private=settings.egress_block_private_effective(),
-            max_poll_response_bytes=settings.max_poll_response_bytes,
-            max_step_timeout_s=settings.max_step_timeout_s,
-            dev_mode=settings.env == "dev",  # Debugger-friendly node timeouts
-            # The window `purge_expired_traces` expires `error_reports` on.
-            error_report_retention_days=settings.error_report_retention_days,
-            max_suspend_s=settings.max_suspend_s,
-            public_url=settings.public_url,
-            code_run_available=settings.code_run_available(),
-            # From the pool size, so the two cannot drift apart.
-            max_concurrent_activities=settings.worker_activity_concurrency(),
-        ),
+        settings=_engine_settings(settings, queues, namespace),
         object_store=object_store,
         flows=flows,
         runs=runs,
@@ -252,8 +354,11 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         declarative_nodes=PostgresDeclarativeNodeGate(db_engine, registry=registry),
         events=events,
         traces=traces,  # The daily `run_events` retention sweep
-        partitions=partitions,  # The daily partition roll
-        search_index=search_index,  # The nightly index reconcile
+        # The other end of the same lifecycle — retention deletes rows out
+        # of the month partitions, this creates the months to come.
+        partitions=PgPartitionMaintainer(db_engine),  # The daily partition roll
+        # The nightly repair of the trigger-maintained search index.
+        search_index=PgSearchIndexMaintainer(db_engine),
         # Same root key as the API: the worker decrypts model credentials
         # sealed by /api/models. With an ephemeral dev key both processes must
         # share TAMTREE_ROOT_KEY for stored keys to resolve.
@@ -304,11 +409,11 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
             block_private=settings.egress_block_private_effective(),
         ),
         guardrails=guardrails,
-        evals=evals,
-        promotions=promotions,
-        skill_scans=skill_scans,
+        evals=PgEvalGateway(db_engine, registry=registry, object_store=object_store, models=models),
+        promotions=_promotion_gateway(settings, db_engine, registry),
+        skill_scans=PgSkillScanGateway(db_engine, registry=registry),
         # Package resolution: the one step that talks to a registry.
-        code_packages=code_packages,
+        code_packages=PgCodePackageGateway(db_engine),
         # Asset Library seam: the worker's engine-role DB handle backs
         # `ctx.assets` (`DbAssetStore` sets RLS `app.workspace_id` per txn;
         # migration 0044 grants the engine role INSERT + SELECT on `assets`).
