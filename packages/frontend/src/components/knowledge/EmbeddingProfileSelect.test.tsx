@@ -142,8 +142,8 @@ describe('EmbeddingProfileSelect', () => {
 
   it.each([
     'src/components/knowledge/EmbeddingProfileSelect.tsx',
-    'src/pages/KnowledgePage.tsx',
-    'src/pages/KnowledgeDetailPage.tsx',
+    'src/pages/knowledge/KnowledgePage.tsx',
+    'src/pages/knowledge/KnowledgeDetailPage.tsx',
   ])('names no vendor in %s', (file) => {
     // The choices are read from `GET /api/extensions` and the profiles table; a
     // vendor name in the *code* would be a hardcoded list no plugin can join.

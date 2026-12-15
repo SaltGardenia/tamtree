@@ -10,7 +10,7 @@ folder packages/server/tamtree_server 204
 folder packages/ai/tamtree_ai 50
 folder packages/frontend/src/editor 292
 folder packages/frontend/src/lib 164
-folder packages/frontend/src/pages 155
+folder packages/frontend/src/pages 62
 
 # Files over the line limit
 file packages/ai/tamtree_ai/harness.py 3622
@@ -31,12 +31,12 @@ file packages/frontend/src/editor/run.ts 1042
 file packages/frontend/src/editor/steppanel/StepWorkbench.tsx 2202
 file packages/frontend/src/layouts/AppShell.tsx 1057
 file packages/frontend/src/lib/flows.ts 1445
-file packages/frontend/src/pages/AssetsPage.tsx 1074
+file packages/frontend/src/pages/assets/AssetsPage.tsx 1074
 file packages/frontend/src/pages/ExtensionsPage.tsx 1055
-file packages/frontend/src/pages/FlowEditorPage.tsx 2849
-file packages/frontend/src/pages/FlowsPage.tsx 1866
-file packages/frontend/src/pages/KnowledgeDetailPage.tsx 2237
-file packages/frontend/src/pages/KnowledgeNewPage.tsx 1132
+file packages/frontend/src/pages/flows/FlowEditorPage.tsx 2849
+file packages/frontend/src/pages/flows/FlowsPage.tsx 1866
+file packages/frontend/src/pages/knowledge/KnowledgeDetailPage.tsx 2237
+file packages/frontend/src/pages/knowledge/KnowledgeNewPage.tsx 1132
 file packages/frontend/src/pages/RunDetailPage.tsx 1716
 file packages/frontend/src/pages/SettingsPage.tsx 1677
 file packages/frontend/src/pages/ToolsPage.tsx 1060

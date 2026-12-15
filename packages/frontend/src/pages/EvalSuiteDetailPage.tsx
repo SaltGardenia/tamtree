@@ -54,8 +54,8 @@ import { formatRunVersion } from '../lib/format';
 import { RunTargetSelect } from '../components/evals/RunTargetSelect';
 import { ProfileSelect } from '../components/models/ProfileSelect';
 import { listModelProfiles } from '../lib/models';
-import { FlowCasesSection } from './FlowCasesSection';
-import { NewCaseDialog } from './NewCaseDialog';
+import { FlowCasesSection } from './flows/FlowCasesSection';
+import { NewCaseDialog } from './flows/NewCaseDialog';
 
 const RUN_POLL_MS = 1500;
 
