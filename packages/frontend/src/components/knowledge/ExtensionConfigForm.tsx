@@ -26,7 +26,7 @@ import {
   type LoadOptionsContext,
   SelectControl,
   isFieldVisible,
-} from '../fields/paramFields';
+} from '../fields/param-fields';
 
 export interface ExtensionConfigValue {
   config: Record<string, unknown>;

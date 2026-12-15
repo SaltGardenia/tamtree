@@ -11,7 +11,7 @@
  * Imported once from the app root; importing it twice is harmless (assignment,
  * not append).
  */
-import { LOAD_OPTIONS_METHODS } from '../components/fields/paramFields';
+import { LOAD_OPTIONS_METHODS } from '../components/fields/param-fields';
 import { listApps } from './api/apps';
 import { listDigests } from './api/flows';
 import { detectorCopy, listGuardrails } from './api/guardrails';

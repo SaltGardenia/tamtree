@@ -72,7 +72,7 @@ import {
   isFieldVisible,
   loadOptionsMethod,
   parseJsonParam,
-} from '../components/fields/paramFields';
+} from '../components/fields/param-fields';
 import { ExpressionModeField } from './ExpressionModeField';
 import { shortFieldHint, partitionSettingsFields } from './field-hints';
 import { ModelPickerControl } from './ModelPickerControl';

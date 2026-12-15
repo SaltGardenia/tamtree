@@ -56,7 +56,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAttachedTools } from '../components/attachments/useAttachedTools';
 import { useAttachmentCatalogs } from '../components/attachments/useAttachmentCatalogs';
-import { isFieldVisible } from '../components/fields/paramFields';
+import { isFieldVisible } from '../components/fields/param-fields';
 import { ApprovalBanner } from '../components/runs/ApprovalBanner';
 import { ConversationPanel } from '../components/runs/CrewTranscript';
 import { RunFailureBanner } from '../components/runs/RunFailureBanner';
