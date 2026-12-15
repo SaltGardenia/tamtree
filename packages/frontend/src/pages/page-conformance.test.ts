@@ -415,7 +415,7 @@ const ALLOW: Record<string, string[]> = {
   ],
   'raw-textarea': [
     'src/components/editor/InstructionsEditor.tsx',
-    'src/components/fields/paramFields.tsx',
+    'src/components/fields/param-fields.tsx',
     'src/components/skills/SkillImportDialog.tsx',
     'src/editor/CodeGenSection.tsx',
     'src/editor/ParamPanel.tsx',

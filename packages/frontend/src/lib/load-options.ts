@@ -5,7 +5,7 @@
  * empty select rather than throwing, so this file is purely additive — nothing
  * that existed before it behaves differently.
  *
- * It lives apart from `paramFields.tsx` and mutates the registry at module load
+ * It lives apart from `param-fields.tsx` and mutates the registry at module load
  * because the alternative is a cycle: the loaders need the API clients, and a
  * page that imports a field control would then import itself back through them.
  * Imported once from the app root; importing it twice is harmless (assignment,
