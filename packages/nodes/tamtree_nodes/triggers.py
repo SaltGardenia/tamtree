@@ -28,7 +28,6 @@ class PollTriggerNode(Node):
     `execute` passes the injected new items through (empty item on editor
     test-runs, like Manual)."""
 
-    name: ClassVar[str] = "tamtree.poll_trigger"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.poll_trigger",
         display_name="Poll for new data",
@@ -136,7 +135,6 @@ class DigestTriggerNode(Node):
     `execute` passes the injected item through (an empty item on an editor
     test-run, like Manual)."""
 
-    name: ClassVar[str] = "tamtree.digest_trigger"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.digest_trigger",
         display_name="Digest Trigger",

@@ -231,7 +231,6 @@ class KnowledgeSearchNode(Node):
     searched only for the first item would silently drop the rest.
     """
 
-    name: ClassVar[str] = "tamtree.knowledge_search"
     manifest: ClassVar[NodeManifest] = _manifest()
 
     @override
@@ -589,7 +588,6 @@ class KnowledgeUpsertNode(Node):
     the same shape whether an author feeds it one item or a thousand.
     """
 
-    name: ClassVar[str] = "tamtree.knowledge_upsert"
     manifest: ClassVar[NodeManifest] = _upsert_manifest()
 
     @override
@@ -764,7 +762,6 @@ class KnowledgeChunkNode(Node):
     thing for each.
     """
 
-    name: ClassVar[str] = "tamtree.knowledge_chunk"
     manifest: ClassVar[NodeManifest] = _chunk_manifest()
 
     @override

@@ -821,5 +821,9 @@ from typing import Final
 # returns `None`). The server asks with `isinstance`, so a node that has the
 # method without subclassing works as before. `NodeContract` gains
 # `test_describe_target_shape` (a classmethod returning `str | None`).
-# `^2.0` pins load unchanged.
+# The registry keys a node by `manifest.name` (no longer `name`, then the
+# entry-point name) and refuses a plugin whose node declares a `name` that
+# differs; `NodeContract.test_name_is_the_manifest_name` says so first. A node
+# with a matching `name`, or none, loads as before, so `^2.0` pins load
+# unchanged; a mismatched one never resolved the type its manifest declared.
 CONTRACTS_VERSION: Final = "2.16.0"

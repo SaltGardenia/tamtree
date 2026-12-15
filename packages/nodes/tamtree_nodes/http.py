@@ -137,8 +137,6 @@ def _response_mime(response: Any) -> str:
 
 
 class HttpRequestNode(TargetDescribing):
-    name: ClassVar[str] = "tamtree.http_request"
-
     @override
     @classmethod
     def describe_target(cls, params: Mapping[str, Any]) -> str | None:

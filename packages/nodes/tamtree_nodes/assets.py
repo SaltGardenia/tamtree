@@ -127,7 +127,6 @@ class SaveAssetNode(Node):
     the same bytes resolves to the existing asset instead of duplicating.
     Emits one item per saved asset (its library record as JSON)."""
 
-    name: ClassVar[str] = "tamtree.save_asset"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.save_asset",
         display_name="Save Asset",
@@ -215,7 +214,6 @@ class LoadAssetNode(Node):
     the id/name can come from the data (expressions); with no input it runs
     once. Fails loudly when the asset does not resolve in this workspace."""
 
-    name: ClassVar[str] = "tamtree.load_asset"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.load_asset",
         display_name="Load Asset",
@@ -280,7 +278,6 @@ class ListAssetsNode(Node):
     asset (its library record as JSON), newest first. A read-only query over
     `ctx.assets`, tenant-scoped to the run's workspace."""
 
-    name: ClassVar[str] = "tamtree.list_assets"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.list_assets",
         display_name="List Assets",

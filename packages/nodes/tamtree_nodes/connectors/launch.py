@@ -67,7 +67,6 @@ def _dry_run_item() -> Item:
 
 
 class SlackPostMessageNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.slack_post_message"
     manifest: ClassVar = connector_manifest(
         name="tamtree.slack_post_message",
         outputs=[response_port()],
@@ -110,7 +109,6 @@ class SlackPostMessageNode(ProgrammaticNode):
 
 
 class GitHubCreateIssueNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.github_create_issue"
     manifest: ClassVar = connector_manifest(
         name="tamtree.github_create_issue",
         outputs=[response_port()],
@@ -159,7 +157,6 @@ class GitHubCreateIssueNode(ProgrammaticNode):
 
 
 class TelegramSendMessageNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.telegram_send_message"
     manifest: ClassVar = connector_manifest(
         name="tamtree.telegram_send_message",
         outputs=[response_port()],
@@ -200,7 +197,6 @@ class TelegramSendMessageNode(ProgrammaticNode):
 
 
 class NotionCreatePageNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.notion_create_page"
     manifest: ClassVar = connector_manifest(
         name="tamtree.notion_create_page",
         outputs=[response_port()],
@@ -248,7 +244,6 @@ class NotionCreatePageNode(ProgrammaticNode):
 
 
 class GoogleSheetsAppendNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.google_sheets_append"
     manifest: ClassVar = connector_manifest(
         name="tamtree.google_sheets_append",
         outputs=[response_port()],
@@ -316,7 +311,6 @@ class GoogleSheetsAppendNode(ProgrammaticNode):
 
 
 class GmailSendNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.gmail_send"
     manifest: ClassVar = connector_manifest(
         name="tamtree.gmail_send",
         outputs=[response_port()],
@@ -670,8 +664,6 @@ MAX_LIST_OBJECTS = 10_000
 
 
 class S3PutObjectNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.s3_put_object"
-
     @override
     @classmethod
     def describe_target(cls, params: Mapping[str, Any]) -> str | None:
@@ -786,7 +778,6 @@ class S3PutObjectNode(ProgrammaticNode):
 
 
 class S3GetObjectNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.s3_get_object"
     manifest: ClassVar = connector_manifest(
         name="tamtree.s3_get_object",
         outputs=[
@@ -881,7 +872,6 @@ class S3GetObjectNode(ProgrammaticNode):
 
 
 class S3ListObjectsNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.s3_list_objects"
     manifest: ClassVar = connector_manifest(
         name="tamtree.s3_list_objects",
         outputs=[
@@ -998,7 +988,6 @@ class S3CreateSignedUrlNode(ProgrammaticNode):
     the session is fresh and exactly as long as the link, never the cached one;
     that caps a role's link at an hour, the storage role's MaxSessionDuration."""
 
-    name: ClassVar[str] = "tamtree.s3_create_signed_url"
     manifest: ClassVar = connector_manifest(
         name="tamtree.s3_create_signed_url",
         outputs=[
@@ -1169,7 +1158,6 @@ async def _sign_attachment(
 
 
 class PostgresQueryNode(ProgrammaticNode):
-    name: ClassVar[str] = "tamtree.postgres_query"
     manifest: ClassVar = connector_manifest(
         name="tamtree.postgres_query",
         outputs=[

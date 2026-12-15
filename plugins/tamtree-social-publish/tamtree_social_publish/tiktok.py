@@ -189,7 +189,6 @@ async def _put_chunks(http: httpx.AsyncClient, upload_url: str, data: bytes, mim
 class TikTokUploadToInboxNode(ProgrammaticNode):
     """Upload each input item's video to the creator's TikTok inbox, then wait for delivery."""
 
-    name: ClassVar[str] = "tiktok.upload_to_inbox"
     manifest: ClassVar[NodeManifest] = NodeManifest.model_validate(
         {
             "name": "tiktok.upload_to_inbox",

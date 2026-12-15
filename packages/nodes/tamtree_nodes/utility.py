@@ -40,7 +40,6 @@ SWITCH_PORTS = 4  # Switch routes to named ports "0".."3"
 
 
 class ManualTriggerNode(Node):
-    name: ClassVar[str] = "tamtree.manual_trigger"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.manual_trigger",
         display_name="Manual Trigger",
@@ -66,7 +65,6 @@ class WebhookTriggerNode(Node):
     injects them as this node's "main" input — execute passes them through.
     `respond` picks the respond mode the ingress serves."""
 
-    name: ClassVar[str] = "tamtree.webhook_trigger"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.webhook_trigger",
         display_name="Webhook Trigger",
@@ -161,7 +159,6 @@ class ScheduleTriggerNode(Node):
     Temporal schedule policy the registration used to hard-code (overlap SKIP,
     no catch-up, no jitter — still the defaults)."""
 
-    name: ClassVar[str] = "tamtree.schedule_trigger"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.schedule_trigger",
         display_name="Schedule Trigger",
@@ -233,7 +230,6 @@ class ScheduleTriggerNode(Node):
 
 
 class NoOpNode(Node):
-    name: ClassVar[str] = "tamtree.noop"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.noop",
         display_name="No Operation",
@@ -247,7 +243,6 @@ class NoOpNode(Node):
 
 
 class SetNode(Node):
-    name: ClassVar[str] = "tamtree.set"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.set",
         display_name="Set Fields",
@@ -288,7 +283,6 @@ class SetNode(Node):
 
 
 class IfNode(Node):
-    name: ClassVar[str] = "tamtree.if"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.if",
         display_name="If",
@@ -308,7 +302,6 @@ class IfNode(Node):
 
 
 class SwitchNode(Node):
-    name: ClassVar[str] = "tamtree.switch"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.switch",
         display_name="Switch",
@@ -346,7 +339,6 @@ class SwitchNode(Node):
 
 
 class MergeNode(Node):
-    name: ClassVar[str] = "tamtree.merge"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.merge",
         display_name="Merge",
@@ -370,7 +362,6 @@ class MergeNode(Node):
 
 
 class FilterNode(Node):
-    name: ClassVar[str] = "tamtree.filter"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.filter",
         display_name="Filter",
@@ -397,7 +388,6 @@ class ApprovalNode(Node):
     it with `on_error`/`retry_on_fail`. `execute()` never runs (the workflow
     intercepts the "approval" role), but fails loudly if it somehow does."""
 
-    name: ClassVar[str] = "tamtree.approval"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.approval",
         display_name="Approval",
@@ -483,7 +473,6 @@ class WaitNode(Node):
     """Registered as `tamtree.wait` — the reserved type the engine turns
     into a durable `workflow.sleep` timer; items pass through."""
 
-    name: ClassVar[str] = "tamtree.wait"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.wait",
         display_name="Wait",
@@ -569,7 +558,6 @@ class CrewNode(Node):
     intercepts the "crew" role before dispatching an activity), but mirrors
     the WaitNode pattern of failing loudly if it somehow does."""
 
-    name: ClassVar[str] = "tamtree.crew"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.crew",
         display_name="Crew",
@@ -629,7 +617,6 @@ class SubworkflowTriggerNode(Node):
     this node's "main" input — execute passes them through (empty item on
     editor test-runs, like Manual)."""
 
-    name: ClassVar[str] = "tamtree.subworkflow_trigger"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.subworkflow_trigger",
         display_name="Sub-workflow Trigger",
@@ -664,7 +651,6 @@ class SubworkflowNode(Node):
     output becomes this step's output. `execute()` never runs (the workflow
     intercepts the "subflow" role), but fails loudly if it somehow does."""
 
-    name: ClassVar[str] = "tamtree.subworkflow"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.subworkflow",
         display_name="Run Sub-workflow",
@@ -718,7 +704,6 @@ class LoopNode(Node):
     output it produced — because the correlation between the two is not
     recoverable downstream (`Merge` appends, it does not zip)."""
 
-    name: ClassVar[str] = "tamtree.loop"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.loop",
         display_name="Loop",
@@ -857,7 +842,6 @@ class ReturnNode(Node):
     one pass has one outcome; `data` is per item, because a pass may legitimately
     return many."""
 
-    name: ClassVar[str] = "tamtree.return"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.return",
         display_name="Return",
@@ -980,7 +964,6 @@ class RespondToWebhookNode(Node):
     items flow through, and resolving per item would silently discard all but
     one answer."""
 
-    name: ClassVar[str] = "tamtree.respond_to_webhook"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.respond_to_webhook",
         display_name="Respond to Webhook",
@@ -1119,7 +1102,6 @@ class ErrorTriggerNode(Node):
     starts a run of this flow with the error payload as the trigger items —
     execute passes them through (empty item on editor test-runs)."""
 
-    name: ClassVar[str] = "tamtree.error_trigger"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.error_trigger",
         display_name="Error Trigger",

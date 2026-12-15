@@ -449,11 +449,22 @@ class PluginRegistry:
         implementations = target if isinstance(target, list | tuple) else [target]
         for implementation in implementations:
             instance = implementation() if isinstance(implementation, type) else implementation
-            if group == GROUP_NODES:
-                node_manifest = getattr(instance, "manifest", None)
-                if node_manifest is not None and getattr(node_manifest, "abstract", False):
-                    continue
-            if group == GROUP_CURATED_BACKENDS:
+            node_manifest = getattr(instance, "manifest", None) if group == GROUP_NODES else None
+            if node_manifest is not None and getattr(node_manifest, "abstract", False):
+                continue
+            if group == GROUP_NODES and node_manifest is not None:
+                # A node's identity is `manifest.name`: it is the type saved
+                # flows refer to. A `name` attribute is read only to refuse one
+                # that disagrees, since picking either would silently change
+                # which type those flows meet.
+                name = str(node_manifest.name)
+                declared = getattr(instance, "name", None)
+                if declared is not None and declared != name:
+                    raise PluginRefusedError(
+                        f"plugin {manifest.name!r}: node name {declared!r} does not match "
+                        f"manifest.name {name!r}; remove the name attribute"
+                    )
+            elif group == GROUP_CURATED_BACKENDS:
                 # This family's identity is `id` — the Protocol member that
                 # matches `ToolSpec.entrypoint` — exactly as a telemetry
                 # exporter's is `name`. Keying on the entry-point name instead
@@ -584,6 +595,13 @@ class PluginRegistry:
                 f"{protocol.__name__} contract for group {group!r}"
                 f"{_missing_members(protocol, implementation)}"
             )
+        if group == GROUP_NODES:
+            node_name = getattr(getattr(implementation, "manifest", None), "name", name)
+            if node_name != name:
+                raise PluginRefusedError(
+                    f"plugin {plugin!r}: node registered as {name!r} but its manifest.name "
+                    f"is {node_name!r}; a node is registered under its manifest.name"
+                )
         existing = self._family_plugins.get((group, name))
         if existing is not None and existing != plugin:
             # A second plugin under the same name used to replace the first

@@ -55,7 +55,6 @@ def _default_runtime() -> CuratedCliToolRuntime:
 
 
 class MediaNode(Node):
-    name: ClassVar[str] = "tamtree.media"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.media",
         display_name="Media",

@@ -975,6 +975,16 @@ class NodeContract:
             if has:
                 assert inspect.iscoroutinefunction(getattr(node, name)), f"{name} must be async"
 
+    def test_name_is_the_manifest_name(self) -> None:
+        """2.16.0: a node is registered under `manifest.name`. A `name`
+        attribute is not needed; one that differs refuses the plugin at load."""
+        node = self.make_node()
+        declared = getattr(node, "name", None)
+        assert declared is None or declared == node.manifest.name, (
+            f"name {declared!r} differs from manifest.name {node.manifest.name!r}: "
+            "remove the name attribute"
+        )
+
     def test_describe_target_shape(self) -> None:
         """2.16.0: the editor calls `describe_target(params)` on the class, with
         params that may be empty, and expects a string or `None` back. A node
