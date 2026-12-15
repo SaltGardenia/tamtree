@@ -413,7 +413,7 @@ async def test_every_shared_knob_reaches_the_worker() -> None:
     import inspect
 
     from tamtree_engine import EngineSettings
-    from tamtree_server.cli import build_runtime_context
+    from tamtree_server.cli.runtime import build_runtime_context
     from tamtree_server.settings import Settings
 
     tree = ast.parse(inspect.getsource(build_runtime_context))

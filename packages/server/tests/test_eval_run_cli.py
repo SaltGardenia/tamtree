@@ -9,7 +9,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from tamtree_server.cli import _eval_gate_report, _eval_run_core, _resolve_suite_id, main
+from tamtree_server.cli import main
+from tamtree_server.cli.evals import _eval_gate_report, _eval_run_core, _resolve_suite_id
 
 _SUITE = "0192a000-0000-7000-8000-0000000000a1"
 _FLOW = "0192a000-0000-7000-8000-0000000000f1"

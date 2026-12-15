@@ -13,10 +13,9 @@ By far the largest package: ~183 files (including 72 Alembic migrations),
 - `app.py` (582 lines) — builds the FastAPI app, mounts routers, CORS/
   header enforcement.
 - `v1.py` (1,639 lines) — the core `/v1` router: flows, runs, SSE streaming.
-- `cli.py` (2,497 lines) — the `tamtree` console-script:
-  `api`/`webhook`/`worker`, `db upgrade`, `seed`, `keys rotate-*`,
-  `template package/install`, `new tool/crew/plugin`, `compile`, `eval run`,
-  and more.
+- `cli/` — the `tamtree` console-script, one module per command group
+  (`db`, `serve`, `worker`, `runs`, `templates`, `apps`, `develop`, `evals`,
+  `plugins`, …); `cli/__init__.py` holds the parser and `main`.
 - `db/` — engine, bootstrap, RLS wiring.
 - `migrations/versions/` — 72 Alembic migrations, `0001`→`0072`. See
   <https://docs.tamtree.io/contributing/deep-dives/data-model/>.

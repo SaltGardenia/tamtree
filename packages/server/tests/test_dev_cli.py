@@ -9,7 +9,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from tamtree_server.cli import _dev_fingerprint, _dev_sync_once, _dev_watch_root, main
+from tamtree_server.cli import main
+from tamtree_server.cli.develop import _dev_fingerprint, _dev_sync_once, _dev_watch_root
 
 _GOOD_FLOW = (
     b"apiVersion: tamtree/v1\nkind: Flow\nmetadata:\n  name: h\n"

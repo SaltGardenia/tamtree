@@ -6,7 +6,7 @@
 # split, run `python3 scripts/check_folder_size.py --update`.
 
 # Flat folders
-folder packages/server/tamtree_server 204
+folder packages/server/tamtree_server 203
 folder packages/ai/tamtree_ai 50
 folder packages/frontend/src/editor 292
 folder packages/frontend/src/lib 164
@@ -44,7 +44,6 @@ file packages/server/tamtree_server/agents_api.py 2022
 file packages/server/tamtree_server/app_runtime_reconciler.py 1531
 file packages/server/tamtree_server/auth.py 1704
 file packages/server/tamtree_server/authz.py 1560
-file packages/server/tamtree_server/cli.py 4182
 file packages/server/tamtree_server/evals_api.py 1777
 file packages/server/tamtree_server/knowledge_api.py 2374
 file packages/server/tamtree_server/knowledge_ingest.py 1809
