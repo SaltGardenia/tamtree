@@ -67,7 +67,6 @@ from tamtree_server.template_io import (
     TemplatePackage,
     check_plugin_requirements,
     derive_package_grants,
-    export_flow_package,
     lint_external_slot_refs,
     package_to_zip,
     parse_package_zip,
@@ -86,6 +85,7 @@ from tamtree_server.template_registry import (
     read_registry_config,
     write_registry_config,
 )
+from tamtree_server.templates.export import export_flow_package
 from tamtree_server.templates.install import install_template_package
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 from tamtree_server.workspace_templates import (
