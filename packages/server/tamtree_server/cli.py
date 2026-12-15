@@ -1421,11 +1421,11 @@ def _template(args: "argparse.Namespace") -> int:
         TemplateError,
         derive_package_grants,
         export_flow_package,
-        install_template_package,
         load_package_dir,
         package_to_zip,
         parse_package_zip,
     )
+    from tamtree_server.templates.install import install_template_package
 
     registry = PluginRegistry()
     registry.discover()

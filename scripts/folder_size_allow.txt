@@ -50,6 +50,5 @@ file packages/server/tamtree_server/knowledge_api.py 2374
 file packages/server/tamtree_server/knowledge_ingest.py 1809
 file packages/server/tamtree_server/scaffold_extension.py 2031
 file packages/server/tamtree_server/studio.py 6254
-file packages/server/tamtree_server/template_io.py 2489
 file packages/server/tamtree_server/templates_api.py 2553
 file packages/server/tamtree_server/v1.py 2929

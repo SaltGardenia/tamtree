@@ -24,10 +24,10 @@ from tamtree_server.declarative_extensions import declarative_source_specs
 from tamtree_server.template_io import (
     TemplateError,
     TemplatePackage,
-    install_template_package,
     lint_external_slot_refs,
     scan_package_for_secrets,
 )
+from tamtree_server.templates.install import install_template_package
 
 _SPEC: dict[str, Any] = {
     "kind": "acme-tickets",
