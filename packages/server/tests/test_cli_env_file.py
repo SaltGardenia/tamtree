@@ -23,7 +23,7 @@ from _pytest.monkeypatch import MonkeyPatch
 from tamtree_server import cli
 from tamtree_server.settings import Settings
 
-SERVER_PYPROJECT = Path(cli.__file__).parents[1] / "pyproject.toml"
+SERVER_PYPROJECT = Path(cli.__file__).parents[2] / "pyproject.toml"
 
 
 def test_a_value_only_in_the_env_file_reaches_settings(
