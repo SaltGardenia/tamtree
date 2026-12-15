@@ -8,6 +8,7 @@ enforce.
 
 import json
 import re
+from dataclasses import dataclass, field
 from dataclasses import replace as dataclass_replace
 from typing import TYPE_CHECKING, Any
 
@@ -56,6 +57,7 @@ from tamtree_server.versioning import next_version as allocate_version
 
 if TYPE_CHECKING:  # `template_collisions` imports this module, so the
     # runtime dependency stays one-way and the plan type is a type only.
+    from tamtree_server.agents_api import _VersionFields
     from tamtree_server.template_collisions import InstallPlan
 
 
@@ -189,7 +191,7 @@ async def install_template_package(
         ) from error
 
 
-async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
+async def _install_template_package(
     conn: AsyncConnection,
     workspace_id: str,
     registry: PluginRegistry,
@@ -202,7 +204,43 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
 ) -> InstallResult:
     check_plugin_requirements(package, registry)
     scan_package_for_secrets(package)  # Import re-verifies
+    profile_names = await _check_bindings(conn, package, credential_map, model_map)
 
+    install = _Installer(conn, workspace_id, plan)
+    # The order is load-bearing: each step resolves references to what the
+    # steps before it installed — an agent to its persona, policies and skills,
+    # a flow to its agents, knowledge bases, assets and `Node` resources.
+    await _install_personas(install, package)
+    await _install_policies(install, package)
+    await _install_skills(install, package)
+    await _install_knowledge_bases(install, package)
+    await _install_declarative_extensions(install, package, registry)
+    await _install_agents(install, package, model_map)
+    app_ids = await _required_app_ids(conn, package)
+    asset_ids_by_name = await _install_assets(install, package, store)
+    await _install_flows(
+        install,
+        package,
+        registry,
+        _FlowBindings(
+            credential_map=credential_map,
+            profile_names=profile_names,
+            app_ids=app_ids,
+            asset_ids_by_name=asset_ids_by_name,
+        ),
+    )
+    await _install_eval_suites(conn, workspace_id, package, plan, install.result, profile_names)
+    return install.result
+
+
+async def _check_bindings(
+    conn: AsyncConnection,
+    package: TemplatePackage,
+    credential_map: dict[str, str],
+    model_map: dict[str, str],
+) -> dict[str, str]:
+    """Refuse an install whose credential or model slots are unbound or bound
+    to the wrong thing. Returns slot -> the importer's model profile name."""
     requires = package.manifest.spec.requires
     for slot in requires.credentials:
         credential_id = credential_map.get(slot.slot)
@@ -228,7 +266,7 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
             if model_slot_req.slot not in used_model_slots:
                 # Declared but unused — catalog metadata, not a binding the
                 # install needs. Leaving it out of `profile_names` means the
-                # flow-node rewrite below simply doesn't fire for it.
+                # flow-node rewrite simply doesn't fire for it.
                 continue
             raise TemplateError(
                 "mapping_incomplete", f"model slot {model_slot_req.slot!r} is not bound"
@@ -241,11 +279,21 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         if row is None:
             raise TemplateError("mapping_invalid", f"model profile {profile_id} not found")
         profile_names[model_slot_req.slot] = str(row.name)
+    return profile_names
 
-    result = InstallResult()
+
+@dataclass
+class _Installer:
+    """What every step of one install shares: the caller's transaction, the
+    collision plan, and the ids installed so far."""
+
+    conn: AsyncConnection
+    workspace_id: str
+    plan: "InstallPlan"
+    result: InstallResult = field(default_factory=InstallResult)
 
     def planned_name(
-        kind: str, resource: ResourceEnvelope, default: str | None = None
+        self, kind: str, resource: ResourceEnvelope, default: str | None = None
     ) -> str | None:
         """The name to create this resource under, or `None` when the
         plan says to bind to an existing one instead. Every colliding kind
@@ -257,36 +305,36 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         parsed out of its markdown. `template_collisions.install_name_of` is
         the other half of that rule and has to agree with it.
         """
-        entry = plan.get((kind, resource.metadata.name))
+        entry = self.plan.get((kind, resource.metadata.name))
         if entry is None:
             return default if default is not None else _display_name(resource)
         if entry.action == "reuse":
             # The existing id goes into the same map a created one would, so
             # every downstream `_resolve_ref` resolves without knowing which
             # happened. `reused` is what keeps provenance honest about it.
-            result.reused.add((kind, resource.metadata.name))
+            self.result.reused.add((kind, resource.metadata.name))
             return None
         return entry.name
 
-    def update_target(kind: str, resource: ResourceEnvelope) -> str | None:
+    def update_target(self, kind: str, resource: ResourceEnvelope) -> str | None:
         """The existing resource the plan says to write a new draft
         or version onto, or `None`. Asked before `planned_name`, which would
         otherwise read an update as a create under the existing name."""
-        entry = plan.get((kind, resource.metadata.name))
+        entry = self.plan.get((kind, resource.metadata.name))
         if entry is None or entry.action != "update":
             return None
-        result.updated.add((kind, resource.metadata.name))
+        self.result.updated.add((kind, resource.metadata.name))
         return str(entry.target_id)
 
-    async def next_version(table: str, column: str, owner_id: str) -> int:
+    async def next_version(self, table: str, column: str, owner_id: str) -> int:
         # `table`/`column` are literals at every call site, never input; they
         # name a versions table, so map back to its parent to lock it.
         parent = next(p for p, tc in VERSIONED.items() if tc == (table, column))
-        await lock_parent(conn, parent, owner_id)
-        return await allocate_version(conn, parent, owner_id)
+        await lock_parent(self.conn, parent, owner_id)
+        return await allocate_version(self.conn, parent, owner_id)
 
     async def add_content_version(
-        kind: str, owner_id: str, content_md: str, extra: dict[str, Any] | None = None
+        self, kind: str, owner_id: str, content_md: str, extra: dict[str, Any] | None = None
     ) -> str:
         """A new active version of a persona or policy — how promote updates
         versioned content without touching its history."""
@@ -295,36 +343,39 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
             "Policy": ("policies", "policy_versions", "policy_id"),
         }[kind]
         version_id = str(uuid7())
-        await conn.execute(
+        await self.conn.execute(
             text(
                 f"INSERT INTO {versions} (id, workspace_id, {column}, version, content_md)"
                 " VALUES (:id, :ws, :owner, :version, :content_md)"
             ),
             {
                 "id": version_id,
-                "ws": workspace_id,
+                "ws": self.workspace_id,
                 "owner": owner_id,
-                "version": await next_version(versions, column, owner_id),
+                "version": await self.next_version(versions, column, owner_id),
                 "content_md": content_md,
                 **(extra or {}),
             },
         )
-        await conn.execute(
+        await self.conn.execute(
             text(f"UPDATE {table} SET active_version_id = :vid WHERE id = :id"),
             {"vid": version_id, "id": owner_id},
         )
         return version_id
 
+
+async def _install_personas(install: _Installer, package: TemplatePackage) -> None:
+    conn, workspace_id, result = install.conn, install.workspace_id, install.result
     for persona in package.by_kind("Persona"):
-        target = update_target("Persona", persona)
+        target = install.update_target("Persona", persona)
         if target is not None:
-            await add_content_version("Persona", target, _spec_str(persona, "content_md"))
+            await install.add_content_version("Persona", target, _spec_str(persona, "content_md"))
             result.personas[persona.metadata.name] = target
             continue
-        name = planned_name("Persona", persona)
+        name = install.planned_name("Persona", persona)
         if name is None:
             result.personas[persona.metadata.name] = str(
-                plan[("Persona", persona.metadata.name)].target_id
+                install.plan[("Persona", persona.metadata.name)].target_id
             )
             continue
         persona_id, version_id = str(uuid7()), str(uuid7())
@@ -350,18 +401,21 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         )
         result.personas[persona.metadata.name] = persona_id
 
+
+async def _install_policies(install: _Installer, package: TemplatePackage) -> None:
+    conn, workspace_id, result = install.conn, install.workspace_id, install.result
     for policy in package.by_kind("Policy"):
-        target = update_target("Policy", policy)
+        target = install.update_target("Policy", policy)
         if target is not None:
             # Content only: enforcement stays whatever the importer chose for
             # it — a promotion never makes a policy mandatory.
-            await add_content_version("Policy", target, _spec_str(policy, "content_md"))
+            await install.add_content_version("Policy", target, _spec_str(policy, "content_md"))
             result.policies[policy.metadata.name] = target
             continue
-        name = planned_name("Policy", policy)
+        name = install.planned_name("Policy", policy)
         if name is None:
             result.policies[policy.metadata.name] = str(
-                plan[("Policy", policy.metadata.name)].target_id
+                install.plan[("Policy", policy.metadata.name)].target_id
             )
             continue
         policy_id, version_id = str(uuid7()), str(uuid7())
@@ -392,6 +446,9 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         )
         result.policies[policy.metadata.name] = policy_id
 
+
+async def _install_skills(install: _Installer, package: TemplatePackage) -> None:
+    conn, workspace_id, result = install.conn, install.workspace_id, install.result
     for skill in package.by_kind("Skill"):
         content_md = _spec_str(skill, "content_md")
         try:
@@ -412,15 +469,15 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         # Promote writes a new version onto the skill the last promotion
         # created — scanned inline above and re-scanned async after commit like
         # any imported skill, never a silent swap.
-        update_skill_id = update_target("Skill", skill)
+        update_skill_id = install.update_target("Skill", skill)
         if update_skill_id is not None:
             skill_id, version_id = update_skill_id, str(uuid7())
-            skill_version = await next_version("skill_versions", "skill_id", skill_id)
+            skill_version = await install.next_version("skill_versions", "skill_id", skill_id)
         else:
             # Reuse is never offered for skills and
             # `resolve_dispositions` rejects it, so this is always a name —
             # renamed or as authored.
-            skill_name = planned_name("Skill", skill, parsed.name) or parsed.name
+            skill_name = install.planned_name("Skill", skill, parsed.name) or parsed.name
             skill_id, version_id = str(uuid7()), str(uuid7())
             skill_version = 1
             await conn.execute(
@@ -462,8 +519,11 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         result.skills[skill.metadata.name] = skill_id
         result.skill_versions[skill.metadata.name] = version_id
 
+
+async def _install_knowledge_bases(install: _Installer, package: TemplatePackage) -> None:
+    conn, workspace_id, result = install.conn, install.workspace_id, install.result
     for kb in package.by_kind("KnowledgeBase"):
-        update_kb_id = update_target("KnowledgeBase", kb)
+        update_kb_id = install.update_target("KnowledgeBase", kb)
         if update_kb_id is not None:
             # Config only, as on create: the documents prod ingested
             # stay exactly where they are.
@@ -490,10 +550,10 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
             )
             result.knowledge_bases[kb.metadata.name] = update_kb_id
             continue
-        kb_name = planned_name("KnowledgeBase", kb)
+        kb_name = install.planned_name("KnowledgeBase", kb)
         if kb_name is None:
             result.knowledge_bases[kb.metadata.name] = str(
-                plan[("KnowledgeBase", kb.metadata.name)].target_id
+                install.plan[("KnowledgeBase", kb.metadata.name)].target_id
             )
             continue
         kb_id = str(uuid7())
@@ -525,11 +585,16 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         )
         result.knowledge_bases[kb.metadata.name] = kb_id
 
-    # The declarative extensions a package can carry. One loop over both kinds
-    # (`Node` included) rather than a block each: the install rules — validate
-    # here so a malformed spec fails the install rather than the first *use*,
-    # refuse a code-tier clash, refuse an unbumped version — are
-    # family-agnostic, and two copies of them would drift.
+
+async def _install_declarative_extensions(
+    install: _Installer, package: TemplatePackage, registry: PluginRegistry
+) -> None:
+    """The declarative extensions a package can carry. One loop over both kinds
+    (`Node` included) rather than a block each: the install rules — validate
+    here so a malformed spec fails the install rather than the first *use*,
+    refuse a code-tier clash, refuse an unbumped version — are
+    family-agnostic, and two copies of them would drift."""
+    result = install.result
     for kind, family, model, installed in (
         ("KnowledgeSource", GROUP_KNOWLEDGE_SOURCES, KnowledgeSourceSpec, result.knowledge_sources),
         ("Node", GROUP_NODES, DeclarativeNodeSpec, result.nodes),
@@ -545,8 +610,8 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
                 ) from error
             try:
                 row_id = await upsert_declarative_extension(
-                    conn,
-                    workspace_id=workspace_id,
+                    install.conn,
+                    workspace_id=install.workspace_id,
                     family=family,
                     name=spec_model.kind,
                     spec=resource.spec,
@@ -564,131 +629,151 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
                 raise TemplateError("spec_version_not_bumped", str(error)) from error
             installed[resource.metadata.name] = row_id
 
-    from tamtree_server.agents_api import _insert_version, _VersionFields
 
-    def _agent_refs(
-        agent_name: str, spec: dict[str, Any], key: str, installed: dict[str, str], kind: str
-    ) -> list[str]:
-        refs = spec.get(key) or []
-        if not isinstance(refs, list):
-            raise TemplateError("template_invalid", f"agent {agent_name!r}: {key} must be a list")
-        resolved = []
-        for ref in refs:
-            target = installed.get(str(ref))
-            if target is None:
-                raise TemplateError(
-                    "template_invalid",
-                    f"agent {agent_name!r} references unknown {kind} {ref!r}",
-                )
-            resolved.append(target)
-        return resolved
+def _agent_refs(
+    agent_name: str, spec: dict[str, Any], key: str, installed: dict[str, str], kind: str
+) -> list[str]:
+    refs = spec.get(key) or []
+    if not isinstance(refs, list):
+        raise TemplateError("template_invalid", f"agent {agent_name!r}: {key} must be a list")
+    resolved = []
+    for ref in refs:
+        target = installed.get(str(ref))
+        if target is None:
+            raise TemplateError(
+                "template_invalid",
+                f"agent {agent_name!r} references unknown {kind} {ref!r}",
+            )
+        resolved.append(target)
+    return resolved
 
-    for agent in package.by_kind("Agent"):
-        spec = agent.spec
-        model_slot = spec.get("model_slot")
-        model_profile_id = model_map.get(str(model_slot)) if model_slot else None
-        if model_slot and model_profile_id is None:
-            raise TemplateError("mapping_incomplete", f"model slot {model_slot!r} is not bound")
 
-        persona_ref = spec.get("persona")
-        agent_persona_id: str | None = None
-        if persona_ref:
-            agent_persona_id = result.personas.get(str(persona_ref))
-            if agent_persona_id is None:
-                raise TemplateError(
-                    "template_invalid",
-                    f"agent {agent.metadata.name!r} references unknown persona {persona_ref!r}",
-                )
-        fields = _VersionFields(
-            instructions=_spec_str(agent, "instructions"),
-            model_profile_id=model_profile_id,
-            persona_id=agent_persona_id,
-            policy_ids=_agent_refs(
-                agent.metadata.name, spec, "policies", result.policies, "policy"
-            ),
-            allow_general_subagents=bool(spec.get("allow_general_subagents", False)),
-            memory_mode=str(spec.get("memory_mode") or "long_term"),
-            model_tier=str(spec["model_tier"]) if spec.get("model_tier") else None,
-            skill_version_ids=_agent_refs(
-                agent.metadata.name, spec, "skills", result.skill_versions, "skill"
-            ),
-            tool_ids=[],  # tools are environment-bound; the importer reconnects
-            tool_allow_autonomous={},  # nothing attached yet, so nothing to opt out
-            knowledge_base_ids=_agent_refs(
-                agent.metadata.name,
-                spec,
-                "knowledge_bases",
-                result.knowledge_bases,
-                "knowledge base",
-            ),
+def _agent_version_fields(
+    result: InstallResult, agent: ResourceEnvelope, model_map: dict[str, str]
+) -> "_VersionFields":
+    """The agent version a package's agent installs as, with every reference
+    resolved to what this install created or bound."""
+    from tamtree_server.agents_api import _VersionFields
+
+    spec = agent.spec
+    model_slot = spec.get("model_slot")
+    model_profile_id = model_map.get(str(model_slot)) if model_slot else None
+    if model_slot and model_profile_id is None:
+        raise TemplateError("mapping_incomplete", f"model slot {model_slot!r} is not bound")
+
+    persona_ref = spec.get("persona")
+    agent_persona_id: str | None = None
+    if persona_ref:
+        agent_persona_id = result.personas.get(str(persona_ref))
+        if agent_persona_id is None:
+            raise TemplateError(
+                "template_invalid",
+                f"agent {agent.metadata.name!r} references unknown persona {persona_ref!r}",
+            )
+    return _VersionFields(
+        instructions=_spec_str(agent, "instructions"),
+        model_profile_id=model_profile_id,
+        persona_id=agent_persona_id,
+        policy_ids=_agent_refs(agent.metadata.name, spec, "policies", result.policies, "policy"),
+        allow_general_subagents=bool(spec.get("allow_general_subagents", False)),
+        memory_mode=str(spec.get("memory_mode") or "long_term"),
+        model_tier=str(spec["model_tier"]) if spec.get("model_tier") else None,
+        skill_version_ids=_agent_refs(
+            agent.metadata.name, spec, "skills", result.skill_versions, "skill"
+        ),
+        tool_ids=[],  # tools are environment-bound; the importer reconnects
+        tool_allow_autonomous={},  # nothing attached yet, so nothing to opt out
+        knowledge_base_ids=_agent_refs(
+            agent.metadata.name,
+            spec,
+            "knowledge_bases",
+            result.knowledge_bases,
+            "knowledge base",
+        ),
+    )
+
+
+async def _update_agent(install: _Installer, agent_id: str, fields: "_VersionFields") -> None:
+    """A new active version carrying the package's config. Tools
+    are environment-bound, so the agent keeps the ones prod attached
+    (and their autonomy flags) rather than losing them to a package
+    that never carries any."""
+    from tamtree_server.agents_api import _SELECT as _AGENT_SELECT
+    from tamtree_server.agents_api import _insert_version, _tool_flag_map
+
+    conn = install.conn
+    base = (await conn.execute(text(f"{_AGENT_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()
+    if base is not None:
+        fields = dataclass_replace(
+            fields,
+            tool_ids=[str(tid) for tid in base.tool_ids or []],
+            tool_allow_autonomous=_tool_flag_map(base.tool_ids, base.tool_allow_autonomous),
         )
-        update_agent_id = update_target("Agent", agent)
-        if update_agent_id is not None:
-            # A new active version carrying the package's config. Tools
-            # are environment-bound, so the agent keeps the ones prod attached
-            # (and their autonomy flags) rather than losing them to a package
-            # that never carries any.
-            from tamtree_server.agents_api import _SELECT as _AGENT_SELECT
-            from tamtree_server.agents_api import _tool_flag_map
+    version_id = await _insert_version(
+        conn,
+        workspace_id=install.workspace_id,
+        agent_id=agent_id,
+        version=await install.next_version("agent_versions", "agent_id", agent_id),
+        fields=fields,
+    )
+    await conn.execute(
+        text("UPDATE agents SET active_version_id = :vid, updated_at = now() WHERE id = :id"),
+        {"vid": version_id, "id": agent_id},
+    )
 
-            base = (
-                await conn.execute(
-                    text(f"{_AGENT_SELECT} WHERE a.id = :id"), {"id": update_agent_id}
-                )
-            ).first()
-            if base is not None:
-                fields = dataclass_replace(
-                    fields,
-                    tool_ids=[str(tid) for tid in base.tool_ids or []],
-                    tool_allow_autonomous=_tool_flag_map(base.tool_ids, base.tool_allow_autonomous),
-                )
-            version_id = await _insert_version(
-                conn,
-                workspace_id=workspace_id,
-                agent_id=update_agent_id,
-                version=await next_version("agent_versions", "agent_id", update_agent_id),
-                fields=fields,
-            )
-            await conn.execute(
-                text(
-                    "UPDATE agents SET active_version_id = :vid, updated_at = now() WHERE id = :id"
-                ),
-                {"vid": version_id, "id": update_agent_id},
-            )
+
+async def _bind_existing_agent(install: _Installer, agent: ResourceEnvelope) -> str:
+    """The id of the existing agent the plan reuses, after applying the
+    delta the user consented to, if any."""
+    result = install.result
+    entry = install.plan[("Agent", agent.metadata.name)]
+    existing_agent_id = str(entry.target_id)
+    if entry.apply_delta:
+        # The second consent, and the only place an install writes
+        # to a resource the workspace already owned. It attaches the
+        # skills and policies *this package brought* — the ones the
+        # existing agent was missing — as a new version, so the change
+        # is visible in the agent's own history and revertible there.
+        # Only what the delta named — not every attachment the
+        # package's agent carries. The consent line itemised the
+        # missing ones ("Also add 2 skills"); re-attaching a skill the
+        # agent already had, as this package's freshly renamed copy of
+        # it, would apply a change the user was never shown.
+        delta = entry.delta
+        await _apply_agent_delta(
+            install.conn,
+            install.workspace_id,
+            existing_agent_id,
+            skill_version_ids=[
+                result.skill_versions[ref]
+                for ref in (delta.missing_skill_refs if delta else [])
+                if ref in result.skill_versions
+            ],
+            policy_ids=[
+                result.policies[ref]
+                for ref in (delta.missing_policy_refs if delta else [])
+                if ref in result.policies
+            ],
+        )
+    return existing_agent_id
+
+
+async def _install_agents(
+    install: _Installer, package: TemplatePackage, model_map: dict[str, str]
+) -> None:
+    from tamtree_server.agents_api import _insert_version
+
+    conn, workspace_id, result = install.conn, install.workspace_id, install.result
+    for agent in package.by_kind("Agent"):
+        fields = _agent_version_fields(result, agent, model_map)
+        update_agent_id = install.update_target("Agent", agent)
+        if update_agent_id is not None:
+            await _update_agent(install, update_agent_id, fields)
             result.agents[agent.metadata.name] = update_agent_id
             continue
-        agent_name = planned_name("Agent", agent)
+        agent_name = install.planned_name("Agent", agent)
         if agent_name is None:
-            entry = plan[("Agent", agent.metadata.name)]
-            existing_agent_id = str(entry.target_id)
-            if entry.apply_delta:
-                # The second consent, and the only place an install writes
-                # to a resource the workspace already owned. It attaches the
-                # skills and policies *this package brought* — the ones the
-                # existing agent was missing — as a new version, so the change
-                # is visible in the agent's own history and revertible there.
-                # Only what the delta named — not every attachment the
-                # package's agent carries. The consent line itemised the
-                # missing ones ("Also add 2 skills"); re-attaching a skill the
-                # agent already had, as this package's freshly renamed copy of
-                # it, would apply a change the user was never shown.
-                delta = entry.delta
-                await _apply_agent_delta(
-                    conn,
-                    workspace_id,
-                    existing_agent_id,
-                    skill_version_ids=[
-                        result.skill_versions[ref]
-                        for ref in (delta.missing_skill_refs if delta else [])
-                        if ref in result.skill_versions
-                    ],
-                    policy_ids=[
-                        result.policies[ref]
-                        for ref in (delta.missing_policy_refs if delta else [])
-                        if ref in result.policies
-                    ],
-                )
-            result.agents[agent.metadata.name] = existing_agent_id
+            result.agents[agent.metadata.name] = await _bind_existing_agent(install, agent)
             continue
         agent_id = str(uuid7())
         await conn.execute(
@@ -704,15 +789,14 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         )
         result.agents[agent.metadata.name] = agent_id
 
-    # flows: allocate every id first so cross-references resolve in one pass
-    from tamtree_server.studio import _flow_routing
-    from tamtree_server.v1 import _check_skill_attachments, _validate_definition
 
-    # An App step needs its App deployed here first, at every
-    # version the package's steps pin. Refused before any flow is written, with
-    # the App named, rather than installing a step that fails on its first run.
+async def _required_app_ids(conn: AsyncConnection, package: TemplatePackage) -> dict[str, str]:
+    """An App step needs its App deployed here first, at every
+    version the package's steps pin. Refused before any flow is written, with
+    the App named, rather than installing a step that fails on its first run.
+    Returns slug -> this workspace's App id."""
     app_ids: dict[str, str] = {}
-    for app_req in requires.apps:
+    for app_req in package.manifest.spec.requires.apps:
         app_row = (
             await conn.execute(
                 text("SELECT id FROM apps WHERE slug = :slug"), {"slug": app_req.slug}
@@ -738,11 +822,18 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
                     " which this workspace has not published",
                 )
         app_ids[app_req.slug] = str(app_row.id)
+    return app_ids
 
-    # Carried files go into the Asset Library before the flows that load
-    # them. Content-addressed, so an identical file already here is reused —
-    # which is why the step is pointed at the resulting *id* below rather than
-    # the name it travelled under: a dedupe hit keeps its own name.
+
+async def _install_assets(
+    install: _Installer, package: TemplatePackage, store: Any
+) -> dict[str, str]:
+    """Carried files go into the Asset Library before the flows that load
+    them. Content-addressed, so an identical file already here is reused —
+    which is why the step is pointed at the resulting *id* rather than
+    the name it travelled under: a dedupe hit keeps its own name.
+    Returns display name -> asset id."""
+    result = install.result
     asset_ids_by_name: dict[str, str] = {}
     for asset in package.by_kind("Asset"):
         if store is None:
@@ -754,9 +845,9 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         asset_spec = asset.spec
         try:
             record = await create_asset(
-                conn,
+                install.conn,
                 store,
-                workspace_id,
+                install.workspace_id,
                 data=package.files[str(asset_spec["file"])],
                 name=_display_name(asset),
                 kind=str(asset_spec["asset_kind"]),
@@ -771,13 +862,162 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
             result.reused.add(("Asset", asset.metadata.name))
         result.assets[asset.metadata.name] = record.id
         asset_ids_by_name[_display_name(asset)] = record.id
+    return asset_ids_by_name
 
+
+@dataclass
+class _FlowBindings:
+    """What a flow's steps are rewritten against besides the installed
+    resources: the importer's slot bindings and the ids resolved for them."""
+
+    credential_map: dict[str, str]
+    profile_names: dict[str, str]  # model slot -> importer profile name
+    app_ids: dict[str, str]  # App slug -> id
+    asset_ids_by_name: dict[str, str]
+
+
+def _rewrite_ai_root_params(
+    flow_name: str, params: dict[str, Any], result: InstallResult, profile_names: dict[str, str]
+) -> None:
+    agent_ref = params.get("agent_id")
+    if agent_ref:
+        mapped_agent_id = result.agents.get(str(agent_ref))
+        if mapped_agent_id is None:
+            raise TemplateError(
+                "template_invalid",
+                f"flow {flow_name!r} references unknown agent {agent_ref!r}",
+            )
+        params["agent_id"] = mapped_agent_id
+    params.pop(PIN_PARAM, None)
+    skills_ref = params.get("skills")
+    if isinstance(skills_ref, list) and skills_ref:
+        params["skills"] = [
+            _resolve_ref(flow_name, ref, result.skill_versions, "skill") for ref in skills_ref
+        ]
+    members = params.get("members")
+    if not isinstance(members, list):
+        return
+    for member in members:
+        if not isinstance(member, dict):
+            continue
+        member.pop(PIN_PARAM, None)
+        member_ref = member.get("agent_id")
+        if member_ref:
+            mapped_member_agent = result.agents.get(str(member_ref))
+            if mapped_member_agent is None:
+                raise TemplateError(
+                    "template_invalid",
+                    f"flow {flow_name!r} member"
+                    f" {member.get('name')!r} references unknown agent"
+                    f" {member_ref!r}",
+                )
+            member["agent_id"] = mapped_member_agent
+        if member.get("model_profile"):
+            member_slot = str(member["model_profile"])
+            if member_slot in profile_names:
+                member["model_profile"] = profile_names[member_slot]
+
+
+def _rewrite_flow_refs(
+    flow_name: str, params: dict[str, Any], node_type: str, flows: dict[str, str]
+) -> None:
+    # Both node types name their child flow in the same param, and both
+    # halves of the slug round-trip have to agree — a loop whose body
+    # arrived as a slug would fail at run time, not at install.
+    if node_type in ("tamtree.subworkflow", "tamtree.loop") and params.get("flow_id"):
+        params["flow_id"] = _resolve_flow_ref(flow_name, str(params["flow_id"]), flows)
+    if node_type == "tamtree.crew" and params.get("crew_flow_id"):
+        params["crew_flow_id"] = _resolve_flow_ref(flow_name, str(params["crew_flow_id"]), flows)
+
+
+def _rewrite_install_node(
+    flow_name: str,
+    node: dict[str, Any],
+    manifest: Any,
+    result: InstallResult,
+    bindings: _FlowBindings,
+) -> None:
+    """Point one step of an installing flow at this workspace: package names
+    become the ids they were installed under, slots become the importer's
+    bindings."""
+    params = node["params"]
+    if manifest is not None and manifest.kind == "ai_root":
+        _rewrite_ai_root_params(flow_name, params, result, bindings.profile_names)
+    # The other half of the slug round-trip — the base named in
+    # the package resolves to the id it was installed under, so the
+    # step indexes into (or searches) the KB that arrived with it.
+    if declares_kb_param(manifest) and params.get("kb_id"):
+        params["kb_id"] = _resolve_ref(
+            flow_name, str(params["kb_id"]), result.knowledge_bases, "knowledge base"
+        )
+    _rewrite_flow_refs(flow_name, params, node["type"], result.flows)
+    profile_param = params.get("model_profile")
+    if isinstance(profile_param, str) and profile_param in bindings.profile_names:
+        params["model_profile"] = bindings.profile_names[profile_param]
+    if node["type"] == "tamtree.app":
+        app_ref = params.get("app_id")
+        if isinstance(app_ref, str) and app_ref in bindings.app_ids:
+            params["app_id"] = bindings.app_ids[app_ref]
+    if node["type"] == "tamtree.load_asset" and not params.get("asset_id"):
+        asset_name = params.get("name")
+        if isinstance(asset_name, str) and asset_name in bindings.asset_ids_by_name:
+            params["asset_id"] = bindings.asset_ids_by_name[asset_name]
+            params["name"] = ""
+    for cred_type, cred_slot in list(node.get("credentials", {}).items()):
+        mapped_credential_id = bindings.credential_map.get(str(cred_slot))
+        if mapped_credential_id is None:
+            raise TemplateError(
+                "mapping_incomplete",
+                f"flow {flow_name!r} needs credential slot {cred_slot!r} bound",
+            )
+        node["credentials"][cred_type] = mapped_credential_id
+
+
+def _rewrite_install_definition(
+    flow: ResourceEnvelope,
+    manifests: dict[str, Any],
+    result: InstallResult,
+    bindings: _FlowBindings,
+) -> dict[str, Any]:
+    """The package's flow definition, cleared of environment-bound state and
+    rewritten to point at this workspace."""
+    try:
+        definition = FlowDefinition.model_validate(flow.spec)
+    except ValueError as error:
+        raise TemplateError("template_invalid", f"flow {flow.metadata.name!r}: {error}") from error
+    data = definition.model_dump()
+    data["pinned_data"] = {}
+    data["settings"]["test_data_sources"] = {}
+    error_ref = data["settings"].get("error_flow_id")
+    if error_ref:
+        data["settings"]["error_flow_id"] = _resolve_flow_ref(
+            flow.metadata.name, error_ref, result.flows
+        )
+    for node in data["nodes"]:
+        _rewrite_install_node(
+            flow.metadata.name, node, manifests.get(node["type"]), result, bindings
+        )
+    return data
+
+
+async def _install_flows(
+    install: _Installer,
+    package: TemplatePackage,
+    registry: PluginRegistry,
+    bindings: _FlowBindings,
+) -> None:
+    from tamtree_server.code_packages import ensure_package_sets, node_package_sets
+    from tamtree_server.studio import _flow_routing
+    from tamtree_server.v1 import _check_skill_attachments, _validate_definition
+
+    conn, workspace_id, result = install.conn, install.workspace_id, install.result
+    # allocate every id first so cross-references resolve in one pass
     flow_resources = package.by_kind("Flow")
     update_flow_ids: dict[str, str] = {}
     for flow in flow_resources:
         # An updated flow keeps its id, so triggers, callbacks, webhook
         # URLs and run history all stay with it — the whole point of promoting.
-        target = update_target("Flow", flow)
+        target = install.update_target("Flow", flow)
         if target is not None:
             update_flow_ids[flow.metadata.name] = target
         result.flows[flow.metadata.name] = target or str(uuid7())
@@ -794,103 +1034,7 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
 
     manifests = _node_manifests(registry)
     for flow in flow_resources:
-        try:
-            definition = FlowDefinition.model_validate(flow.spec)
-        except ValueError as error:
-            raise TemplateError(
-                "template_invalid", f"flow {flow.metadata.name!r}: {error}"
-            ) from error
-        data = definition.model_dump()
-        data["pinned_data"] = {}
-        data["settings"]["test_data_sources"] = {}
-        error_ref = data["settings"].get("error_flow_id")
-        if error_ref:
-            data["settings"]["error_flow_id"] = _resolve_flow_ref(
-                flow.metadata.name, error_ref, result.flows
-            )
-        for node in data["nodes"]:
-            manifest = manifests.get(node["type"])
-            if manifest is not None and manifest.kind == "ai_root":
-                agent_ref = node["params"].get("agent_id")
-                if agent_ref:
-                    mapped_agent_id = result.agents.get(str(agent_ref))
-                    if mapped_agent_id is None:
-                        raise TemplateError(
-                            "template_invalid",
-                            f"flow {flow.metadata.name!r} references unknown agent {agent_ref!r}",
-                        )
-                    node["params"]["agent_id"] = mapped_agent_id
-                node["params"].pop(PIN_PARAM, None)
-                skills_ref = node["params"].get("skills")
-                if isinstance(skills_ref, list) and skills_ref:
-                    node["params"]["skills"] = [
-                        _resolve_ref(flow.metadata.name, ref, result.skill_versions, "skill")
-                        for ref in skills_ref
-                    ]
-                members = node["params"].get("members")
-                if isinstance(members, list):
-                    for member in members:
-                        if not isinstance(member, dict):
-                            continue
-                        member.pop(PIN_PARAM, None)
-                        member_ref = member.get("agent_id")
-                        if member_ref:
-                            mapped_member_agent = result.agents.get(str(member_ref))
-                            if mapped_member_agent is None:
-                                raise TemplateError(
-                                    "template_invalid",
-                                    f"flow {flow.metadata.name!r} member"
-                                    f" {member.get('name')!r} references unknown agent"
-                                    f" {member_ref!r}",
-                                )
-                            member["agent_id"] = mapped_member_agent
-                        if member.get("model_profile"):
-                            member_slot = str(member["model_profile"])
-                            if member_slot in profile_names:
-                                member["model_profile"] = profile_names[member_slot]
-            # The other half of the slug round-trip — the base named in
-            # the package resolves to the id it was installed under, so the
-            # step indexes into (or searches) the KB that arrived with it.
-            if declares_kb_param(manifest) and node["params"].get("kb_id"):
-                node["params"]["kb_id"] = _resolve_ref(
-                    flow.metadata.name,
-                    str(node["params"]["kb_id"]),
-                    result.knowledge_bases,
-                    "knowledge base",
-                )
-            # Both node types name their child flow in the same param, and both
-            # halves of the slug round-trip have to agree — a loop whose body
-            # arrived as a slug would fail at run time, not at install.
-            if node["type"] in ("tamtree.subworkflow", "tamtree.loop") and node["params"].get(
-                "flow_id"
-            ):
-                node["params"]["flow_id"] = _resolve_flow_ref(
-                    flow.metadata.name, str(node["params"]["flow_id"]), result.flows
-                )
-            if node["type"] == "tamtree.crew" and node["params"].get("crew_flow_id"):
-                node["params"]["crew_flow_id"] = _resolve_flow_ref(
-                    flow.metadata.name, str(node["params"]["crew_flow_id"]), result.flows
-                )
-            profile_param = node["params"].get("model_profile")
-            if isinstance(profile_param, str) and profile_param in profile_names:
-                node["params"]["model_profile"] = profile_names[profile_param]
-            if node["type"] == "tamtree.app":
-                app_ref = node["params"].get("app_id")
-                if isinstance(app_ref, str) and app_ref in app_ids:
-                    node["params"]["app_id"] = app_ids[app_ref]
-            if node["type"] == "tamtree.load_asset" and not node["params"].get("asset_id"):
-                asset_name = node["params"].get("name")
-                if isinstance(asset_name, str) and asset_name in asset_ids_by_name:
-                    node["params"]["asset_id"] = asset_ids_by_name[asset_name]
-                    node["params"]["name"] = ""
-            for cred_type, cred_slot in list(node.get("credentials", {}).items()):
-                mapped_credential_id = credential_map.get(str(cred_slot))
-                if mapped_credential_id is None:
-                    raise TemplateError(
-                        "mapping_incomplete",
-                        f"flow {flow.metadata.name!r} needs credential slot {cred_slot!r} bound",
-                    )
-                node["credentials"][cred_type] = mapped_credential_id
+        data = _rewrite_install_definition(flow, manifests, result, bindings)
         # A package from before every member was an agent still carries
         # blank members. They become agents here, as the migration made them.
         await materialize_blank_members(conn, workspace_id, data, _display_name(flow))
@@ -930,7 +1074,7 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
                 },
             )
         else:
-            flow_plan = plan.get(("Flow", flow.metadata.name))
+            flow_plan = install.plan.get(("Flow", flow.metadata.name))
             await conn.execute(
                 text(
                     "INSERT INTO flows (id, workspace_id, name, flow_type, task_queue,"
@@ -952,14 +1096,9 @@ async def _install_template_package(  # noqa: C901, PLR0912, PLR0915
         # The package-set rows a studio save would have created, so
         # an imported Code step resolves its packages without anyone having to
         # open and re-save the flow. Dispatch waits for the commit (API layer).
-        from tamtree_server.code_packages import ensure_package_sets, node_package_sets
-
         for set_id in await ensure_package_sets(conn, workspace_id, node_package_sets(rewritten)):
             if set_id not in result.package_sets:
                 result.package_sets.append(set_id)
-
-    await _install_eval_suites(conn, workspace_id, package, plan, result, profile_names)
-    return result
 
 
 async def _install_eval_suites(
