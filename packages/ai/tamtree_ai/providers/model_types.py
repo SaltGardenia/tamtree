@@ -3,7 +3,7 @@ the rules about which profiles may be called, and the readers of a provider's
 billed figure.
 
 Split out of `models.py` so that plugin discovery stays litellm-free.
-The registry imports `tamtree_ai.nodes` and `tamtree_ai.rerankers` to read
+The registry imports `tamtree_ai.nodes` and `tamtree_ai.providers.rerankers` to read
 their manifests, and both need the profile shape at import time. Neither needs
 a Router until a step actually runs. `models.py` re-exports everything here,
 so its importers don't change; what needs litellm (the Router, the probe, the
@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
 
-from tamtree_ai.aws_role_credentials import ROLE_REFERENCE, AwsRoleReference
+from tamtree_ai.providers.aws_role_credentials import ROLE_REFERENCE, AwsRoleReference
 
 if TYPE_CHECKING:
     from litellm.router import Router
@@ -157,8 +157,8 @@ def build_router(profiles: list[ModelProfile]) -> "Router":
     """`models.build_router`, imported on the first call rather than at import.
 
     Resolved through the module on every call, so a test that patches
-    `tamtree_ai.models.build_router` is seen here too."""
-    from tamtree_ai import models
+    `tamtree_ai.providers.models.build_router` is seen here too."""
+    from tamtree_ai.providers import models
 
     return models.build_router(profiles)
 
@@ -190,7 +190,7 @@ def translating(profile: str, provider: str) -> Iterator[None]:
     try:
         yield
     except Exception as error:
-        from tamtree_ai import models
+        from tamtree_ai.providers import models
 
         failure = models.provider_failure(error, profile=profile, provider=provider)
         if failure is None:
@@ -229,7 +229,7 @@ def billed_cost_of_response(response: Any) -> Decimal | None:
     with no cost — dropping a figure that was sitting on the same object and
     falling through to the estimated `catalog` rung for spend the provider had
     already told us the price of. They reach it by the same lazy
-    `from tamtree_ai.models import …` line they already use for `build_router`.
+    `from tamtree_ai.providers.models import …` line they already use for `build_router`.
     """
     hidden = getattr(response, "_hidden_params", None) or {}
     headers = hidden.get("additional_headers") or {} if isinstance(hidden, dict) else {}

@@ -24,7 +24,7 @@ from typing import Any
 from tamtree_kernel import NodeInstance
 from tamtree_plugin_sdk import NodeManifest, ParamField
 
-from tamtree_ai.composer import CODE_NODE_TYPE, ComposerDraft
+from tamtree_ai.composer.agent import CODE_NODE_TYPE, ComposerDraft
 
 __all__ = [
     "CODE_NODE_GUIDE",

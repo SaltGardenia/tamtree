@@ -106,23 +106,9 @@ from tamtree_plugin_sdk.extensions import MemoryRecord, TextRecallable
 from tamtree_plugin_sdk.items import BinaryRef
 from tamtree_plugin_sdk.tools import ToolLimits, ToolRuntime, ToolSpec
 
-from tamtree_ai.builtin_tools import (
-    BUILTIN_TOOLS,
-    BuiltinToolEntry,
-    unavailable_note,
-    with_builtin_tools,
-)
-from tamtree_ai.call_ids import UniqueToolCallIdsMiddleware
-from tamtree_ai.code_run import (
-    CODE_RUN,
-    CODE_RUN_ENTRYPOINT,
-    always_gate,
-    code_run_tool,
-    code_run_view,
-)
-from tamtree_ai.delegate import delegate_call_view, parking_task_tool
-from tamtree_ai.embeddings import embed_texts
-from tamtree_ai.events import (
+from tamtree_ai.crew.call_ids import UniqueToolCallIdsMiddleware
+from tamtree_ai.crew.delegate import delegate_call_view, parking_task_tool
+from tamtree_ai.crew.events import (
     CapturedLlmCall,
     CrewEventEmitter,
     Delegation,
@@ -144,42 +130,56 @@ from tamtree_ai.events import (
     set_result_writer,
     set_token_sink,
 )
-from tamtree_ai.fsbackend import ObjectStoreBackend, crew_fs_key, crew_member_fs_key
-from tamtree_ai.guardrail_middleware import GuardrailMiddleware
-from tamtree_ai.interrupted_calls import InterruptedCallsMiddleware
-from tamtree_ai.last_step import LastStepMiddleware, forbids_tools_by_choice
-from tamtree_ai.member_events import DelegationScopeMiddleware, MemberEventMiddleware
-from tamtree_ai.models import ModelProfile
-from tamtree_ai.progress import ProgressMiddleware, heartbeating
-from tamtree_ai.prompt import ContextBudgeter, PromptAssemblyInput, assemble_system_prompt
-from tamtree_ai.providers import CascadingChatModel, get_chat_model
-from tamtree_ai.rate_limits import (
+from tamtree_ai.crew.fsbackend import ObjectStoreBackend, crew_fs_key, crew_member_fs_key
+from tamtree_ai.crew.interrupted_calls import InterruptedCallsMiddleware
+from tamtree_ai.crew.last_step import LastStepMiddleware, forbids_tools_by_choice
+from tamtree_ai.crew.member_events import DelegationScopeMiddleware, MemberEventMiddleware
+from tamtree_ai.crew.progress import ProgressMiddleware, heartbeating
+from tamtree_ai.crew.prompt import ContextBudgeter, PromptAssemblyInput, assemble_system_prompt
+from tamtree_ai.crew.reflection import ReflectionCadenceMiddleware, think_tool
+from tamtree_ai.guardrails.middleware import GuardrailMiddleware
+from tamtree_ai.providers.chat_model import CascadingChatModel, get_chat_model
+from tamtree_ai.providers.embeddings import embed_texts
+from tamtree_ai.providers.models import ModelProfile
+from tamtree_ai.providers.rate_limits import (
     ProviderLimiter,
     reset_provider_limiter,
     set_provider_limiter,
 )
-from tamtree_ai.reflection import ReflectionCadenceMiddleware, think_tool
-from tamtree_ai.skillmd import skill_bodies
-from tamtree_ai.structured_answer import (
-    StructuredAnswerMiddleware,
-    output_schema,
-    structured_answer,
-)
-from tamtree_ai.tool_arguments import ToolArgumentsMiddleware
-from tamtree_ai.tool_failures import ToolFailureMiddleware
-from tamtree_ai.tool_runtime import SimulatedToolRuntime
-from tamtree_ai.untrusted import (
-    UntrustedContentMiddleware,
-    UntrustedLedger,
-    egress_gate,
-    untrusted_gate,
-)
-from tamtree_ai.usage_middleware import (
+from tamtree_ai.providers.usage_middleware import (
     CostReservationMiddleware,
     MemberUsageMiddleware,
     Reserve,
     SummaryMeter,
     output_allowance,
+)
+from tamtree_ai.retrieval.structured_answer import (
+    StructuredAnswerMiddleware,
+    output_schema,
+    structured_answer,
+)
+from tamtree_ai.skills.markdown import skill_bodies
+from tamtree_ai.tools.arguments import ToolArgumentsMiddleware
+from tamtree_ai.tools.builtin import (
+    BUILTIN_TOOLS,
+    BuiltinToolEntry,
+    unavailable_note,
+    with_builtin_tools,
+)
+from tamtree_ai.tools.code_run import (
+    CODE_RUN,
+    CODE_RUN_ENTRYPOINT,
+    always_gate,
+    code_run_tool,
+    code_run_view,
+)
+from tamtree_ai.tools.failures import ToolFailureMiddleware
+from tamtree_ai.tools.runtime import SimulatedToolRuntime
+from tamtree_ai.tools.untrusted import (
+    UntrustedContentMiddleware,
+    UntrustedLedger,
+    egress_gate,
+    untrusted_gate,
 )
 
 __all__ = [

@@ -11,8 +11,8 @@ from typing import Any
 
 import httpx
 import pytest
-from tamtree_ai.builtin_tools import BuiltinToolEntry, builtin_tool_specs
-from tamtree_ai.tool_runtime import CompositeToolRuntime
+from tamtree_ai.tools.builtin import BuiltinToolEntry, builtin_tool_specs
+from tamtree_ai.tools.runtime import CompositeToolRuntime
 from tamtree_plugin_sdk import http_client
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 from tamtree_plugin_sdk.tools import ToolLimits, ToolSpec

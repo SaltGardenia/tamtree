@@ -5,7 +5,7 @@ envelope; the scan itself lives here so the engine imports neither the scan
 code nor the guardrail detectors (rule 4). One pass folds three checks
 over the SKILL.md version:
 
-- the secret/entropy + size heuristics of `tamtree_ai.skillscan` (already run
+- the secret/entropy + size heuristics of `tamtree_ai.skills.scan` (already run
   inline on create/edit — reused verbatim, never duplicated), and
 - the `injection` guardrail detector (resolved through the plugin
   registry, same as the eval judges) over the skill body — a strong
@@ -26,7 +26,7 @@ from typing import Literal
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
-from tamtree_ai.skillscan import ScanFinding, scan_skill_markdown
+from tamtree_ai.skills.scan import ScanFinding, scan_skill_markdown
 from tamtree_engine import SkillScanResult
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.extensions import GuardrailContext

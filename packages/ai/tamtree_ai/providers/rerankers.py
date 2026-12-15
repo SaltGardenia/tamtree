@@ -35,8 +35,8 @@ from typing import Any, ClassVar
 from tamtree_plugin_sdk.extension_manifest import ExtensionManifest
 from tamtree_plugin_sdk.vectorstore import ScoredChunk
 
-from tamtree_ai.aws_role_credentials import apply_aws_role_keys
-from tamtree_ai.model_types import (
+from tamtree_ai.providers.aws_role_credentials import apply_aws_role_keys
+from tamtree_ai.providers.model_types import (
     FAKE_PROVIDER,
     MissingCredentialError,
     ModelProfile,
@@ -109,7 +109,7 @@ class LiteLlmReranker:
 
             # `models` too: its import installs the hooks and drops the
             # host's provider environment, and this call bypasses the Router.
-            import tamtree_ai.models  # noqa: F401
+            import tamtree_ai.providers.models  # noqa: F401
 
             resolved = ModelProfile.model_validate(profile)
             # The one LiteLLM call that skips the Router, so it repeats the

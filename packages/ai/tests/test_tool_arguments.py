@@ -6,7 +6,7 @@ from typing import Any
 
 from langchain_core.messages import ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
-from tamtree_ai.tool_arguments import (
+from tamtree_ai.tools.arguments import (
     INVALID_ARGUMENTS,
     TRUNCATED,
     ToolArgumentsMiddleware,

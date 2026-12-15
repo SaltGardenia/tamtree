@@ -1,7 +1,7 @@
 """Runtimes for the first-party built-in tools.
 
 `web_fetch`, `http_request` and `current_datetime`, registered in
-`native_runtimes` under the entrypoints `tamtree_ai.builtin_tools` names. What
+`native_runtimes` under the entrypoints `tamtree_ai.tools.builtin` names. What
 the model is told about each lives there; this module is only what happens when
 one is called.
 

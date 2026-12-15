@@ -2,7 +2,7 @@
 
 import pytest
 from pydantic import ValidationError
-from tamtree_ai.builtin_tools import (
+from tamtree_ai.tools.builtin import (
     BUILTIN_TOOLS,
     DEFAULT_BUILTIN_TOOLS,
     BuiltinToolEntry,
@@ -70,9 +70,9 @@ async def test_a_default_agent_where_code_cannot_run_is_told_and_not_given_it() 
     """Crew economy: `code_run` has no native runtime, so its availability
     comes from a check the host registers; the harness drops it as it drops
     `web_search` without a key."""
-    from tamtree_ai.builtin_tools import unavailable_note
-    from tamtree_ai.harness import CrewConfig, _drop_unavailable_builtins
-    from tamtree_ai.tool_runtime import CompositeToolRuntime
+    from tamtree_ai.crew.harness import CrewConfig, _drop_unavailable_builtins
+    from tamtree_ai.tools.builtin import unavailable_note
+    from tamtree_ai.tools.runtime import CompositeToolRuntime
     from tamtree_kernel.builtin_tools import DEFAULT_BUILTIN_TOOLS as DEFAULTS
 
     async def off(workspace_id: str) -> str | None:

@@ -34,7 +34,7 @@ from tamtree_kernel.events import (
 )
 from tamtree_kernel.pricing import step_cost_usd
 
-from tamtree_ai.progress import SegmentProgress
+from tamtree_ai.crew.progress import SegmentProgress
 
 __all__ = [
     "ARGUMENTS_MAX",

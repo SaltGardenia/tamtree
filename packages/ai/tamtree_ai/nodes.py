@@ -34,9 +34,10 @@ from tamtree_plugin_sdk import (
 )
 from tamtree_plugin_sdk.tools import ToolSpec
 
-from tamtree_ai.cascade import CascadeExhaustedError, run_cascade
-from tamtree_ai.embeddings import FAKE_EMBED_DIMS, fake_embedding
-from tamtree_ai.model_types import (
+from tamtree_ai.crew.cascade import CascadeExhaustedError, run_cascade
+from tamtree_ai.crew.prompt import PromptAssemblyInput, assemble_system_prompt, wrap_untrusted
+from tamtree_ai.providers.embeddings import FAKE_EMBED_DIMS, fake_embedding
+from tamtree_ai.providers.model_types import (
     FAKE_PROVIDER,
     ModelProfile,
     billed_cost,
@@ -44,10 +45,9 @@ from tamtree_ai.model_types import (
     build_router,
     translating,
 )
-from tamtree_ai.openrouter_cost import capture_streamed_cost
-from tamtree_ai.prompt import PromptAssemblyInput, assemble_system_prompt, wrap_untrusted
-from tamtree_ai.skillmd import skill_bodies
-from tamtree_ai.tool_envelope import ENVELOPE, normalize_envelope
+from tamtree_ai.providers.openrouter_cost import capture_streamed_cost
+from tamtree_ai.skills.markdown import skill_bodies
+from tamtree_ai.tools.envelope import ENVELOPE, normalize_envelope
 
 if TYPE_CHECKING:
     from litellm.router import Router
@@ -615,7 +615,7 @@ def _tool_arguments(raw: str, spec: ToolSpec) -> dict[str, Any]:
 
 def _observe_summary(payload: str) -> str:
     """A tool result, trimmed for the run-detail timeline. Mirrors the crew
-    emitter's `_observe_summary`; not imported from `tamtree_ai.events`, which
+    emitter's `_observe_summary`; not imported from `tamtree_ai.crew.events`, which
     pulls in langchain — `nodes.py` speaks LiteLLM only."""
     return payload if len(payload) <= _OBSERVE_MAX else payload[: _OBSERVE_MAX - 1] + "…"
 
@@ -872,7 +872,7 @@ async def _run_tool_loop(
     the step (`structured_answer`)."""
     # Here, not at module scope: `structured_answer` carries langgraph, and
     # discovery imports this module on roles that run no Agent step.
-    from tamtree_ai.structured_answer import (
+    from tamtree_ai.retrieval.structured_answer import (
         ANSWER_TOOL,
         answer_tool_description,
         correction,
@@ -976,7 +976,7 @@ def _assistant_turn(reply: _Reply) -> dict[str, Any]:
 def _answer_errors(schema: dict[str, Any], answers: list[dict[str, str]]) -> list[str]:
     """Why these `final_answer` calls are not an answer; empty when exactly
     one was made and it fits `schema`."""
-    from tamtree_ai.structured_answer import ANSWER_TOOL, check_answer
+    from tamtree_ai.retrieval.structured_answer import ANSWER_TOOL, check_answer
 
     if not answers:
         return [f"the answer was given as text, not as a {ANSWER_TOOL} call"]

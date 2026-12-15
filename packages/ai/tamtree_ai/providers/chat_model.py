@@ -40,9 +40,14 @@ from litellm.router import Router
 from pydantic import ConfigDict, Field, PrivateAttr, field_validator
 from tamtree_kernel.errors import TamtreeRunError
 
-from tamtree_ai.aws_role_credentials import AwsRoleCredentialError
-from tamtree_ai.cascade import AttemptRecord, CascadeExhaustedError, CascadeOutcome, run_cascade
-from tamtree_ai.models import (
+from tamtree_ai.crew.cascade import (
+    AttemptRecord,
+    CascadeExhaustedError,
+    CascadeOutcome,
+    run_cascade,
+)
+from tamtree_ai.providers.aws_role_credentials import AwsRoleCredentialError
+from tamtree_ai.providers.models import (
     FAKE_PROVIDER,
     MissingCredentialError,
     ModelProfile,
@@ -51,8 +56,8 @@ from tamtree_ai.models import (
     missing_credential,
     translating,
 )
-from tamtree_ai.rate_limits import admit_call, note_refusal, rate_key
-from tamtree_ai.tool_arguments import INVALID_ARGUMENTS, TRUNCATED
+from tamtree_ai.providers.rate_limits import admit_call, note_refusal, rate_key
+from tamtree_ai.tools.arguments import INVALID_ARGUMENTS, TRUNCATED
 
 __all__ = [
     "CREW_CALL_DEADLINE_S",
@@ -89,7 +94,7 @@ async def _capture(
     only set for the segment when capture is on. The serialization below is
     therefore never paid for in the default configuration.
     """
-    from tamtree_ai.events import (
+    from tamtree_ai.crew.events import (
         CapturedLlmCall,
         capture_enabled,
         capture_llm_call,
@@ -306,7 +311,7 @@ class TamtreeChatModel(BaseChatModel):
         }
         if stop:
             request["stop"] = stop
-        from tamtree_ai.events import provider_retries
+        from tamtree_ai.crew.events import provider_retries
 
         retries = provider_retries()
         if retries is not None:
@@ -346,7 +351,7 @@ class TamtreeChatModel(BaseChatModel):
         run_manager: AsyncCallbackManagerForLLMRun | None = None,
         **kwargs: Any,
     ) -> ChatResult:
-        from tamtree_ai.events import streams_activity
+        from tamtree_ai.crew.events import streams_activity
 
         started = time.monotonic()
         await admit_call(self.rate_key, self.model)
@@ -378,7 +383,7 @@ class TamtreeChatModel(BaseChatModel):
         lets every frame stamp progress (`note_stream_activity`), and the
         frames are reassembled into the response `_to_result` already reads,
         so the reply, the argument repair and the usage are as before."""
-        from tamtree_ai.events import note_stream_activity
+        from tamtree_ai.crew.events import note_stream_activity
 
         kwargs.setdefault("stream_options", {"include_usage": True})
         assembly = _StreamAssembly()
@@ -458,7 +463,7 @@ class TamtreeChatModel(BaseChatModel):
         run_manager: AsyncCallbackManagerForLLMRun | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[ChatGenerationChunk]:
-        from tamtree_ai.events import note_stream_activity
+        from tamtree_ai.crew.events import note_stream_activity
 
         kwargs.setdefault("stream_options", {"include_usage": True})
         started = time.monotonic()
@@ -483,7 +488,7 @@ class TamtreeChatModel(BaseChatModel):
                 if chunk is not None:
                     content = chunk.message.content
                     if isinstance(content, str) and content:
-                        from tamtree_ai.events import emit_token_delta
+                        from tamtree_ai.crew.events import emit_token_delta
 
                         streamed.append(content)
                         await emit_token_delta(content)
@@ -974,7 +979,7 @@ class ScriptedToolModel(BaseChatModel):
         run_manager: AsyncCallbackManagerForLLMRun | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[ChatGenerationChunk]:
-        from tamtree_ai.events import emit_token_delta, note_stream_activity
+        from tamtree_ai.crew.events import emit_token_delta, note_stream_activity
 
         started = time.monotonic()
         reply = self._reply(messages)

@@ -29,15 +29,15 @@ ai = "tamtree_ai.nodes:AI_NODES"
 # gateway is not a vendor — the same posture `embed_texts` and the chat path
 # already take, so they stay in `packages/ai` rather than under `plugins/`.
 [project.entry-points."tamtree.rerankers"]
-ai = "tamtree_ai.rerankers:RERANKERS"
+ai = "tamtree_ai.providers.rerankers:RERANKERS"
 
 # Condense, multi_query, decompose and hyde — each one chat
 # call through the pipeline context, so the platform resolves and ledgers it.
 [project.entry-points."tamtree.query_transforms"]
-ai = "tamtree_ai.query_transforms:QUERY_TRANSFORMS"
+ai = "tamtree_ai.retrieval.query_transforms:QUERY_TRANSFORMS"
 # Tavily, the first-party provider behind the built-in `web_search`.
 [project.entry-points."tamtree.search_providers"]
-ai = "tamtree_ai.search_providers:SEARCH_PROVIDERS"
+ai = "tamtree_ai.providers.search:SEARCH_PROVIDERS"
 
 [tool.uv.sources]
 tamtree-kernel = { workspace = true }

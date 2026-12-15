@@ -23,7 +23,7 @@ from tamtree_exec.code_run_policy import check_code
 from tamtree_kernel.builtin_tools import BuiltinToolEntry
 from tamtree_plugin_sdk.tools import ToolSpec
 
-from tamtree_ai.builtin_tools import BUILTIN_TOOLS
+from tamtree_ai.tools.builtin import BUILTIN_TOOLS
 
 __all__ = [
     "CODE_RUN",

@@ -1253,7 +1253,7 @@ class ServerIngestor:
         """What a pipeline stage reaches the platform through."""
 
         async def complete(prompt: str, profile: str, system: str) -> str:
-            from tamtree_ai.summarize import summarize_document
+            from tamtree_ai.retrieval.summarize import summarize_document
 
             resolved = await self._models.resolve_profile(plan.workspace_id, profile or None)
             if resolved is None:
@@ -1526,7 +1526,7 @@ class ServerIngestor:
         return blocks, {}
 
     async def _summarize(self, plan: IngestPlan, prep: "PrepConfig", text_in: str) -> str:
-        from tamtree_ai.summarize import summarize_document
+        from tamtree_ai.retrieval.summarize import summarize_document
         from tamtree_nodes.prep import DEFAULT_SUMMARIZE_PROMPT
 
         profile = await self._models.resolve_profile(plan.workspace_id, prep.profile or None)
@@ -1641,7 +1641,7 @@ class ServerIngestor:
         """Priced exactly as embedding spend is, but with output tokens: a
         summarize call bills both directions, and writing 0 out would understate
         the more expensive half."""
-        from tamtree_ai.pricing import step_cost_usd
+        from tamtree_ai.providers.pricing import step_cost_usd
 
         rates = await self._models.resolve_pricing(provider, model)
         if rates is None:

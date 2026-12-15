@@ -16,8 +16,8 @@ from tamtree_kernel import PluginRegistry
 if TYPE_CHECKING:
     from tamtree_plugin_sdk.tools import ToolRuntime
 
-    from tamtree_ai.composer_runner import ComposerRunner
-    from tamtree_ai.harness import (
+    from tamtree_ai.composer.runner import ComposerRunner
+    from tamtree_ai.crew.harness import (
         AgentSource,
         CrewSegmentRunner,
         FlowSource,
@@ -26,8 +26,8 @@ if TYPE_CHECKING:
         ProfileSource,
         SkillStore,
     )
-    from tamtree_ai.rate_limits import ProviderLimiter
-    from tamtree_ai.usage_middleware import Reserve
+    from tamtree_ai.providers.rate_limits import ProviderLimiter
+    from tamtree_ai.providers.usage_middleware import Reserve
 
 __all__ = [
     "LazyComposerRunner",
@@ -79,8 +79,8 @@ class LazyCrewSegmentRunner:
         from psycopg.rows import DictRow, dict_row
         from psycopg_pool import AsyncConnectionPool
 
-        from tamtree_ai.checkpointer import TenantCheckpointer
-        from tamtree_ai.harness import CrewSegmentRunner
+        from tamtree_ai.crew.checkpointer import TenantCheckpointer
+        from tamtree_ai.crew.harness import CrewSegmentRunner
 
         pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
             self._database_url,
@@ -177,7 +177,7 @@ class LazyComposerRunner:
     async def _get(self) -> "ComposerRunner":
         async with self._lock:
             if self._runner is None:
-                from tamtree_ai.composer_runner import ComposerRunner
+                from tamtree_ai.composer.runner import ComposerRunner
 
                 self._runner = ComposerRunner(
                     registry=self._registry,

@@ -85,7 +85,7 @@ def snapshot_catalog() -> None:
     So the rung reads a copy taken before any Router can exist, not the live
     map. Two properties do the work:
 
-    * **Taken early.** `packages/ai/tamtree_ai/models.py` calls this at import,
+    * **Taken early.** `packages/ai/tamtree_ai/providers/models.py` calls this at import,
       immediately after it imports litellm and therefore before `build_router`
       — the only place in the codebase a `Router` is constructed — can run. A
       process that never imports the AI layer snapshots lazily on first use,

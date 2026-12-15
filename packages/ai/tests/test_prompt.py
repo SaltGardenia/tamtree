@@ -1,6 +1,6 @@
 """Prompt assembly determinism."""
 
-from tamtree_ai.prompt import PromptAssemblyInput, assemble_system_prompt, wrap_untrusted
+from tamtree_ai.crew.prompt import PromptAssemblyInput, assemble_system_prompt, wrap_untrusted
 
 FIXTURE = PromptAssemblyInput(
     policies=["Always cite sources.", "Never share secrets."],

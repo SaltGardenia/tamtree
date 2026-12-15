@@ -52,7 +52,7 @@ from tamtree_server.v1 import ApiError, DepsDep
 from tamtree_server.versioning import lock_parent, next_version, require_version
 
 if TYPE_CHECKING:
-    from tamtree_ai.agent_overrides import AgentVersionIds
+    from tamtree_ai.crew.agent_overrides import AgentVersionIds
 
 __all__ = ["agents_router"]
 
@@ -615,7 +615,7 @@ async def _load(conn: AsyncConnection, agent_id: str) -> AgentOut:
 # -- Insights -------------------------------------------------
 #
 # Attribution is per RUN, not per node. `usage_ledger.node_id` is not the
-# flow-graph node id for a crew: the harness (`tamtree_ai/harness.py`) writes
+# flow-graph node id for a crew: the harness (`tamtree_ai/crew/harness.py`) writes
 # one aggregated row per *segment* (up to `segment_max_turns`, default 10,
 # turns) keyed `crew-usage:{segment_seq}`. What *is* knowable is which RUNS
 # executed a graph that referenced this agent at all. So: join each run to
@@ -1205,7 +1205,7 @@ def _usage_references(nodes: object, agent_id: str) -> list[AgentUsageReference]
     Read defensively, because flow JSON is editable."""
     # Imported here, not at module level; the API boots without the
     # AI package's import cost being taken at boot (test_kernel_boundary).
-    from tamtree_ai.agent_overrides import overridden_sections
+    from tamtree_ai.crew.agent_overrides import overridden_sections
 
     refs: list[AgentUsageReference] = []
     for node in nodes if isinstance(nodes, list) else []:
@@ -1866,7 +1866,7 @@ def _merge_version(body: AgentUpdate, base: object) -> _VersionFields:
 
 def _version_ids(base: object) -> "AgentVersionIds":
     """An `_SELECT` row's version, as the fields a crew record can change."""
-    from tamtree_ai.agent_overrides import AgentVersionIds
+    from tamtree_ai.crew.agent_overrides import AgentVersionIds
 
     return AgentVersionIds(
         instructions=str(base.instructions or ""),  # type: ignore[attr-defined]
@@ -1899,7 +1899,7 @@ async def derive_agent(
     reach it. A 422 means the record holds inline content an agent version
     has no field for (`OverrideNotSavable`), or names a model profile this
     workspace doesn't have."""
-    from tamtree_ai.agent_overrides import OverrideNotSavable, merge_override_ids
+    from tamtree_ai.crew.agent_overrides import OverrideNotSavable, merge_override_ids
 
     async with _tx(deps, ctx.workspace_id) as conn:
         base = (await conn.execute(text(f"{_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()

@@ -3,7 +3,7 @@
 from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from tamtree_ai.untrusted import egress_call_proven, egress_gate, untrusted_gate
+from tamtree_ai.tools.untrusted import egress_call_proven, egress_gate, untrusted_gate
 from tamtree_plugin_sdk.tools import ToolSpec
 
 

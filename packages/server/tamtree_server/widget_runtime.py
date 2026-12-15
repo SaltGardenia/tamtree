@@ -470,7 +470,7 @@ async def upload_widget_file(widget_id: str, request: Request) -> AttachmentRef:
     # via an attachment. Reuses the skill scanner (lazy import — keeps the
     # widget router kernel-smoke-safe, tamtree_ai is not a kernel package).
     if content_type in WIDGET_TEXT_TYPES:
-        from tamtree_ai.skillscan import scan_skill_markdown
+        from tamtree_ai.skills.scan import scan_skill_markdown
 
         verdict = scan_skill_markdown(data.decode("utf-8", errors="replace"))
         if verdict.status != "clean":

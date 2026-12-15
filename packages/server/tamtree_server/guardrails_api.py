@@ -977,13 +977,13 @@ async def _build_summary_data(
     request: Request, deps: V1Deps, workspace_id: str, days: int, profile_name: str
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Assembles the summary's DATA block (rendered by
-    `tamtree_ai.guardrail_summary_prompt.render_data_block`) and its
+    `tamtree_ai.guardrails.summary_prompt.render_data_block`) and its
     staleness fingerprint from one consistent read of the
     workspace's current rules, checks and recent activity."""
     # Deferred, like every other server → ai import: `packages/ai` is not in
     # the minimal kernel environment, and the kernel requires the API to boot
     # without it. A module-scope import here fails `make kernel-smoke`.
-    from tamtree_ai.guardrail_summary_prompt import SUMMARY_PROMPT_VERSION, detector_display_name
+    from tamtree_ai.guardrails.summary_prompt import SUMMARY_PROMPT_VERSION, detector_display_name
 
     detectors = _registry(request).guardrails()
     async with _tx(deps, workspace_id) as conn:
@@ -1173,7 +1173,7 @@ async def generate_guardrail_summary(
     gets no AI summary at all; the mechanical summary already covers that
     case, so this 409s rather than silently falling back to it.
     """
-    from tamtree_ai.guardrail_summary_prompt import SUMMARY_SYSTEM_PROMPT, render_data_block
+    from tamtree_ai.guardrails.summary_prompt import SUMMARY_SYSTEM_PROMPT, render_data_block
 
     if deps.crypto is None:
         raise ApiError(503, "unavailable", "AI checks aren't configured on this deployment.")
