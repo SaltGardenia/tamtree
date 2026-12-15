@@ -46,7 +46,6 @@ from tamtree_server.scaffold_extension import (
 CANONICAL_ID_FAMILIES = {
     "knowledge_sources": GROUP_KNOWLEDGE_SOURCES,
     "skill_sources": GROUP_SKILL_SOURCES,
-    "nodes": GROUP_NODES,
 }
 
 
@@ -236,7 +235,7 @@ async def test_a_rendered_skill_source_returns_a_list(importable: Path) -> None:
     assert isinstance(documents, list) and documents
 
 
-# -- trap 2: the canonical-id families need an explicit `name` -----------------
+# -- trap 2: the source families need an explicit `name` ----------------------
 
 
 @pytest.mark.parametrize("family", sorted(CANONICAL_ID_FAMILIES))
@@ -246,7 +245,7 @@ def test_a_canonical_id_family_registers_under_its_own_id(family: str, importabl
     group = CANONICAL_ID_FAMILIES[family]
     module = _load(family, importable, name=f"acme-{_slug(family)}")
     instance = module.EXTENSION
-    canonical = instance.manifest.name if group == GROUP_NODES else instance.kind
+    canonical = instance.kind
 
     # Exactly what `PluginRegistry._load_entry_point` does.
     registered = str(getattr(instance, "name", "some-entry-point-name"))
@@ -255,6 +254,17 @@ def test_a_canonical_id_family_registers_under_its_own_id(family: str, importabl
     registry = PluginRegistry()
     registry.register(group, registered, instance, plugin=f"acme-{_slug(family)}")
     assert canonical in registry.families(group)
+
+
+def test_a_node_stub_needs_no_name(importable: Path) -> None:
+    """Since contracts 2.16.0 the registry keys a node by `manifest.name`, and
+    refuses a `name` that differs, so the stub declares none."""
+    module = _load("nodes", importable, name="acme-nodes")
+    instance = module.EXTENSION
+    assert not hasattr(instance, "name")
+    registry = PluginRegistry()
+    registry.register(GROUP_NODES, instance.manifest.name, instance, plugin="acme-nodes")
+    assert instance.manifest.name in registry.nodes()
 
 
 @pytest.mark.parametrize("family", ["memory_stores", "vector_stores", "credential_providers"])

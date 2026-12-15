@@ -497,7 +497,7 @@ def test_the_real_lead_accepts_a_new_agent_record() -> None:
     undeclared param is refused, so this pins the declaration."""
     from tamtree_ai.nodes import AgentNode
 
-    subject = ComposerDraft(empty_flow("crew"), {AgentNode.name: AgentNode.manifest})
+    subject = ComposerDraft(empty_flow("crew"), {AgentNode.manifest.name: AgentNode.manifest})
 
     result = subject.add_node(AGENT, {"new_agent": {"instructions": "Lead the crew."}})
 
@@ -513,7 +513,7 @@ def test_a_lead_or_member_with_no_agent_is_an_open_item() -> None:
     """Publish refuses both, so the Composer is told before it finishes."""
     from tamtree_ai.nodes import AgentNode
 
-    subject = ComposerDraft(empty_flow("crew"), {AgentNode.name: AgentNode.manifest})
+    subject = ComposerDraft(empty_flow("crew"), {AgentNode.manifest.name: AgentNode.manifest})
     members = [
         {"name": "Researcher", "agent_id": "ag_2"},
         {"name": "Writer", "instructions": "Write."},

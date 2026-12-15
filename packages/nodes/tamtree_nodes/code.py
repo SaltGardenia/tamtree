@@ -647,7 +647,6 @@ class SubprocessToolRuntime:
 
 
 class CodeNode(Node):
-    name: ClassVar[str] = "tamtree.code"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.code",
         display_name="Code",

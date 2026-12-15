@@ -76,7 +76,6 @@ def _caption(value: object) -> str:
 class InstagramUploadReelNode(ProgrammaticNode):
     """Upload each input item's video as a Reels container and wait until it is ready."""
 
-    name: ClassVar[str] = "instagram.upload_reel"
     manifest: ClassVar[NodeManifest] = NodeManifest.model_validate(
         {
             "name": "instagram.upload_reel",
@@ -216,7 +215,6 @@ class InstagramUploadReelNode(ProgrammaticNode):
 class InstagramPublishReelNode(ProgrammaticNode):
     """Publish processed Reels containers. The publish call is never repeated."""
 
-    name: ClassVar[str] = "instagram.publish_reel"
     manifest: ClassVar[NodeManifest] = NodeManifest.model_validate(
         {
             "name": "instagram.publish_reel",

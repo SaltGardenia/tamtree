@@ -10,8 +10,9 @@ subclasses `Node` or `ProgrammaticNode`, or whose `manifest` is a
 - a `manifest.name` is not a string literal in the source;
 - two classes declare the same `manifest.name` (the registry would let the
   second silently replace the first);
-- a class still declares a `name` attribute that differs from its
-  `manifest.name` (the registry keys nodes by `name` today);
+- a class declares a `name` attribute: the registry keys nodes by
+  `manifest.name`, and refuses a node whose `name` differs from it, so a
+  second spelling can only drift;
 - a method's name is a near miss of a node hook (`execute`, `describe_target`,
   `resume`, `poll`): a misspelled hook is never called, and nothing else
   reports it;
@@ -151,8 +152,8 @@ class Module:
                     annotated_node = annotation is not None and "NodeManifest" in ast.unparse(
                         annotation
                     )
-                elif target == "name" and isinstance(value, ast.Constant):
-                    name_attr = str(value.value)
+                elif target == "name":
+                    name_attr = ast.unparse(value) if value is not None else "<annotation>"
             if manifest is None:
                 continue
             is_call = isinstance(manifest, ast.Call)
@@ -239,10 +240,10 @@ def findings(nodes: list[NodeClass]) -> dict[str, str]:
             found[f"literal:{node.name}"] = f"{node.where}: manifest.name is not a string literal"
             continue
         by_name[node.manifest_name].append(node)
-        if node.name_attr is not None and node.name_attr != node.manifest_name:
+        if node.name_attr is not None:
             found[f"name-attr:{node.name}"] = (
-                f"{node.where}: name {node.name_attr!r} differs from manifest.name "
-                f"{node.manifest_name!r}"
+                f"{node.where}: declares name = {node.name_attr}; remove it, a node's "
+                "name is its manifest.name"
             )
         for method, line in node.methods:
             hook = near_miss(method)
