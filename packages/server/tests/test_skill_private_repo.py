@@ -98,7 +98,7 @@ def _app(
     registry = PluginRegistry(host=host)
     host.bind(registry)
     registry.discover()
-    registry.register("tamtree.skill_sources", "git", source, plugin="test-private")
+    registry.replace("tamtree.skill_sources", "git", source, plugin="test-private")
     registry.register(
         "tamtree.skill_sources",
         "notion",

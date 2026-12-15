@@ -601,6 +601,18 @@ class PluginRegistry:
         if group == GROUP_NODES:
             self._node_plugins[name] = plugin
 
+    def replace(self, group: str, name: str, implementation: object, *, plugin: str) -> None:
+        """Register `implementation` under a name another plugin may hold, on
+        purpose: for the application and tests (a fake in place of the real
+        one). A plugin's registrar has no such method, so two plugins can never
+        do this to each other; `register` refuses it."""
+        self._families[group].pop(name, None)
+        self._family_plugins.pop((group, name), None)
+        self._icons.pop((group, name), None)
+        if group == GROUP_NODES:
+            self._node_plugins.pop(name, None)
+        self.register(group, name, implementation, plugin=plugin)
+
     def _register_icon(self, group: str, name: str, implementation: object, *, plugin: str) -> None:
         """Resolve and validate a declared brand icon, once, at load.
 
