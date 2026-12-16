@@ -17,7 +17,7 @@ from tamtree_ai.crew.agent_overrides import (
     merge_override_ids,
     overridden_sections,
 )
-from tamtree_ai.crew.harness import CrewConfig, crew_config_from_flow
+from tamtree_ai.crew.config import CrewConfig, crew_config_from_flow
 from tests.test_harness import _registry, crew_flow
 
 TOOL_A = "11111111-1111-4111-8111-111111111111"

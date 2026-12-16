@@ -70,7 +70,8 @@ async def test_a_default_agent_where_code_cannot_run_is_told_and_not_given_it() 
     """Crew economy: `code_run` has no native runtime, so its availability
     comes from a check the host registers; the harness drops it as it drops
     `web_search` without a key."""
-    from tamtree_ai.crew.harness import CrewConfig, _drop_unavailable_builtins
+    from tamtree_ai.crew.config import CrewConfig
+    from tamtree_ai.crew.runtime_tools import _drop_unavailable_builtins
     from tamtree_ai.tools.builtin import unavailable_note
     from tamtree_ai.tools.runtime import CompositeToolRuntime
     from tamtree_kernel.builtin_tools import DEFAULT_BUILTIN_TOOLS as DEFAULTS

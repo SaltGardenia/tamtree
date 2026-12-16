@@ -239,7 +239,7 @@ def test_a_members_step_never_writes_to_the_leads_keys() -> None:
     segment and counts its calls from 0, so both wrote `llm/0-0.json` and the
     lead's transcript was overwritten by the member's. Keys stay deterministic
     (an activity retry overwrites) and the lead's keep their old shape."""
-    from tamtree_ai.crew.harness import _capture_key, _SegmentInput
+    from tamtree_ai.crew.segment import _capture_key, _SegmentInput
 
     run = {
         "run_id": "r",

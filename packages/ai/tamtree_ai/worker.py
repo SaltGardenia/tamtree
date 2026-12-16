@@ -17,9 +17,9 @@ if TYPE_CHECKING:
     from tamtree_plugin_sdk.tools import ToolRuntime
 
     from tamtree_ai.composer.runner import ComposerRunner
-    from tamtree_ai.crew.harness import (
+    from tamtree_ai.crew.harness import CrewSegmentRunner
+    from tamtree_ai.crew.seams import (
         AgentSource,
-        CrewSegmentRunner,
         FlowSource,
         GuardrailSource,
         ObjectStore,
