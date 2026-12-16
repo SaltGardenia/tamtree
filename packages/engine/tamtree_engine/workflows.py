@@ -601,6 +601,15 @@ def _child_run_error(message: str | None) -> RunError:
     return RunError.of("workflow.invalid_definition", message or "the run failed")
 
 
+def _failed_unless_cancelled(
+    run_id: str, error: ActivityError | ChildWorkflowError, message: str
+) -> RunOutput:
+    """A failure as a `failed` RunOutput for on_error; a cancel propagates to `run`."""
+    if is_cancelled_exception(error):
+        raise error
+    return RunOutput(run_id=run_id, status="failed", error=message)
+
+
 def _is_tenant_fault(error: RunError) -> bool:
     """Whose failure this is, and therefore whether the *workflow*
     failed or merely reported a business outcome.
@@ -1539,7 +1548,7 @@ class PipelineWorkflow:
                 retry_policy=_HOUSEKEEPING_RETRY,
             )
         except ActivityError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+            return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
         # Trigger data reaches the crew as its opening message, so a run
         # that came in on an external channel gates its agents' side-effecting
         # tools. An older history recorded no result here (None).
@@ -1569,7 +1578,7 @@ class PipelineWorkflow:
                 task_queue=node.crew_task_queue or plan.task_queue,
             )
         except ChildWorkflowError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=str(error.cause or error))
+            return _failed_unless_cancelled(inp.run_id, error, str(error.cause or error))
 
     async def _run_subflow_child(
         self, inp: RunInput, plan: WorkflowPlan, node: PlanNode
@@ -1601,7 +1610,7 @@ class PipelineWorkflow:
                 retry_policy=_HOUSEKEEPING_RETRY,
             )
         except ActivityError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+            return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
         if stage.error is not None:
             return RunOutput(run_id=inp.run_id, status="failed", error=stage.error)
         prefix = f"{inp.step_prefix}{node.id}."
@@ -1620,11 +1629,8 @@ class PipelineWorkflow:
                 task_queue=node.subflow_task_queue or plan.task_queue,
             )
         except ChildWorkflowError as error:
-            # `error.cause` is only the wrapper ("Activity task failed"); the
-            # sentence the author needs is the innermost one. The Loop branch
-            # already unwrapped it — this folds the same fix into the path Loop
-            # copied, so a child's real reason survives to the parent's error.
-            return RunOutput(run_id=inp.run_id, status="failed", error=_child_error_message(error))
+            # The innermost reason, not the "Activity task failed" wrapper.
+            return _failed_unless_cancelled(inp.run_id, error, _child_error_message(error))
 
     async def _run_approval(
         self, inp: RunInput, node: PlanNode, variables: dict[str, Any]
@@ -1744,7 +1750,7 @@ class PipelineWorkflow:
                     retry_policy=_HOUSEKEEPING_RETRY,
                 )
             except ActivityError as error:
-                return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+                return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
             if stage.error is not None:
                 if (
                     stage.contract_violation
@@ -1806,9 +1812,7 @@ class PipelineWorkflow:
                     task_queue=node.loop_task_queue or plan.task_queue,
                 )
             except ChildWorkflowError as error:
-                child = RunOutput(
-                    run_id=inp.run_id, status="failed", error=_child_error_message(error)
-                )
+                child = _failed_unless_cancelled(inp.run_id, error, _child_error_message(error))
             if child.status == "cancelled" and child.error == "budget_exceeded":
                 return child
             if child.status == "failed":
@@ -1871,7 +1875,7 @@ class PipelineWorkflow:
                     retry_policy=_HOUSEKEEPING_RETRY,
                 )
             except ActivityError as error:
-                return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+                return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
             if collected.status == "failed":
                 # A body that judged its own work a failure fails its pass,
                 # routed exactly as a crash is. The alternative — a green pass
@@ -1933,13 +1937,9 @@ class PipelineWorkflow:
                         retry_policy=_HOUSEKEEPING_RETRY,
                     )
                 except ActivityError as error:
-                    # An unreadable condition is an authoring defect, but it
-                    # still leaves through the node's on_error matrix rather
-                    # than escaping the workflow — otherwise the run row would
-                    # never be finalized and the run would hang as "running".
-                    return RunOutput(
-                        run_id=inp.run_id, status="failed", error=_error_message(error)
-                    )
+                    # An unreadable condition leaves through on_error (an
+                    # escape once left the run row "running" forever).
+                    return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
                 if not keep_going:
                     capped = False
                     break
@@ -2420,7 +2420,7 @@ class CrewWorkflow:
                 task_queue=plan.task_queue,
             )
         except ChildWorkflowError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=str(error.cause or error))
+            return _failed_unless_cancelled(inp.run_id, error, str(error.cause or error))
 
     @workflow.run
     async def run(self, inp: CrewRunInput) -> RunOutput:
