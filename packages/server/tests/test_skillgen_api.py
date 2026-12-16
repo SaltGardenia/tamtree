@@ -79,7 +79,7 @@ def _stub_router(monkeypatch: pytest.MonkeyPatch, *replies: str) -> list[list[di
             seen.append(messages)
             return _Reply(queue.pop(0) if len(queue) > 1 else queue[0])
 
-    monkeypatch.setattr("tamtree_ai.models.build_router", lambda profiles: _Router())
+    monkeypatch.setattr("tamtree_ai.providers.models.build_router", lambda profiles: _Router())
     return seen
 
 

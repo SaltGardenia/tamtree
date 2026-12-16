@@ -1132,7 +1132,7 @@
         "type": "object"
       },
       "AgentUsageReference": {
-        "description": "One place a workflow names the agent, and the sections it changes\nthere (`tamtree_ai.agent_overrides.OVERRIDE_SECTIONS` ids).",
+        "description": "One place a workflow names the agent, and the sections it changes\nthere (`tamtree_ai.crew.agent_overrides.OVERRIDE_SECTIONS` ids).",
         "properties": {
           "member_name": {
             "anyOf": [
@@ -26660,7 +26660,7 @@
         "title": "WorkspaceTemplateOut",
         "type": "object"
       },
-      "tamtree_ai__models__TestConnectionResult": {
+      "tamtree_ai__providers__models__TestConnectionResult": {
         "properties": {
           "dim": {
             "anyOf": [

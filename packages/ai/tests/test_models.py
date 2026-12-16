@@ -15,8 +15,8 @@ import httpx
 import pytest
 from litellm import exceptions as litellm_exceptions
 from litellm.llms.bedrock.base_aws_llm import BaseAWSLLM
-from tamtree_ai.aws_role_credentials import AwsRoleCredentialError
-from tamtree_ai.models import (
+from tamtree_ai.providers.aws_role_credentials import AwsRoleCredentialError
+from tamtree_ai.providers.models import (
     BEDROCK_DEFAULT_REGION,
     FAKE_PROVIDER,
     FAKE_RESPONSE,
@@ -31,8 +31,8 @@ from tamtree_ai.models import (
     provider_failure,
     translating,
 )
-from tamtree_ai.models import TestConnectionResult as ProbeResult
-from tamtree_ai.models import test_connection as probe_connection
+from tamtree_ai.providers.models import TestConnectionResult as ProbeResult
+from tamtree_ai.providers.models import test_connection as probe_connection
 from tamtree_ai.testing import provider_errors
 from tamtree_kernel.errors import TamtreeRunError
 
@@ -218,7 +218,7 @@ async def test_an_embedding_profile_is_probed_with_an_embedding_call() -> None:
             calls.append(("acompletion", kwargs))
             return SimpleNamespace()
 
-    with patch("tamtree_ai.models.build_router", return_value=_Router()):
+    with patch("tamtree_ai.providers.models.build_router", return_value=_Router()):
         result = await probe_connection(_profile(modality="embedding"))
     assert result.ok and result.dim == 3
     assert [name for name, _ in calls] == ["aembedding"]

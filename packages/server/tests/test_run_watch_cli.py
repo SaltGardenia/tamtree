@@ -10,7 +10,8 @@ from typing import Any
 
 import httpx
 import pytest
-from tamtree_server.cli import _iter_sse_events, _render_event, _watch_run, main
+from tamtree_server.cli import main
+from tamtree_server.cli.runs import _iter_sse_events, _render_event, _watch_run
 
 _RUN_ID = "0192a000-0000-7000-8000-000000000001"
 

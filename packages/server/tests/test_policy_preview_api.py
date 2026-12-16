@@ -121,7 +121,7 @@ def _stub(monkeypatch: pytest.MonkeyPatch, reply: str) -> list[list[dict[str, st
             seen.append(messages)
             return _Reply(reply)
 
-    monkeypatch.setattr("tamtree_ai.models.build_router", lambda profiles: _Router())
+    monkeypatch.setattr("tamtree_ai.providers.models.build_router", lambda profiles: _Router())
     return seen
 
 
@@ -239,7 +239,7 @@ async def test_preview_sanitizes_a_provider_failure_to_a_502(
         async def acompletion(self, **kwargs: Any) -> Any:
             raise RuntimeError("401 from https://api.example.com/v1/chat key=sk-secret")
 
-    monkeypatch.setattr("tamtree_ai.models.build_router", lambda profiles: _Boom())
+    monkeypatch.setattr("tamtree_ai.providers.models.build_router", lambda profiles: _Boom())
     resp = await api.post("/api/policies/preview", json=_body(), headers=CSRF)
     assert resp.status_code == 502, resp.text
     message = resp.json()["error"]["message"]

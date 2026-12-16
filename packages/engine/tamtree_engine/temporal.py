@@ -120,7 +120,7 @@ class TestConnectionInput(BaseModel):
 
 
 class ProbeResult(BaseModel):
-    """The engine-side mirror of `tamtree_ai.models.TestConnectionResult`;
+    """The engine-side mirror of `tamtree_ai.providers.models.TestConnectionResult`;
     the engine never imports the AI layer's types (sibling layers, rule 1)."""
 
     ok: bool

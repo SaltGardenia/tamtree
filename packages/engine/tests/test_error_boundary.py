@@ -81,7 +81,7 @@ class Activities:
 
     @run_error_boundary
     async def rate_limited(self, inp: Any) -> str:
-        # H-5b: what `tamtree_ai.rate_limits` raises for a parked provider key.
+        # H-5b: what `tamtree_ai.providers.rate_limits` raises for a parked provider key.
         error = TamtreeRunError.of("transient.llm_provider", "rate limited; trying again")
         error.retry_after_s = 12.5  # type: ignore[attr-defined]
         raise error

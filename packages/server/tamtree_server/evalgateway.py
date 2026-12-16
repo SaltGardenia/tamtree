@@ -443,7 +443,7 @@ class PgEvalGateway:
 
         async def _complete(system: str, user: str) -> str:
             # Lazy: litellm loads only when a judge assertion actually runs.
-            from tamtree_ai.models import (
+            from tamtree_ai.providers.models import (
                 ModelProfile,
                 billed_cost_of_response,
                 build_router,

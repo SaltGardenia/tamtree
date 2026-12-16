@@ -128,7 +128,7 @@ class MisconfiguredNode:
         )
 
 
-#: What `tamtree_ai.models.provider_failure` raises for the Bedrock
+#: What `tamtree_ai.providers.models.provider_failure` raises for the Bedrock
 #: Marketplace denial that prompted it. Built here rather than imported:
 #: the engine's tests cannot import `tamtree_ai`. The translation
 #: itself is pinned in `packages/ai/tests/test_models.py`.

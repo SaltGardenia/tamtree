@@ -20,7 +20,7 @@ packages/server/tamtree_server/authz_api.py:_exists  table name chosen by the ca
 packages/server/tamtree_server/authz_api.py:_projects  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; ids bound
 packages/server/tamtree_server/budgets_api.py:_usage_summary  cost_band_columns() builds fixed column expressions
 packages/server/tamtree_server/change_proposals_api.py:list_proposals  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/cli.py:_provision_roles._run  role is from the _RUNTIME_ROLES allow-list; the password literal is escaped (PASSWORD cannot be bound)
+packages/server/tamtree_server/cli/db.py:_provision_roles._run  role is from the _RUNTIME_ROLES allow-list; the password literal is escaped (PASSWORD cannot be bound)
 packages/server/tamtree_server/crew_member_agents.py:_existing  table name chosen by the caller from code constants
 packages/server/tamtree_server/db/preflight.py:_database_revision  table defaults to alembic_version; no caller passes another
 packages/server/tamtree_server/endusers_api.py:list_end_users  predicates from a filter or keyset helper; fixed fragments, values bound

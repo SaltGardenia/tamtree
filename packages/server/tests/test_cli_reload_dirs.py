@@ -4,7 +4,7 @@ reloads too."""
 
 import os
 
-from tamtree_server.cli import RELOAD_DIRS_ENV, _reload_dirs
+from tamtree_server.cli.serve import RELOAD_DIRS_ENV, _reload_dirs
 
 
 def test_reload_off_watches_nothing_extra() -> None:

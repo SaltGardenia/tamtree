@@ -10,7 +10,7 @@ import asyncio
 import pytest
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
-from tamtree_server.cli import _provision_roles
+from tamtree_server.cli.db import _provision_roles
 from tamtree_server.db import create_engine
 
 

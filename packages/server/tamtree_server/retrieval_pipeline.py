@@ -325,7 +325,7 @@ class RetrievalPipeline:
         profile = await self._models.resolve_profile(workspace_id, call.budget_profile or None)
         if profile is not None:
             try:
-                from tamtree_ai.models import context_window
+                from tamtree_ai.providers.models import context_window
 
                 window = context_window(profile)
             except Exception:
@@ -588,7 +588,7 @@ class RetrievalPipeline:
             logger.info("query transform note for kb %s: %s", kb_id, message)
 
         async def complete(prompt: str, profile: str, system: str) -> str:
-            from tamtree_ai.summarize import summarize_document
+            from tamtree_ai.retrieval.summarize import summarize_document
 
             resolved = await self._models.resolve_profile(workspace_id, profile or None)
             if resolved is None:
@@ -623,7 +623,7 @@ class RetrievalPipeline:
         provider = str(profile.get("provider") or "")
         model = str(profile.get("model") or "")
         try:
-            from tamtree_ai.pricing import step_cost_usd
+            from tamtree_ai.providers.pricing import step_cost_usd
 
             rates = await self._models.resolve_pricing(provider, model)
             cost = (
@@ -969,7 +969,7 @@ Judge = Callable[[str, list[str], PipelineContext, str], Awaitable[Verdict]]
 async def _default_judge(
     question: str, passages: list[str], ctx: PipelineContext, profile: str
 ) -> Verdict:
-    from tamtree_ai.deep_search import judge_sufficiency
+    from tamtree_ai.retrieval.deep_search import judge_sufficiency
 
     return await judge_sufficiency(question, passages, ctx=ctx, profile=profile)
 

@@ -26,7 +26,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tamtree_server.cli import _app_run, build_parser
+from tamtree_server.cli import build_parser
+from tamtree_server.cli.apps import _app_run
 
 needs_deno = pytest.mark.skipif(
     shutil.which("deno") is None and not os.environ.get("TAMTREE_DENO_BIN"),

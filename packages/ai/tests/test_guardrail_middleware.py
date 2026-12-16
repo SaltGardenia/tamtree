@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from tamtree_ai.harness import CrewSegmentRunner
+from tamtree_ai.crew.harness import CrewSegmentRunner
 from tamtree_ai.testing.fakes import FakeModel
 from tamtree_kernel import FlowDefinition, GuardrailEventRecord, GuardrailRule, PluginRegistry
 from tamtree_kernel.events import GuardrailEvent, RunEvent, TokenEvent

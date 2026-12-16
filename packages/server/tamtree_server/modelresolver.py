@@ -9,12 +9,12 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_ai.aws_role_credentials import AwsRoleReference, register_aws_role_source
+from tamtree_ai.providers.aws_role_credentials import AwsRoleReference, register_aws_role_source
 
-# The profile shape only: `tamtree_ai.models` (litellm) loads on the first
+# The profile shape only: `tamtree_ai.providers.models` (litellm) loads on the first
 # probe or model call, not when a worker boots. A worker that never
 # calls a model never loads litellm.
-from tamtree_ai.model_types import ModelProfile
+from tamtree_ai.providers.model_types import ModelProfile
 from tamtree_plugin_sdk import AwsCredentials, NodeConfigurationError, StepExecutionError
 
 from tamtree_server.credential_types import aws_credential_params
@@ -248,7 +248,7 @@ class PostgresModelResolver:
             # reason that names nothing the user did wrong.
             modality=str(row.modality or "chat"),
         )
-        from tamtree_ai.models import test_connection
+        from tamtree_ai.providers.models import test_connection
 
         return (await test_connection(profile)).model_dump()
 

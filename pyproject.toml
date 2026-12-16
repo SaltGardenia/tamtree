@@ -204,7 +204,7 @@ module = ["grpc.*", "tamtree_runtime_proto.*", "tamtree.runtime.*"]
 ignore_missing_imports = true
 
 # pyflakes ships no stubs. It is the Composer's static gate on generated
-# code-node bodies (`tamtree_ai.composer`); the surface used is two names.
+# code-node bodies (`tamtree_ai.composer.agent`); the surface used is two names.
 [[tool.mypy.overrides]]
 module = ["pyflakes.*"]
 ignore_missing_imports = true

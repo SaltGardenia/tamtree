@@ -34,8 +34,8 @@ import yaml
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-from tamtree_ai.skillmd import SkillMarkdownError, parse_skill_markdown
-from tamtree_ai.skillscan import scan_skill_markdown
+from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
+from tamtree_ai.skills.scan import scan_skill_markdown
 from tamtree_kernel import (
     FlowDefinition,
     PluginRegistry,

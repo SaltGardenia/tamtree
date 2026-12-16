@@ -4588,7 +4588,7 @@ async def generate_code(
     )
     messages = build_messages(body, input_names=input_names, packages=packages, sample=sample)
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:
@@ -4707,7 +4707,7 @@ async def _bench_model_call(
     )
     messages = build(node_type=node_type, manifest=manifest, sample=sample)
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:
@@ -4862,7 +4862,7 @@ async def infer_output_schema(
         body.code, language=body.language, input_names=input_names, sample=sample
     )
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:
