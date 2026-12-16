@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { Choice } from './choice';
 import { Hint } from './field';
 import { Label } from './label';

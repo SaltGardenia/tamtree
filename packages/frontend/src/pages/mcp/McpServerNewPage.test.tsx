@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
 import { HeaderHarness } from '../../test/header-harness';
-import type { McpServer } from '../../lib/tools';
+import type { McpServer } from '../../lib/api/tools';
 import { McpServerNewPage } from './McpServerNewPage';
 
 const server = (overrides: Partial<McpServer> = {}): McpServer => ({

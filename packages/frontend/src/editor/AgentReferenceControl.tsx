@@ -17,10 +17,10 @@ import { createContext, useContext, useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SquarePen } from 'lucide-react';
 
-import { listAgents } from '../lib/agents';
-import type { AgentDrift } from '../lib/flows';
+import { listAgents } from '../lib/api/agents';
+import type { AgentDrift } from '../lib/api/flows';
 import { buttonClass, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { useCreateAgentInPlace } from './create-agent-in-place';
 import { useReadOnly } from './steppanel/read-only';
 

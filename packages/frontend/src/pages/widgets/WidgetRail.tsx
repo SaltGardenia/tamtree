@@ -24,7 +24,7 @@ import {
   RailWidget,
   Timestamp,
 } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import {
   DEFAULT_ACCENT,
   embedSnippet,
@@ -32,7 +32,7 @@ import {
   widgetHostOrigin,
   type EmbedVariant,
   type Widget,
-} from '../../lib/widgets';
+} from '../../lib/api/widgets';
 import { type WidgetFormState } from './WidgetConfigSections';
 
 export function WidgetRail({ form, widget }: { form: WidgetFormState; widget: Widget }) {

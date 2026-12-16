@@ -16,9 +16,9 @@ import { Bot, KeyRound, Layers, PlugZap } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Badge, RailEmpty, RailStat, RailWidget } from '../../components/ui';
-import type { Agent } from '../../lib/agents';
-import { listModelCollections, type ModelCollection } from '../../lib/model-collections';
-import { modalityLabel, type ModelProfile, type TestConnectionResult } from '../../lib/models';
+import type { Agent } from '../../lib/api/agents';
+import { listModelCollections, type ModelCollection } from '../../lib/api/model-collections';
+import { modalityLabel, type ModelProfile, type TestConnectionResult } from '../../lib/api/models';
 
 /**
  * Where this profile sits in each collection it belongs to.

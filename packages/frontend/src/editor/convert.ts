@@ -9,7 +9,7 @@ import type { Edge, Node } from '@xyflow/react';
 
 import { isProjectedId } from './projection-ids';
 
-import type { TriggerHealth } from '../lib/flows';
+import type { TriggerHealth } from '../lib/api/flows';
 import { EMPTY_CREW_LAYOUT, memberPosition, type CrewLayout } from './crew-layout';
 import { CREW_LEAD_TYPES, WEBHOOK_TRIGGER_TYPES } from './flow-lint';
 import type { LastRunTelemetry } from './last-run';
@@ -31,7 +31,7 @@ import { TILE_SIZE } from './tiles';
 import { DEFAULT_NODE_SETTINGS } from './types';
 import type { TileRunState } from './run-graph';
 import type { RunWaiting } from './run';
-import { displayTimeZone } from '../lib/format';
+import { displayTimeZone } from '../lib/ui/format';
 
 export interface TamtreeNodeData {
   instance: NodeInstance;

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Asset } from '../../lib/assets';
+import type { Asset } from '../../lib/api/assets';
 import { AssetOutputPage } from './AssetOutputPage';
 
 const RUN = '01980000-0000-7000-8000-0000000000aa';

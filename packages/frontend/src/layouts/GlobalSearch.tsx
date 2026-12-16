@@ -25,9 +25,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus, Search, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
-import { useBodyScrollLock } from '../lib/scroll-lock';
-import { useDialogStack } from '../lib/dialog-stack';
-import { useFocusTrap } from '../lib/focus-trap';
+import { useBodyScrollLock } from '../lib/ui/scroll-lock';
+import { useDialogStack } from '../lib/ui/dialog-stack';
+import { useFocusTrap } from '../lib/ui/focus-trap';
 import {
   SEARCH_KINDS,
   hitLink,
@@ -41,8 +41,8 @@ import {
   type RecentHit,
   type SearchHit,
   type SearchKind,
-} from '../lib/search';
-import { cn } from '../lib/utils';
+} from '../lib/api/search';
+import { cn } from '../lib/ui/utils';
 import { visibleGroups } from './nav-map';
 import { SearchPreview, Sparkline, runs7d } from './SearchPreview';
 import { Snippet, metaPill } from './search-hit';

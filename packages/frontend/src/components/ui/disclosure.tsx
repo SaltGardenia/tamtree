@@ -16,7 +16,7 @@ import { ChevronDown, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { IconChip } from './icon-chip';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface DisclosureProps {
   icon?: LucideIcon;

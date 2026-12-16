@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WebhookCaptureSection } from './WebhookCaptureSection';
-import type { WebhookCapture } from '../lib/flows';
+import type { WebhookCapture } from '../lib/api/flows';
 
 function capture(overrides: Partial<WebhookCapture> = {}): WebhookCapture {
   return {

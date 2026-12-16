@@ -72,7 +72,7 @@ _JUDGE_SETTING = "guardrail_model_profile"
 _SUMMARY_COOLDOWN_S = 60
 
 # Past-tense outcome labels for the summary's DATA block — mirrors
-# `packages/frontend/src/lib/guardrails.ts`'s `ACTION_OUTCOME` (duplicated,
+# `packages/frontend/src/lib/api/guardrails.ts`'s `ACTION_OUTCOME` (duplicated,
 # not imported, same reasoning as `DETECTOR_DISPLAY_NAMES`).
 _ACTION_OUTCOME = {
     "redact": "redacted",

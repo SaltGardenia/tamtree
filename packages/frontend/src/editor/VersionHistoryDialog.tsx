@@ -44,9 +44,9 @@ import {
   fieldClass,
   Timestamp,
 } from '../components/ui';
-import { ApiError } from '../lib/api';
-import { TERMINAL_EVAL_RUN } from '../lib/eval-card';
-import { flowSuitesKey, getEvalRun, getFlowSuites, triggerEvalRunOn } from '../lib/evals';
+import { ApiError } from '../lib/api/api';
+import { TERMINAL_EVAL_RUN } from '../lib/evals/eval-card';
+import { flowSuitesKey, getEvalRun, getFlowSuites, triggerEvalRunOn } from '../lib/api/evals';
 import {
   deleteFlowVersions,
   getFlowVersion,
@@ -54,9 +54,9 @@ import {
   rollbackFlowVersion,
   type FlowVersion,
   type VersionFilter,
-} from '../lib/flows';
-import { formatDayMonth } from '../lib/format';
-import { cn } from '../lib/utils';
+} from '../lib/api/flows';
+import { formatDayMonth } from '../lib/ui/format';
+import { cn } from '../lib/ui/utils';
 import { diffDefinitions, isEmptyDiff } from './diff';
 import { DiffList } from './DiffList';
 import { DraftHistory } from './DraftHistory';

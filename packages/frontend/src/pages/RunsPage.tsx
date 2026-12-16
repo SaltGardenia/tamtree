@@ -50,12 +50,12 @@ import {
   type RunOrder,
   type StudioRunGroupPage,
   type TriggerAttention,
-} from '../lib/flows';
+} from '../lib/api/flows';
 import {
   formatDuration,
   formatRunVersion,
   runDurationMs,
-} from '../lib/format';
+} from '../lib/ui/format';
 import { parseRunFailure } from '../lib/run-errors';
 import { runPollInterval } from '../lib/run-poll';
 import {
@@ -66,9 +66,9 @@ import {
   useConversationTurns,
   useGroupChats,
 } from '../lib/run-grouping';
-import { encodeSort, type SortState } from '../lib/compare';
-import { type ListStateSchema, useListState } from '../lib/list-state';
-import { cn } from '../lib/utils';
+import { encodeSort, type SortState } from '../lib/ui/compare';
+import { type ListStateSchema, useListState } from '../lib/ui/list-state';
+import { cn } from '../lib/ui/utils';
 
 const MOVING = new Set(['queued', 'running']);
 

@@ -11,9 +11,9 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import { getPublishStatus, type GateResult, type PublishStatus } from '../lib/flows';
+import { getPublishStatus, type GateResult, type PublishStatus } from '../lib/api/flows';
 import { noticeBox, noticeInk } from '../components/ui';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 export interface GateStatusBannerProps {
   flowId: string;

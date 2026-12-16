@@ -26,9 +26,9 @@ import {
   Timestamp,
 } from '../components/ui';
 import { useRunStream } from '../hooks/useRunStream';
-import { runTriggerErrorMessage } from '../lib/api';
-import { getConversation, listRunsGrouped } from '../lib/flows';
-import { cn } from '../lib/utils';
+import { runTriggerErrorMessage } from '../lib/api/api';
+import { getConversation, listRunsGrouped } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import {
   createConversation,
   newClientMessageId,
@@ -36,7 +36,7 @@ import {
   retryConversationTurn,
   type HumanDecision,
   type QueuedMessage,
-} from '../lib/conversations';
+} from '../lib/api/conversations';
 import {
   ApprovalCard,
   AwaitingBanner,

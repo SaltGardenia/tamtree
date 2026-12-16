@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { StepTestResult } from '../lib/flows';
+import type { StepTestResult } from '../lib/api/flows';
 import { buildProgress, buildState } from './build-progress';
 import type { Attempt } from './steppanel/attempts';
 

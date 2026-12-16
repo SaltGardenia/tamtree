@@ -23,9 +23,9 @@ import {
   listDraftRevisions,
   type DraftPublishMarker,
   type DraftRevision,
-} from '../lib/flows';
-import { daysAgo, formatWeekdayDate } from '../lib/format';
-import { cn } from '../lib/utils';
+} from '../lib/api/flows';
+import { daysAgo, formatWeekdayDate } from '../lib/ui/format';
+import { cn } from '../lib/ui/utils';
 import { diffDefinitions, isEmptyDiff } from './diff';
 import { DiffList } from './DiffList';
 import { SOURCE_LABEL, draftSummaryLine } from './draft-summary';

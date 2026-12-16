@@ -1,4 +1,4 @@
-import { SelectControl } from '../components/fields/paramFields';
+import { SelectControl } from '../components/fields/param-fields';
 import { Switch } from '../components/ui';
 import { CompactSettingRow, CompactSettingsList } from './CompactSettingsList';
 import { CONTROL_CLASS } from './controls';

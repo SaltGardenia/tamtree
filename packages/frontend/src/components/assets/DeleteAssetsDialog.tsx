@@ -12,7 +12,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmDialog, Notice, Skeleton, useToast } from '../ui';
-import { bulkDeleteAssets, formatBytes, getDeleteImpact, type AssetImpact } from '../../lib/assets';
+import { bulkDeleteAssets, formatBytes, getDeleteImpact, type AssetImpact } from '../../lib/api/assets';
 
 export interface DeleteAssetsDialogProps {
   isOpen: boolean;

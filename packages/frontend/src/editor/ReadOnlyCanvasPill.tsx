@@ -18,7 +18,7 @@
 import { Lock, Pencil } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { isEditableTarget } from './keyboard';
 import { READ_ONLY_REFUSED } from './steppanel/read-only';
 

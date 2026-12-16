@@ -23,8 +23,8 @@
 
 import { useRef, useState } from 'react';
 
-import { formatBytes } from '../../lib/assets';
-import { cn } from '../../lib/utils';
+import { formatBytes } from '../../lib/api/assets';
+import { cn } from '../../lib/ui/utils';
 
 export type StagedStatus = 'pending' | 'uploading' | 'done' | 'error';
 

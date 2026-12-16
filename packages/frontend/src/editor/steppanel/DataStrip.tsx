@@ -70,10 +70,10 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { Button, Input, Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui';
-import { createFlowCase, flowSuitesKey, updateEvalCase } from '../../lib/evals';
-import { cn } from '../../lib/utils';
+import { createFlowCase, flowSuitesKey, updateEvalCase } from '../../lib/api/evals';
+import { cn } from '../../lib/ui/utils';
 import { SchemaBuilder } from '../SchemaBuilder';
-import { relativeTime } from '../../lib/format';
+import { relativeTime } from '../../lib/ui/format';
 import { PollSampleSection } from '../PollSampleSection';
 import { PreviousRunPicker } from '../PreviousRunPicker';
 import { TestDataForm } from '../TestDataForm';

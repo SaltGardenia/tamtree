@@ -17,8 +17,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ConfirmDialog } from '../ui';
-import { ApiError } from '../../lib/api';
-import { unpublishTemplate, type CatalogEntry } from '../../lib/templates';
+import { ApiError } from '../../lib/api/api';
+import { unpublishTemplate, type CatalogEntry } from '../../lib/api/templates';
 
 export function UnpublishTemplateDialog({
   entry,

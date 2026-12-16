@@ -29,9 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui';
-import { getAgent } from '../lib/agents';
+import { getAgent } from '../lib/api/agents';
 import { memberBuiltinEntries } from '../lib/builtin-tools';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { AgentFacetCards } from './AgentFacetCards';
 import { AgentReferenceControl, useAgentName } from './AgentReferenceControl';
 import { MEMBER_FACET_ANCHORS } from './inspector-focus';

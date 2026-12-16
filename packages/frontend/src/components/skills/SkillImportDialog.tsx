@@ -30,12 +30,12 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button, Input, Label, Modal, Notice, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Tabs, TabsContent, TabsList, TabsTrigger } from '../ui';
-import { listCredentials } from '../../lib/credentials';
+import { listCredentials } from '../../lib/api/credentials';
 import {
   createSkill,
   importSkillsFromSource,
   type SkillImportResult,
-} from '../../lib/skills';
+} from '../../lib/api/skills';
 
 type ImportTab = 'git' | 'upload' | 'paste';
 

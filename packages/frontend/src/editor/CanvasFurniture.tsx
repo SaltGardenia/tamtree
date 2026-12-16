@@ -37,7 +37,7 @@ import { MiniMap, useReactFlow, useStore } from '@xyflow/react';
 import { Crosshair, Flag, Hand, LocateFixed, Maximize, SquareDashedMousePointer } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import type { CanvasNode } from './convert';
 import { CANVAS_TOOLS, TOOL_HINTS, TOOL_LABELS, type CanvasTool } from './canvas-tool';
 import { FLOAT_BOTTOM_CLASS, FLOAT_INSET_PX } from './inspector-layout';

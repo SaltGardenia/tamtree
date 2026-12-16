@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PollSampleSection } from './PollSampleSection';
-import type { PollSample } from '../lib/flows';
+import type { PollSample } from '../lib/api/flows';
 
 function sample(overrides: Partial<PollSample> = {}): PollSample {
   return {

@@ -49,14 +49,14 @@ import { SkillRefinePanel } from '../components/skills/SkillRefinePanel';
 import { Button, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, Field, Input, Notice, PageHeader, RailEmpty, RailStat, RailWidget, Section, Textarea, useToast } from '../components/ui';
 import { useLeaveGuard, usePageHeader } from '../layouts/AppShell';
 import { ProfileSelect } from '../components/models/ProfileSelect';
-import { listModelProfilesByModality } from '../lib/models';
+import { listModelProfilesByModality } from '../lib/api/models';
 import {
   NAME_MAX_LENGTH,
   parseSkillMarkdown,
   skillContentToSave,
   type ParsedSkill,
 } from '../lib/skillmd';
-import { createSkill, generateSkill, type Skill } from '../lib/skills';
+import { createSkill, generateSkill, type Skill } from '../lib/api/skills';
 
 /** The Select value standing for "whatever the workspace already defaults to". */
 const WORKSPACE_DEFAULT = '__default__';

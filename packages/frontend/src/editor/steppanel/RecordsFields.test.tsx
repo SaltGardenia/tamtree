@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RecordsInspection } from '../../lib/records';
+import type { RecordsInspection } from '../../lib/api/records';
 import { CARD_INVENTORY } from './card-inventory';
 import {
   filtersOf,
@@ -15,8 +15,8 @@ import {
   sortOf,
 } from './RecordsFields';
 
-vi.mock('../../lib/records', async (original) => ({
-  ...(await original<typeof import('../../lib/records')>()),
+vi.mock('../../lib/api/records', async (original) => ({
+  ...(await original<typeof import('../../lib/api/records')>()),
   inspectRecords: vi.fn(),
 }));
 

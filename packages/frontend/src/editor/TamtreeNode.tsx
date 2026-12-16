@@ -76,9 +76,9 @@ import { Layers, Pencil, Pin, Send, ShieldCheck, StickyNote, TriangleAlert } fro
 import { memo, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
-import { listFlows } from '../lib/flows';
-import { listKnowledgeBases } from '../lib/knowledge';
-import { cn } from '../lib/utils';
+import { listFlows } from '../lib/api/flows';
+import { listKnowledgeBases } from '../lib/api/knowledge';
+import { cn } from '../lib/ui/utils';
 import { useCanvasActions } from './canvas-actions';
 import { canvasTapProps, counterScaleStyle, useCanvasCounterScale } from './canvas-touch';
 import type { CanvasNode, TamtreeNodeData } from './convert';

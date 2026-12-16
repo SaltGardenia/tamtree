@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { GuardrailEvent } from '../lib/guardrails';
+import type { GuardrailEvent } from '../lib/api/guardrails';
 import { ActivityFeed, groupFeedEvents } from './ActivityFeed';
 
 const event = (overrides: Partial<GuardrailEvent> & { id: string }): GuardrailEvent => ({

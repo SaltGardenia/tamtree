@@ -32,14 +32,14 @@ import {
   suiteChips,
   suiteMatchesSearch,
   suiteTone,
-} from '../lib/eval-card';
-import { createEvalSuite, deleteEvalSuite, listEvalSuites, type EvalSuite } from '../lib/evals';
-import { byKey, byNameThenId, type SortDirection, type SortValue } from '../lib/compare';
-import { useListPipeline } from '../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../lib/list-state';
-import { useListView } from '../lib/list-view';
-import { usePinned } from '../lib/pinned';
-import { cn } from '../lib/utils';
+} from '../lib/evals/eval-card';
+import { createEvalSuite, deleteEvalSuite, listEvalSuites, type EvalSuite } from '../lib/api/evals';
+import { byKey, byNameThenId, type SortDirection, type SortValue } from '../lib/ui/compare';
+import { useListPipeline } from '../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../lib/ui/list-state';
+import { useListView } from '../lib/ui/list-view';
+import { usePinned } from '../lib/ui/pinned';
+import { cn } from '../lib/ui/utils';
 
 const PAGE_SIZE = 24;
 

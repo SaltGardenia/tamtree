@@ -41,7 +41,7 @@ import {
   type Widget,
   type WidgetDisplayConfig,
   type WidgetUpdate,
-} from '../../lib/widgets';
+} from '../../lib/api/widgets';
 
 /** Scroll targets, so a rail widget can send you to the field it reports on. */
 export const WIDGET_ANCHORS = {

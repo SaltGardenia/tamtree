@@ -39,7 +39,7 @@ import {
 import { tags as t } from '@lezer/highlight';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { errorLineExtension, setErrorLine } from './error-line';
 import { FIELD_DRAG_MIME } from './insertpicker/catalog';
 import { useReadOnly } from './steppanel/read-only';

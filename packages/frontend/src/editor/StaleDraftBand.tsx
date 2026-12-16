@@ -13,7 +13,7 @@ import { TriangleAlert } from 'lucide-react';
 
 import { Button, Timestamp } from '../components/ui';
 import { SOURCE_LABEL } from './draft-summary';
-import type { DraftSource } from '../lib/flows';
+import type { DraftSource } from '../lib/api/flows';
 
 export function StaleDraftBand({
   changedBy,

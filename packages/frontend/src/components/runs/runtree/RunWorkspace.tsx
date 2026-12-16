@@ -65,8 +65,8 @@ import {
   WORKSPACE_TREE_SHOWN,
   WORKSPACE_TREE_STOWED,
 } from './workspace-layout';
-import { cn } from '../../../lib/utils';
-import type { RunEventOut } from '../../../lib/flows';
+import { cn } from '../../../lib/ui/utils';
+import type { RunEventOut } from '../../../lib/api/flows';
 
 export interface RunWorkspaceProps {
   runId: string;

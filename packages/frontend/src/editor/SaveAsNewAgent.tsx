@@ -13,8 +13,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 
 import { Button, Field, Input, Popover, PopoverContent, PopoverTrigger, useToast } from '../components/ui';
-import { deriveAgent } from '../lib/agents';
-import { ApiError } from '../lib/api';
+import { deriveAgent } from '../lib/api/agents';
+import { ApiError } from '../lib/api/api';
 import type { MemberRecord } from './members-projection';
 
 export interface SaveAsNewAgentProps {

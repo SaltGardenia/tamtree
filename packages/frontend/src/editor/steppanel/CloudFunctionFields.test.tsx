@@ -12,17 +12,17 @@ import {
   useDescribeFunction,
 } from './CloudFunctionFields';
 
-vi.mock('../../lib/cloud-functions', () => ({
+vi.mock('../../lib/api/cloud-functions', () => ({
   listCloudFunctions: vi.fn(),
   describeCloudFunction: vi.fn(),
 }));
-vi.mock('../../lib/credentials', () => ({
+vi.mock('../../lib/api/credentials', () => ({
   listCredentials: vi.fn(),
   listCredentialTypes: vi.fn(),
 }));
 
-const { describeCloudFunction, listCloudFunctions } = await import('../../lib/cloud-functions');
-const { listCredentials, listCredentialTypes } = await import('../../lib/credentials');
+const { describeCloudFunction, listCloudFunctions } = await import('../../lib/api/cloud-functions');
+const { listCredentials, listCredentialTypes } = await import('../../lib/api/credentials');
 
 function wrap(children: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

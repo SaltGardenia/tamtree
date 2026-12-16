@@ -53,8 +53,8 @@ import {
   Tooltip,
 } from '../../components/ui';
 import { useShellMode } from '../../layouts/AppShell';
-import { useTheme } from '../../lib/theme';
-import { useRecordOpen } from '../../lib/search';
+import { useTheme } from '../../lib/ui/theme';
+import { useRecordOpen } from '../../lib/api/search';
 import {
   AUTOSAVE_DEBOUNCE_MS,
   AUTOSAVE_ENABLED,
@@ -71,7 +71,7 @@ import {
 import { FLOAT_TOP_CLASS } from '../../editor/inspector-layout';
 import { FlowCanvas, type ChildDraft } from '../../editor/FlowCanvas';
 import { FlowSettingsDialog } from '../../editor/FlowSettingsDialog';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { GateStatusBanner } from '../../editor/GateStatusBanner';
 import { diffDefinitions } from '../../editor/diff';
 import { DiffList } from '../../editor/DiffList';
@@ -109,8 +109,8 @@ import {
   getFlowSuites,
   pinsToDefaultCase,
   triggerEvalRunOn,
-} from '../../lib/evals';
-import { isDialogOpen } from '../../lib/dialog-stack';
+} from '../../lib/api/evals';
+import { isDialogOpen } from '../../lib/ui/dialog-stack';
 import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/use-editor-run';
 import {
   compileRows,
@@ -131,10 +131,10 @@ import type {
 } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
 import { useRunStream } from '../../hooks/useRunStream';
-import { createAgent, deleteAgent } from '../../lib/agents';
-import { api, ApiError, runTriggerErrorMessage } from '../../lib/api';
+import { createAgent, deleteAgent } from '../../lib/api/agents';
+import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { DOCS_BASE } from '../../lib/docs';
-import { parseFlowIssues } from '../../lib/flow-issues';
+import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
   activateFlow,
   cancelRun,
@@ -161,10 +161,10 @@ import {
   updateFlow,
   waitingDigestItems,
   type StudioFlow,
-} from '../../lib/flows';
-import { getJudgeProfile, judgeUnusable } from '../../lib/guardrails';
-import { listModelProfiles } from '../../lib/models';
-import { listPolicies } from '../../lib/policies';
+} from '../../lib/api/flows';
+import { getJudgeProfile, judgeUnusable } from '../../lib/api/guardrails';
+import { listModelProfiles } from '../../lib/api/models';
+import { listPolicies } from '../../lib/api/policies';
 import { starterDefinitionFor } from './FlowsPage';
 
 /** The editor title was read-only, so the only way to

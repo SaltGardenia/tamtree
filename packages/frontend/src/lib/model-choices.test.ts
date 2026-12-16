@@ -23,9 +23,9 @@ import {
   nodeParamsToChoice,
   optionToChoice,
 } from './model-choices';
-import { EMPTY_COLLECTION_REASON } from './model-collections';
-import type { ModelProfile } from './models';
-import type { ModelCollection } from './model-collections';
+import { EMPTY_COLLECTION_REASON } from './api/model-collections';
+import type { ModelProfile } from './api/models';
+import type { ModelCollection } from './api/model-collections';
 
 function profile(over: Partial<ModelProfile> & { name: string }): ModelProfile {
   return {

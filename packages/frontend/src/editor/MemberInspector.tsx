@@ -85,7 +85,7 @@ import { useEffect, useState } from 'react';
 
 import { Button, Input, Label } from '../components/ui';
 import { docsUrl } from '../lib/docs';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { AgentFacetCards, FacetCard, Note } from './AgentFacetCards';
 import { StepCard } from './steppanel/StepCard';
 import { AgentReferenceControl } from './AgentReferenceControl';

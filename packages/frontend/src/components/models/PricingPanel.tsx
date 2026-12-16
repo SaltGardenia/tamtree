@@ -1,7 +1,7 @@
 /**
  * The price book screen, at `/settings/pricing`.
  *
- * `listModelPricing` has existed in `lib/models.ts` for a long time with zero
+ * `listModelPricing` has existed in `lib/api/models.ts` for a long time with zero
  * callers: the API was built and the screen never was, so the `listed` rung of
  * `resolve_cost` — the one place an operator's own negotiated rate lives — was
  * reachable only through the rows migration 0005 happened to seed.
@@ -34,7 +34,7 @@ import {
   Timestamp,
   Tr,
 } from '../ui';
-import { formatTokens } from '../../lib/format';
+import { formatTokens } from '../../lib/ui/format';
 import {
   createModelPricing,
   deleteModelPricing,
@@ -43,8 +43,8 @@ import {
   updateModelPricing,
   type ModelPricing,
   type UnpricedModel,
-} from '../../lib/models';
-import { ApiError } from '../../lib/api';
+} from '../../lib/api/models';
+import { ApiError } from '../../lib/api/api';
 import { CircleDollarSign, Trash2 } from 'lucide-react';
 
 /** Show the server's own words when it explained itself — "acme/acme-large is

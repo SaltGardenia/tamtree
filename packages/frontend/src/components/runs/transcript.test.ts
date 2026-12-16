@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RunEventOut } from '../../lib/flows';
+import type { RunEventOut } from '../../lib/api/flows';
 import { turnTree } from './step-tree';
 import { conversationMarkdown, type TranscriptTurn } from './transcript';
 

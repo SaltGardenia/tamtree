@@ -37,8 +37,8 @@ import {
 } from '../components/ui';
 import { issuesBadge } from '../lib/case-issues';
 import { CaseUnfitDialog } from './CaseUnfitDialog';
-import { type FlowCase, flowSuitesKey, getFlowSuites } from '../lib/evals';
-import { cn } from '../lib/utils';
+import { type FlowCase, flowSuitesKey, getFlowSuites } from '../lib/api/evals';
+import { cn } from '../lib/ui/utils';
 import { shortRunId } from './use-editor-run';
 import { useTestWith } from './use-test-with';
 

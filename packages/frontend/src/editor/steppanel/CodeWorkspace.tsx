@@ -35,7 +35,7 @@ import { createPortal } from 'react-dom';
 
 import { CodeEditor, type CodeCaret, type CodeEditorHandle, type CodeLanguage } from '../CodeEditor';
 import { clearCodeSplit, readCodeSplit, useLayoutReset, writeCodeSplit } from '../editor-prefs';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import type { CodeRunState } from '../CodeRunSection';
 import type { UpstreamRef } from '../upstream-ref';
 import { resolveFieldDragKeyLoose, type Catalog } from '../insertpicker/catalog';

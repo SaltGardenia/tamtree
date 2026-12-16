@@ -9,7 +9,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export type StatusTone = 'good' | 'warn' | 'danger' | 'neutral' | 'running';
 

@@ -16,7 +16,7 @@
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { forwardRef } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export const Slider = forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,

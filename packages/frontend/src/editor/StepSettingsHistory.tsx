@@ -15,8 +15,8 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { Button, Modal, Skeleton, Timestamp } from '../components/ui';
-import { getDraftRevision, listDraftRevisions } from '../lib/flows';
-import { cn } from '../lib/utils';
+import { getDraftRevision, listDraftRevisions } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { equalValue } from './diff';
 import { SOURCE_LABEL, revisionTouchesStep } from './draft-summary';
 import type { NodeInstance } from './types';

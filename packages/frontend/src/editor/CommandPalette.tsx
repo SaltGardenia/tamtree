@@ -30,10 +30,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useBodyScrollLock } from '../lib/scroll-lock';
-import { useDialogStack } from '../lib/dialog-stack';
-import { useFocusTrap } from '../lib/focus-trap';
-import { cn } from '../lib/utils';
+import { useBodyScrollLock } from '../lib/ui/scroll-lock';
+import { useDialogStack } from '../lib/ui/dialog-stack';
+import { useFocusTrap } from '../lib/ui/focus-trap';
+import { cn } from '../lib/ui/utils';
 
 export interface Command {
   id: string;

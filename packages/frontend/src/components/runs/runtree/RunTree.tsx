@@ -39,7 +39,7 @@ import { ChevronDown, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { Button, Input } from '../../ui';
-import { cn } from '../../../lib/utils';
+import { cn } from '../../../lib/ui/utils';
 import { runStatusTone } from '../run-status';
 import { RunStatusMark } from '../run-status-mark';
 import {

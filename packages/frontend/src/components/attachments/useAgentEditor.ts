@@ -16,7 +16,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
-import { getAgent, type AgentUpdate, updateAgent } from '../../lib/agents';
+import { getAgent, type AgentUpdate, updateAgent } from '../../lib/api/agents';
 import type { PickerOption } from './PickerDialog';
 import type { AttachmentItem } from './attachment-items';
 import {

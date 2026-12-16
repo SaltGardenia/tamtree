@@ -2,11 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../lib/api';
+import { ApiError } from '../lib/api/api';
 import { VersionHistoryDialog } from './VersionHistoryDialog';
 import { DEFAULT_NODE_SETTINGS, type FlowDefinition, type NodeInstance } from './types';
-import * as flows from '../lib/flows';
-import * as evals from '../lib/evals';
+import * as flows from '../lib/api/flows';
+import * as evals from '../lib/api/evals';
 import { MemoryRouter } from 'react-router';
 
 /** Radix opens a DropdownMenu on pointerdown, not click (`FlowsPage.test.tsx`). */
@@ -17,14 +17,14 @@ function openDeleteMenu() {
   });
 }
 
-vi.mock('../lib/flows', () => ({
+vi.mock('../lib/api/flows', () => ({
   deleteFlowVersions: vi.fn(),
   listFlowVersionPage: vi.fn(),
   getFlowVersion: vi.fn(),
   rollbackFlowVersion: vi.fn(),
 }));
-vi.mock('../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/evals')>()),
+vi.mock('../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/evals')>()),
   getFlowSuites: vi.fn(),
   triggerEvalRunOn: vi.fn(),
   getEvalRun: vi.fn(),

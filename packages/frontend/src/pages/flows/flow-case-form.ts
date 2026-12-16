@@ -10,7 +10,7 @@
  */
 
 import { type NodeInstance, type NodeManifest, isSideEffecting } from '../../editor/types';
-import type { CaseIssue, EvalAssertion, FixtureMock, FlowCase, FlowFixture } from '../../lib/evals';
+import type { CaseIssue, EvalAssertion, FixtureMock, FlowCase, FlowFixture } from '../../lib/api/evals';
 
 /** The check types the editor writes; any other type is kept as it is. */
 export const EDITABLE_CHECKS = ['equals', 'contains', 'not_contains', 'regex'] as const;

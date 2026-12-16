@@ -1,14 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../lib/api';
-import type { EditLock } from '../lib/flows';
+import { ApiError } from '../lib/api/api';
+import type { EditLock } from '../lib/api/flows';
 
 const acquireEditLock = vi.fn<(id: string) => Promise<EditLock>>();
 const takeOverEditLock = vi.fn<(id: string) => Promise<EditLock>>();
 const releaseEditLock = vi.fn<(id: string) => Promise<void>>();
 
-vi.mock('../lib/flows', () => ({
+vi.mock('../lib/api/flows', () => ({
   acquireEditLock: (id: string) => acquireEditLock(id),
   takeOverEditLock: (id: string) => takeOverEditLock(id),
   releaseEditLock: (id: string) => releaseEditLock(id),

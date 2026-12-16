@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getFlowSuites = vi.fn();
 
-vi.mock('../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/evals')>()),
+vi.mock('../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/evals')>()),
   getFlowSuites: (...args: unknown[]) => getFlowSuites(...args),
 }));
 

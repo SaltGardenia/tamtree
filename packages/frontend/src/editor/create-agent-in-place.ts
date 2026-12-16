@@ -14,8 +14,8 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { ApiError } from '../lib/api';
-import { createAgent, type Agent } from '../lib/agents';
+import { ApiError } from '../lib/api/api';
+import { createAgent, type Agent } from '../lib/api/agents';
 
 /** A new member's or Agent step's instructions until the author writes them.
  *  The server's own default is the lead's sentence, wrong for anything else. */

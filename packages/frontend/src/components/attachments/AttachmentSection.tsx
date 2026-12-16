@@ -14,7 +14,7 @@ import { Fragment, useState } from 'react';
 import { Button, IconChip, RowAddButton, RowList, Section } from '../ui';
 import { AttachmentRow } from './AttachmentRow';
 import { BUILT_IN_ITEM_GROUP, type AttachmentItem } from './attachment-items';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 interface AttachmentItemGroup {
   id: string;

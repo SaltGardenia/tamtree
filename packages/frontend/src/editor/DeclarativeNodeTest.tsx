@@ -14,8 +14,8 @@
 
 import { useState } from 'react';
 
-import { probeExtension, type ProbeResult } from '../lib/extensions';
-import { cn } from '../lib/utils';
+import { probeExtension, type ProbeResult } from '../lib/api/extensions';
+import { cn } from '../lib/ui/utils';
 import { CONTROL_CLASS } from './controls';
 
 export interface DeclarativeNodeTestProps {

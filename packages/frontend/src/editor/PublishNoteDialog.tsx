@@ -21,7 +21,7 @@
 import { useEffect, useState } from 'react';
 
 import { Button, Checkbox, Modal, Textarea } from '../components/ui';
-import type { PublishStatus } from '../lib/flows';
+import type { PublishStatus } from '../lib/api/flows';
 import { joinAnd } from './live-triggers';
 
 export interface PublishNoteDialogProps {

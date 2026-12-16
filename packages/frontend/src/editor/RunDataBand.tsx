@@ -18,7 +18,7 @@ import { TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { noticeBox, noticeInk } from '../components/ui';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { shortRunId } from './use-editor-run';
 
 export interface RunDataBandProps {

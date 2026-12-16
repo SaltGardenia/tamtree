@@ -185,7 +185,7 @@ studio-types: ## regenerate the Studio API (/api) schema snapshot and frontend t
 	bash scripts/gen_studio_types.sh
 
 studio-types-check: studio-types ## fail if the committed Studio API schema or frontend types are stale (CI determinism gate)
-	git diff --exit-code packages/server/tests/data/openapi_studio.json packages/frontend/src/lib/studio-api.gen.ts
+	git diff --exit-code packages/server/tests/data/openapi_studio.json packages/frontend/src/lib/api/studio-api.gen.ts
 
 schemas: ## regenerate JSON Schema for every resource kind into schemas/
 	uv run python scripts/gen_schemas.py

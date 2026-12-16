@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PlanSource, PlanStep } from '../lib/flows';
+import type { PlanSource, PlanStep } from '../lib/api/flows';
 import { RunPlanPanel } from './RunPlanPanel';
 import { planRows } from './run-plan-rows';
 

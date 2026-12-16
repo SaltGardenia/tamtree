@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RegisterPage, authErrorMessage } from './RegisterPage';
-import { ApiError } from '../lib/api';
+import { ApiError } from '../lib/api/api';
 
 function stubRegister(response: { status: number; body: unknown }) {
   const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(

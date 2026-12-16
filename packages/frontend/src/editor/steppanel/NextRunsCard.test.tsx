@@ -2,10 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../../lib/api';
+import { ApiError } from '../../lib/api/api';
 
 const previewSchedule = vi.fn();
-vi.mock('../../lib/flows', () => ({
+vi.mock('../../lib/api/flows', () => ({
   previewSchedule: (...args: unknown[]) => previewSchedule(...args),
 }));
 

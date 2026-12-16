@@ -36,7 +36,7 @@ import {
   type FlowCase,
   getFlowSuites,
   updateEvalCase,
-} from '../../lib/evals';
+} from '../../lib/api/evals';
 import { flowSuitesKey } from '../TestWithMenu';
 import type { TestWithSelection } from '../use-test-with';
 import type { Attempt } from './attempts';

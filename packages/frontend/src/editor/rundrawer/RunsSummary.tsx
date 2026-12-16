@@ -13,7 +13,7 @@
 
 import { History } from 'lucide-react';
 
-import type { StudioRun } from '../../lib/flows';
+import type { StudioRun } from '../../lib/api/flows';
 import { formatRelativeTime } from '../last-run';
 import { RunStatusBadge } from '../../components/runs/RunStatusBadge';
 

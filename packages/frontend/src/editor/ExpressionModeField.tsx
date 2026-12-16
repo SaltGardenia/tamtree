@@ -17,8 +17,8 @@ import { Maximize2, Minimize2 } from 'lucide-react';
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from 'react';
 
 import { Label, Switch, Textarea } from '../components/ui';
-import type { StepContract } from '../lib/flows';
-import { cn } from '../lib/utils';
+import type { StepContract } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { toText } from './controls';
 import { parseSegments } from './expression-pills';
 import {

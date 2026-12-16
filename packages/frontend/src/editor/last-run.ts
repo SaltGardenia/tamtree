@@ -5,7 +5,7 @@
  * (`run.ts`'s `NodeRunState` owns that — see `TamtreeNode`'s precedence rule).
  */
 
-import type { StepOut } from '../lib/flows';
+import type { StepOut } from '../lib/api/flows';
 
 export type LastRunTone = 'normal' | 'danger';
 
@@ -36,7 +36,7 @@ export function formatRelativeTime(finishedAt: string, now: number): string {
  *
  * **The space is**, and it is not a preference: the design writes
  * `277 ms` and `4.2 s` (`tamtreerundetail.html:1112` and every `.sr-num`), and
- * `lib/format.ts`'s `formatDuration` — the *other* duration in this product —
+ * `lib/ui/format.ts`'s `formatDuration` — the *other* duration in this product —
  * has always spaced its unit. This one was the outlier, so a run's tree row
  * said `60ms` two inches from a fold saying `4.2 s`.
  */

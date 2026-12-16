@@ -21,12 +21,12 @@
  * invents a third encoding is the bug this design exists to prevent.
  */
 
-import type { ModelProfile, Modality } from './models';
+import type { ModelProfile, Modality } from './api/models';
 import {
   EMPTY_COLLECTION_REASON,
   cascades,
   type ModelCollection,
-} from './model-collections';
+} from './api/model-collections';
 
 /** What a surface stores, decoded. `expression` is the ƒx escape — a template
  *  the runtime evaluates per item, never resolvable at edit time. */

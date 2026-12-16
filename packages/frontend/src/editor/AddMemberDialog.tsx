@@ -40,7 +40,7 @@ import { useQuery } from '@tanstack/react-query';
 import { UserPlus, UserRound } from 'lucide-react';
 import { useMemo } from 'react';
 
-import { listAgents, type Agent } from '../lib/agents';
+import { listAgents, type Agent } from '../lib/api/agents';
 import {
   CataloguePicker,
   type CatalogueItem,

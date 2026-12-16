@@ -30,7 +30,7 @@ __all__ = [
 
 SUMMARY_PROMPT_VERSION = "v2"
 
-# Mirrors `packages/frontend/src/lib/guardrails.ts`'s `DETECTOR_COPY` names.
+# Mirrors `packages/frontend/src/lib/api/guardrails.ts`'s `DETECTOR_COPY` names.
 # Duplicated, not imported: that module is TypeScript and this stack shares
 # no code with the frontend build. Keep the values in sync by hand if either
 # changes. A detector missing here (an installed plugin) falls back to its

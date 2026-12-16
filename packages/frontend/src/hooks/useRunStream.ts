@@ -7,7 +7,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import { runStreamUrl } from '../lib/flows';
+import { runStreamUrl } from '../lib/api/flows';
 import { TERMINAL_RUN_STATUSES } from '../editor/run';
 
 /** Lifecycle + chat events the editor consumes. */

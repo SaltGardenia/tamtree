@@ -53,17 +53,17 @@ import {
   type TurnTree,
 } from './step-tree';
 import { isRunInFlight } from '../../editor/use-editor-run';
-import { formatDuration, formatTokens } from '../../lib/format';
+import { formatDuration, formatTokens } from '../../lib/ui/format';
 import {
   getRunEvents,
   getRunOutput,
   listRuns,
   type RunEventOut,
   type StudioRun,
-} from '../../lib/flows';
+} from '../../lib/api/flows';
 import { parseRunFailure } from '../../lib/run-errors';
-import { useInView } from '../../lib/use-in-view';
-import { cn } from '../../lib/utils';
+import { useInView } from '../../lib/ui/use-in-view';
+import { cn } from '../../lib/ui/utils';
 import { Timestamp } from '../ui';
 
 /** A finished turn's events and output do not change: read once. */

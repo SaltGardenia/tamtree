@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TriggerHealth } from '../lib/flows';
+import type { TriggerHealth } from '../lib/api/flows';
 import { healthBadge, relativeTime } from './trigger-health';
 
 const NOW = new Date('2026-07-17T12:00:00Z');

@@ -16,7 +16,7 @@
  * it creates actually carries.
  */
 
-import type { StepContract } from '../../lib/flows';
+import type { StepContract } from '../../lib/api/flows';
 import type { CodeLanguage } from '../CodeEditor';
 import type { UpstreamRef } from '../upstream-ref';
 import { itemFieldsFromContract, type CodeDataSources } from '../steppanel/code-data';

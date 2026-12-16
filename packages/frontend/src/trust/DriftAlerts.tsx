@@ -15,7 +15,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
-import { detectorCopy, listDriftAlerts, type GuardrailDriftAlert } from '../lib/guardrails';
+import { detectorCopy, listDriftAlerts, type GuardrailDriftAlert } from '../lib/api/guardrails';
 
 /** Firings per run as a percentage of runs — "on 40% of runs", not "0.4". */
 const asPercent = (rate: number): string => `${Math.round(rate * 100)}%`;

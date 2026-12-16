@@ -14,7 +14,7 @@
  *
  * Both reads and writes are guarded: `localStorage` throws rather than returning
  * null under blocked cookies and in private-mode Safari, and a remembered
- * preference is worth less than an editor that renders (the `lib/list-view.ts`
+ * preference is worth less than an editor that renders (the `lib/ui/list-view.ts`
  * rule, same reasoning).
  */
 

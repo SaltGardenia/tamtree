@@ -8,7 +8,7 @@
  * form it inspects (`components/attachments/agent-form.ts::isAgentFormDirty`,
  * surfaced as `useAgentEditor().dirty`) — it needs the form's shape, not the
  * drawer's, and the page can use it too. The close prompt itself reuses the
- * app-wide `lib/guarded-close`, the existing precedent for drawers with unsaved
+ * app-wide `lib/ui/guarded-close`, the existing precedent for drawers with unsaved
  * work, rather than a second implementation.
  */
 

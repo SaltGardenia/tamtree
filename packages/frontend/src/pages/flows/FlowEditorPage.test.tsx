@@ -7,7 +7,7 @@ import { ToastProvider } from '../../components/ui';
 import { AUTOSAVE_DEBOUNCE_MS } from '../../editor/SaveStatus';
 import type { FlowDefinition, NodeManifest } from '../../editor/types';
 import { DEFAULT_NODE_SETTINGS } from '../../editor/types';
-import type { StudioFlow } from '../../lib/flows';
+import type { StudioFlow } from '../../lib/api/flows';
 import { FlowEditorPage } from './FlowEditorPage';
 import { withPermissions } from '../../test/permissions';
 

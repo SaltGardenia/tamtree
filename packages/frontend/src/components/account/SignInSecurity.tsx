@@ -8,8 +8,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, KeyRound, Link2, ShieldCheck, Smartphone, Unlink } from 'lucide-react';
 import { useState } from 'react';
 
-import { errorText } from '../../lib/account';
-import { formatDate } from '../../lib/format';
+import { errorText } from '../../lib/api/account';
+import { formatDate } from '../../lib/ui/format';
 import {
   confirmSecondFactor,
   disableSecondFactor,
@@ -20,7 +20,7 @@ import {
   startSecondFactor,
   unlinkIdentity,
   type LinkedIdentity,
-} from '../../lib/sign-in';
+} from '../../lib/api/sign-in';
 import { Button, ConfirmDialog, Field, Input, Modal, Notice, Section, useToast } from '../ui';
 import { QrCode } from './QrCode';
 

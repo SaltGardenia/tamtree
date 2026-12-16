@@ -1,7 +1,7 @@
 /**
  * A template package's README, rendered.
  *
- * The safety argument lives in `lib/readme-markdown.ts`, and it is worth
+ * The safety argument lives in `lib/ui/readme-markdown.ts`, and it is worth
  * restating where the JSX is: this component maps a closed AST onto React
  * elements and **never builds a markup string**. There is no `innerHTML` call
  * to audit, no sanitiser allowlist to keep correct, and no way for input to
@@ -18,8 +18,8 @@
 
 import { createContext, Fragment, useContext, type ReactNode } from 'react';
 
-import { parseReadme, type BlockNode, type InlineNode } from '../../lib/readme-markdown';
-import { cn } from '../../lib/utils';
+import { parseReadme, type BlockNode, type InlineNode } from '../../lib/ui/readme-markdown';
+import { cn } from '../../lib/ui/utils';
 import { Table, Td, Th, Tr } from '../ui';
 
 /** Headings step down two sizes and stop: a README is a panel, not a page. */

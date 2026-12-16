@@ -5,11 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PortSpec } from '../types';
 import { BranchesCard } from './BranchesCard';
 
-vi.mock('../../lib/flows', () => ({
+vi.mock('../../lib/api/flows', () => ({
   getNodeOutput: vi.fn(),
 }));
 
-const { getNodeOutput } = await import('../../lib/flows');
+const { getNodeOutput } = await import('../../lib/api/flows');
 
 const OUTPUTS: PortSpec[] = [
   { name: 'true', type: 'main', required: false },

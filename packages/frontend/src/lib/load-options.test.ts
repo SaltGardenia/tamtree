@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { loadOptionsMethod } from '../components/fields/paramFields';
+import { loadOptionsMethod } from '../components/fields/param-fields';
 
 import './load-options';
 

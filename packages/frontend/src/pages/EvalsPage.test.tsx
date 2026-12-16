@@ -4,7 +4,7 @@
  * Everything the master/detail split did inside this file — checks, runs,
  * gates, the grading model — is `EvalSuiteDetailPage.test.tsx`. What is left is
  * the collection, its controls, and the two ways into a record. The
- * plain-language clause helpers moved with them, to `lib/eval-card.test.ts`.
+ * plain-language clause helpers moved with them, to `lib/evals/eval-card.test.ts`.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +13,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../components/ui';
-import type { EvalSuite } from '../lib/evals';
+import type { EvalSuite } from '../lib/api/evals';
 import { EvalsPage } from './EvalsPage';
 
 const suite = (overrides: Partial<EvalSuite> = {}): EvalSuite => ({

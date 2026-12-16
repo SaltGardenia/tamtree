@@ -16,13 +16,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ApiError } from '../lib/api';
+import { ApiError } from '../lib/api/api';
 import {
   acquireEditLock,
   releaseEditLock,
   takeOverEditLock,
   type EditLock,
-} from '../lib/flows';
+} from '../lib/api/flows';
 
 export const RENEW_MS = 20_000;
 /** One early re-ask when the first answer is "held elsewhere". A reload lets go

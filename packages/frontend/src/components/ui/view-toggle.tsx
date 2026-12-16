@@ -15,7 +15,7 @@
 
 import { LayoutGrid, Table2, type LucideIcon } from 'lucide-react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface ViewToggleOption<T extends string> {
   value: T;

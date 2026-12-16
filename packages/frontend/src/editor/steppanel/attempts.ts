@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
-import type { StepTestResult, TestStepMode } from '../../lib/flows';
+import type { StepTestResult, TestStepMode } from '../../lib/api/flows';
 
 export const MAX_ATTEMPTS = 20;
 

@@ -20,8 +20,8 @@ import { RunStatusBadge } from '../components/runs/RunStatusBadge';
 import { RunTimeline } from '../components/runs/RunTimeline';
 import { humaniseNodeId } from '../components/runs/runtree/run-tree';
 import { buttonClass, EmptyState } from '../components/ui';
-import { getRun, getRunSteps } from '../lib/flows';
-import { formatDuration, runDurationMs } from '../lib/format';
+import { getRun, getRunSteps } from '../lib/api/flows';
+import { formatDuration, runDurationMs } from '../lib/ui/format';
 
 export function ViewedRunWithoutCanvas({ runId, loading }: { runId: string; loading: boolean }) {
   const navigate = useNavigate();

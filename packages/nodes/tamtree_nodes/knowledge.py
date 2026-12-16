@@ -47,7 +47,7 @@ __all__ = [
 # into provider-sized requests and the upsert writes many rows per statement.
 # The number here did not move because the pipeline came up to meet it.
 #
-# Mirrored by `MAX_DOCUMENT_UPLOAD_BYTES` in `packages/frontend/src/lib/knowledge.ts`
+# Mirrored by `MAX_DOCUMENT_UPLOAD_BYTES` in `packages/frontend/src/lib/api/knowledge.ts`
 # so the dropzone can refuse without a round trip. This one is the gate.
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
 

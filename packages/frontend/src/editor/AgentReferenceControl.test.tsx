@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import type { AgentDrift } from '../lib/flows';
+import type { AgentDrift } from '../lib/api/flows';
 import {
   AgentDriftContext,
   AgentReferenceControl,

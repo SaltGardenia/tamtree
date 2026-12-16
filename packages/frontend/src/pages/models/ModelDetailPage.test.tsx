@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { ModelProfile } from '../../lib/models';
+import type { ModelProfile } from '../../lib/api/models';
 import { HeaderHarness } from '../../test/header-harness';
 import { ModelDetailPage } from './ModelDetailPage';
 

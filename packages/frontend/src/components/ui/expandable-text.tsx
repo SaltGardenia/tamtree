@@ -10,7 +10,7 @@
 
 import { useState, type ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /** Past either of these the text is clamped. A character count stands in for
  *  measuring layout, which jsdom cannot and which would reflow on resize. */
