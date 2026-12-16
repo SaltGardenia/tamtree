@@ -29,7 +29,7 @@ import { ListChecks, MoreVertical, Pin, Plug, Plus, SquarePen, Trash2, Zap } fro
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
-import { ApiError } from '../../lib/api';
+import { ApiError } from '../../lib/api/api';
 import { Button, CARD_TABLE_VIEW_OPTIONS, CardGrid, ConfirmDialog, CountChip, EmptyState, EntityCard, EntityCardSkeleton, FilterBar, FilterChip, IdentityTile, LIST_PAGE_FRAME, ListToolbar, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, PageHeader, Pagination, RowActionButton, RowActions, SortableTh, SortChip, TabCount, Table, TableFrame, TableSkeleton, Tabs, TabsList, TabsTrigger, Tooltip, Td, TdTitle, Th, Tr, ViewToggle, useToast, Timestamp, TdDate } from '../../components/ui';
 import {
   credentialChips,
@@ -39,7 +39,7 @@ import {
   needsOAuth,
   needsSetup,
   oauthStatusLabel,
-} from '../../lib/credential-card';
+} from '../../lib/credentials/credential-card';
 import {
   deleteCredential,
   listCredentialTypes,
@@ -49,13 +49,13 @@ import {
   testCredential,
   type Credential,
   type TestConnectionResult,
-} from '../../lib/credentials';
-import { byKey, byNameThenId, timeValue, type SortDirection, type SortValue } from '../../lib/compare';
-import { useListPipeline } from '../../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
-import { useListView } from '../../lib/list-view';
-import { usePinned } from '../../lib/pinned';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/credentials';
+import { byKey, byNameThenId, timeValue, type SortDirection, type SortValue } from '../../lib/ui/compare';
+import { useListPipeline } from '../../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
+import { useListView } from '../../lib/ui/list-view';
+import { usePinned } from '../../lib/ui/pinned';
+import { cn } from '../../lib/ui/utils';
 
 const PAGE_SIZE = 24;
 

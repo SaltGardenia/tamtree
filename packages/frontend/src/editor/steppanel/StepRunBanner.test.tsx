@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { NodeRunState } from '../run';
+import type { NodeRunState } from '../run/run';
 import { StepRunBanner } from './StepRunBanner';
 
 const failed: NodeRunState = {

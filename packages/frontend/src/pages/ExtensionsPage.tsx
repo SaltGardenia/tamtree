@@ -27,7 +27,7 @@
  * **The family/tier matrix is never hardcoded here.** It is derived server-side
  * from `SUPPORTED_TIERS` via `scaffold_extension.py`, because a plausible-looking
  * matrix that is subtly wrong is worse than no tab and no test in either suite
- * would catch one. See `lib/scaffolds.ts`.
+ * would catch one. See `lib/api/scaffolds.ts`.
  */
 
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
@@ -60,9 +60,9 @@ import {
   Tr,
   TdDate,
 } from '../components/ui';
-import { ApiError } from '../lib/api';
-import { listExtensions, type Extension, type ExtensionTier } from '../lib/extensions';
-import { listPlugins, patchPlugin, type Plugin } from '../lib/plugins';
+import { ApiError } from '../lib/api/api';
+import { listExtensions, type Extension, type ExtensionTier } from '../lib/api/extensions';
+import { listPlugins, patchPlugin, type Plugin } from '../lib/api/plugins';
 import {
   declarePluginSet,
   getPluginSet,
@@ -72,13 +72,13 @@ import {
   type PluginSet,
   type PluginSetRevision,
   type Rollout,
-} from '../lib/pluginSet';
+} from '../lib/api/plugin-set';
 import {
   listScaffoldFamilies,
   type ScaffoldFamily,
   type ScaffoldFamilyPage,
   type ScaffoldTier,
-} from '../lib/scaffolds';
+} from '../lib/api/scaffolds';
 import { useCan } from '../lib/session';
 
 const FAMILY_LABEL: Record<string, string> = {
@@ -907,7 +907,7 @@ export function ExtensionsPage() {
   // Fetched eagerly on mount, not on first click, because its **response** is
   // what decides whether the tab exists: nothing in the frontend exposes the
   // hosted/self-host profile ahead of time, so a `403 not_available` is the
-  // signal (see `lib/pluginSet.ts`). `retry: false` because a refusal is a
+  // signal (see `lib/api/plugin-set.ts`). `retry: false` because a refusal is a
   // settled answer, not a flake — retrying it only delays the decision.
   const pluginSet = useQuery({
     queryKey: ['plugin-set'],

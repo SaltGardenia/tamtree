@@ -41,7 +41,7 @@
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import type { ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface TooltipProps {
   /** The tooltip's text. Keep a `label` to a few words; a `note` may be a sentence. */

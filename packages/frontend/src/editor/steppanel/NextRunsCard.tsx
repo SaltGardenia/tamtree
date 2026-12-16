@@ -11,10 +11,10 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 
 import { useDebouncedValue } from '../../components/attachments/PickerDialog';
-import { ApiError } from '../../lib/api';
-import { previewSchedule } from '../../lib/flows';
+import { ApiError } from '../../lib/api/api';
+import { previewSchedule } from '../../lib/api/flows';
 import { CompactEmpty, StepCard } from './StepCard';
-import { formatWith, isValidTimeZone } from '../../lib/format';
+import { formatWith, isValidTimeZone } from '../../lib/ui/format';
 
 /** "Mon 27 Oct, 09:30" in the schedule's own timezone. */
 export function formatFireTime(iso: string, timezone: string): string {

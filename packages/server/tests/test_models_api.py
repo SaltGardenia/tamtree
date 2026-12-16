@@ -1387,7 +1387,7 @@ async def test_a_model_never_deletes_or_overwrites_a_connection(
 async def test_a_deleted_connection_leaves_its_models_saying_so(
     role_api: tuple[httpx.AsyncClient, str], app_engine: AsyncEngine, crypto: EnvelopeCrypto
 ) -> None:
-    from tamtree_ai.models import ModelProfile, missing_credential
+    from tamtree_ai.providers.models import ModelProfile, missing_credential
 
     client, workspace_id = role_api
     connection = await _role_connection(client)

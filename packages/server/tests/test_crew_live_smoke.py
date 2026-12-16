@@ -529,7 +529,7 @@ async def test_crew_smoke_wiring_with_a_scripted_model(
     engine_role_engine: AsyncEngine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import tamtree_ai.harness as harness
+    import tamtree_ai.crew.harness as harness
 
     model = _ScriptedCrewModel()
     monkeypatch.setattr(harness, "get_chat_model", lambda profile: model)

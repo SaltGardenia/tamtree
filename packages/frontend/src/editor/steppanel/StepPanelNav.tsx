@@ -14,7 +14,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import type { StepNeighbours } from './step-order';
 
 export interface StepPanelNavProps {

@@ -6,7 +6,7 @@
 
 import { Clock, Code2, Globe, Search, Send, type LucideIcon } from 'lucide-react';
 
-import type { BuiltinToolEntry, BuiltinToolId, CodeRunApproval } from './agents';
+import type { BuiltinToolEntry, BuiltinToolId, CodeRunApproval } from './api/agents';
 
 export interface BuiltinToolCopy {
   id: BuiltinToolId;

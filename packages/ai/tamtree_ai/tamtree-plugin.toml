@@ -11,6 +11,6 @@ sdk = "^2.0"
 
 [entry_points]
 "tamtree.nodes" = "tamtree_ai.nodes:AI_NODES"
-"tamtree.rerankers" = "tamtree_ai.rerankers:RERANKERS"
-"tamtree.query_transforms" = "tamtree_ai.query_transforms:QUERY_TRANSFORMS"
-"tamtree.search_providers" = "tamtree_ai.search_providers:SEARCH_PROVIDERS"
+"tamtree.rerankers" = "tamtree_ai.providers.rerankers:RERANKERS"
+"tamtree.query_transforms" = "tamtree_ai.retrieval.query_transforms:QUERY_TRANSFORMS"
+"tamtree.search_providers" = "tamtree_ai.providers.search:SEARCH_PROVIDERS"

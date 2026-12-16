@@ -17,7 +17,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { listTools, type Tool } from '../../lib/tools';
+import { listTools, type Tool } from '../../lib/api/tools';
 
 /** Empty ids resolve without a request; the key is order-insensitive so
  *  reordering an attachment list is a cache hit, not a refetch. */

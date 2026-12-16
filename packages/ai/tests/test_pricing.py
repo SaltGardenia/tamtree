@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 import pytest
-from tamtree_ai.pricing import step_cost_usd
+from tamtree_ai.providers.pricing import step_cost_usd
 
 
 def test_zero_tokens_cost_nothing() -> None:

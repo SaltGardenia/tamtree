@@ -11,8 +11,8 @@
  * delegation's output, so it moves onto the delegation's node.
  */
 
-import type { RunEventOut } from '../../lib/flows';
-import { isTraceCheckError } from '../../lib/guardrails';
+import type { RunEventOut } from '../../lib/api/flows';
+import { isTraceCheckError } from '../../lib/api/guardrails';
 import { splitChecks, type ToolCall } from './trace-shape';
 import { pairItems, traceItems, type TraceItem } from './AgentTracePanel';
 

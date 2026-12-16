@@ -15,7 +15,7 @@
  * behind half its list.
  */
 
-import type { StepOut, StudioRun } from '../../lib/flows';
+import type { StepOut, StudioRun } from '../../lib/api/flows';
 import {
   formatRunCost,
   formatUsd,
@@ -23,7 +23,7 @@ import {
   weakestCostSource,
   type CostSource,
   type RunCostBasis,
-} from '../../lib/format';
+} from '../../lib/ui/format';
 
 /** A run that has stopped moving. `awaiting_human` is not here on purpose: a
  *  parked run is still going, and its steps are still the better sum. */

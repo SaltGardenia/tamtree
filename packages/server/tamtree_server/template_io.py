@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 
 import yaml
 from pydantic import ValidationError
-from tamtree_ai.skillscan import scan_skill_markdown
+from tamtree_ai.skills.scan import scan_skill_markdown
 from tamtree_evals import FlowFixture
 from tamtree_kernel import (
     LoadedPlugin,

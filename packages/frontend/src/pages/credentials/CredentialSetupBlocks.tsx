@@ -12,7 +12,7 @@ import { Check, Copy, Download, ExternalLink, HelpCircle } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
 
 import { Button, Disclosure, Notice } from '../../components/ui';
-import type { SetupBlock } from '../../lib/credentials';
+import type { SetupBlock } from '../../lib/api/credentials';
 
 export function SetupBlocks({ blocks }: { blocks: SetupBlock[] }) {
   if (blocks.length === 0) return null;

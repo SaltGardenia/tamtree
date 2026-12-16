@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable
 
 import pytest
-from tamtree_ai.cascade import (
+from tamtree_ai.crew.cascade import (
     AttemptRecord,
     CascadeExhaustedError,
     CascadeOutcome,

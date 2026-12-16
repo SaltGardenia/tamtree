@@ -7,7 +7,7 @@ import { AuthLayout } from '../components/auth/AuthLayout';
 import { Button, Card, Input, Label } from '../components/ui';
 import { extensionLoginOptions } from '../ext/registry';
 import { useSessionActions, type SessionUser } from '../lib/session';
-import { listProviders, providerErrorMessage, startProviderLogin } from '../lib/sign-in';
+import { listProviders, providerErrorMessage, startProviderLogin } from '../lib/api/sign-in';
 import { startPath } from '../lib/start-pages';
 import { authErrorMessage } from './RegisterPage';
 

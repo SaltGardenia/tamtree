@@ -54,7 +54,7 @@ import {
   safeReturnTo,
   setupSteps,
   type CredentialTypeSpec,
-} from '../../lib/credentials';
+} from '../../lib/api/credentials';
 import { CredentialRailEmpty } from './CredentialFields';
 import { SetupStepSection, stepTitle } from './CredentialSetupStep';
 

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SkillSafetyReport } from './SkillSafetyReport';
-import type { ScanFinding } from '../../lib/skills';
+import type { ScanFinding } from '../../lib/api/skills';
 
 const finding = (
   rule: string,

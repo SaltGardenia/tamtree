@@ -21,14 +21,14 @@
 
 import { Layers, Minus, Repeat, RotateCw, Workflow } from 'lucide-react';
 
-import { cn } from '../../../lib/utils';
+import { cn } from '../../../lib/ui/utils';
 import {
   ROW_TILE_ICON_SIZE,
   ROW_TILE_RADIUS,
   ROW_TILE_SIZE,
   tileFor,
-} from '../../../editor/tiles';
-import { StepTile } from '../../../editor/step-tile';
+} from '../../../editor/canvas/tiles';
+import { StepTile } from '../../../editor/canvas/step-tile';
 import type { NodeManifest } from '../../../editor/types';
 import type { RunNode } from './run-tree';
 

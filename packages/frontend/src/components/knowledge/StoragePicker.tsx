@@ -16,15 +16,15 @@ import { Link } from 'react-router';
 
 import { ExtensionConfigForm, type ExtensionConfigValue } from './ExtensionConfigForm';
 import { Button, Input, Label } from '../ui';
-import { listExtensions } from '../../lib/extensions';
-import type { Extension } from '../../lib/extensions';
+import { listExtensions } from '../../lib/api/extensions';
+import type { Extension } from '../../lib/api/extensions';
 import {
   createVectorStoreConnection,
   listVectorStoreConnections,
   STORE_HEALTH_LABEL,
   storeBadges,
-} from '../../lib/vectorStores';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/vector-stores';
+import { cn } from '../../lib/ui/utils';
 
 export interface StorageChoice {
   /** The registered adapter name the connection names. */

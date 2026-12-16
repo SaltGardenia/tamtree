@@ -7,12 +7,12 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from tamtree_ai.mcp_client import (
+from tamtree_ai.tools.mcp_client import (
     McpHttpToolRuntime,
     assert_https_mcp_url,
     list_remote_tools,
 )
-from tamtree_ai.tool_runtime import CompositeToolRuntime
+from tamtree_ai.tools.runtime import CompositeToolRuntime
 from tamtree_plugin_sdk.tools import ToolLimits, ToolSpec
 
 pytestmark = pytest.mark.asyncio
@@ -24,7 +24,7 @@ async def test_assert_https_mcp_url_rejects_plain_http() -> None:
 
 
 async def test_list_remote_tools_uses_mcp_session() -> None:
-    with patch("tamtree_ai.mcp_client._open_session") as open_session:
+    with patch("tamtree_ai.tools.mcp_client._open_session") as open_session:
         session = AsyncMock()
         session.list_tools.return_value = type(
             "Listed",
@@ -45,7 +45,7 @@ async def test_list_remote_tools_uses_mcp_session() -> None:
 
 
 async def test_mcp_runtime_calls_remote_tool() -> None:
-    with patch("tamtree_ai.mcp_client._open_session") as open_session:
+    with patch("tamtree_ai.tools.mcp_client._open_session") as open_session:
         session = AsyncMock()
         response = type(
             "Response",
@@ -77,8 +77,8 @@ async def test_mcp_runtime_refuses_an_oversized_result() -> None:
     blocks = [type("Block", (), {"text": "x" * 10})() for _ in range(3)]
     response = type("Response", (), {"content": blocks, "isError": False})()
     with (
-        patch("tamtree_ai.mcp_client._open_session") as open_session,
-        patch("tamtree_ai.mcp_client.DEFAULT_MAX_RESPONSE_BYTES", 25),
+        patch("tamtree_ai.tools.mcp_client._open_session") as open_session,
+        patch("tamtree_ai.tools.mcp_client.DEFAULT_MAX_RESPONSE_BYTES", 25),
     ):
         session = AsyncMock()
         session.call_tool.return_value = response
@@ -123,7 +123,7 @@ async def test_mcp_runtime_injects_resolved_auth_headers() -> None:
         assert workspace_id == "ws_test"
         return {"Authorization": "Bearer secret-token"}
 
-    with patch("tamtree_ai.mcp_client._open_session", side_effect=_fake_open):
+    with patch("tamtree_ai.tools.mcp_client._open_session", side_effect=_fake_open):
         runtime = McpHttpToolRuntime(auth_resolver=resolver)
         result = await runtime.execute(
             ToolSpec(

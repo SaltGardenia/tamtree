@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { FlowCase } from '../../lib/evals';
+import type { FlowCase } from '../../lib/api/evals';
 
 const updateEvalCase = vi.fn();
 
-vi.mock('../../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/evals')>()),
+vi.mock('../../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/evals')>()),
   updateEvalCase: (...args: unknown[]) => updateEvalCase(...args),
 }));
 

@@ -24,7 +24,7 @@
 import type { ReactNode } from 'react';
 
 import { RunStatusMark } from '../run-status-mark';
-import { cn } from '../../../lib/utils';
+import { cn } from '../../../lib/ui/utils';
 import { cardStateWord, type RunMapCard } from './run-map';
 
 /** A card's state under the name the status vocabulary knows it by. **No words

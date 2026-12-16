@@ -2,8 +2,8 @@
 test-connection probe, and the global `model_pricing` price book, all behind
 session auth (pattern: `studio.py`).
 
-Layering (rule 3): this module imports **only** `tamtree_ai.models`
-(the litellm-only Router layer) — never `tamtree_ai.providers`, whose
+Layering (rule 3): this module imports **only** `tamtree_ai.providers.models`
+(the litellm-only Router layer) — never `tamtree_ai.providers.chat_model`, whose
 langchain adapter must stay inside `packages/ai`.
 
 API keys never come back out: a profile's key is written to a `credentials`
@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-from tamtree_ai.models import FAKE_PROVIDER, TestConnectionResult
+from tamtree_ai.providers.models import FAKE_PROVIDER, TestConnectionResult
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
@@ -575,7 +575,7 @@ def _guard_bedrock_credential(provider: str, credential_type: str | None) -> Non
 
     Without either, LiteLLM signs with the host's AWS credential chain — the
     operator's account and bill, not the workspace's. The model layer refuses
-    such a call (`tamtree_ai.models.missing_credential`); this stops the profile
+    such a call (`tamtree_ai.providers.models.missing_credential`); this stops the profile
     being saved in a shape that can only fail. An AWS role is for Bedrock only:
     its keys must never reach another provider."""
     if provider == "bedrock" and credential_type not in ("aws_sigv4", "aws_role"):

@@ -6,9 +6,9 @@
  * write" is a one-file question no matter how many surfaces adopt the picker.
  */
 
-import type { CodeLanguage } from '../CodeEditor';
-import { makePathRef } from '../expression-pills';
-import { segmentFor, stepSource } from '../pill-types';
+import type { CodeLanguage } from '../code/CodeEditor';
+import { makePathRef } from '../params/expression-pills';
+import { segmentFor, stepSource } from '../params/pill-types';
 import { inputAccessor, itemAccessor, itemLoopSnippet } from '../steppanel/code-accessors';
 import type { InputArg } from '../steppanel/code-data';
 import { resolveInputName } from '../steppanel/code-input-rows';

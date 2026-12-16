@@ -39,7 +39,7 @@ __all__ = ["COMPOSER_INPUT_KEY", "composer_router"]
 composer_router = APIRouter(prefix="/api/flows", dependencies=[Depends(require_workspace)])
 
 #: Where the turn's snapshot + context is parked for the worker. The *format
-#: string* is the contract with `tamtree_ai.composer_runner` (rule 1
+#: string* is the contract with `tamtree_ai.composer.runner` (rule 1
 #: makes the two packages siblings — neither may import the other).
 COMPOSER_INPUT_KEY = "ws/{workspace_id}/composer/{turn_id}/input.json"
 

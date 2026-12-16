@@ -3,10 +3,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Extension, ExtensionManifest } from '../lib/extensions';
-import type { Plugin } from '../lib/plugins';
-import type { ComponentState, PluginSet, PluginSetRevision, Rollout } from '../lib/pluginSet';
-import type { ScaffoldFamilyPage, ScaffoldTier } from '../lib/scaffolds';
+import type { Extension, ExtensionManifest } from '../lib/api/extensions';
+import type { Plugin } from '../lib/api/plugins';
+import type { ComponentState, PluginSet, PluginSetRevision, Rollout } from '../lib/api/plugin-set';
+import type { ScaffoldFamilyPage, ScaffoldTier } from '../lib/api/scaffolds';
 import { ExtensionsPage } from './ExtensionsPage';
 import { withPermissions } from '../test/permissions';
 

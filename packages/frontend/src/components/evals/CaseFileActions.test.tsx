@@ -8,14 +8,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../../lib/api';
+import { ApiError } from '../../lib/api/api';
 
 const importSuiteCases = vi.fn();
 const downloadFlowCaseTemplate = vi.fn();
 const downloadSuiteExport = vi.fn();
 
-vi.mock('../../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/evals')>()),
+vi.mock('../../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/evals')>()),
   importSuiteCases: (...args: unknown[]) => importSuiteCases(...args),
   downloadFlowCaseTemplate: (...args: unknown[]) => downloadFlowCaseTemplate(...args),
   downloadSuiteExport: (...args: unknown[]) => downloadSuiteExport(...args),

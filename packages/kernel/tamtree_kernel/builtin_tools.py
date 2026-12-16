@@ -3,7 +3,7 @@
 Only the ids and the `{id, allow_autonomous}` entry live here: the API reads
 and writes them at boot, and the kernel boots with no plugin packages.
 What each tool *is* — its description, schema and policy flags — is
-`tamtree_ai.builtin_tools.BUILTIN_TOOLS`, which must name exactly these ids.
+`tamtree_ai.tools.builtin.BUILTIN_TOOLS`, which must name exactly these ids.
 """
 
 from typing import Final, Literal, get_args

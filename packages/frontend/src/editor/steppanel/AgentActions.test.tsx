@@ -7,19 +7,19 @@ const testStep = vi.fn();
 const explainStep = vi.fn();
 const getFlowSuites = vi.fn();
 
-vi.mock('../../lib/flows', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/flows')>()),
+vi.mock('../../lib/api/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/flows')>()),
   proposeStepChange: (...args: unknown[]) => proposeStepChange(...args),
   testStep: (...args: unknown[]) => testStep(...args),
   explainStep: (...args: unknown[]) => explainStep(...args),
 }));
-vi.mock('../../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/evals')>()),
+vi.mock('../../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/evals')>()),
   getFlowSuites: (...args: unknown[]) => getFlowSuites(...args),
 }));
 
 const { AgentActions, withParams } = await import('./AgentActions');
-const { edgeCases } = await import('../edge-cases');
+const { edgeCases } = await import('../canvas/edge-cases');
 
 function renderActions(onAccept = vi.fn()) {
   render(

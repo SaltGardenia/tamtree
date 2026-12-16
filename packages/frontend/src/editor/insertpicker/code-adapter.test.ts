@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContractField, StepContract } from '../../lib/flows';
+import type { ContractField, StepContract } from '../../lib/api/flows';
 import { itemLoopSnippet, subscriptPath } from '../steppanel/code-accessors';
-import type { UpstreamRef } from '../upstream-ref';
+import type { UpstreamRef } from '../params/upstream-ref';
 import type { CodeDataSources } from '../steppanel/code-data';
 import type { NodeManifest } from '../types';
 import { buildCodeCatalog } from './code-adapter';

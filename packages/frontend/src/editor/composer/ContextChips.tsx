@@ -17,7 +17,7 @@ import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { Input, Popover, PopoverContent, PopoverTrigger } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import type { ContextStep } from './context';
 
 export interface ContextChipsProps {

@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../components/ui';
 
-import type { McpServerRollup, McpServerRollupItem } from '../lib/mcp-rollup';
-import type { McpServer, Tool } from '../lib/tools';
+import type { McpServerRollup, McpServerRollupItem } from '../lib/mcp/mcp-rollup';
+import type { McpServer, Tool } from '../lib/api/tools';
 import { McpServerNewPage } from './mcp/McpServerNewPage';
 import { ToolsPage } from './ToolsPage';
 import { HeaderHarness } from '../test/header-harness';

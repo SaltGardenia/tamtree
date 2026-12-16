@@ -42,8 +42,8 @@ import {
   useToast,
 } from '../../components/ui';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { listFlows } from '../../lib/flows';
-import { createWidget, type Widget } from '../../lib/widgets';
+import { listFlows } from '../../lib/api/flows';
+import { createWidget, type Widget } from '../../lib/api/widgets';
 import {
   WidgetConfigSections,
   toWidgetForm,

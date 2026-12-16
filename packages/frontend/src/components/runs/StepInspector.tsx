@@ -21,10 +21,10 @@ import { Disclosure } from '../ui/disclosure';
 import { ExpandableText } from '../ui/expandable-text';
 import { LogBlock } from '../ui/log-block';
 import { AssistantBubble } from '../../editor/chat/ChatBubbles';
-import { isRunInFlight } from '../../editor/use-editor-run';
-import { getRunEventPayload, type RunEventOut, type RunEventPayload } from '../../lib/flows';
-import { formatDuration, formatTokens, formatUsd } from '../../lib/format';
-import { cn } from '../../lib/utils';
+import { isRunInFlight } from '../../editor/run/use-editor-run';
+import { getRunEventPayload, type RunEventOut, type RunEventPayload } from '../../lib/api/flows';
+import { formatDuration, formatTokens, formatUsd } from '../../lib/ui/format';
+import { cn } from '../../lib/ui/utils';
 import {
   argumentsOf,
   ArgumentsBlock,

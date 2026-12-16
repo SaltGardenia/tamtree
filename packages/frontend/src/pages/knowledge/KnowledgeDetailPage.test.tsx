@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../../components/ui';
 
 import acmeTickets from '../../components/__fixtures__/acme-tickets.extension.json';
-import type { DocumentPreview, KbDocument, KnowledgeBase } from '../../lib/knowledge';
+import type { DocumentPreview, KbDocument, KnowledgeBase } from '../../lib/api/knowledge';
 import { KnowledgeDetailPage } from './KnowledgeDetailPage';
 import { HeaderHarness } from '../../test/header-harness';
 

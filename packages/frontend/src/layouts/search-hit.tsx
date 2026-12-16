@@ -6,7 +6,7 @@
  * rendered as text nodes and `<mark>` elements, never as HTML.
  */
 
-import { snippetParts, type RecentHit, type SearchHit } from '../lib/search';
+import { snippetParts, type RecentHit, type SearchHit } from '../lib/api/search';
 
 export function metaPill(hit: SearchHit | RecentHit): string | null {
   if (hit.kind === 'run' && typeof hit.meta.status === 'string') return hit.meta.status;

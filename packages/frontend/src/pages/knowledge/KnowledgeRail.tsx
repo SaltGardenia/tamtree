@@ -15,7 +15,7 @@
 import { Boxes } from 'lucide-react';
 
 import { RailEmpty, RailStat, RailWidget } from '../../components/ui';
-import type { KnowledgeBase } from '../../lib/knowledge';
+import type { KnowledgeBase } from '../../lib/api/knowledge';
 
 export function KnowledgeIndexedWith({ kb }: { kb: KnowledgeBase }) {
   return (

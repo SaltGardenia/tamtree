@@ -14,8 +14,8 @@ import { useState } from 'react';
 
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { leaveRunFeedback, listRunFeedback, runFeedbackKey } from '../../lib/feedback';
-import { cn } from '../../lib/utils';
+import { leaveRunFeedback, listRunFeedback, runFeedbackKey } from '../../lib/api/feedback';
+import { cn } from '../../lib/ui/utils';
 
 const UP = 5;
 const DOWN = 1;

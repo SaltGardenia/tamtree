@@ -64,10 +64,10 @@ import {
 import { useMemo, useState } from 'react';
 
 import { Button, CopyButton, Timestamp, Tooltip } from '../../ui';
-import { downloadJson, fileSlug } from '../../../lib/download';
-import { getNodeOutput, type RunEventOut } from '../../../lib/flows';
+import { downloadJson, fileSlug } from '../../../lib/ui/download';
+import { getNodeOutput, type RunEventOut } from '../../../lib/api/flows';
 import { parseStepFailure } from '../../../lib/run-errors';
-import { cn } from '../../../lib/utils';
+import { cn } from '../../../lib/ui/utils';
 import { StepUsage } from '../StepUsage';
 import { AgentTracePanel, hasAgentTrace } from '../AgentTracePanel';
 import type { Connection, PinnedItem } from '../../../editor/types';
@@ -76,7 +76,7 @@ import { ItemRecords } from './ItemRecords';
 import { RunNodeTile, type ManifestLookup } from './RunNodeTile';
 import { RunStatusBadge } from '../RunStatusBadge';
 import { InspectorFacts, InspectorRaw, InspectorShell, stepLink } from '../InspectorShell';
-import { formatDuration, formatTokens, formatUsd } from '../../../lib/format';
+import { formatDuration, formatTokens, formatUsd } from '../../../lib/ui/format';
 import {
   DETAIL_VIEW_LABEL,
   detailSentence,
@@ -105,7 +105,7 @@ import {
   type StepOutputLog,
   type VariableRow,
 } from './run-detail';
-import { RUN_STEP_PASS_SEP, RUN_STEP_PATH_SEP } from '../../../lib/flows';
+import { RUN_STEP_PASS_SEP, RUN_STEP_PATH_SEP } from '../../../lib/api/flows';
 import { nodeName, parsePath, siblingsOf, type RunNode, type Siblings } from './run-tree';
 
 

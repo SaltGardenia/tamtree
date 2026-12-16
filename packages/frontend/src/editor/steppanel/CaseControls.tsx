@@ -36,9 +36,9 @@ import {
   type FlowCase,
   getFlowSuites,
   updateEvalCase,
-} from '../../lib/evals';
-import { flowSuitesKey } from '../TestWithMenu';
-import type { TestWithSelection } from '../use-test-with';
+} from '../../lib/api/evals';
+import { flowSuitesKey } from '../test-data/TestWithMenu';
+import type { TestWithSelection } from '../test-data/use-test-with';
 import type { Attempt } from './attempts';
 
 type Ports = Record<string, Array<{ json: Record<string, unknown> }>>;

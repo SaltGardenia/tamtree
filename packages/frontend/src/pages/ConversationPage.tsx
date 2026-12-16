@@ -63,18 +63,18 @@ import {
   RunBanner,
   UserBubble,
 } from '../editor/chat/ChatBubbles';
-import { isRunInFlight } from '../editor/use-editor-run';
+import { isRunInFlight } from '../editor/run/use-editor-run';
 import { useRunStream } from '../hooks/useRunStream';
 import { usePageHeader } from '../layouts/AppShell';
-import { ApiError } from '../lib/api';
-import { retryConversationTurn } from '../lib/conversations';
+import { ApiError } from '../lib/api/api';
+import { retryConversationTurn } from '../lib/api/conversations';
 import {
   getConversation,
   getRunEvents,
   type StudioConversation,
   type StudioRun,
   type TranscriptEntry,
-} from '../lib/flows';
+} from '../lib/api/flows';
 import { chatTurnsLabel, conversationCrumb, turnLabel } from '../lib/run-grouping';
 import { TrustStatusBadge, hasTrustBadge } from '../trust/TrustStatusBadge';
 

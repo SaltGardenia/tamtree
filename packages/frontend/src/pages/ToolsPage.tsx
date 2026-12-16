@@ -24,11 +24,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { AttentionQueue, Badge, Button, CARD_TABLE_VIEW_OPTIONS, CardGrid, ConfirmDialog, CountChip, EmptyState, EntityCard, EntityCardSkeleton, FilterBar, FilterChip, FilterChipGroup, Identifier, IdentityTile, LIST_PAGE_FRAME, ListToolbar, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, PageHeader, Pagination, Skeleton, SortableTh, SortChip, TableSkeleton, Sparkline, StatStrip, StatTile, TabCount, Table, TableFrame, Tabs, TabsList, TabsTrigger, Timestamp, Tooltip, Td, Th, ToolRiskIndicator, Tr, type AttentionItem, ViewToggle, useToast, TdDate } from '../components/ui';
-import { countOrDash } from '../lib/format';
-import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../lib/compare';
-import { useListPipeline } from '../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../lib/list-state';
-import { useListView } from '../lib/list-view';
+import { countOrDash } from '../lib/ui/format';
+import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../lib/ui/compare';
+import { useListPipeline } from '../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../lib/ui/list-state';
+import { useListView } from '../lib/ui/list-view';
 import {
   authTypeLabel,
   serverAttentionItem,
@@ -36,11 +36,11 @@ import {
   serverNeverSynced,
   serverStatusLabel,
   type ServerAttentionKind,
-} from '../lib/mcp-server-card';
-import { getMcpServersRollup, type McpServerRollupItem, type McpServerRollupTotals } from '../lib/mcp-rollup';
-import { usePinned } from '../lib/pinned';
+} from '../lib/mcp/mcp-server-card';
+import { getMcpServersRollup, type McpServerRollupItem, type McpServerRollupTotals } from '../lib/mcp/mcp-rollup';
+import { usePinned } from '../lib/ui/pinned';
 import { useCan } from '../lib/session';
-import { comesFrom } from '../lib/tool-display';
+import { comesFrom } from '../lib/mcp/tool-display';
 import {
   approveMcpServer,
   deleteMcpServer,
@@ -49,8 +49,8 @@ import {
   syncMcpServer,
   type McpServer,
   type Tool,
-} from '../lib/tools';
-import { cn } from '../lib/utils';
+} from '../lib/api/tools';
+import { cn } from '../lib/ui/utils';
 import { ToolDetailDrawer } from './ToolDetailDrawer';
 
 const nf = new Intl.NumberFormat('en-US');

@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { EmptyState, IconChip } from '../../components/ui';
-import { detectorIcon } from '../../lib/icons';
-import { detectorCopy, listGuardrails, tierLabel, type GuardrailRule } from '../../lib/guardrails';
-import { cn } from '../../lib/utils';
+import { detectorIcon } from '../../lib/ui/icons';
+import { detectorCopy, listGuardrails, tierLabel, type GuardrailRule } from '../../lib/api/guardrails';
+import { cn } from '../../lib/ui/utils';
 
 /** Only a first-party detector (a real `passes` list) currently switched
  * off — an orphaned override has no plugin left to turn on. */

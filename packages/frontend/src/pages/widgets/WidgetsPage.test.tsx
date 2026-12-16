@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { StudioFlowSummary } from '../../lib/flows';
-import type { Widget } from '../../lib/widgets';
+import type { StudioFlowSummary } from '../../lib/api/flows';
+import type { Widget } from '../../lib/api/widgets';
 import { WidgetsPage } from './WidgetsPage';
 import { flow, json, stubRadixJsdom, widget } from './widget-fixtures';
 

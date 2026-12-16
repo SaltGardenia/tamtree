@@ -13,8 +13,8 @@ import { Link } from 'react-router';
 
 import { Button } from '../ui/button';
 import { AssistantBubble } from '../../editor/chat/ChatBubbles';
-import { isRunInFlight } from '../../editor/use-editor-run';
-import { getRunEvents, getRunOutput, listTurnTries, tryTurnOnDraft } from '../../lib/flows';
+import { isRunInFlight } from '../../editor/run/use-editor-run';
+import { getRunEvents, getRunOutput, listTurnTries, tryTurnOnDraft } from '../../lib/api/flows';
 import { turnReply, turnTree } from './step-tree';
 
 const POLL_MS = 3_000;

@@ -12,14 +12,14 @@ import type {
   AgentVersionDetail,
   CodeRunApproval,
   ToolAttachOption,
-} from '../../lib/agents';
+} from '../../lib/api/agents';
 import {
   builtinEntries,
   codeRunApprovalOf,
   DEFAULT_BUILTIN_TOOLS,
   DEFAULT_CODE_RUN_APPROVAL,
 } from '../../lib/builtin-tools';
-import type { MemoryMode } from '../../lib/memories';
+import type { MemoryMode } from '../../lib/api/memories';
 
 /** Radix Select has no empty-string value, so the UI needs an "unset" sentinel. */
 export const NONE = '__none__';

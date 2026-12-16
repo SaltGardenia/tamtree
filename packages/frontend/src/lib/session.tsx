@@ -7,9 +7,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 
-import type { Avatar, Preferences } from './account';
-import { api, ApiError } from './api';
-import { checkAccess, type ResourceTarget } from './authz-check';
+import type { Avatar, Preferences } from './api/account';
+import { api, ApiError } from './api/api';
+import { checkAccess, type ResourceTarget } from './api/authz-check';
 import { startPath } from './start-pages';
 
 export interface SessionUser {

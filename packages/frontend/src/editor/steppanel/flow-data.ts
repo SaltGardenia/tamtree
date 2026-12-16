@@ -21,10 +21,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { createContext, useSyncExternalStore } from 'react';
 
-import { flowSuitesKey, getFlowSuites } from '../../lib/evals';
-import { getNodeOutput } from '../../lib/flows';
+import { flowSuitesKey, getFlowSuites } from '../../lib/api/evals';
+import { getNodeOutput } from '../../lib/api/flows';
 import type { PinnedData } from '../types';
-import type { TestWithSelection } from '../use-test-with';
+import type { TestWithSelection } from '../test-data/use-test-with';
 
 export type Ports = Record<string, Array<{ json: Record<string, unknown> }>>;
 

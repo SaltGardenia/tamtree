@@ -32,7 +32,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button, fieldClass, noticeBox } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { VARIABLE_LINT_COPY, VARIABLE_TYPES } from '../flow-lint';
 import type { VariableSpec } from '../types';
 import {

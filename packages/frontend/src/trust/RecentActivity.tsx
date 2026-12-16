@@ -12,14 +12,14 @@ import { useState } from 'react';
 
 import { TrustTimeline } from './TrustTimeline';
 import { Card, FilterChipGroup, Section, StatStrip, StatTile } from '../components/ui';
-import { RANGES, type RangeKey } from '../lib/trust';
+import { RANGES, type RangeKey } from '../lib/api/trust';
 import {
   actionBreakdown,
   actionOutcome,
   getGuardrailStats,
   getJudgeProfile,
   type GuardrailBucketOut,
-} from '../lib/guardrails';
+} from '../lib/api/guardrails';
 
 export interface RecentActivityProps {
   /** Controlled range — omit to let the component own its own state (e.g. in

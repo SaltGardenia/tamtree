@@ -5,7 +5,7 @@
  * the browser from what the drawer reads anyway; no endpoint.
  */
 
-import { formatDuration, formatTokens } from '../../lib/format';
+import { formatDuration, formatTokens } from '../../lib/ui/format';
 import { turnReply, turnStrip, type TurnTree } from './step-tree';
 
 export interface TranscriptTurn {

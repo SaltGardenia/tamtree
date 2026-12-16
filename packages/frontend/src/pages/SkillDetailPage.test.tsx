@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../components/ui';
 
-import type { Skill, SkillSource, SkillVersionSummary } from '../lib/skills';
+import type { Skill, SkillSource, SkillVersionSummary } from '../lib/api/skills';
 import { SkillDetailPage } from './SkillDetailPage';
 import { HeaderHarness } from '../test/header-harness';
 

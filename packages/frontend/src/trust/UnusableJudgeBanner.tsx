@@ -14,8 +14,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
-import { getJudgeProfile, judgeUnusable } from '../lib/guardrails';
-import { listModelProfiles } from '../lib/models';
+import { getJudgeProfile, judgeUnusable } from '../lib/api/guardrails';
+import { listModelProfiles } from '../lib/api/models';
 
 export function UnusableJudgeBanner() {
   const judge = useQuery({ queryKey: ['guardrail-judge-profile'], queryFn: getJudgeProfile });

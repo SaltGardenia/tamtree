@@ -9,13 +9,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { KnowledgeBase, KnowledgeSearchResult, SearchChunk } from '../../lib/knowledge';
+import type { KnowledgeBase, KnowledgeSearchResult, SearchChunk } from '../../lib/api/knowledge';
 import { SearchPlayground } from './SearchPlayground';
 
 const KB_ID = '01980000-0000-7000-8000-000000000001';
 
-vi.mock('../../lib/knowledge', async () => {
-  const actual = await vi.importActual<typeof import('../../lib/knowledge')>('../../lib/knowledge');
+vi.mock('../../lib/api/knowledge', async () => {
+  const actual = await vi.importActual<typeof import('../../lib/api/knowledge')>('../../lib/api/knowledge');
   return {
     ...actual,
     searchKnowledgeBase: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock('../../lib/knowledge', async () => {
   };
 });
 
-const { listKnowledgeBases, searchKnowledgeBase } = await import('../../lib/knowledge');
+const { listKnowledgeBases, searchKnowledgeBase } = await import('../../lib/api/knowledge');
 const searchMock = vi.mocked(searchKnowledgeBase);
 const listMock = vi.mocked(listKnowledgeBases);
 

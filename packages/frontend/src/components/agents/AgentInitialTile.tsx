@@ -10,7 +10,7 @@
  * user-chosen avatar can replace it later.
  */
 
-import type { Agent } from '../../lib/agents';
+import type { Agent } from '../../lib/api/agents';
 import { IdentityTile } from '../ui';
 
 export function AgentInitialTile({

@@ -94,7 +94,7 @@ def _billed_text(message: BaseMessage) -> str:
     file tools section (see `_without_member_files`)."""
     content = message.content
     if message.type == "system" and isinstance(content, list):
-        from tamtree_ai.harness import _MEMBER_FILESYSTEM_PROMPT
+        from tamtree_ai.crew.runtime_tools import _MEMBER_FILESYSTEM_PROMPT
 
         texts = [str(block["text"]) for block in content if isinstance(block, dict)]
         if texts and texts[-1].strip() == _MEMBER_FILESYSTEM_PROMPT:
@@ -207,7 +207,7 @@ def _without_member_files(views: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The one intended change to what a member is shown: its system message
     ends with the file tools section. Asserted there, then removed, so the
     rest of the message is compared as recorded."""
-    from tamtree_ai.harness import _MEMBER_FILESYSTEM_PROMPT
+    from tamtree_ai.crew.runtime_tools import _MEMBER_FILESYSTEM_PROMPT
 
     system = views[0]
     assert system["type"] == "system", system

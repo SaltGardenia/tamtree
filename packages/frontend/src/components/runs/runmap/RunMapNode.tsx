@@ -3,7 +3,7 @@
  * it, drawn as a real `<button>`.
  *
  * restated because this component is where it was broken: *the map must
- * derive its tiles from `editor/tiles.ts` or it forks the canvas's vocabulary.*
+ * derive its tiles from `editor/canvas/tiles.ts` or it forks the canvas's vocabulary.*
  * The section's own description promises "the same picture as the flow editor",
  * and what shipped was a 168px horizontal card with a `size-8` icon and the
  * name inside it — borrowing `tileFor` for the **colour** and nothing else. Put
@@ -42,11 +42,11 @@
 
 import type { NodeProps, Node } from '@xyflow/react';
 
-import { cn } from '../../../lib/utils';
-import { formatStepDuration } from '../../../editor/last-run';
-import { MemberIcon } from '../../../editor/node-icons';
-import { PortHandle, StepTile, StepTileLabel } from '../../../editor/step-tile';
-import { badgeFor } from '../../../editor/tile-status-badge';
+import { cn } from '../../../lib/ui/utils';
+import { formatStepDuration } from '../../../editor/run/last-run';
+import { MemberIcon } from '../../../editor/canvas/node-icons';
+import { PortHandle, StepTile, StepTileLabel } from '../../../editor/canvas/step-tile';
+import { badgeFor } from '../../../editor/canvas/tile-status-badge';
 import {
   MEMBER_TILE,
   STATE_CLASS,
@@ -55,7 +55,7 @@ import {
   tileFor,
   tileState,
   tileStyle,
-} from '../../../editor/tiles';
+} from '../../../editor/canvas/tiles';
 import type { RunMapCard } from './run-map';
 import { cardStateWord } from './run-map';
 
@@ -82,7 +82,7 @@ const NO_DURATION: Partial<Record<RunMapCard['state'], string>> = {
 /** A member nobody asked has not "not started": the lead chose not to. */
 const MEMBER_NOT_ASKED = 'not asked';
 
-/** The member tile `editor/MemberNode.tsx` draws: its colour, its box and its
+/** The member tile `editor/canvas/MemberNode.tsx` draws: its colour, its box and its
  *  24px `Bot`, which is a wide drawing and reads a size larger at 26. */
 const MEMBER_BOX_CLASS =
   'relative flex h-full w-full items-center justify-center border-solid transition-[transform,box-shadow,border-color,border-width] duration-short ease-standard hover:-translate-y-0.5 hover:shadow-[0_8px_18px_-10px_rgba(17,24,39,.26)]';

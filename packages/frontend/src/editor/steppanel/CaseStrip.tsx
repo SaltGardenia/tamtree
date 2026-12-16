@@ -50,13 +50,13 @@ import { useNavigate } from 'react-router';
 
 import { ranOnLabel } from '../../components/evals/RunTargetSelect';
 import { Badge, Button, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '../../components/ui';
-import { getFlowSuites } from '../../lib/evals';
-import { cn } from '../../lib/utils';
+import { getFlowSuites } from '../../lib/api/evals';
+import { cn } from '../../lib/ui/utils';
 import { issuesBadge } from '../../lib/case-issues';
-import { CaseUnfitDialog } from '../CaseUnfitDialog';
-import { flowSuitesKey } from '../TestWithMenu';
-import { shortRunId } from '../use-editor-run';
-import { useTestWith } from '../use-test-with';
+import { CaseUnfitDialog } from '../test-data/CaseUnfitDialog';
+import { flowSuitesKey } from '../test-data/TestWithMenu';
+import { shortRunId } from '../run/use-editor-run';
+import { useTestWith } from '../test-data/use-test-with';
 
 /** The suite at a glance, for the button's dot: any failure wins, then a
  *  pass for every case, else nothing to say yet. */

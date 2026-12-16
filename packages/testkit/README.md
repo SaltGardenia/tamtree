@@ -18,7 +18,7 @@ a pipeline on a DB-less, API-key-free, in-memory Temporal test environment
   unwraps the `spec:` resource envelope automatically.
 - `models.py` — `fake_model(...)`, which scripts a chat model's turns for
   deterministic agent testing by monkeypatching
-  `tamtree_ai.harness.get_chat_model`.
+  `tamtree_ai.crew.harness.get_chat_model`.
 - `RunResult` — a dataclass exposing `.ok`, `.status`,
   `.output(node_id, port="main")`, `.answer`, `.error`, `.failed_node_id`.
 

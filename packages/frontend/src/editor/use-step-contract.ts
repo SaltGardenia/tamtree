@@ -19,7 +19,7 @@
 
 import { useQueries, useQuery } from '@tanstack/react-query';
 
-import { getStepContract, type StepContract } from '../lib/flows';
+import { getStepContract, type StepContract } from '../lib/api/flows';
 
 export interface StepContractQuery {
   flowId: string | undefined;

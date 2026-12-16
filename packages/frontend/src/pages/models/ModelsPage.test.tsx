@@ -13,7 +13,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { ModelProfile } from '../../lib/models';
+import type { ModelProfile } from '../../lib/api/models';
 import { ModelsPage } from './ModelsPage';
 
 const profile = (overrides: Partial<ModelProfile>): ModelProfile => ({

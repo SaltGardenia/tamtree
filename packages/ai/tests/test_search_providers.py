@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 import pytest
-from tamtree_ai.search_providers import SEARCH_PROVIDERS, TavilySearchProvider
+from tamtree_ai.providers.search import SEARCH_PROVIDERS, TavilySearchProvider
 from tamtree_plugin_sdk import http_client
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 from tamtree_plugin_sdk.search import SearchProvider, SearchProviderError

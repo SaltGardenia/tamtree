@@ -46,7 +46,7 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-from tamtree_ai.skillmd import SkillMarkdownError, parse_skill_markdown
+from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
 from tamtree_kernel import ResourceEnvelope
 
 from tamtree_server.template_io import TemplateError, TemplatePackage

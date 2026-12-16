@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { UsageSummary } from '../lib/budgets';
+import type { UsageSummary } from '../lib/api/budgets';
 import { BudgetsPage } from './BudgetsPage';
 
 const summary = (overrides: Partial<UsageSummary> = {}): UsageSummary => ({
