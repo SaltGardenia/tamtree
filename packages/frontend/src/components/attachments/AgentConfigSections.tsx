@@ -49,7 +49,7 @@ import type { useAttachmentCatalogs } from './useAttachmentCatalogs';
 import type { AgentEditor } from './useAgentEditor';
 import type { Agent } from '../../lib/api/agents';
 import { isUsable } from '../../lib/api/knowledge';
-import { InstructionsEditor } from '../editor/InstructionsEditor';
+import { InstructionsEditor } from '../instructions/InstructionsEditor';
 import { Disclosure, IconChip, Input, Label, Notice, RowAddButton, RowList, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from '../ui';
 import {
   MEMORY_MODES,

@@ -14,8 +14,8 @@ import {
   memberPolicyIds,
   memberSkillIds,
   memberToolIds,
-} from './member-capabilities';
-import { memberNodeId, type MemberRecord } from './members-projection';
+} from './members/member-capabilities';
+import { memberNodeId, type MemberRecord } from './members/members-projection';
 import { inputArgs } from './steppanel/code-input-rows';
 import type { FlowDefinition, NodeManifest, VariableSpec } from './types';
 import { isValidTimeZone } from '../lib/ui/format';

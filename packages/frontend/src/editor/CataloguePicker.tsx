@@ -39,7 +39,7 @@ import { useDialogStack } from '../lib/ui/dialog-stack';
 import { useFocusTrap } from '../lib/ui/focus-trap';
 import { cn } from '../lib/ui/utils';
 import { pushRecent, readRecent } from './editor-prefs';
-import { tileStyle, type Tile } from './tiles';
+import { tileStyle, type Tile } from './canvas/tiles';
 
 const ALL = '__all__';
 const RECENT = '__recent__';

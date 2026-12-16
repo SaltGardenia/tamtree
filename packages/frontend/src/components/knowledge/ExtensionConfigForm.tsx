@@ -14,7 +14,7 @@
 import { useState } from 'react';
 
 import { Label, Switch } from '../ui';
-import { CONTROL_CLASS, toText } from '../../editor/controls';
+import { CONTROL_CLASS, toText } from '../../editor/params/controls';
 import type { CredentialRequirement, ParamField } from '../../editor/types';
 import type { Extension, ProbeResult } from '../../lib/api/extensions';
 import { probeExtension } from '../../lib/api/extensions';

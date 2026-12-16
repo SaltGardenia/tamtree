@@ -16,8 +16,8 @@
  */
 
 import { CREW_LEAD_TYPES } from '../../../editor/flow-lint';
-import { memberPosition, type CrewLayout } from '../../../editor/crew-layout';
-import { projectMembers } from '../../../editor/members-projection';
+import { memberPosition, type CrewLayout } from '../../../editor/canvas/crew-layout';
+import { projectMembers } from '../../../editor/members/members-projection';
 import type { FlowDefinition } from '../../../editor/types';
 import type { RunEventOut } from '../../../lib/api/flows';
 import { stepDuration, turnTree } from '../step-tree';

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ParamPanel } from './ParamPanel';
+import { ParamPanel } from './params/ParamPanel';
 import { DEFAULT_NODE_SETTINGS, type NodeInstance, type NodeManifest, type ParamField } from './types';
 
 /**

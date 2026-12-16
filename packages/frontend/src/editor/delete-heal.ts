@@ -25,7 +25,7 @@
 
 import type { Edge } from '@xyflow/react';
 
-import { dataEdge } from './edge-insert';
+import { dataEdge } from './canvas/edge-insert';
 
 const IN_MAIN = 'in-main';
 const OUT_MAIN = 'out-main';

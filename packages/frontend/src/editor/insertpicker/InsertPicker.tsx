@@ -36,9 +36,9 @@ import { createPortal } from 'react-dom';
 
 import { Button, Input, Menu, MenuContent, MenuItem, MenuTrigger, Popover, PopoverContent, PopoverTrigger, Skeleton, Tabs, TabsList, TabsTrigger } from '../../components/ui';
 import { cn } from '../../lib/ui/utils';
-import { DOCK_WIDTH_PX, FLOAT_BOTTOM_CLASS, FLOAT_TOP_CLASS } from '../inspector-layout';
-import { NodeIcon } from '../node-icons';
-import { tileFor, tileStyle } from '../tiles';
+import { DOCK_WIDTH_PX, FLOAT_BOTTOM_CLASS, FLOAT_TOP_CLASS } from '../steppanel/inspector-layout';
+import { NodeIcon } from '../canvas/node-icons';
+import { tileFor, tileStyle } from '../canvas/tiles';
 import { FIELD_DRAG_MIME, fieldDragKey, type Catalog, type CatalogField, type CatalogStep } from './catalog';
 import {
   pushRecentField,
@@ -49,8 +49,8 @@ import {
 } from './field-prefs';
 import { useDockSlot } from './dock-slot';
 import { useMediaMatches, usePickerFrame } from './frame';
-import type { RowType } from '../schema-rows';
-import { TYPE_META, TypeGlyph } from '../schema-types';
+import type { RowType } from '../params/schema-rows';
+import { TYPE_META, TypeGlyph } from '../params/schema-types';
 import { commitField, type InsertSideEffect, type InsertStrategy } from './insert-strategy';
 
 /** Over this many fields, a step's group starts collapsed (the design spec's

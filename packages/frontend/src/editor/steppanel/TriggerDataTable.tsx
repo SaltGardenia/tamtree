@@ -57,8 +57,8 @@ import {
   Textarea,
 } from '../../components/ui';
 import { cn } from '../../lib/ui/utils';
-import { KvModeTabs, type KvMode } from '../KeyValueEditor';
-import { TypePicker } from '../SchemaBuilder';
+import { KvModeTabs, type KvMode } from '../params/KeyValueEditor';
+import { TypePicker } from '../params/SchemaBuilder';
 import {
   coerceExample,
   emptyRow,
@@ -68,9 +68,9 @@ import {
   schemaFromRows,
   type RowType,
   type SchemaRow,
-} from '../schema-rows';
-import { TypeGlyph } from '../schema-types';
-import { parseTestData } from '../test-data';
+} from '../params/schema-rows';
+import { TypeGlyph } from '../params/schema-types';
+import { parseTestData } from '../test-data/test-data';
 import type { PinnedItem } from '../types';
 import { StepCard } from './StepCard';
 import { sampleText } from './InputCard';

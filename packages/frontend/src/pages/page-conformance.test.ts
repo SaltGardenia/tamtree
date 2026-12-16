@@ -404,9 +404,9 @@ const ALLOW: Record<string, string[]> = {
     'src/components/attachments/PickerDialog.tsx',
     'src/components/knowledge/ExtensionConfigForm.tsx',
     'src/components/knowledge/SearchPlayground.tsx',
-    'src/editor/CrewChatPanel.tsx',
-    'src/editor/LiveStatusChip.tsx',
-    'src/editor/ParamPanel.tsx',
+    'src/editor/members/CrewChatPanel.tsx',
+    'src/editor/run/LiveStatusChip.tsx',
+    'src/editor/params/ParamPanel.tsx',
     'src/editor/chat/ChatBubbles.tsx',
     'src/pages/flows/FlowsPage.tsx',
     'src/pages/knowledge/KnowledgeDetailPage.tsx',
@@ -414,11 +414,11 @@ const ALLOW: Record<string, string[]> = {
     'src/pages/ToolDetailDrawer.tsx',
   ],
   'raw-textarea': [
-    'src/components/editor/InstructionsEditor.tsx',
+    'src/components/instructions/InstructionsEditor.tsx',
     'src/components/fields/param-fields.tsx',
     'src/components/skills/SkillImportDialog.tsx',
-    'src/editor/CodeGenSection.tsx',
-    'src/editor/ParamPanel.tsx',
+    'src/editor/code/CodeGenSection.tsx',
+    'src/editor/params/ParamPanel.tsx',
     'src/editor/chat/ChatBubbles.tsx',
     'src/pages/knowledge/KnowledgeDetailPage.tsx',
     'src/pages/MemoriesPage.tsx',
@@ -440,9 +440,9 @@ const ALLOW: Record<string, string[]> = {
     // The global ⌘K palette's borderless query line, the same as the editor's.
     'src/layouts/GlobalSearch.tsx',
     'src/editor/CataloguePicker.tsx',
-    'src/editor/ModelPickerControl.tsx',
-    'src/editor/NodeSettingsSection.tsx',
-    'src/editor/ParamPanel.tsx',
+    'src/editor/params/ModelPickerControl.tsx',
+    'src/editor/params/NodeSettingsSection.tsx',
+    'src/editor/params/ParamPanel.tsx',
     'src/editor/chat/ChatBubbles.tsx',
     'src/pages/agents/AgentDetailPage.tsx',
     'src/pages/flows/FlowEditorPage.tsx',
@@ -459,7 +459,7 @@ const ALLOW: Record<string, string[]> = {
        the note above says `fieldClass` is exported for — and one that has to
        look like the dialog's, since they declare the same thing. */
     'src/editor/steppanel/UndeclaredVariablesNotice.tsx',
-    'src/editor/VersionHistoryDialog.tsx',
+    'src/editor/history/VersionHistoryDialog.tsx',
     'src/pages/flows/FlowsPage.tsx',
     'src/pages/RunDetailPage.tsx',
     'src/pages/SettingsPage.tsx',
@@ -520,13 +520,13 @@ const ALLOW: Record<string, string[]> = {
      a box that happens to be tinted rather than a callout, and each is one
      entry away from being reviewed rather than assumed. */
   'banner-edge': [
-    'src/editor/FlowCanvas.tsx',
+    'src/editor/canvas/FlowCanvas.tsx',
     'src/editor/steppanel/StepCard.tsx',
     'src/pages/SettingsPage.tsx',
   ],
   'loading-text': [
     'src/components/runs/AgentTracePanel.tsx',
-    'src/editor/VersionHistoryDialog.tsx',
+    'src/editor/history/VersionHistoryDialog.tsx',
     'src/pages/DashboardPage.tsx',
     'src/pages/flows/FlowEditorPage.tsx',
     'src/pages/SettingsPage.tsx',

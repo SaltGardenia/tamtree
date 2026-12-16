@@ -14,7 +14,7 @@
 import { History } from 'lucide-react';
 
 import type { StudioRun } from '../../lib/api/flows';
-import { formatRelativeTime } from '../last-run';
+import { formatRelativeTime } from '../run/last-run';
 import { RunStatusBadge } from '../../components/runs/RunStatusBadge';
 
 export interface RunsSummaryProps {

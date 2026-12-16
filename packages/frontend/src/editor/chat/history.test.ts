@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { StudioConversation, StudioRun } from '../../lib/api/flows';
-import { applyRunEvent } from '../run';
+import { applyRunEvent } from '../run/run';
 import { reopenConversation } from './history';
 
 const turn = (id: string, status: string, tokensIn: number, tokensOut: number, cost: number) =>

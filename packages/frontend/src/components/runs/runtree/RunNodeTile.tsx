@@ -27,8 +27,8 @@ import {
   ROW_TILE_RADIUS,
   ROW_TILE_SIZE,
   tileFor,
-} from '../../../editor/tiles';
-import { StepTile } from '../../../editor/step-tile';
+} from '../../../editor/canvas/tiles';
+import { StepTile } from '../../../editor/canvas/step-tile';
 import type { NodeManifest } from '../../../editor/types';
 import type { RunNode } from './run-tree';
 

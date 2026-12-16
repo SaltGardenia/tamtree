@@ -61,30 +61,30 @@ import {
   DraftSaveContext,
   SaveStatus,
   type SaveState,
-} from '../../editor/SaveStatus';
+} from '../../editor/publish/SaveStatus';
 import { resetEditorLayout, useFocusMode } from '../../editor/editor-prefs';
-import { trailCrumbs, type DrillInState, type TrailStep } from '../../editor/drill-in';
+import { trailCrumbs, type DrillInState, type TrailStep } from '../../editor/subflow/drill-in';
 import {
   cannotDryRun,
   sendingSteps,
-} from '../../editor/send-plan';
-import { FLOAT_TOP_CLASS } from '../../editor/inspector-layout';
-import { FlowCanvas, type ChildDraft } from '../../editor/FlowCanvas';
+} from '../../editor/run/send-plan';
+import { FLOAT_TOP_CLASS } from '../../editor/steppanel/inspector-layout';
+import { FlowCanvas, type ChildDraft } from '../../editor/canvas/FlowCanvas';
 import { FlowSettingsDialog } from '../../editor/FlowSettingsDialog';
 import { cn } from '../../lib/ui/utils';
-import { GateStatusBanner } from '../../editor/GateStatusBanner';
-import { diffDefinitions } from '../../editor/diff';
-import { DiffList } from '../../editor/DiffList';
-import { EditLockBand } from '../../editor/EditLockBand';
-import { StaleDraftBand } from '../../editor/StaleDraftBand';
-import { lockFromRefusal, useEditLock } from '../../editor/useEditLock';
+import { GateStatusBanner } from '../../editor/run/GateStatusBanner';
+import { diffDefinitions } from '../../editor/history/diff';
+import { DiffList } from '../../editor/history/DiffList';
+import { EditLockBand } from '../../editor/publish/EditLockBand';
+import { StaleDraftBand } from '../../editor/publish/StaleDraftBand';
+import { lockFromRefusal, useEditLock } from '../../editor/publish/useEditLock';
 import { useCan } from '../../lib/session';
-import { LiveStatusChip } from '../../editor/LiveStatusChip';
+import { LiveStatusChip } from '../../editor/run/LiveStatusChip';
 import { ModeChip } from '../../editor/ModeChip';
 import { liveTriggerNames } from '../../editor/live-triggers';
-import { draftChangeCount, PublishControls } from '../../editor/PublishControls';
-import { activateAfterPublish, activationOnGateSettled, PublishNoteDialog } from '../../editor/PublishNoteDialog';
-import { VersionHistoryDialog, type HistoryTab } from '../../editor/VersionHistoryDialog';
+import { draftChangeCount, PublishControls } from '../../editor/publish/PublishControls';
+import { activateAfterPublish, activationOnGateSettled, PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
+import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
 import {
   conversionEligibility,
   crewFromPipelineDefinition,
@@ -94,16 +94,16 @@ import {
 } from '../../editor/conversion';
 import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
 import { FlowIssuesBanner } from '../../editor/FlowIssuesBanner';
-import { applyRunEvent, newRunProgress, type RunProgress } from '../../editor/run';
-import { RunChip, runChipStatus } from '../../editor/RunChip';
-import { SaveRunAsCaseDialog } from '../../editor/SaveRunAsCase';
-import { ViewedRunWithoutCanvas } from '../../editor/ViewedRunWithoutCanvas';
-import { runAffordance } from '../../editor/run-affordance';
-import { testRunInput, triggerFixture } from '../../editor/test-data';
-import { showRunChip, toolbarLayout } from '../../editor/toolbar-layout';
+import { applyRunEvent, newRunProgress, type RunProgress } from '../../editor/run/run';
+import { RunChip, runChipStatus } from '../../editor/run/RunChip';
+import { SaveRunAsCaseDialog } from '../../editor/publish/SaveRunAsCase';
+import { ViewedRunWithoutCanvas } from '../../editor/run/ViewedRunWithoutCanvas';
+import { runAffordance } from '../../editor/run/run-affordance';
+import { testRunInput, triggerFixture } from '../../editor/test-data/test-data';
+import { showRunChip, toolbarLayout } from '../../editor/canvas/toolbar-layout';
 import { TestsMenu } from '../../editor/steppanel/CaseStrip';
 import { forgetStepData } from '../../editor/steppanel/flow-data';
-import { useTestWith } from '../../editor/use-test-with';
+import { useTestWith } from '../../editor/test-data/use-test-with';
 import {
   flowSuitesKey,
   getFlowSuites,
@@ -111,7 +111,7 @@ import {
   triggerEvalRunOn,
 } from '../../lib/api/evals';
 import { isDialogOpen } from '../../lib/ui/dialog-stack';
-import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/use-editor-run';
+import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/run/use-editor-run';
 import {
   compileRows,
   planRows,
@@ -120,8 +120,8 @@ import {
   type PlanPhase,
   type PlanRow,
   type RowChoices,
-} from '../../editor/run-plan-rows';
-import { CanvasModeFrame, CanvasModeStrip, type CanvasMode } from '../../editor/CanvasModeStrip';
+} from '../../editor/run/run-plan-rows';
+import { CanvasModeFrame, CanvasModeStrip, type CanvasMode } from '../../editor/canvas/CanvasModeStrip';
 import type {
   FlowDefinition,
   FlowSettings,
@@ -218,7 +218,7 @@ function EditableFlowName({
           commit();
         } else if (event.key === 'Escape') {
           /* Claim the press, the same way Enter does. This field commits on
-             blur, and the editor's Escape chain (`editor/keyboard.ts`) blurs a
+             blur, and the editor's Escape chain (`editor/canvas/keyboard.ts`) blurs a
              focused field as its first layer — so without this, an Escape
              pressed to *revert* the name blurred the input, `onBlur` ran
              `commit` on the closure's still-unreverted draft, and the revert

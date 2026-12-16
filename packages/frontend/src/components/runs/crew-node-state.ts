@@ -15,7 +15,7 @@
 
 import type { FlowDefinition, RunStatus } from '../../editor/types';
 import { CREW_LEAD_TYPES } from '../../editor/flow-lint';
-import { projectMembers } from '../../editor/members-projection';
+import { projectMembers } from '../../editor/members/members-projection';
 import type { RunEventOut } from '../../lib/api/flows';
 import { crewParts } from './AgentTracePanel';
 import { crewPartStatus } from './CrewRunBody';

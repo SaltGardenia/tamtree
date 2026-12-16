@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { DRAWER_MS } from './FlowCanvas';
+import { DRAWER_MS } from './canvas/FlowCanvas';
 
 // Resolved from the package root (vitest's cwd), not `import.meta.url` — under
 // the jsdom environment that is an http:// URL, not a file one.

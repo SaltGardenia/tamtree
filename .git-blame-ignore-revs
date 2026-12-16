@@ -16,3 +16,6 @@ f1a8f454778b8687687f2aaf0baf1b580c6c58d6
 
 # refactor(frontend): rename paramFields.tsx to param-fields.tsx
 6abab9377aec16f98aca17ff7db005e245f5b622
+
+# refactor(frontend): move src/editor modules into feature folders (G3)
+f571fc25eeff5b6deaf07d8efab055515451a77c

@@ -12,7 +12,7 @@ import {
   isOverlayMode,
   toggleExpanded,
 } from './drawer-layout';
-import { FLOAT_INSET_PX } from '../inspector-layout';
+import { FLOAT_INSET_PX } from '../steppanel/inspector-layout';
 
 describe('clampDrawerHeight', () => {
   it('pulls a height from a taller window down to what fits this one', () => {

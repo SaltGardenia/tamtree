@@ -44,7 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui';
-import { CodeEditor, type CodeCaret, type CodeEditorHandle, type CodeLanguage } from '../CodeEditor';
+import { CodeEditor, type CodeCaret, type CodeEditorHandle, type CodeLanguage } from '../code/CodeEditor';
 import { resolveFieldDragKeyLoose, type Catalog } from '../insertpicker/catalog';
 import { useInsertTargetClaim } from './insert-target';
 import { codeInsertStrategy, commitField } from '../insertpicker/insert-strategy';
