@@ -15,7 +15,7 @@ import httpx
 import pytest
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from tamtree_plugin_sdk.context import ExecutionContext, Node
+from tamtree_plugin_sdk.context import ExecutionContext, Node, TargetDescribing
 from tamtree_plugin_sdk.credential_setup import (
     CredentialSetupProvider,
     SetupBlock,
@@ -974,6 +974,30 @@ class NodeContract:
         for name, has in (("resume", can_resume(node)), ("poll", can_poll(node))):
             if has:
                 assert inspect.iscoroutinefunction(getattr(node, name)), f"{name} must be async"
+
+    def test_name_is_the_manifest_name(self) -> None:
+        """2.16.0: a node is registered under `manifest.name`. A `name`
+        attribute is not needed; one that differs refuses the plugin at load."""
+        node = self.make_node()
+        declared = getattr(node, "name", None)
+        assert declared is None or declared == node.manifest.name, (
+            f"name {declared!r} differs from manifest.name {node.manifest.name!r}: "
+            "remove the name attribute"
+        )
+
+    def test_describe_target_shape(self) -> None:
+        """2.16.0: the editor calls `describe_target(params)` on the class, with
+        params that may be empty, and expects a string or `None` back. A node
+        without the hook passes."""
+        node = self.make_node()
+        if not isinstance(node, TargetDescribing):
+            return
+        hook = inspect.getattr_static(type(node), "describe_target")
+        assert isinstance(hook, classmethod), "describe_target must be a classmethod"
+        target = node.describe_target({})
+        assert target is None or isinstance(target, str), (
+            f"describe_target must return str or None, not {type(target).__name__}"
+        )
 
     @pytest.mark.parametrize("kind", ["callback", "poll"])
     async def test_a_suspending_node_finishes_what_it_started(

@@ -449,11 +449,22 @@ class PluginRegistry:
         implementations = target if isinstance(target, list | tuple) else [target]
         for implementation in implementations:
             instance = implementation() if isinstance(implementation, type) else implementation
-            if group == GROUP_NODES:
-                node_manifest = getattr(instance, "manifest", None)
-                if node_manifest is not None and getattr(node_manifest, "abstract", False):
-                    continue
-            if group == GROUP_CURATED_BACKENDS:
+            node_manifest = getattr(instance, "manifest", None) if group == GROUP_NODES else None
+            if node_manifest is not None and getattr(node_manifest, "abstract", False):
+                continue
+            if group == GROUP_NODES and node_manifest is not None:
+                # A node's identity is `manifest.name`: it is the type saved
+                # flows refer to. A `name` attribute is read only to refuse one
+                # that disagrees, since picking either would silently change
+                # which type those flows meet.
+                name = str(node_manifest.name)
+                declared = getattr(instance, "name", None)
+                if declared is not None and declared != name:
+                    raise PluginRefusedError(
+                        f"plugin {manifest.name!r}: node name {declared!r} does not match "
+                        f"manifest.name {name!r}; remove the name attribute"
+                    )
+            elif group == GROUP_CURATED_BACKENDS:
                 # This family's identity is `id` — the Protocol member that
                 # matches `ToolSpec.entrypoint` — exactly as a telemetry
                 # exporter's is `name`. Keying on the entry-point name instead
@@ -584,12 +595,41 @@ class PluginRegistry:
                 f"{protocol.__name__} contract for group {group!r}"
                 f"{_missing_members(protocol, implementation)}"
             )
+        if group == GROUP_NODES:
+            node_name = getattr(getattr(implementation, "manifest", None), "name", name)
+            if node_name != name:
+                raise PluginRefusedError(
+                    f"plugin {plugin!r}: node registered as {name!r} but its manifest.name "
+                    f"is {node_name!r}; a node is registered under its manifest.name"
+                )
+        existing = self._family_plugins.get((group, name))
+        if existing is not None and existing != plugin:
+            # A second plugin under the same name used to replace the first
+            # silently, so which one ran depended on load order. Refused like a
+            # credential type clash: the ambiguity stops the boot. The same
+            # plugin registering a name again (a second discovery) is allowed.
+            raise PluginRefusedError(
+                f"plugin {plugin!r}: {group!r} name {name!r} is already registered by "
+                f"plugin {existing!r}; rename one of them or uninstall one plugin"
+            )
         self._validate_extension_manifest(group, name, implementation, plugin=plugin)
         self._register_icon(group, name, implementation, plugin=plugin)
         self._families[group][name] = implementation
         self._family_plugins[(group, name)] = plugin
         if group == GROUP_NODES:
             self._node_plugins[name] = plugin
+
+    def replace(self, group: str, name: str, implementation: object, *, plugin: str) -> None:
+        """Register `implementation` under a name another plugin may hold, on
+        purpose: for the application and tests (a fake in place of the real
+        one). A plugin's registrar has no such method, so two plugins can never
+        do this to each other; `register` refuses it."""
+        self._families[group].pop(name, None)
+        self._family_plugins.pop((group, name), None)
+        self._icons.pop((group, name), None)
+        if group == GROUP_NODES:
+            self._node_plugins.pop(name, None)
+        self.register(group, name, implementation, plugin=plugin)
 
     def _register_icon(self, group: str, name: str, implementation: object, *, plugin: str) -> None:
         """Resolve and validate a declared brand icon, once, at load.

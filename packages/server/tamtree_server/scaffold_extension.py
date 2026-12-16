@@ -19,12 +19,12 @@ registry's `isinstance` nor a render test would catch them:
    (The spec listed `SkillSource` here too; its `fetch` returns a plain
    `list[SkillDocument]`, so the trap cannot arise there.)
 
-2. **The canonical-id families need an explicit `name`.** `PluginRegistry`
-   registers under `getattr(instance, "name", entry_point.name)`, but resolution
-   for three families goes through a different attribute: nodes resolve by
-   `manifest.name`, knowledge and skill sources by `kind`. Without
-   `name = <that id>` the extension registers under the entry-point name and
-   every lookup misses — silently, with no error anywhere. The other families
+2. **The source families need an explicit `name`.** `PluginRegistry`
+   registers under `getattr(instance, "name", entry_point.name)`, but knowledge
+   and skill sources resolve by `kind`. Without `name = <that id>` the extension
+   registers under the entry-point name and every lookup misses, silently.
+   Nodes are the exception: since contracts 2.16.0 the registry keys them by
+   `manifest.name` itself, and refuses a `name` that differs. The other families
    that declare no `name` are correct as they are: for them the entry-point name
    *is* the id, and adding one would be the mistake.
 
@@ -752,11 +752,8 @@ class __CLASS__:
     declaring both under one attribute is not possible and not needed.
     """
 
-    # Resolution is `registry.nodes().get(node.type)`, keyed on `manifest.name`,
-    # while registration keys on `name`. Without this line the node registers
-    # under the entry-point name and no flow can reference it.
-    name: ClassVar[str] = "__NAME__"
-
+    # The registry keys a node by `manifest.name`, the type flows refer to.
+    # Declare no separate `name`: one that differs refuses the plugin at load.
     manifest: ClassVar[NodeManifest] = NodeManifest(
         name="__NAME__",
         display_name="__NAME__",

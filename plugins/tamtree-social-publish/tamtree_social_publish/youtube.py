@@ -351,7 +351,6 @@ def _finish_hint(status: str, publish_at: str | None) -> str:
 class YouTubeUploadVideoNode(ProgrammaticNode):
     """Upload each input item's video to the connected channel, one video per item."""
 
-    name: ClassVar[str] = "youtube.upload_video"
     manifest: ClassVar[NodeManifest] = NodeManifest.model_validate(
         {
             "name": "youtube.upload_video",

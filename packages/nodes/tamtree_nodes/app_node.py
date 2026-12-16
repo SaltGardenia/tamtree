@@ -47,7 +47,6 @@ __all__ = ["AppNode"]
 
 
 class AppNode(Node):
-    name: ClassVar[str] = "tamtree.app"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.app",
         display_name="App",

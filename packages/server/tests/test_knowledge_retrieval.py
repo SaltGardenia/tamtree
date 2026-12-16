@@ -889,7 +889,7 @@ def rerank_registry(engine_role_engine: AsyncEngine) -> PluginRegistry:
     reg = PluginRegistry()
     reg.discover()
     install_memory_store(reg)
-    reg.register(GROUP_RERANKERS, "llm", _InvertingReranker(), plugin="p")
+    reg.replace(GROUP_RERANKERS, "llm", _InvertingReranker(), plugin="p")
     return reg
 
 
@@ -963,7 +963,7 @@ async def test_a_reranker_failure_is_not_a_failed_search(
         async def rerank(self, *args: Any, **kwargs: Any) -> list[Any]:
             raise RuntimeError("provider is down")
 
-    registry.register(GROUP_RERANKERS, "llm", _Exploding(), plugin="p")
+    registry.replace(GROUP_RERANKERS, "llm", _Exploding(), plugin="p")
     ws, kb = await _seed_corpus(admin_engine, engine_role_engine, registry)
     result = await _service(engine_role_engine, registry).search(ws, kb, "apple", k=2, rerank=True)
     assert result.chunks, "the search still answers"
@@ -1196,7 +1196,7 @@ async def test_degraded_a_failing_reranker_keeps_the_order_and_records_it(
         async def rerank(self, *_args: Any, **_kwargs: Any) -> list[Any]:
             raise ConnectionError("reranker down")
 
-    registry.register(GROUP_RERANKERS, "llm", Broken(), plugin="tests")
+    registry.replace(GROUP_RERANKERS, "llm", Broken(), plugin="tests")
     result = await _service(engine_role_engine, registry).search(ws, kb, "banana", rerank=True)
     assert result.chunks
     assert result.used.reranked is False

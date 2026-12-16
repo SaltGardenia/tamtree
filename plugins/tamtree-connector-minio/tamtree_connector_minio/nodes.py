@@ -140,7 +140,6 @@ class MinioListObjectsNode(ProgrammaticNode):
     isolation, per-object retry and visible progress instead.
     """
 
-    name: ClassVar[str] = "minio.list_objects"
     manifest: ClassVar[NodeManifest] = NodeManifest.model_validate(
         {
             "name": "minio.list_objects",
@@ -257,7 +256,6 @@ class MinioReadObjectNode(ProgrammaticNode):
     the workspace binary store and the item carries a reference.
     """
 
-    name: ClassVar[str] = "minio.read_object"
     manifest: ClassVar[NodeManifest] = NodeManifest.model_validate(
         {
             "name": "minio.read_object",

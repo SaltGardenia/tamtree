@@ -1,15 +1,20 @@
 """The run plan says what a live send reaches (`target`) and
 which steps will receive a dry step's placeholder (`fed_by_dry_run`)."""
 
+import logging
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, override
 
+import pytest
 from tamtree_engine import ScopedPlan
 from tamtree_kernel import FlowDefinition
+from tamtree_kernel.registry import PluginRegistry
 from tamtree_nodes.connectors.launch import S3PutObjectNode
 from tamtree_nodes.http import HttpRequestNode
 from tamtree_nodes.utility import ManualTriggerNode, SetNode
+from tamtree_plugin_sdk.groups import GROUP_NODES
 from tamtree_server.run_plan import plan_steps
+from tamtree_server.studio import _target_describer
 
 NODES: dict[str, Any] = {
     impl.manifest.name: impl
@@ -100,3 +105,38 @@ def test_http_target_with_an_expression_url_names_the_method_only() -> None:
 def test_s3_target_with_an_expression_bucket_is_unknown() -> None:
     assert S3PutObjectNode.describe_target({"bucket": "{{ $json.bucket }}"}) is None
     assert S3PutObjectNode.describe_target({}) is None
+
+
+class _BrokenTargetNode(HttpRequestNode):
+    @override
+    @classmethod
+    def describe_target(cls, params: Mapping[str, Any]) -> str | None:
+        raise RuntimeError("plugin bug")
+
+
+def _describer(*nodes: tuple[str, object]) -> Any:
+    registry = PluginRegistry()
+    for name, node in nodes:
+        registry.register(GROUP_NODES, name, node, plugin="test")
+    return _target_describer(registry)
+
+
+def test_the_studio_describer_asks_each_registered_node() -> None:
+    describe = _describer(("tamtree.http_request", HttpRequestNode()), ("tamtree.set", SetNode()))
+    assert describe("tamtree.http_request", {"method": "post", "url": "https://a.example/x"}) == (
+        "POST a.example"
+    )
+    assert describe("tamtree.set", {}) is None  # no hook: no target
+    assert describe("not.registered", {}) is None
+
+
+def test_a_failing_hook_has_no_target_and_is_logged_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    describe = _describer(("tamtree.http_request", _BrokenTargetNode()))
+    with caplog.at_level(logging.WARNING, logger="tamtree_server.studio"):
+        assert describe("tamtree.http_request", {}) is None
+        assert describe("tamtree.http_request", {}) is None
+    failures = [r for r in caplog.records if "describe_target failed" in r.getMessage()]
+    assert len(failures) == 1
+    assert "tamtree.http_request" in failures[0].getMessage()

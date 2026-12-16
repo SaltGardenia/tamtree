@@ -346,7 +346,6 @@ async def _stream_reply(
 
 
 class AgentNode:
-    name: ClassVar[str] = "tamtree.agent"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.agent",
         display_name="Agent",
@@ -660,7 +659,6 @@ class AgentStepNode:
     half-plumbed input teaches nothing — so the preview costs nothing.
     """
 
-    name: ClassVar[str] = "tamtree.agent_step"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.agent_step",
         display_name="Agent step",
@@ -1079,7 +1077,6 @@ async def _load_agent(
 
 
 class LlmChatNode:
-    name: ClassVar[str] = "tamtree.llm_chat"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.llm_chat",
         # Display-only rename. The type key `tamtree.llm_chat`
@@ -1136,7 +1133,6 @@ class LlmChatNode:
 
 
 class EmbedNode:
-    name: ClassVar[str] = "tamtree.embed"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.embed",
         display_name="Embed",
@@ -1262,7 +1258,6 @@ async def _structured_cascade(
 
 
 class ClassifyNode:
-    name: ClassVar[str] = "tamtree.classify"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.classify",
         display_name="Classify",
@@ -1320,7 +1315,6 @@ class ClassifyNode:
 
 
 class ExtractNode:
-    name: ClassVar[str] = "tamtree.extract"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.extract",
         display_name="Extract",

@@ -100,7 +100,6 @@ def _finish_hint(state: UploadStatus) -> str:
 class FacebookUploadReelNode(ProgrammaticNode):
     """Upload each input item's video to the Page as a Reel, then wait for processing."""
 
-    name: ClassVar[str] = "facebook.upload_reel"
     manifest: ClassVar[NodeManifest] = NodeManifest.model_validate(
         {
             "name": "facebook.upload_reel",

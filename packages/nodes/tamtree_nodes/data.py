@@ -59,7 +59,6 @@ def _without_path(json_: dict[str, Any], path: str) -> dict[str, Any]:
 
 
 class SplitOutNode(Node):
-    name: ClassVar[str] = "tamtree.split_out"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.split_out",
         display_name="Split Out",
@@ -167,7 +166,6 @@ def _aggregate(op: str, values: list[Any]) -> Any:
 
 
 class AggregateNode(Node):
-    name: ClassVar[str] = "tamtree.aggregate"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.aggregate",
         display_name="Aggregate",
@@ -332,7 +330,6 @@ def _by_path(path: str) -> Callable[[Item], tuple[int, Any]]:
 
 
 class SortNode(Node):
-    name: ClassVar[str] = "tamtree.sort"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.sort",
         display_name="Sort",
@@ -383,7 +380,6 @@ class SetVariableNode(Node):
     reports its writes back through the step result for the workflow to merge.
     """
 
-    name: ClassVar[str] = "tamtree.set_variable"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.set_variable",
         display_name="Set Variable",
@@ -437,7 +433,6 @@ class AddToDigestNode(Node):
     plugin SDK — so a context without one (a third-party test harness) fails
     the step with a sentence instead of an AttributeError."""
 
-    name: ClassVar[str] = "tamtree.digest_add"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.digest_add",
         display_name="Add to Digest",
