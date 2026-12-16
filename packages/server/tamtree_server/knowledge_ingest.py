@@ -994,7 +994,7 @@ class ServerIngestor:
             except Exception:
                 logger.warning("could not delete transient object %s", ref, exc_info=True)
 
-    async def _ingest_fetched(
+    async def _ingest_fetched(  # noqa: C901
         self,
         plan: IngestPlan,
         *,

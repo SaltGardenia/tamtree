@@ -669,7 +669,7 @@ async def get_kb(kb_id: str, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
 
 
 @knowledge_router.patch("/{kb_id}")
-async def update_kb(kb_id: str, body: KbUpdate, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:
+async def update_kb(kb_id: str, body: KbUpdate, ctx: WorkspaceDep, deps: DepsDep) -> KbOut:  # noqa: C901
     fields = body.model_dump(exclude_none=True)
     # Two genuinely-nullable fields, where an explicit `null` is a real setting
     # rather than an omission: it clears the score floor, and it returns the
@@ -1654,7 +1654,7 @@ async def _validate_source_config(
 
 
 @knowledge_router.post("/{kb_id}/documents", status_code=201)
-async def create_document(
+async def create_document(  # noqa: C901
     kb_id: str, body: DocumentCreate, ctx: WorkspaceDep, deps: DepsDep
 ) -> DocumentOut:
     await _require_storage_for_documents(deps, ctx.workspace_id, kb_id)

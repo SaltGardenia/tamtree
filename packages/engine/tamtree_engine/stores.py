@@ -1667,7 +1667,7 @@ class OrphanGcCounts:
     run_binaries: int = 0  # `ws/{ws}/runs/{run}/binary/{id}` of finished runs, deleted
 
 
-async def gc_orphan_objects(
+async def gc_orphan_objects(  # noqa: C901
     store: "ObjectStore",
     *,
     now: datetime,

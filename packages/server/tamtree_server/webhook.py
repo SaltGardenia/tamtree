@@ -500,7 +500,7 @@ async def _admit_run(
 
 
 @webhook_router.post("/webhook/{path}")
-async def receive_webhook(path: str, request: Request, deps: IngressDepsDep) -> Response:
+async def receive_webhook(path: str, request: Request, deps: IngressDepsDep) -> Response:  # noqa: C901, PLR0912
     if deps.object_store is None:
         raise ApiError(500, "internal", "object store is unavailable")
     if deps.temporal is None:

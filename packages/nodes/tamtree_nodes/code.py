@@ -463,7 +463,7 @@ class SubprocessToolRuntime:
             set_hash=str(digest),
         )
 
-    async def _run(
+    async def _run(  # noqa: C901
         self,
         tool: ToolSpec,
         input: dict[str, Any],

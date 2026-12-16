@@ -2280,7 +2280,7 @@ class PipelineActivities:
         finally:
             _STEP_ATTEMPT.reset(attempt_token)
 
-    async def _execute_step_phase(
+    async def _execute_step_phase(  # noqa: C901, PLR0912, PLR0915
         self,
         inp: NodeStepInput | ResumeStepInput,
         guard: "StepGuard | None",

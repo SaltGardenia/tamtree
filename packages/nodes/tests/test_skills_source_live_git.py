@@ -138,7 +138,7 @@ class _Remote:
         return "Basic " + base64.b64encode(raw).decode()
 
 
-def _make_handler(project_root: Path, remote: _Remote) -> type[BaseHTTPRequestHandler]:
+def _make_handler(project_root: Path, remote: _Remote) -> type[BaseHTTPRequestHandler]:  # noqa: C901
     assert _BACKEND is not None  # module-level skip guarantees this
     backend: str = _BACKEND
 

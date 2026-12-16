@@ -828,7 +828,7 @@ def code_error_line(reported: object, code: str) -> int | None:
     return reported if 1 <= reported <= code.count("\n") + 1 else None
 
 
-async def run_code(
+async def run_code(  # noqa: C901
     *,
     code: str,
     language: str,

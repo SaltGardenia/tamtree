@@ -267,7 +267,7 @@ def _serve(app: str, host: str, port: int, reload: bool) -> None:
     )
 
 
-def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeContext":
+def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeContext":  # noqa: PLR0915
     """Boot-time composition: discover plugins once, snapshot settings,
     and hand the worker its run store + event stream."""
     import importlib
@@ -3566,7 +3566,7 @@ def _run_all() -> int:
     return _Supervisor(_all_services()).run()
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     """The whole `tamtree` argparse tree.
 
     Separate from `main` so it can be *inspected* rather than only executed:
@@ -4062,7 +4062,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912
     args = build_parser().parse_args(argv)
     if args.command == "api":
         _run_api(args.host, args.port, args.reload)
