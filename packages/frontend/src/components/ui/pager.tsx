@@ -3,13 +3,13 @@
  * `‹ Prev  Next ›`, not numbered pages — both consumers are keyset-paginated
  * with no total, and an accurate `COUNT(*)` is exactly the query
  * `guardrail_events`'s month partitioning exists to avoid). Dumb and
- * stateless: the caller owns the cursor (`lib/use-cursor-pager.ts`) and just
+ * stateless: the caller owns the cursor (`lib/ui/use-cursor-pager.ts`) and just
  * tells this component whether each direction currently goes anywhere.
  */
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { Button } from './button';
 
 export interface PagerProps {

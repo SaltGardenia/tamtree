@@ -38,8 +38,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { listExtensions } from '../../lib/extensions';
-import { listModelProfilesByModality } from '../../lib/models';
+import { listExtensions } from '../../lib/api/extensions';
+import { listModelProfilesByModality } from '../../lib/api/models';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../ui';
 
 /** The empty value: "whatever the workspace default is". A real choice, and the

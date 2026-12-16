@@ -9,7 +9,7 @@ import { BrowserRouter } from 'react-router';
 
 import { App } from './App';
 import { ToastProvider } from './components/ui';
-import { initTheme } from './lib/theme';
+import { initTheme } from './lib/ui/theme';
 import './index.css';
 
 initTheme();

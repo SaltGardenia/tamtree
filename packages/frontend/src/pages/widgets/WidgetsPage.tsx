@@ -33,10 +33,10 @@ import {
   Tr,
   TdDate,
 } from '../../components/ui';
-import { listFlows } from '../../lib/flows';
-import { byKey, byNameThenId, timeValue, type SortValue } from '../../lib/compare';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
-import { listWidgets, type Widget } from '../../lib/widgets';
+import { listFlows } from '../../lib/api/flows';
+import { byKey, byNameThenId, timeValue, type SortValue } from '../../lib/ui/compare';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
+import { listWidgets, type Widget } from '../../lib/api/widgets';
 
 type SortKey = 'name' | 'mode' | 'updated';
 

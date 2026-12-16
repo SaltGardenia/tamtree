@@ -32,8 +32,8 @@ import {
   setCollectionMembers,
   updateModelCollection,
   type ModelCollectionMember,
-} from '../../lib/model-collections';
-import { listModelProfiles, modalityLabel, type ModelProfile } from '../../lib/models';
+} from '../../lib/api/model-collections';
+import { listModelProfiles, modalityLabel, type ModelProfile } from '../../lib/api/models';
 import { ModelCollectionRail } from './ModelCollectionRail';
 
 export function ModelCollectionDetailPage() {

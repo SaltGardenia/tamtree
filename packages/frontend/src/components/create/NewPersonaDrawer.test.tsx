@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Persona } from '../../lib/personas';
+import type { Persona } from '../../lib/api/personas';
 import { NewPersonaDrawer } from './NewPersonaDrawer';
 
 const persona = (overrides: Partial<Persona>): Persona => ({

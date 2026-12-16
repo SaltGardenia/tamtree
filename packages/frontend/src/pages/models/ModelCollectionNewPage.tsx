@@ -28,8 +28,8 @@ import {
   createModelCollection,
   invalidateModelData,
   type ModelCollection,
-} from '../../lib/model-collections';
-import { MODALITIES, MODALITY_HINT, MODALITY_LABEL, type Modality } from '../../lib/models';
+} from '../../lib/api/model-collections';
+import { MODALITIES, MODALITY_HINT, MODALITY_LABEL, type Modality } from '../../lib/api/models';
 import { ModelCollectionRailEmpty } from './ModelCollectionRail';
 
 /**

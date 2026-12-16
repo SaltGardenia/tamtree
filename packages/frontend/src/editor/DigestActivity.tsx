@@ -11,8 +11,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '../components/ui';
-import { getDigestWaiting, releaseDigest, type DigestWaiting } from '../lib/flows';
-import { formatWith } from '../lib/format';
+import { getDigestWaiting, releaseDigest, type DigestWaiting } from '../lib/api/flows';
+import { formatWith } from '../lib/ui/format';
 
 const POLL_MS = 10_000;
 /** Keys listed before "and N more" — the panel is a dock, not a table. */

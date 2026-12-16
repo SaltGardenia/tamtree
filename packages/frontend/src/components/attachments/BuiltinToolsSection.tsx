@@ -23,13 +23,13 @@ import {
   listBuiltinToolStatus,
   type BuiltinToolStatus,
   type CodeRunApproval,
-} from '../../lib/agents';
+} from '../../lib/api/agents';
 import {
   BUILTIN_TOOLS,
   CODE_RUN_APPROVALS,
   DEFAULT_CODE_RUN_APPROVAL,
 } from '../../lib/builtin-tools';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import {
   Section,
   Select,

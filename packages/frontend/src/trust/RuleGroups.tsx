@@ -3,7 +3,7 @@
  * non-technical owner reads to answer "what is my AI following?". Voice &
  * brand is backed by policies (`GET /api/policies`); Safety & privacy and
  * Quality & accuracy are backed by the guardrail registry, split by the real
- * tier field via `groupForDetector` (`lib/trust.ts`) — no keyword-guessing.
+ * tier field via `groupForDetector` (`lib/api/trust.ts`) — no keyword-guessing.
  *
  * `ProtectionRow`/`OrphanRow` are ported here from `GuardrailsPage.tsx`
  * (unchanged behaviour) so the old page can import them rather than carry a
@@ -22,7 +22,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Badge, Button, Card, EmptyState, IconChip, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Timestamp } from '../components/ui';
-import { POLICY_ICON, detectorIcon } from '../lib/icons';
+import { POLICY_ICON, detectorIcon } from '../lib/ui/icons';
 import {
   ACTION_DEFAULT,
   ACTION_OPTIONS,
@@ -36,13 +36,13 @@ import {
   tierLabel,
   upsertGuardrail,
   type GuardrailRule,
-} from '../lib/guardrails';
+} from '../lib/api/guardrails';
 import { ProfileSelect } from '../components/models/ProfileSelect';
-import { listModelProfiles } from '../lib/models';
-import { deletePolicy, listPolicies, updatePolicy, type Policy } from '../lib/policies';
-import { enforcementLabel, groupForDetector } from '../lib/trust';
+import { listModelProfiles } from '../lib/api/models';
+import { deletePolicy, listPolicies, updatePolicy, type Policy } from '../lib/api/policies';
+import { enforcementLabel, groupForDetector } from '../lib/api/trust';
 import { useCan } from '../lib/session';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 const WINDOW_DAYS = 14;
 

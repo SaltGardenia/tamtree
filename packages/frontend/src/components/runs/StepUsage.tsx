@@ -29,8 +29,8 @@
  * says why.
  */
 
-import { costSourceNote, formatTokens, formatUsd } from '../../lib/format';
-import { cn } from '../../lib/utils';
+import { costSourceNote, formatTokens, formatUsd } from '../../lib/ui/format';
+import { cn } from '../../lib/ui/utils';
 import type { RunNode } from './runtree/run-tree';
 
 export interface StepUsageProps {

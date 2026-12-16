@@ -17,7 +17,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { listMetadataKeys, type FilterValue } from '../../lib/knowledge';
+import { listMetadataKeys, type FilterValue } from '../../lib/api/knowledge';
 import { Button, Combobox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
 
 export type FilterMap = Record<string, FilterValue>;

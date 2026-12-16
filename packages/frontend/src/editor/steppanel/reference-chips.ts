@@ -46,8 +46,8 @@ import {
 } from '@codemirror/view';
 
 import type { CatalogStep } from '../insertpicker/catalog';
-import { tileFor, type Tile } from '../tiles';
-import { KIND_TILE } from '../tiles';
+import { tileFor, type Tile } from '../canvas/tiles';
+import { KIND_TILE } from '../canvas/tiles';
 
 /** One accessor found in the document — the scanner's own output, with no
  *  opinion yet about whose step it names or whether it sits in a string. */

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { GuardrailStats } from '../lib/guardrails';
+import type { GuardrailStats } from '../lib/api/guardrails';
 import { RecentActivity } from './RecentActivity';
 
 const STATS: GuardrailStats = {

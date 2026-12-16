@@ -15,9 +15,9 @@ import { ChevronRight, Wrench } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Button, EmptyState, FilterChipGroup, ListToolbar, ParamTable, Section, Skeleton, Switch, ToolRiskIndicator } from '../../components/ui';
-import { declaresReadOnly, markReadOnlyLabel, otherSubgroupLabel, readOnlySubgroupLabel } from '../../lib/tool-annotations';
-import type { Tool } from '../../lib/tools';
-import { cn } from '../../lib/utils';
+import { declaresReadOnly, markReadOnlyLabel, otherSubgroupLabel, readOnlySubgroupLabel } from '../../lib/mcp/tool-annotations';
+import type { Tool } from '../../lib/api/tools';
+import { cn } from '../../lib/ui/utils';
 
 type RiskFilter = 'all' | 'readonly' | 'asks' | 'changed';
 
@@ -171,7 +171,7 @@ function ToolGroup({
  * point): every MCP tool starts here, and most servers ship far more of
  * them than the other two groups combined. Splitting on `declaresReadOnly`
  * — a server's own, unverified hint — orders the review and pre-selects a
- * bulk action; it never decides anything by itself (`lib/tool-annotations.ts`).
+ * bulk action; it never decides anything by itself (`lib/mcp/tool-annotations.ts`).
  * Sub-headers are visually lighter than `GroupHeader` on purpose, so the
  * three-group structure (Read-only / Asks a person / Changed) still reads
  * as the top level. **Neither sub-header renders unless at least one tool

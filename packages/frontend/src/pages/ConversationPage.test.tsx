@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { StudioConversation, StudioRun } from '../lib/flows';
+import type { StudioConversation, StudioRun } from '../lib/api/flows';
 import { ConversationPage } from './ConversationPage';
 
 const CHAT = '01980000-0000-7000-8000-0000000000c1';

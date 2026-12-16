@@ -1,6 +1,6 @@
 import { createContext, forwardRef, useContext, type LabelHTMLAttributes } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* The micro-label — 11px, uppercase, semibold, widely tracked.
 

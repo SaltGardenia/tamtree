@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { StudioRun } from '../../lib/flows';
+import type { StudioRun } from '../../lib/api/flows';
 import { turnFacts } from './turn-facts';
 
 const run = (overrides: Partial<StudioRun> = {}): StudioRun => ({

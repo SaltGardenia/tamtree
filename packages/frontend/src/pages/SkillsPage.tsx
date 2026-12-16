@@ -34,12 +34,12 @@ import { SkillImportDialog } from '../components/skills/SkillImportDialog';
 import { SkillStatusBadge, UpdateAvailableChip } from '../components/skills/SkillStatusBadge';
 import { useUpstreamSweep } from '../components/skills/useUpstreamSweep';
 import { Button, CARD_TABLE_VIEW_OPTIONS, CardGrid, ConfirmDialog, CountChip, EmptyState, EntityCard, EntityCardSkeleton, FilterBar, FilterChip, Identifier, IdentityTile, LIST_PAGE_FRAME, ListToolbar, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Notice, PageHeader, Pagination, Skeleton, SortableTh, SortChip, StatStrip, StatTile, TabCount, Table, TableFrame, Tabs, TabsList, TabsTrigger, Timestamp, Tooltip, Td, Th, Tr, ViewToggle, useToast, TdDate } from '../components/ui';
-import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../lib/compare';
-import { useListPipeline } from '../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../lib/list-state';
-import { useListView } from '../lib/list-view';
-import { ApiError } from '../lib/api';
-import { usePinned } from '../lib/pinned';
+import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../lib/ui/compare';
+import { useListPipeline } from '../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../lib/ui/list-state';
+import { useListView } from '../lib/ui/list-view';
+import { ApiError } from '../lib/api/api';
+import { usePinned } from '../lib/ui/pinned';
 import {
   anyScanPending,
   skillStatus,
@@ -50,9 +50,9 @@ import {
   sourceKindLabel,
   SKILL_FILTER_OPTIONS,
   type SkillFilter,
-} from '../lib/skill-card';
-import { deleteSkill, listSkills, type Skill } from '../lib/skills';
-import { cn } from '../lib/utils';
+} from '../lib/skills/skill-card';
+import { deleteSkill, listSkills, type Skill } from '../lib/api/skills';
+import { cn } from '../lib/ui/utils';
 
 /** How often the list re-checks while a scan is outstanding. */
 const SCAN_POLL_MS = 5000;

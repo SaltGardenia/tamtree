@@ -7,7 +7,7 @@ import {
   ingestActivityLabel,
   ingestStageLabel,
   type KbDocument,
-} from './knowledge';
+} from './api/knowledge';
 
 const doc = (overrides: Partial<KbDocument>): KbDocument =>
   ({

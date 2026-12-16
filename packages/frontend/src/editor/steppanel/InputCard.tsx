@@ -15,13 +15,13 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, CornerDownLeft, Inbox, MousePointerClick } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { getNodeOutput } from '../../lib/flows';
-import { cn } from '../../lib/utils';
-import type { UpstreamRef } from '../upstream-ref';
+import { getNodeOutput } from '../../lib/api/flows';
+import { cn } from '../../lib/ui/utils';
+import type { UpstreamRef } from '../params/upstream-ref';
 import type { PinnedItem } from '../types';
 import { CompactEmpty, StepCard } from './StepCard';
 import { useInsertTarget } from './insert-target';
-import { stepSource } from '../pill-types';
+import { stepSource } from '../params/pill-types';
 
 export interface InputCardProps {
   /** Ancestors of the selected step, nearest first (`upstream-steps.ts`). */

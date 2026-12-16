@@ -14,7 +14,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { IconChip } from './icon-chip';
 
 export type AttentionTone = 'warn' | 'danger' | 'neutral';

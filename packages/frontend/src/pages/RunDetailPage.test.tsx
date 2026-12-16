@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { registerEditorExtension, unregisterEditorExtension } from '../ext/registry';
-import type { StepOut } from '../lib/flows';
+import type { StepOut } from '../lib/api/flows';
 import { crewProposalTarget, proposalTarget, RunDetailPage } from './RunDetailPage';
 
 const RUN_ID = '01980000-0000-7000-8000-00000000000a';

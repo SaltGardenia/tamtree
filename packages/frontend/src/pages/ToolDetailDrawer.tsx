@@ -9,9 +9,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Button, Input, ParamTable, SlidePanel, Switch } from '../components/ui';
-import { comesFrom } from '../lib/tool-display';
+import { comesFrom } from '../lib/mcp/tool-display';
 import { readSchemaProps } from '../lib/tool-schema';
-import { setToolRisk, testTool, type Tool, type ToolTestResult } from '../lib/tools';
+import { setToolRisk, testTool, type Tool, type ToolTestResult } from '../lib/api/tools';
 
 function Pill({ tone, children }: { tone: 'good' | 'warn' | 'danger' | 'neutral'; children: React.ReactNode }) {
   const cls = {

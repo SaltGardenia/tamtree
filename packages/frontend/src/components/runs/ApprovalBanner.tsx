@@ -18,8 +18,8 @@ import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 
 import { Button, Input } from '../ui';
-import { ApiError } from '../../lib/api';
-import { postRunDecision } from '../../lib/flows';
+import { ApiError } from '../../lib/api/api';
+import { postRunDecision } from '../../lib/api/flows';
 import {
   approvalAttachmentUrl,
   type ApprovalAttachment,
@@ -27,7 +27,7 @@ import {
 } from '../../lib/run-approval';
 import { humaniseNodeId } from './runtree/run-tree';
 import { noticeBox } from '../ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export function ApprovalBanner({
   runId,

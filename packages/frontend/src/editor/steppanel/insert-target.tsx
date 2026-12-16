@@ -39,7 +39,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import type { RefSource } from '../pill-types';
+import type { RefSource } from '../params/pill-types';
 import { useReadOnly } from './read-only';
 
 /** Writes a canonical `{{ … }}` reference into one specific field. Takes a

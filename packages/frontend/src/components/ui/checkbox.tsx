@@ -1,7 +1,7 @@
 import { Check, Minus } from 'lucide-react';
 import { forwardRef, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* The checkbox, and the row it usually sits in.
  *

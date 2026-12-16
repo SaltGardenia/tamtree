@@ -10,10 +10,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button, Input, Label, LIST_PAGE_FRAME, PageHeader, TableSkeleton, Timestamp } from '../components/ui';
-import { getOnlineConfig, putOnlineConfig } from '../lib/evals';
-import { listFeedback, type FeedbackItem } from '../lib/feedback';
-import { listFlows } from '../lib/flows';
-import { cn } from '../lib/utils';
+import { getOnlineConfig, putOnlineConfig } from '../lib/api/evals';
+import { listFeedback, type FeedbackItem } from '../lib/api/feedback';
+import { listFlows } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 
 const TABS = [
   { key: 'all', label: 'All feedback' },

@@ -18,7 +18,7 @@ import { useState } from 'react';
 import { SkillStatusBadge } from './SkillStatusBadge';
 import type { SkillEditor } from './useSkillEditor';
 import { Badge, ConfirmDialog, RailEmpty, RailWidget, Skeleton, SlidePanel, Timestamp, useToast } from '../ui';
-import { getSkillVersion, listSkillVersions, type SkillVersionSummary } from '../../lib/skills';
+import { getSkillVersion, listSkillVersions, type SkillVersionSummary } from '../../lib/api/skills';
 
 const RAIL_ROW_COUNT = 5;
 

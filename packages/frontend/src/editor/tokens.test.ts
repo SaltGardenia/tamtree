@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { DRAWER_MS } from './FlowCanvas';
+import { DRAWER_MS } from './canvas/editor-dock';
 
 // Resolved from the package root (vitest's cwd), not `import.meta.url` — under
 // the jsdom environment that is an http:// URL, not a file one.
@@ -224,26 +224,32 @@ describe('token references resolve', () => {
 
   it('every var(--token) in src names a declared token', async () => {
     const { globSync } = await import('node:fs');
+    const { dirname } = await import('node:path');
     const offenders: string[] = [];
-    for (const file of globSync('src/**/*.{ts,tsx,css}')) {
-      // Tests quote token names as expected *values* (card-grid.test.tsx
-      // asserts the `--min` its subject sets), so they are assertions about
-      // strings rather than references that have to resolve at paint time.
-      if (/\.test\.tsx?$/.test(file)) continue;
+    // Tests quote token names as expected *values* (card-grid.test.tsx
+    // asserts the `--min` its subject sets), so they are assertions about
+    // strings rather than references that have to resolve at paint time.
+    const files = globSync('src/**/*.{ts,tsx,css}').filter((file) => !/\.test\.tsx?$/.test(file));
+    // A component may declare its own property inline (card-grid's `--min`);
+    // if the file sets it, the file may read it, and so may the files beside
+    // it (FlowCanvas sets `--editor-left`; its side panel reads it).
+    const local = new Map<string, Set<string>>();
+    for (const file of files) {
+      const set = local.get(dirname(file)) ?? new Set<string>();
+      for (const m of read(file).matchAll(/'(--[a-z0-9-]+)'\s*:|^\s*(--[a-z0-9-]+)\s*:/gm)) {
+        set.add(m[1] ?? m[2]);
+      }
+      local.set(dirname(file), set);
+    }
+    for (const file of files) {
       const source = read(file);
-      // A component may declare its own property inline (card-grid's `--min`);
-      // if the file sets it, the file may read it.
-      const local = new Set(
-        [...source.matchAll(/'(--[a-z0-9-]+)'\s*:|^\s*(--[a-z0-9-]+)\s*:/gm)].map(
-          (m) => m[1] ?? m[2],
-        ),
-      );
+      const nearby = local.get(dirname(file)) ?? new Set<string>();
       for (const [, name] of source.matchAll(/var\((--[a-z0-9-]+)/g)) {
         // A trailing hyphen means the name was built from a template literal
         // (`var(--code-${kind})`) or is a `*` wildcard in prose — either way
         // there is no single token to check.
         if (name.endsWith('-')) continue;
-        if (declared.has(name) || local.has(name)) continue;
+        if (declared.has(name) || nearby.has(name)) continue;
         if (TAILWIND_OWNED.test(name) || THIRD_PARTY.test(name)) continue;
         offenders.push(`${file}: var(${name})`);
       }

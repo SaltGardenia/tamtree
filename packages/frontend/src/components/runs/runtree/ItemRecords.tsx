@@ -46,9 +46,9 @@
 
 import { useState } from 'react';
 
-import { cn } from '../../../lib/utils';
-import type { RowType } from '../../../editor/schema-rows';
-import { TYPE_META, TypeGlyph } from '../../../editor/schema-types';
+import { cn } from '../../../lib/ui/utils';
+import type { RowType } from '../../../editor/params/schema-rows';
+import { TYPE_META, TypeGlyph } from '../../../editor/params/schema-types';
 import type { PinnedItem } from '../../../editor/types';
 
 /** The drawer's cap. Past this the list has stopped being something a person

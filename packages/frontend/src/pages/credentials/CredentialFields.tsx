@@ -12,7 +12,7 @@
 import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
 
 import { Disclosure, Field, Input, RailEmpty, RailStat, RailWidget, Timestamp } from '../../components/ui';
-import { oauthStatusLabel } from '../../lib/credential-card';
+import { oauthStatusLabel } from '../../lib/credentials/credential-card';
 import {
   probeDetail,
   showsStoredValue,
@@ -21,7 +21,7 @@ import {
   type CredentialTypeSpec,
   type StoredField,
   type TestConnectionResult,
-} from '../../lib/credentials';
+} from '../../lib/api/credentials';
 
 /**
  * A credential's secret is stored and validated as **one payload**: `PUT

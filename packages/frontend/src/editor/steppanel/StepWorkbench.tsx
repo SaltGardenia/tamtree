@@ -63,15 +63,15 @@ import {
   getNodeOutput,
   getRunSteps,
   testStep,
-} from '../../lib/flows';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/flows';
+import { cn } from '../../lib/ui/utils';
 import { type Catalog, fieldDragKey } from '../insertpicker/catalog';
 import { buildExpressionCatalog, VARIABLES_GROUP_ID } from '../insertpicker/expression-adapter';
 import { InsertPanel } from '../insertpicker/InsertPicker';
 import { expressionInsertStrategy } from '../insertpicker/insert-strategy';
-import { refKey } from '../pill-types';
-import { type CaseScope, TestWithMenu } from '../TestWithMenu';
-import { upstreamPorts } from '../upstream-ref';
+import { refKey } from '../params/pill-types';
+import { type CaseScope, TestWithMenu } from '../test-data/TestWithMenu';
+import { upstreamPorts } from '../params/upstream-ref';
 import { useStepContracts } from '../use-step-contract';
 import type { VariableSpec } from '../types';
 import { InsertTargetProvider, useInsertTarget } from './insert-target';
@@ -87,8 +87,8 @@ import {
 } from './flow-data';
 import type { PinnedData, PinnedItem } from '../types';
 import type { InboundSource } from './MergeInputsCard';
-import type { UpstreamRef } from '../upstream-ref';
-import { useTestWith } from '../use-test-with';
+import type { UpstreamRef } from '../params/upstream-ref';
+import { useTestWith } from '../test-data/use-test-with';
 import { type Attempt, recordAttempt, useAttempts } from './attempts';
 import { useStepInput } from './InputCard';
 import { ItemTable } from './ItemTable';
@@ -96,10 +96,10 @@ import { TestStepPlan, WorkbenchHeader } from './WorkbenchHeader';
 import { TestsMenu } from './CaseStrip';
 import { AgentActions } from './AgentActions';
 import { CaseControls, useCaseMock } from './CaseControls';
-import type { FixtureMock } from '../../lib/evals';
-import { shortRunId } from '../use-editor-run';
-import type { RunChange } from '../staleness';
-import type { SendPlanSteps } from '../send-plan';
+import type { FixtureMock } from '../../lib/api/evals';
+import { shortRunId } from '../run/use-editor-run';
+import type { RunChange } from '../publish/staleness';
+import type { SendPlanSteps } from '../run/send-plan';
 import { RunBannerSlotContext } from './run-banner-slot';
 import { type DiffLine, describeLine, diffValues, shapeDiff } from './attempt-diff';
 import { RECORD_KEY, recordLocation, resultPhrase } from './result-phrase';

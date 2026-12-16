@@ -34,12 +34,12 @@
 import { Search, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { useBodyScrollLock } from '../lib/scroll-lock';
-import { useDialogStack } from '../lib/dialog-stack';
-import { useFocusTrap } from '../lib/focus-trap';
-import { cn } from '../lib/utils';
+import { useBodyScrollLock } from '../lib/ui/scroll-lock';
+import { useDialogStack } from '../lib/ui/dialog-stack';
+import { useFocusTrap } from '../lib/ui/focus-trap';
+import { cn } from '../lib/ui/utils';
 import { pushRecent, readRecent } from './editor-prefs';
-import { tileStyle, type Tile } from './tiles';
+import { tileStyle, type Tile } from './canvas/tiles';
 
 const ALL = '__all__';
 const RECENT = '__recent__';

@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 
-import { TURN_ON_CHECK_ICON, WRITE_RULE_ICON } from '../../lib/icons';
-import { cn } from '../../lib/utils';
+import { TURN_ON_CHECK_ICON, WRITE_RULE_ICON } from '../../lib/ui/icons';
+import { cn } from '../../lib/ui/utils';
 
 export type WizardKind = 'write_rule' | 'turn_on_check';
 

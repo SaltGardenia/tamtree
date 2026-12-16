@@ -39,7 +39,7 @@ import {
   personaFormCanSave,
 } from '../../components/create/PersonaFields';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { createPersona, type Persona } from '../../lib/personas';
+import { createPersona, type Persona } from '../../lib/api/personas';
 import { PersonaRailEmpty } from './PersonaRail';
 
 const FORM_ID = 'persona-new-form';

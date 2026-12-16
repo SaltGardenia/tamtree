@@ -75,7 +75,7 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.skillgen_gateway": {"tamtree_server.v1"},
     "tamtree_server.skills_api": {"tamtree_server.v1"},
     "tamtree_server.sync_api": {"tamtree_server.v1"},
-    "tamtree_server.template_io": {"tamtree_server.studio", "tamtree_server.v1"},
+    "tamtree_server.templates.install": {"tamtree_server.studio", "tamtree_server.v1"},
     "tamtree_server.templates_api": {"tamtree_server.v1"},
     "tamtree_server.tools_api": {"tamtree_server.v1"},
     "tamtree_server.turn_try_api": {"tamtree_server.v1"},

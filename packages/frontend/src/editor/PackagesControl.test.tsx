@@ -5,8 +5,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { importSnippet } from '../lib/packages';
-import { ParamPanel } from './ParamPanel';
+import { importSnippet } from '../lib/api/packages';
+import { ParamPanel } from './params/ParamPanel';
 import type { NodeInstance, NodeManifest } from './types';
 
 const manifest = {

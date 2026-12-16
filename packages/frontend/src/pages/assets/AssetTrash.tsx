@@ -45,9 +45,9 @@ import {
   restoreAsset,
   setRetention,
   type Asset,
-} from '../../lib/assets';
+} from '../../lib/api/assets';
 import { DeletesIn } from '../../components/assets/DeletesIn';
-import { clampPage, pageCountOf } from '../../lib/pagination';
+import { clampPage, pageCountOf } from '../../lib/ui/pagination';
 import { useCan } from '../../lib/session';
 
 const PAGE_SIZE = 50;

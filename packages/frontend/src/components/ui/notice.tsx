@@ -1,7 +1,7 @@
 import { Ban, CheckCircle2, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /**
  * One box, four tones, used app-wide — not `/trust`-only. Tone answers

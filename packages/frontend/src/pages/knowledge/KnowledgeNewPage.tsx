@@ -77,12 +77,12 @@ import { StoragePicker, type StorageChoice } from '../../components/knowledge/St
 import { WizardStep, type WizardStepState } from '../../components/knowledge/WizardStep';
 import { Dropzone, type StagedFile } from '../../components/upload/Dropzone';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { ApiError } from '../../lib/api';
-import { formatBytes, getAsset, KNOWLEDGE_FOLDER, uploadAsset } from '../../lib/assets';
-import { listExtensions, type ExtensionFamily } from '../../lib/extensions';
-import { USE_CASES, missingFor, presetFor, type Installed } from '../../lib/knowledgeUseCases';
-import { cn } from '../../lib/utils';
-import { builtinHead, listModelCollections } from '../../lib/model-collections';
+import { ApiError } from '../../lib/api/api';
+import { formatBytes, getAsset, KNOWLEDGE_FOLDER, uploadAsset } from '../../lib/api/assets';
+import { listExtensions, type ExtensionFamily } from '../../lib/api/extensions';
+import { USE_CASES, missingFor, presetFor, type Installed } from '../../lib/knowledge/knowledge-use-cases';
+import { cn } from '../../lib/ui/utils';
+import { builtinHead, listModelCollections } from '../../lib/api/model-collections';
 import {
   DOCUMENT_UPLOAD_ACCEPT,
   DOCUMENT_UPLOAD_ACCEPT_HINT,
@@ -101,7 +101,7 @@ import {
   storedPipeline,
   storedQueryPipeline,
   updateKnowledgeBase,
-} from '../../lib/knowledge';
+} from '../../lib/api/knowledge';
 import { KnowledgeIndexedWithEmpty } from './KnowledgeRail';
 
 /** The two options that are not extensions, because they resolve no source. */

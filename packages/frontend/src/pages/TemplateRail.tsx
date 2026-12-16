@@ -17,9 +17,9 @@ import {
   readinessTone,
   setupMinutesLabel,
   statsAgeLabel,
-} from '../lib/template-card';
-import { safeHref } from '../lib/safe-href';
-import type { CatalogRequires, TemplateDetail } from '../lib/templates';
+} from '../lib/templates/template-card';
+import { safeHref } from '../lib/ui/safe-href';
+import type { CatalogRequires, TemplateDetail } from '../lib/api/templates';
 
 const REQUIRES_LABEL: Record<keyof CatalogRequires, string> = {
   credentials: 'Credentials',

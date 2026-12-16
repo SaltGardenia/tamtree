@@ -16,7 +16,7 @@ import {
   type CanvasNode,
   type MemberCanvasNode,
 } from './convert';
-import { DELEGATE_EDGE_LABEL, memberNodeId } from './members-projection';
+import { DELEGATE_EDGE_LABEL, memberNodeId } from './members/members-projection';
 import type { FlowDefinition, NodeManifest, PortSpec } from './types';
 import { DEFAULT_NODE_SETTINGS } from './types';
 

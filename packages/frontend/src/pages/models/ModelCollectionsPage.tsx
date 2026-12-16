@@ -34,20 +34,20 @@ import {
   collectionFooter,
   collectionMatchesSearch,
   collectionTone,
-} from '../../lib/collection-card';
-import { byKey, byNameThenId, type SortDirection, type SortValue } from '../../lib/compare';
-import { useListPipeline } from '../../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
-import { useListView } from '../../lib/list-view';
+} from '../../lib/models/collection-card';
+import { byKey, byNameThenId, type SortDirection, type SortValue } from '../../lib/ui/compare';
+import { useListPipeline } from '../../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
+import { useListView } from '../../lib/ui/list-view';
 import {
   deleteModelCollection,
   invalidateModelData,
   listModelCollections,
   type ModelCollection,
-} from '../../lib/model-collections';
-import { modalityLabel } from '../../lib/models';
-import { usePinned } from '../../lib/pinned';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/model-collections';
+import { modalityLabel } from '../../lib/api/models';
+import { usePinned } from '../../lib/ui/pinned';
+import { cn } from '../../lib/ui/utils';
 
 const PAGE_SIZE = 24;
 

@@ -24,7 +24,7 @@
  * in the same breath.
  */
 
-import type { CodeLanguage } from '../CodeEditor';
+import type { CodeLanguage } from '../code/CodeEditor';
 
 /**
  * One subscript, quoted the only way that is always correct.

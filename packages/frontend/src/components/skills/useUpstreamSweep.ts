@@ -18,7 +18,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-import { checkSkillUpstream, type Skill } from '../../lib/skills';
+import { checkSkillUpstream, type Skill } from '../../lib/api/skills';
 
 /**
  * How many checks are in flight at once. The 24 h throttle makes the steady

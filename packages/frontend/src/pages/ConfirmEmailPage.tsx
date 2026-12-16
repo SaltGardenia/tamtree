@@ -14,8 +14,8 @@ import { Link, useSearchParams } from 'react-router';
 
 import { Button, Notice } from '../components/ui';
 import { usePageHeader } from '../layouts/AppShell';
-import { confirmEmailChange, errorText } from '../lib/account';
-import { ApiError } from '../lib/api';
+import { confirmEmailChange, errorText } from '../lib/api/account';
+import { ApiError } from '../lib/api/api';
 
 export function ConfirmEmailPage() {
   const [params] = useSearchParams();

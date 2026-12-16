@@ -14,13 +14,13 @@ import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button, Menu, MenuContent, MenuItem, MenuTrigger, Modal, Textarea } from '../../components/ui';
-import { flowSuitesKey, getFlowSuites } from '../../lib/evals';
+import { flowSuitesKey, getFlowSuites } from '../../lib/api/evals';
 import {
   type StepTestResult,
   explainStep,
   proposeStepChange,
   testStep,
-} from '../../lib/flows';
+} from '../../lib/api/flows';
 import { describeLine, diffValues } from './attempt-diff';
 
 /** Cases a proposal is tried on before it is shown. */

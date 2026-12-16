@@ -3,8 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { AgentUpdate, AgentVersionDetail, AgentVersionSummary } from '../../lib/agents';
-import { updateAgent } from '../../lib/agents';
+import type { AgentUpdate, AgentVersionDetail, AgentVersionSummary } from '../../lib/api/agents';
+import { updateAgent } from '../../lib/api/agents';
 import { AgentVersionHistoryWidget } from './AgentVersionHistory';
 
 /** Matches the innermost element whose whole text (across the `<time>` it

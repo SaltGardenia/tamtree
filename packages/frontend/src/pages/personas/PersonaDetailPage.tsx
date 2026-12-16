@@ -50,8 +50,8 @@ import {
   type PersonaFormState,
 } from '../../components/create/PersonaFields';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { listAgents } from '../../lib/agents';
-import { deletePersona, listPersonas, updatePersona, type Persona } from '../../lib/personas';
+import { listAgents } from '../../lib/api/agents';
+import { deletePersona, listPersonas, updatePersona, type Persona } from '../../lib/api/personas';
 import { PersonaRail } from './PersonaRail';
 
 const FORM_ID = 'persona-detail-form';

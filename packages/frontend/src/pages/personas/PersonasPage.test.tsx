@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { Persona } from '../../lib/personas';
+import type { Persona } from '../../lib/api/personas';
 import { PersonasPage } from './PersonasPage';
 
 const persona = (overrides: Partial<Persona>): Persona => ({

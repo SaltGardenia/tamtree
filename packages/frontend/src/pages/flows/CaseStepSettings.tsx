@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { Button, Input } from '../../components/ui';
 import { issueText } from '../../components/evals/CaseIssuesNotice';
 import type { NodeInstance, NodeManifest } from '../../editor/types';
-import type { CaseIssue } from '../../lib/evals';
+import type { CaseIssue } from '../../lib/api/evals';
 import { type CaseForm, effectiveParams, keepStepNow, valueText } from './flow-case-form';
 
 const SELECT = 'rounded border border-line-2 bg-surface px-2 py-1.5 text-sm';

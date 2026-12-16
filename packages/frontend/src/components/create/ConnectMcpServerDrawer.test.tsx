@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { McpServer } from '../../lib/tools';
+import type { McpServer } from '../../lib/api/tools';
 import { ConnectMcpServerDrawer } from './ConnectMcpServerDrawer';
 
 const server = (overrides: Partial<McpServer>): McpServer => ({

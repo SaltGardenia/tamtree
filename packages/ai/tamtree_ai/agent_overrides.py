@@ -23,7 +23,7 @@ the same record read as *ids* instead:
 - **"Used by"** (`GET /api/agents/{id}/usage`) says which sections each crew
   changes. `overridden_sections` answers that, from `OVERRIDE_SECTIONS`.
   The editor reads the same grouping from
-  `packages/frontend/src/editor/override-sections.json`; a server test
+  `packages/frontend/src/editor/params/override-sections.json`; a server test
   compares the two.
 
 No database here and no langchain: the server imports this from the API
@@ -47,7 +47,7 @@ __all__ = [
 
 #: Each section of the agent cards and the record keys that belong to it, in
 #: the order the editor shows them. Keep in step with
-#: `packages/frontend/src/editor/override-sections.json` (a test compares).
+#: `packages/frontend/src/editor/params/override-sections.json` (a test compares).
 OVERRIDE_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("instructions", ("instructions",)),
     ("model", ("model_profile", "model_tier")),

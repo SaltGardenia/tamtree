@@ -44,7 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui';
-import { CodeEditor, type CodeCaret, type CodeEditorHandle, type CodeLanguage } from '../CodeEditor';
+import { CodeEditor, type CodeCaret, type CodeEditorHandle, type CodeLanguage } from '../code/CodeEditor';
 import { resolveFieldDragKeyLoose, type Catalog } from '../insertpicker/catalog';
 import { useInsertTargetClaim } from './insert-target';
 import { codeInsertStrategy, commitField } from '../insertpicker/insert-strategy';
@@ -53,7 +53,7 @@ import { AccessorChip } from './AccessorChip';
 import { inputAccessor } from './code-accessors';
 import type { CodeDataSources } from './code-data';
 import { clearCodeHeight, readCodeHeight, useLayoutReset, writeCodeHeight } from '../editor-prefs';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { CODE_DEFAULT_PX, clampCodeHeight, codeHeightFromDrag } from './code-layout';
 import { chipContextFromCatalog, computeUses, type ReferenceChip } from './reference-chips';
 import { UsesLine } from './UsesLine';

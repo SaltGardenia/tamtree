@@ -32,7 +32,7 @@ import {
   type CredentialTypeSpec,
   type StoredField,
   type TestConnectionResult,
-} from '../../lib/credentials';
+} from '../../lib/api/credentials';
 import { CredentialSecretFields } from './CredentialFields';
 import { SetupBlocks } from './CredentialSetupBlocks';
 

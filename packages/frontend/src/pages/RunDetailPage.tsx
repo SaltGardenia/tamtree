@@ -85,20 +85,20 @@ import type { SegmentedTabOption } from '../components/ui';
 import { usePageHeader } from '../layouts/AppShell';
 import { crewDefinitionStates, crewTileId } from '../components/runs/crew-node-state';
 import { useRunTree } from '../editor/rundrawer/useRunTree';
-import { isRunInFlight } from '../editor/use-editor-run';
+import { isRunInFlight } from '../editor/run/use-editor-run';
 import { humaniseNodeId, nodeName, parsePath } from '../components/runs/runtree/run-tree';
 import { rowItemLabel, type RunOverallStatus } from '../components/runs/runtree/run-detail';
 import { RunWorkspace } from '../components/runs/runtree/RunWorkspace';
 import { workspaceHeight } from '../components/runs/runtree/workspace-layout';
 import type { Connection, FlowDefinition, NodeManifest } from '../editor/types';
 import { edgeId } from '../editor/convert';
-import type { RunGraphEdge } from '../editor/run-graph';
+import type { RunGraphEdge } from '../editor/run/run-graph';
 import { useRunStream } from '../hooks/useRunStream';
-import { api } from '../lib/api';
-import { useRecordOpen } from '../lib/search';
-import { listEvalSuites, seedCaseFromRun } from '../lib/evals';
-import { runTraceLinks } from '../lib/observability';
-import { downloadJson } from '../lib/download';
+import { api } from '../lib/api/api';
+import { useRecordOpen } from '../lib/api/search';
+import { listEvalSuites, seedCaseFromRun } from '../lib/api/evals';
+import { runTraceLinks } from '../lib/api/observability';
+import { downloadJson } from '../lib/ui/download';
 import { pendingApproval } from '../lib/run-approval';
 import {
   cancelRun,
@@ -108,16 +108,16 @@ import {
   getRunOutput,
   getRunSteps,
   type StepOut,
-} from '../lib/flows';
-import { formatDuration, runDurationMs } from '../lib/format';
-import { createProposal, type CreateProposalBody } from '../lib/proposals';
+} from '../lib/api/flows';
+import { formatDuration, runDurationMs } from '../lib/ui/format';
+import { createProposal, type CreateProposalBody } from '../lib/api/proposals';
 import { parseRunFailure } from '../lib/run-errors';
 import { conversationCrumb, useConversationTurns } from '../lib/run-grouping';
 /* `runUsage` and its `TERMINAL_RUN` moved to `components/runs/`, so the
    editor's drawer reports the same cost this page does rather than a second
    arithmetic that agrees until it doesn't. */
 import { runUsage, TERMINAL_RUN } from '../components/runs/run-usage';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 /** A stable empty for the run's wiring while it is loading, or where the
  *  version that ran can no longer be fetched. Module-level so it keeps its

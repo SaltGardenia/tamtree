@@ -26,16 +26,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Badge, Button, CARD_TABLE_VIEW_OPTIONS, CardGrid, ConfirmDialog, CountChip, EmptyState, EntityCard, EntityCardSkeleton, FilterBar, FilterChip, IdentityTile, LIST_PAGE_FRAME, ListToolbar, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, PageHeader, Pagination, Skeleton, SortableTh, SortChip, StatStrip, StatTile, TabCount, Table, TableFrame, Tabs, TabsList, TabsTrigger, Timestamp, Tooltip, Td, Th, Tr, ViewToggle, useToast, TdDate } from '../../components/ui';
-import { byKey, byNameThenId, timeValue, type SortDirection, type SortValue } from '../../lib/compare';
-import { useListPipeline } from '../../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
-import { useListView } from '../../lib/list-view';
+import { byKey, byNameThenId, timeValue, type SortDirection, type SortValue } from '../../lib/ui/compare';
+import { useListPipeline } from '../../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
+import { useListView } from '../../lib/ui/list-view';
 import {
   type KnowledgeBase,
   deleteKnowledgeBase,
   knowledgeBasesRefetchInterval,
   listKnowledgeBases,
-} from '../../lib/knowledge';
+} from '../../lib/api/knowledge';
 import {
   kbActivity,
   kbCountChips,
@@ -44,9 +44,9 @@ import {
   kbHref,
   kbIsStale,
   kbMatchesSearch,
-} from '../../lib/knowledge-card';
-import { usePinned } from '../../lib/pinned';
-import { cn } from '../../lib/utils';
+} from '../../lib/knowledge/knowledge-card';
+import { usePinned } from '../../lib/ui/pinned';
+import { cn } from '../../lib/ui/utils';
 
 type TabKey = 'all' | 'working' | 'attention' | 'stale';
 

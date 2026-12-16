@@ -28,10 +28,10 @@
  *   it existed.
  */
 
-import type { ContractField, StepContract } from '../../lib/flows';
-import { refKey, stepSource } from '../pill-types';
+import type { ContractField, StepContract } from '../../lib/api/flows';
+import { refKey, stepSource } from '../params/pill-types';
 import type { NodeManifest, VariableSpec } from '../types';
-import type { UpstreamRef } from '../upstream-ref';
+import type { UpstreamRef } from '../params/upstream-ref';
 import type { Catalog, CatalogField, CatalogStep } from './catalog';
 
 const KNOWN_TYPES = new Set<CatalogField['type']>([

@@ -12,7 +12,7 @@
  * `insert-strategy.ts`, knows Code exists.
  */
 
-import type { RefSource } from '../pill-types';
+import type { RefSource } from '../params/pill-types';
 import type { NodeManifest } from '../types';
 
 export interface CatalogField {
@@ -35,7 +35,7 @@ export interface CatalogStep {
   name: string;
   /** The manifest's own words — "Webhook", "HTTP", "Edit Fields". */
   kindLabel: string;
-  // `tileFor` only reads `category` and `kind` (see `editor/tiles.ts`) — the
+  // `tileFor` only reads `category` and `kind` (see `editor/canvas/tiles.ts`) — the
   // spec's `NodeManifest` pick also names `type`, but no such field exists on
   // `NodeManifest`; this is the field `tileFor` actually consumes.
   manifest: Pick<NodeManifest, 'category' | 'kind'>;
