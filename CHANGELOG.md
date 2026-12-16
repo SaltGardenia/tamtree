@@ -22,6 +22,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
   now include the folder, for example `tamtree_ai.crew.harness` instead of
   `tamtree_ai.harness`. Update any log filter that names one.
 
+### Fixed
+
+- **Cancelling a workflow run now always ends it `cancelled`.** A cancel that
+  arrived while a step was running, or just as the run reached an approval
+  step, could end the run `failed` instead. Worse, if that step's error
+  handling was set to continue or to an error output, the run kept going and
+  ran the rest of the workflow. Such a cancel now stops the run and marks it
+  `cancelled`, like any other cancel.
+
 ### Security
 
 - **`tamtree db provision-roles` no longer puts passwords in the database's
