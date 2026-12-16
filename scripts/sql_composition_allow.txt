@@ -52,8 +52,8 @@ packages/server/tamtree_server/studio.py:list_runs  runs_page_sql() over keyset 
 packages/server/tamtree_server/studio.py:list_runs_grouped  _stream_after() builds a predicate from constant column names; cursor bound
 packages/server/tamtree_server/studio.py:list_trigger_attention  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/template_collisions.py:_existing_names  table name chosen by the caller from code constants
-packages/server/tamtree_server/template_io.py:_install_template_package.add_content_version  table and version table looked up from a local constant mapping
-packages/server/tamtree_server/template_io.py:export_flow_package._rows  callers pass constant SQL
+packages/server/tamtree_server/templates/install.py:_Installer.add_content_version  table and version table looked up from a local constant mapping
+packages/server/tamtree_server/templates/export.py:_rows  callers pass constant SQL
 packages/server/tamtree_server/tools_api.py:list_tools  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/v1.py:list_approvals  _correlation_predicates gives fixed fragments; values bound
 packages/server/tamtree_server/v1.py:list_flows  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
