@@ -22,6 +22,13 @@ section as the GitHub Release notes (see `RELEASING.md`).
   turns are ordinary runs: they show in **Runs**, count against your budgets,
   and ask for approval like any crew. The suggestion chips under the Trust
   page's summary open Ask with their question typed in.
+- **Ask is clearer when things go wrong, and you can stop it.** Each message
+  now shows once instead of twice. An empty topic offers a few starter
+  questions for the page you are on, and the agents you used lately, instead of
+  listing every agent. When a turn fails because the model key was refused, the
+  model is missing, or a budget ran out, Ask shows what happened with a link to
+  **Models** or **Budgets** and a **Retry** button. While a turn runs, the send
+  button becomes **Stop** (when the box is empty) and cancels the run.
 - **Crew members can remember their earlier work.** A crew's lead has a new
   setting, **Members remember**: *Nothing* (the default, as before) or
   *Their earlier work in this crew*, which gives each member one ongoing

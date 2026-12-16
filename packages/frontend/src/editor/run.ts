@@ -161,7 +161,13 @@ export type ChatItem =
       detail: string | null;
       iteration: number;
     })
-  | (ChatItemBase & { type: 'banner'; status: 'succeeded' | 'failed' | 'cancelled'; message?: string })
+  | (ChatItemBase & {
+      type: 'banner';
+      status: 'succeeded' | 'failed' | 'cancelled';
+      message?: string;
+      /** The failed run's taxonomy code, so a panel can offer the next step. */
+      errorCode?: string;
+    })
   // A question the crew asked (`request_human_input`), kept in the transcript
   // so the person can see what each reply answered. While it is open the live
   // banner under the list asks it; once answered, the list shows it, with the
@@ -738,12 +744,28 @@ function blameNode(
   };
 }
 
+export interface ApplyRunEventOptions {
+  /** Rewrites a `human_message` echo before it is matched with the optimistic
+   *  copy. Ask passes one that drops the lines its server adds to each message,
+   *  so the echo equals what the person typed and the two bubbles become one. */
+  normalizeEcho?: (content: string) => string;
+}
+
 /** Fold one SSE `data:` payload (already JSON-parsed) into the progress —
  *  issues-manual #5: sorted back into true wire order before returning, since
  *  an SSE reconnect/retry/replay can hand this one event's payload to the
  *  reducer out of the order the worker actually produced it in. */
 export function applyRunEvent(progress: RunProgress, data: unknown): RunProgress {
-  const next = applyRunEventUnsorted(progress, shiftWireSeq(data, progress.seqBase ?? 0));
+  return applyRunEventWith(progress, data, {});
+}
+
+/** `applyRunEvent` with the caller's own echo handling. */
+export function applyRunEventWith(
+  progress: RunProgress,
+  data: unknown,
+  options: ApplyRunEventOptions,
+): RunProgress {
+  const next = applyRunEventUnsorted(progress, shiftWireSeq(data, progress.seqBase ?? 0), options);
   return next.messages === progress.messages
     ? next
     : { ...next, messages: sortChatItems(next.messages) };
@@ -757,7 +779,11 @@ function shiftWireSeq(data: unknown, base: number): unknown {
   return typeof seq === 'number' && seq > 0 ? { ...data, seq: seq + base } : data;
 }
 
-function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgress {
+function applyRunEventUnsorted(
+  progress: RunProgress,
+  data: unknown,
+  options: ApplyRunEventOptions,
+): RunProgress {
   if (!isKnownEvent(data)) return progress;
   switch (data.event) {
     case 'step_start':
@@ -862,6 +888,7 @@ function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgres
             type: 'banner',
             status: 'failed',
             message: data.message,
+            errorCode: data.error_code,
           },
         ],
       };
@@ -948,7 +975,9 @@ function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgres
       };
     }
     case 'human_message': {
-      const content = parseHumanContent(data.content);
+      const content = (options.normalizeEcho ?? ((text: string) => text))(
+        parseHumanContent(data.content),
+      );
       return {
         ...progress,
         status: 'running',

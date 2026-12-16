@@ -10,7 +10,7 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageCirclePlus, Send } from 'lucide-react';
+import { MessageCirclePlus, Send, Square } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button, Textarea } from '../components/ui';
@@ -22,7 +22,7 @@ import {
 } from '../editor/chat/ChatBubbles';
 import { loadTurnTraces, reopenConversation } from '../editor/chat/history';
 import {
-  applyRunEvent,
+  applyRunEventWith,
   continueRunProgress,
   idleChatProgress,
   newRunProgress,
@@ -43,9 +43,17 @@ import {
   type AssistantSession,
   type PageHint,
 } from '../lib/assistant';
-import { newClientMessageId, type HumanDecision, type QueuedMessage } from '../lib/conversations';
-import { getConversation } from '../lib/flows';
+import {
+  newClientMessageId,
+  retryConversationTurn,
+  type HumanDecision,
+  type QueuedMessage,
+} from '../lib/conversations';
+import { cancelRun, getConversation } from '../lib/flows';
 import { cn } from '../lib/utils';
+import { AskErrorCard } from './AskErrorCard';
+import { pullErrorCard } from './errors';
+import { recentAgents, rememberMentions, starters } from './starters';
 
 export interface AskChatProps {
   /** Typed into the composer each time it changes. */
@@ -55,6 +63,10 @@ export interface AskChatProps {
 }
 
 const SESSIONS_KEY = ['assistant-sessions'];
+
+/** The server adds its context lines to each message; the echo is matched
+ *  with what the person typed, so they go before the match. */
+const askRunOptions = { normalizeEcho: stripAskContext };
 
 function userItem(content: string, seq: number): ChatItem {
   return { id: `optimistic-${Date.now()}`, seq, type: 'user', content };
@@ -88,6 +100,8 @@ export function AskChat({ question, page }: AskChatProps) {
   const [queued, setQueued] = useState<QueuedMessage[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [draft, setDraft] = useState(question ?? '');
   const [caret, setCaret] = useState(0);
   const [pick, setPick] = useState(0);
@@ -117,7 +131,9 @@ export function AskChat({ question, page }: AskChatProps) {
         return;
       }
       setProgress((current) =>
-        current && current.runId === activeRunIdRef.current ? applyRunEvent(current, data) : current,
+        current && current.runId === activeRunIdRef.current
+          ? applyRunEventWith(current, data, askRunOptions)
+          : current,
       );
     },
     onTerminal: () => {
@@ -199,6 +215,7 @@ export function AskChat({ question, page }: AskChatProps) {
               : { ...idleChatProgress(), chatStatus: 'running', messages: [userItem(content, 1)] },
           );
         }
+        if (content) rememberMentions(content);
         const accepted = await postAssistantMessage(current.id, {
           ...body,
           client_message_id: newClientMessageId(),
@@ -229,6 +246,35 @@ export function AskChat({ question, page }: AskChatProps) {
     },
     [page, queryClient, session],
   );
+
+  const retry = async () => {
+    const runId = progressRef.current?.runId;
+    if (!session || !runId || retrying) return;
+    setRetrying(true);
+    setError(null);
+    try {
+      const resumed = await retryConversationTurn(session.conversation_id, runId);
+      setProgress((was) => (was ? continueRunProgress(resumed.run_id, was) : was));
+      setActiveRunId(resumed.run_id);
+    } catch (cause: unknown) {
+      setError(runTriggerErrorMessage(cause));
+    } finally {
+      setRetrying(false);
+    }
+  };
+
+  const stop = async () => {
+    const runId = activeRunIdRef.current;
+    if (!runId || stopping) return;
+    setStopping(true);
+    try {
+      await cancelRun(runId);
+    } catch (cause: unknown) {
+      setError(runTriggerErrorMessage(cause));
+    } finally {
+      setStopping(false);
+    }
+  };
 
   const roster = assistant.data?.agents ?? [];
   const typing = mentionAtCaret(draft, caret);
@@ -286,15 +332,20 @@ export function AskChat({ question, page }: AskChatProps) {
     }
   };
 
-  const items = useMemo(
+  const { items, card } = useMemo(
     () =>
-      (progress?.messages ?? []).map((item) =>
-        item.type === 'user' && typeof item.content === 'string'
-          ? { ...item, content: stripAskContext(item.content) }
-          : item,
+      pullErrorCard(
+        (progress?.messages ?? []).map((item) =>
+          item.type === 'user' && typeof item.content === 'string'
+            ? { ...item, content: stripAskContext(item.content) }
+            : item,
+        ),
       ),
     [progress?.messages],
   );
+  const running = progress?.chatStatus === 'running' && activeRunId !== null;
+  const recents = useMemo(() => recentAgents(roster), [roster]);
+  const starterCards = useMemo(() => starters(page), [page]);
   const awaiting = progress?.awaitingHuman ?? null;
   const topics = sessions.data ?? [];
 
@@ -335,20 +386,47 @@ export function AskChat({ question, page }: AskChatProps) {
       </div>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        {items.length ? (
+        {items.length || card ? (
           <>
             <ChatMessageList items={items} />
             <QueuedMessages items={queued} />
           </>
         ) : (
-          <div className="flex flex-col gap-2 py-6 text-sm text-ink-3">
+          <div className="flex flex-col gap-3 py-6 text-sm text-ink-3">
             <p className="font-semibold text-ink">Ask anything about this workspace.</p>
+            <div className="flex flex-col gap-2">
+              {starterCards.map((starter) => (
+                <button
+                  key={starter.label}
+                  type="button"
+                  className="rounded-md border border-line-2 px-3 py-2 text-left text-ink hover:bg-hover"
+                  onClick={() => {
+                    setDraft(starter.text);
+                    setCaret(starter.text.length);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  {starter.label}
+                </button>
+              ))}
+            </div>
+            {recents.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Recently:</span>
+                {recents.map((agent) => (
+                  <button
+                    key={agent.id}
+                    type="button"
+                    className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-xs text-brand-ink"
+                    onClick={() => insert(agent.handle)}
+                  >
+                    @{agent.handle}
+                  </button>
+                ))}
+              </div>
+            )}
             <p>
-              Type <span className="font-mono">@</span> to hand work to an agent
-              {roster.length ? ` (${roster.map((a) => `@${a.handle}`).join(', ')})` : ''}. Each
-              agent remembers its own earlier work with you.
-            </p>
-            <p>
+              Type <span className="font-mono">@</span> to bring in an agent.{' '}
               <span className="font-mono">/new</span> starts a new topic,{' '}
               <span className="font-mono">/resume</span> goes back to the last one.
             </p>
@@ -373,6 +451,14 @@ export function AskChat({ question, page }: AskChatProps) {
               onEdit={(edited_args) => void post({ decision: 'edit', edited_args })}
             />
           </div>
+        )}
+        {card && (
+          <AskErrorCard
+            advice={card.advice}
+            message={card.message}
+            retrying={retrying}
+            onRetry={() => void retry()}
+          />
         )}
         {error && (
           <p role="alert" className="mt-2 text-sm text-danger-ink">
@@ -436,9 +522,23 @@ export function AskChat({ question, page }: AskChatProps) {
         />
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="text-xs text-ink-3">Enter sends, Shift+Enter adds a line.</span>
-          <Button type="submit" size="sm" disabled={pending || !draft.trim()} aria-label="Send">
-            <Send className="h-4 w-4" aria-hidden />
-          </Button>
+          {running && !draft.trim() ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={stopping}
+              aria-label="Stop"
+              title="Stop this turn"
+              onClick={() => void stop()}
+            >
+              <Square className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : (
+            <Button type="submit" size="sm" disabled={pending || !draft.trim()} aria-label="Send">
+              <Send className="h-4 w-4" aria-hidden />
+            </Button>
+          )}
         </div>
       </form>
     </div>

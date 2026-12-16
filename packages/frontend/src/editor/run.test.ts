@@ -2,7 +2,9 @@ import { describe, expect, it, afterEach } from 'vitest';
 
 import {
   applyRunEvent,
+  applyRunEventWith,
   continueRunProgress,
+  idleChatProgress,
   newRunProgress,
   setRunClock,
   waitingLabel,
@@ -724,5 +726,31 @@ describe('step_waiting', () => {
     // The deadline is stamped a few seconds after the step suspended.
     expect(until('2026-09-28T11:00:04Z')).toBe('Waiting for callback · 60 min left');
     expect(until('2026-09-28T10:00:20Z')).toBe('Waiting for callback · 1 min left');
+  });
+});
+
+describe('applyRunEventWith normalizeEcho', () => {
+  const echo = (text: string) => text.replace(/\n*<ask-context>[\s\S]*<\/ask-context>$/, '');
+  const sent = (content: string) => ({
+    ...idleChatProgress(),
+    messages: [{ id: 'optimistic-1', seq: 1, type: 'user' as const, content }],
+  });
+
+  it('merges the optimistic bubble with an echo carrying server context lines', () => {
+    const next = applyRunEventWith(
+      sent('test'),
+      { event: 'human_message', seq: 3, content: 'test\n\n<ask-context>\nPage: /runs/1\n</ask-context>' },
+      { normalizeEcho: echo },
+    );
+    expect(next.messages.filter((m) => m.type === 'user')).toHaveLength(1);
+  });
+
+  it('without the hook the two never match, so Ask must pass it', () => {
+    const next = applyRunEvent(sent('test'), {
+      event: 'human_message',
+      seq: 3,
+      content: 'test\n\n<ask-context>\nPage: /runs/1\n</ask-context>',
+    });
+    expect(next.messages.filter((m) => m.type === 'user')).toHaveLength(2);
   });
 });

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as assistant from '../lib/assistant';
+import * as flows from '../lib/flows';
 import { AskChat } from './AskChat';
 
 vi.mock('../lib/assistant', async (importActual) => ({
@@ -12,6 +13,23 @@ vi.mock('../lib/assistant', async (importActual) => ({
   createAssistantSession: vi.fn(),
   postAssistantMessage: vi.fn(),
 }));
+
+vi.mock('../lib/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/flows')>()),
+  cancelRun: vi.fn(),
+}));
+
+class LiveEventSource {
+  static last: LiveEventSource | null = null;
+  listeners: Record<string, (event: MessageEvent) => void> = {};
+  constructor() {
+    LiveEventSource.last = this;
+  }
+  addEventListener(name: string, fn: (event: MessageEvent) => void) {
+    this.listeners[name] = fn;
+  }
+  close() {}
+}
 
 const session = {
   id: 'sess-1',
@@ -106,5 +124,34 @@ describe('AskChat', () => {
     fireEvent.keyDown(box(), { key: 'Enter' });
     expect(assistant.postAssistantMessage).not.toHaveBeenCalled();
     expect(box().value).toBe('');
+  });
+
+  it('shows starter cards, not the roster, on an empty topic', async () => {
+    renderChat({ page: { path: '/runs/r-1', title: 'Run 3f2a' } });
+    await waitFor(() => expect(assistant.getAssistant).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Explain this run' })).toBeTruthy();
+    expect(screen.queryByText(/@research/)).toBeNull();
+    expect(screen.queryByText(/@billing/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Explain this run' }));
+    expect(box().value).toContain('Explain this run');
+  });
+
+  it('suggests agents the person used recently', async () => {
+    localStorage.setItem('tamtree.ask.recent-agents', JSON.stringify(['billing']));
+    renderChat();
+    expect(await screen.findByRole('button', { name: '@billing' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '@research' })).toBeNull();
+    localStorage.clear();
+  });
+
+  it('turns Send into Stop while a turn runs, and cancels the run', async () => {
+    vi.stubGlobal('EventSource', LiveEventSource as unknown as typeof EventSource);
+    vi.mocked(flows.cancelRun).mockResolvedValue({ run_id: 'run-1' });
+    renderChat();
+    fireEvent.change(box(), { target: { value: 'long task' } });
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    const stop = await screen.findByRole('button', { name: 'Stop' });
+    fireEvent.click(stop);
+    await waitFor(() => expect(flows.cancelRun).toHaveBeenCalledWith('run-1'));
   });
 });
