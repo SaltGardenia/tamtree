@@ -67,7 +67,6 @@ import {
 } from '../../lib/api/flows';
 import { pendingApproval } from '../../lib/run-approval';
 import { parseRunFailure } from '../../lib/run-errors';
-import { convergeLanes } from './edge-lanes';
 import { reconnectEdges } from './edge-reconnect';
 import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
 import { RunPlanPanel } from '../run/RunPlanPanel';
@@ -81,7 +80,7 @@ import { AddMemberDialog, type CrewPick, type MemberSeed } from '../members/AddM
 import { NewMemberAgentDialog } from '../members/NewMemberAgentDialog';
 import { CanvasActionsProvider } from './canvas-actions';
 import { DrillInProvider, drillInTarget, type TrailStep } from '../subflow/drill-in';
-import { SubflowGroupNode, SUBFLOW_HEADER_CLASS } from './SubflowGroupNode';
+import { SubflowGroupNode } from './SubflowGroupNode';
 import { childFlowId, isChildFlowStep } from '../subflow/subflow-nodes';
 import {
   childPositionFor,
@@ -91,10 +90,8 @@ import {
   projectSubflow,
   subflowNodeId,
   type FrameOrigin,
-  type SubflowRefusal,
 } from '../subflow/subflow-projection';
 import { readExpandedSteps, writeExpandedSteps } from '../subflow/subflow-expansion';
-import type { SubflowGroupNodeType } from '../subflow/subflow-types';
 import { useNavigate } from 'react-router';
 
 import { EDGE_TYPES } from './DataEdge';
@@ -104,14 +101,12 @@ import {
   insertEligibility,
   insertLayout,
   insertPorts,
-  isInsertableEdge,
   spliceEdges,
   type EdgeInsertTarget,
 } from './edge-insert';
 import { bridgeEdges } from '../delete-heal';
 import { dropEdge, dropEligibility, portDrop, type ConnectEndState, type PortDrop } from './drop-connect';
 import { replaceEligibility, replaceNode } from '../replace-node';
-import { edgePortLabel } from './edge-run-state';
 import { useDockOpen } from '../editor-prefs';
 import { isEditableTarget, useEscapeChain } from './keyboard';
 import { ReadOnlyCanvasPill, type ReadOnlyPillContent } from './ReadOnlyCanvasPill';
@@ -144,7 +139,6 @@ import {
   type CanvasNode,
   MEMBER_NODE_TYPE,
   type MemberCanvasNode,
-  type MemberGhostCanvasNode,
 } from '../convert';
 import { isEmptyOverlay, overlayChangeCount, proposalOverlay } from '../composer/proposal';
 import { CREW_LEAD_TYPES, type FlowLintIssue } from '../flow-lint';
@@ -179,6 +173,13 @@ import { StepSettingsHistory } from '../history/StepSettingsHistory';
 import type { StepHistoryControls } from '../steppanel/StepPanelHeader';
 import { useCrewLayout } from './crew-layout';
 import { useFlowLint } from './use-flow-lint';
+import {
+  displayEdgesOf,
+  displayNodesOf,
+  handleName,
+  type DisplayNode,
+  type SubflowFrame,
+} from './display-graph';
 import { mergeMemberDims, partitionCanvasChanges, type MemberDims } from '../members/member-dims';
 import {
   addMember,
@@ -251,7 +252,6 @@ import { EditorSidePanel, ChildDraft, RunPlanDock } from './EditorSidePanel';
 
 /** The crew canvas renders two node variants: real flow nodes and the synthetic
  *  member projection (the latter never enters the serialized graph). */
-type DisplayNode = CanvasNode | MemberCanvasNode | MemberGhostCanvasNode | SubflowGroupNodeType;
 
 /** How long the canvas animates an expand or a collapse for. A shade past the
  *  `moderate` token the transition itself runs on, so the class outlives the
@@ -282,14 +282,6 @@ const VIEWING_RUN_NOTE = 'A past run, shown as it ran. Edit the flow with this r
  *  memo that depends on one re-run forever. */
 const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
 
-/** Why a frame refused to open, in the words the canvas uses. Short, because
- *  it sits on a 72px tile; the reason is the useful half, not the apology. */
-const REFUSAL_TEXT: Record<SubflowRefusal, string> = {
-  cycle: 'runs this flow',
-  'too-large': 'too big to open here',
-  empty: 'no steps yet',
-};
-
 /** How many nodes the display graph has to hold before React Flow starts
  *  culling off-screen ones. Above a parent's own tiles plus one full-size
  *  expanded frame (100), so the ordinary case — and the single-frame case the
@@ -310,11 +302,6 @@ const DROP_OFFSET = { x: TILE_SIZE / 2, y: TILE_SIZE / 2 };
  *  Same 1 s `RunDetailPage` uses on the same `['run', id]` key — the two
  *  surfaces read one run, so they should notice it finishing at one speed. */
 const PINNED_RUN_POLL_MS = 1000;
-
-function handleName(handle: string | null | undefined, prefix: 'in-' | 'out-'): string {
-  if (!handle) return 'main';
-  return handle.startsWith(prefix) ? handle.slice(prefix.length) : handle;
-}
 
 /* Moved `isEditableTarget` to `keyboard.ts`, beside the Escape chain that
    needs it: "did this keystroke land in a text field" is a rule about the
@@ -3427,21 +3414,7 @@ function FlowCanvasInner({
      rather than dropped: a step that cannot expand has to say why, or the
      affordance just looks broken. */
   const subflowGraph = useMemo(() => {
-    const frames = new Map<
-      string,
-      | {
-          kind: 'expanded';
-          width: number;
-          height: number;
-          childFlowId: string;
-          childName: string;
-          steps: number;
-          unpublishedChanges: boolean;
-          dirty: boolean;
-          lockedBy: string | null;
-        }
-      | { kind: 'refused'; reason: SubflowRefusal }
-    >();
+    const frames = new Map<string, SubflowFrame>();
     const projected: DisplayNode[] = [];
     const projectedEdges: Edge[] = [];
 
@@ -3784,261 +3757,64 @@ function FlowCanvasInner({
     () => crewMemberGraph(definition.flow_type, nodes, crewLayout),
     [definition.flow_type, nodes, crewLayout],
   );
-  const displayNodes = useMemo<DisplayNode[]>(() => {
-    /* An expanded step becomes the frame: same node, same id, same handles,
-       re-typed and sized. Nothing about its edges changes, because they were
-       attached to the node and not to the tile. Real nodes stay first in the
-       array, which is also React Flow's parent-before-child requirement for
-       the projected children appended after them. */
-    const withFrames = nodes.map((rawNode): DisplayNode => {
-            /* The reflow, and the only place it is applied to a parent's node:
-               everything downstream — the frame swap, the proposal marks, the
-               projected children that hang off `parentId` — reads the shifted
-               position from here. Children need no shift of their own; their
-               positions are relative to the frame they sit in, so they travel
-               with it (`projectSubflow`). */
-            const offset = offsetOf(nodeOffsets, rawNode.id);
-            const node: CanvasNode =
-              offset.x === 0 && offset.y === 0
-                ? rawNode
-                : { ...rawNode, position: toDisplay(rawNode.position, offset) };
-            const expandable =
-              isChildFlowStep(node.data.instance.type) &&
-              Boolean(childFlowId(node.data.instance.type, node.data.instance.params));
-            const frame = subflowGraph.frames.get(node.id);
-            if (!frame || frame.kind !== 'expanded') {
-              /* Collapsed, or expanded-but-refused: still a tile, and it still
-                 needs the pill that opens it. */
-              /* A dirty child that has been *collapsed* is the case this
-                 exists for. Its edits are real and on screen nowhere — without
-                 a mark on the tile there is no evidence unsaved work exists at
-                 all, and the author would reload and lose it. */
-              const childId = childFlowId(node.data.instance.type, node.data.instance.params);
-              const childDirty = Boolean(childId && docRegistry.get(childId)?.dirty);
-              return expandable
-                ? {
-                    ...node,
-                    data: {
-                      ...node.data,
-                      childDirty,
-                      expansion: {
-                        expanded: expandedSteps.has(node.id),
-                        onToggle: () => toggleExpanded(node.id),
-                        refused: frame?.kind === 'refused' ? REFUSAL_TEXT[frame.reason] : undefined,
-                      },
-                    },
-                  }
-                : node;
-            }
-            const closing = collapsing.has(node.id);
-            return {
-              ...node,
-              type: 'subflowGroup',
-              /* Down to a tile while it is shutting, so the box travels instead
-                 of vanishing. The swap to a real tile happens at the end of
-                 that, between two boxes of the same size. */
-              width: closing ? TILE_SIZE : frame.width,
-              height: closing ? TILE_SIZE : frame.height,
-              /* A frame is far bigger than the tile it replaces, so it will
-                 overlap whatever sat beside the step. Neighbours are not moved
-                 (v1 does no auto-relayout), which means one of the two has to
-                 win the overlap — and it has to be the frame, or a neighbour
-                 paints over the frame's own header and the collapse button
-                 becomes unclickable. */
-              zIndex: 1,
-              /* The header is the only drag handle, so a finger anywhere else
-                 inside the frame pans the canvas instead of moving the step. */
-              dragHandle: `.${SUBFLOW_HEADER_CLASS}`,
-              data: {
-                ...node.data,
-                subflow: {
-                  childFlowId: frame.childFlowId,
-                  childName: frame.childName,
-                  steps: frame.steps,
-                  unpublishedChanges: frame.unpublishedChanges,
-                  dirty: frame.dirty,
-                  lockedBy: frame.lockedBy,
-                  closing,
-                  onCollapse: () => toggleExpanded(node.id),
-                },
-              },
-            } as SubflowGroupNodeType;
-          });
-
-    /* What a pending proposal — or the one just applied — says about each
-       real tile. Display-only, like the ghosts below: writing a mark that lives
-       for one decision into `nodes` state would put it on the path every save
-       runs through. */
-    const marked =
-      proposalView || appliedNodes.size > 0
-        ? withFrames.map((node): DisplayNode => {
-            const mark =
-              proposalView?.nodes.get(node.id) ??
-              (appliedNodes.has(node.id) ? ('applied' as const) : undefined);
-            /* The cast is the same one the frame swap above needs: TypeScript
-               will not distribute a spread across a union of node types, and
-               every member of that union carries `data`. */
-            return mark ? ({ ...node, data: { ...node.data, proposed: mark } } as DisplayNode) : node;
-          })
-        : withFrames;
-
-    if (
-      memberGraph.nodes.length === 0 &&
-      subflowGraph.nodes.length === 0 &&
-      ghostGraph.nodes.length === 0
-    ) {
-      return marked;
-    }
-    return [
-      ...marked,
-      /* A ghost is out of `nodes` state, so the effect that dims everything
-         a hovered change row does *not* name never reaches it. Same set, applied
-         here. */
-      ...ghostGraph.nodes.map((node) =>
-        changeScope && !changeScope.has(node.id)
-          ? { ...node, data: { ...node.data, outOfScope: true } }
-          : node,
-      ),
-      /* Same two flags the member projection needs below, and for the same
-         reason: React Flow cannot reconcile state for nodes that are not in
-         `useNodesState`. `selected` is the one added for editable frames — a projected node is
-         re-made every render with no flag, so without stamping it the tile
-         never lights up, `onSelectionChange` never reports it, and anything
-         reading `selectedIds` (⌘-click, the marquee, "Move into a loop")
-         behaves as though the child's steps were not selected at all. */
-      ...subflowGraph.nodes.map((node) => {
-        const dims = memberDims[node.id];
-        const live = liveChildPositions[node.id];
-        /* Faded out while their frame shuts. They cannot be *unmounted*
-           gracefully — no transition survives that — so they are taken to zero
-           first and removed once they are already invisible. */
-        const parent = parseSubflowNodeId(node.id)?.stepId;
-        const closing = parent !== undefined && collapsing.has(parent);
-        return {
-          ...node,
-          selected: selectedIds.includes(node.id) || node.id === selectedId,
-          ...(live ? { position: live } : {}),
-          ...(dims ? { measured: dims } : {}),
-          ...(closing ? { style: { ...node.style, opacity: 0 } } : {}),
-        };
+  const displayNodes = useMemo(
+    () =>
+      displayNodesOf({
+        nodes,
+        nodeOffsets,
+        memberGraph,
+        selectedId,
+        selectedIds,
+        memberDims,
+        lintByNode,
+        runGraphState,
+        liveChildPositions,
+        subflowGraph,
+        docRegistry,
+        expandedSteps,
+        toggleExpanded,
+        proposalView,
+        appliedNodes,
+        ghostGraph,
+        changeScope,
+        collapsing,
       }),
-      // Own the flags React Flow can't reconcile for out-of-state synthetic
-      // nodes: `selected` from `selectedId`, and `measured` fed back from the
-      // ResizeObserver (member-dims) so the node has dimensions and paints.
-      ...memberGraph.nodes.map((node) => {
-        const dims = memberDims[node.id];
-        /* A member's own issue (`crewAgentLint`). The stamping effect
-           only reaches `nodes` state, which a member is never in. */
-        const lintMessage = lintByNode.get(node.id);
-        /* And the run's verdict on it, which the stamping effect cannot
-           reach for the same reason. Absent, it reads idle, as before. */
-        const runState = runGraphState.nodes[node.id];
-        const shown = {
-          ...node,
-          selected: node.id === selectedId,
-          ...(dims ? { measured: dims } : {}),
-        };
-        return (lintMessage || runState) && node.type === MEMBER_NODE_TYPE
-          ? { ...shown, data: { ...node.data, lintMessage, runState } }
-          : shown;
+    [
+      nodes,
+      nodeOffsets,
+      memberGraph,
+      selectedId,
+      selectedIds,
+      memberDims,
+      lintByNode,
+      runGraphState,
+      liveChildPositions,
+      subflowGraph,
+      docRegistry,
+      expandedSteps,
+      toggleExpanded,
+      proposalView,
+      appliedNodes,
+      ghostGraph,
+      changeScope,
+      collapsing,
+    ],
+  );
+  const displayEdges = useMemo(
+    () =>
+      displayEdgesOf({
+        edges,
+        nodes,
+        memberGraph,
+        subflowGraph,
+        runGraphState,
+        frozen,
+        proposalView,
+        ghostGraph,
+        selectedId,
       }),
-    ];
-  }, [
-    nodes,
-    nodeOffsets,
-    memberGraph,
-    selectedId,
-    selectedIds,
-    memberDims,
-    lintByNode,
-    runGraphState,
-    liveChildPositions,
-    subflowGraph,
-    docRegistry,
-    expandedSteps,
-    toggleExpanded,
-    proposalView,
-    appliedNodes,
-    ghostGraph,
-    changeScope,
-    collapsing,
-  ]);
-  const displayEdges = useMemo(() => {
-    /* One pass over the nodes rather than a `find` per edge end: this memo
-       re-runs on every frame of a node drag (it depends on `nodes` for the
-       port types), and O(edges × nodes) there is a real cost on a big flow. */
-    const manifestById = new Map(nodes.map((node) => [node.id, node.data.manifest]));
-    const typeOf = (id: string, handle: string | null | undefined, side: 'inputs' | 'outputs') =>
-      manifestById
-        .get(id)
-        ?.[side].find((port) => port.name === handleName(handle, side === 'inputs' ? 'in-' : 'out-'))
-        ?.type;
-    /* Which connections land on the same input as another. An edge cannot see
-       its siblings, and where it bends and where its chip sits both depend on
-       them — see `edge-lanes.ts`. */
-    const lanes = convergeLanes(edges);
-    const decorated = edges.map((edge) => {
-      const { state: runState, count } = runGraphState.edges[edge.id] ?? { state: 'idle' as const };
-      const portLabel = edgePortLabel(edge.sourceHandle);
-      const lane = lanes.get(edge.id);
-      /* Whether a step can be spliced in here. Decided from the *port types*
-         at both ends, so an Agent's `ai_model` attachment never offers one —
-         there is no "between" in a 1:1 reference. Frozen with the rest of the
-         canvas while the composer is mid-turn: the graph is about to
-         be replaced wholesale. */
-      const insertable =
-        !frozen &&
-        isInsertableEdge(
-          typeOf(edge.source, edge.sourceHandle, 'outputs'),
-          typeOf(edge.target, edge.targetHandle, 'inputs'),
-        );
-      const data = edge.data as
-        | {
-            runState?: string;
-            portLabel?: string;
-            insertable?: boolean;
-            count?: number;
-            proposed?: string;
-            lane?: { index: number; count: number };
-          }
-        | undefined;
-      /* What a pending proposal would do to this connection, marked on the
-         real edge — an edge the proposal removes is still on the canvas until
-         Apply, and dashing it red is the only way to say so. */
-      const proposed = proposalView?.edges.get(edge.id);
-      if (
-        data?.runState === runState &&
-        data?.portLabel === portLabel &&
-        data?.insertable === insertable &&
-        data?.count === count &&
-        data?.proposed === proposed &&
-        data?.lane?.index === lane?.index &&
-        data?.lane?.count === lane?.count
-      ) {
-        return edge;
-      }
-      return {
-        ...edge,
-        data: { ...edge.data, runState, portLabel, insertable, count, proposed, lane },
-      };
-    });
-    /* Projected edges (`member:…`, ghost delegate, sub-flow preview) are not in
-       `useEdgesState` and ship `selectable: false`, so React Flow never marks
-       them selected when their endpoint tile is — which is exactly when the
-       lead's delegate lines should go brand, same as a pipeline edge beside a
-       chosen step. Stamp it here from `selectedId`, the same flag the member
-       tile reads. */
-    const highlightIfConnected = (edge: Edge): Edge => {
-      if (!selectedId || (edge.source !== selectedId && edge.target !== selectedId)) return edge;
-      return edge.selected ? edge : { ...edge, selected: true };
-    };
-    return [
-      ...decorated,
-      ...ghostGraph.edges.map(highlightIfConnected),
-      ...memberGraph.edges.map(highlightIfConnected),
-      ...subflowGraph.edges.map(highlightIfConnected),
-    ];
-  }, [edges, nodes, memberGraph, subflowGraph, runGraphState, frozen, proposalView, ghostGraph, selectedId]);
+    [edges, nodes, memberGraph, subflowGraph, runGraphState, frozen, proposalView, ghostGraph, selectedId],
+  );
   /* The ghost is in `memberGraph.nodes` too and is `selectable: false`, so it
      can never be `selectedId` — but the narrowing has to be written down
      anyway: everything downstream reads `data.member`, which a ghost does not
