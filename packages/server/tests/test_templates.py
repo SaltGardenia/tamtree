@@ -498,7 +498,7 @@ async def test_agent_step_pulls_its_agent_into_the_closure_and_re_points(
     """A pipeline whose only agent reference is a `tamtree.agent_step`
     travels with that agent and rebinds on install.
 
-    Nothing in `template_io` knows about the node — export and import both key
+    Nothing in `templates/` knows about the node — export and import both key
     on `manifest.kind == "ai_root"` with an `agent_id` param, which the Agent
     step is. That is the wanted behaviour (a template holding the pipeline is
     useless without the agent it runs), so it is pinned here rather than
