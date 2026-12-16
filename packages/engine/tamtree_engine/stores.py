@@ -831,7 +831,7 @@ class ModelResolver(Protocol):
 # spells what this one called `min_score`, and `alpha` / `neighbor_radius` /
 # `rerank` / `explain` are new — and it returns a `RetrievalPayload` rather than
 # bare dicts. `ctx.knowledge_search` still hands nodes plain dicts, by flattening
-# that payload in `activities/pipeline.py`.
+# that payload in `activities/pipeline/node_context.py`.
 
 
 @runtime_checkable

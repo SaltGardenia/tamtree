@@ -229,7 +229,7 @@ async def test_without_a_registered_reader_an_s3_source_is_refused() -> None:
 
 
 async def test_saving_an_external_ref_as_an_asset_reads_it_first() -> None:
-    from tamtree_engine.activities.pipeline import _ResolvingAssetStore
+    from tamtree_engine.activities.pipeline.node_context import _ResolvingAssetStore
 
     saved: list[object] = []
 

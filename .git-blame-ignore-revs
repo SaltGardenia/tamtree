@@ -19,3 +19,6 @@ f1a8f454778b8687687f2aaf0baf1b580c6c58d6
 
 # refactor(frontend): move src/editor modules into feature folders (G3)
 f571fc25eeff5b6deaf07d8efab055515451a77c
+
+# refactor(engine): split activities/pipeline.py into a package (L2, move)
+bb4e983ff9c68e9706ce48319592693a400a169c
