@@ -562,9 +562,9 @@ async def sweep_asset_trash(
         targets = (
             await conn.execute(
                 text(
-                    "SELECT id::text AS id,"
-                    f" settings->>'{ASSET_RETENTION_SETTING}' AS days FROM workspaces"
-                )
+                    "SELECT id::text AS id, settings->>CAST(:key AS text) AS days FROM workspaces"
+                ),
+                {"key": ASSET_RETENTION_SETTING},
             )
         ).all()
     trashed = purged = 0

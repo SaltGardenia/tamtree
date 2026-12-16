@@ -420,11 +420,11 @@ class PgGuardrailGateway:
                 await conn.execute(
                     text(
                         "SELECT w.id,"
-                        f" COALESCE((w.settings->>'{_DRIFT_WINDOW_SETTING}')::int, :window)"
+                        " COALESCE((w.settings->>CAST(:window_key AS text))::int, :window)"
                         "   AS window_days,"
-                        f" COALESCE((w.settings->>'{_DRIFT_FACTOR_SETTING}')::float, :factor)"
+                        " COALESCE((w.settings->>CAST(:factor_key AS text))::float, :factor)"
                         "   AS factor,"
-                        f" COALESCE((w.settings->>'{_DRIFT_MIN_EVENTS_SETTING}')::int, :floor)"
+                        " COALESCE((w.settings->>CAST(:floor_key AS text))::int, :floor)"
                         "   AS min_events"
                         " FROM workspaces w"
                         " WHERE EXISTS ("
@@ -435,6 +435,9 @@ class PgGuardrailGateway:
                         " ORDER BY w.id"
                     ),
                     {
+                        "window_key": _DRIFT_WINDOW_SETTING,
+                        "factor_key": _DRIFT_FACTOR_SETTING,
+                        "floor_key": _DRIFT_MIN_EVENTS_SETTING,
                         "window": DEFAULT_DRIFT_WINDOW_DAYS,
                         "factor": DEFAULT_DRIFT_FACTOR,
                         "floor": DEFAULT_DRIFT_MIN_EVENTS,

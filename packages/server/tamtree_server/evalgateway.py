@@ -754,14 +754,19 @@ class PgEvalGateway:
                 await conn.execute(
                     text(
                         "SELECT id,"
-                        f" COALESCE((settings->>'{_SAMPLE_PCT_SETTING}')::double precision, 0)"
+                        " COALESCE((settings->>CAST(:sample_key AS text))::double precision, 0)"
                         " AS sample_pct,"
-                        f" COALESCE((settings->>'{_DRIFT_DELTA_SETTING}')::double precision,"
-                        f" {_DEFAULT_DRIFT_DELTA}) AS drift_delta"
+                        " COALESCE((settings->>CAST(:delta_key AS text))::double precision,"
+                        " CAST(:default_delta AS double precision)) AS drift_delta"
                         " FROM workspaces"
-                        f" WHERE COALESCE((settings->>'{_SAMPLE_PCT_SETTING}')"
+                        " WHERE COALESCE((settings->>CAST(:sample_key AS text))"
                         "::double precision, 0) > 0"
-                    )
+                    ),
+                    {
+                        "sample_key": _SAMPLE_PCT_SETTING,
+                        "delta_key": _DRIFT_DELTA_SETTING,
+                        "default_delta": _DEFAULT_DRIFT_DELTA,
+                    },
                 )
             ).all()
         return [

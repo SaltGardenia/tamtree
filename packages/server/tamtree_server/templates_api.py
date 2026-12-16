@@ -1262,7 +1262,12 @@ async def _record_install(
 # The table each directly-modeled kind lives in — all six share a `name`
 # column, which doubles as the display name (there is no separate title
 # field anywhere in this closure).
-_DIRECT_KIND_TABLES: dict[str, str] = {
+# Put into SQL as identifiers, so only these names type-check.
+DirectKindTable = Literal[
+    "flows", "agents", "skills", "personas", "knowledge_bases", "policies", "eval_suites", "assets"
+]
+
+_DIRECT_KIND_TABLES: dict[str, DirectKindTable] = {
     "Flow": "flows",
     "Agent": "agents",
     "Skill": "skills",
