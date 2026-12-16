@@ -14,7 +14,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import ErrorReport
-from tamtree_server.cli import _parse_since, main
+from tamtree_server.cli import main
+from tamtree_server.cli.admin import _parse_since
 from tamtree_server.errorstore import PostgresErrorReporter
 
 TRACEBACK = (

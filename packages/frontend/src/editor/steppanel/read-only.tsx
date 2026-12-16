@@ -26,7 +26,7 @@ import { Lock } from 'lucide-react';
 import { createContext, useContext, useEffect, type ReactNode, type RefObject } from 'react';
 
 import { noticeBox, noticeInk } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 const ReadOnlyContext = createContext(false);
 

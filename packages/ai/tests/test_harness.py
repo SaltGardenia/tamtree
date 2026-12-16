@@ -24,18 +24,15 @@ from langchain_core.outputs import ChatResult
 from langchain_core.tools import BaseTool
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BaseModel, Field, PrivateAttr
-from tamtree_ai.builtin_tools import unavailable_note
-from tamtree_ai.events import usage_from_message
-from tamtree_ai.harness import (
-    CrewConfig,
-    CrewSegmentRunner,
-    _drop_unavailable_builtins,
-    crew_config_from_flow,
-)
-from tamtree_ai.models import ModelProfile, build_router
-from tamtree_ai.providers import TamtreeChatModel
+from tamtree_ai.crew.config import CrewConfig, crew_config_from_flow
+from tamtree_ai.crew.events import usage_from_message
+from tamtree_ai.crew.harness import CrewSegmentRunner
+from tamtree_ai.crew.runtime_tools import _drop_unavailable_builtins
+from tamtree_ai.providers.chat_model import TamtreeChatModel
+from tamtree_ai.providers.models import ModelProfile, build_router
 from tamtree_ai.testing import provider_errors
 from tamtree_ai.testing.fakes import FakeModel, fake_token_count
+from tamtree_ai.tools.builtin import unavailable_note
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.errors import ErrorCategory, TamtreeRunError, classify
 from tamtree_kernel.events import RunEvent, TokenEvent
@@ -353,7 +350,7 @@ async def _run_parked_tool(
     """`CrewActivities.run_tool`, in-test: one parked call through the
     runner's own `ToolRuntime`, resumed with what the activity returns. A
     failure the workflow turns into a result is one here too."""
-    from tamtree_ai.harness import _CrewBinaryPutter
+    from tamtree_ai.crew.runtime_tools import _CrewBinaryPutter
     from tamtree_kernel.tools import accepts_binary_store
     from tamtree_plugin_sdk import ToolLimits, ToolSpec
 
@@ -953,7 +950,7 @@ async def test_a_killed_attempt_heartbeated_its_spend_and_the_retry_adds_only_it
 def test_fresh_updates_drops_only_messages_already_seen() -> None:
     from langchain_core.messages import RemoveMessage
     from langgraph.graph.message import REMOVE_ALL_MESSAGES
-    from tamtree_ai.events import fresh_updates
+    from tamtree_ai.crew.events import fresh_updates
 
     seen = {"old"}
     interrupt = ("pending",)
@@ -1352,7 +1349,7 @@ async def test_a_segment_that_reports_no_tokens_is_recorded_and_warned_about(
 
     model = _NoUsageModel(responses=[AIMessage(content="No usage from me.")])
     runner, _ = _runner(model, crew_flow())
-    with caplog.at_level(logging.WARNING, logger="tamtree_ai.harness"):
+    with caplog.at_level(logging.WARNING, logger="tamtree_ai.crew.segment"):
         result = await runner.run_segment(_segment(), heartbeat=_noop_heartbeat)
 
     step = next(s for s in result["steps"] if s["node_type"] == "crew.usage")
@@ -1520,7 +1517,7 @@ async def test_a_member_that_reports_no_tokens_is_recorded_and_warned_about(
 
     model = _NoUsageModel(responses=_delegating_model().responses)
     runner, _ = _runner(model, _member_flow())
-    with caplog.at_level(logging.WARNING, logger="tamtree_ai.harness"):
+    with caplog.at_level(logging.WARNING, logger="tamtree_ai.crew.segment"):
         result = await _drive(runner, _segment(), heartbeat=_noop_heartbeat)
 
     member = _usage_steps(result)[_MEMBER_USAGE]
@@ -2256,7 +2253,8 @@ async def test_scratch_files_persist_to_the_object_store() -> None:
 async def test_runtime_tool_shim_uses_the_idempotency_key_contract() -> None:
     """Attached tools execute only through the ToolRuntime, keyed
     `"{run_id}:{turn}:{tool_call_id}"`."""
-    from tamtree_ai.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.tools import ToolResult, ToolSpec
 
     class SpyRuntime:
@@ -2298,7 +2296,8 @@ async def test_runtime_tool_advertises_the_catalog_schema_to_the_provider() -> N
     that rebuild copies annotations while discarding field metadata. So the test
     is on the rebuilt schema: the tool's real field names must survive it, and
     `tool_call_id` must not appear in what the model is asked to fill in."""
-    from tamtree_ai.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.tools import ToolSpec
 
     schema = {
@@ -2330,7 +2329,8 @@ async def test_runtime_tool_advertises_the_catalog_schema_to_the_provider() -> N
 async def test_runtime_tool_without_a_synced_schema_stays_open() -> None:
     """A `native` tool declares no schema anywhere, so the envelope stays an
     open object -- the pre-1.33 behavior, unchanged."""
-    from tamtree_ai.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.tools import ToolSpec
 
     tool = runtime_tool(
@@ -2372,7 +2372,8 @@ async def test_runtime_tool_collects_binary_refs_from_tool(tmp_path: Any) -> Non
     """A tool that writes binary through the passed `binary_store`
     lands its bytes under `ws/{ws}/runs/{run}/binary/…` and the ref is
     collected into the segment's shared `binary_sink` (refs only)."""
-    from tamtree_ai.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.items import BinaryRef
     from tamtree_plugin_sdk.tools import BinaryPutter, ToolResult, ToolSpec
 
@@ -2628,7 +2629,7 @@ async def test_malformed_tool_arguments_go_back_to_the_model_not_fail_the_run() 
     the segment failed as `platform.unexpected`. The unparseable call is now
     answered with a tool error and never runs; the model's next attempt, a
     bare string for the tool's only field, is repaired and runs."""
-    from tamtree_ai.tool_arguments import INVALID_ARGUMENTS, TRUNCATED
+    from tamtree_ai.tools.arguments import INVALID_ARGUMENTS, TRUNCATED
 
     model = FakeModel(
         responses=[
@@ -2948,7 +2949,7 @@ async def test_builtins_stay_when_the_runtime_cannot_say() -> None:
 
 
 async def test_simulate_mode_asks_the_wrapped_runtime() -> None:
-    from tamtree_ai.tool_runtime import SimulatedToolRuntime
+    from tamtree_ai.tools.runtime import SimulatedToolRuntime
 
     assert await SimulatedToolRuntime(NoSearchToolRuntime()).unavailable_natives("ws-1") == {
         "builtin.web_search": "Set up web search: add a Tavily API key."
@@ -2957,7 +2958,7 @@ async def test_simulate_mode_asks_the_wrapped_runtime() -> None:
 
 
 async def test_the_composite_runtime_asks_each_native_that_can_say() -> None:
-    from tamtree_ai.tool_runtime import CompositeToolRuntime
+    from tamtree_ai.tools.runtime import CompositeToolRuntime
 
     class NoKey(RecordingToolRuntime):
         async def unavailable(self, workspace_id: str) -> str | None:
@@ -3637,7 +3638,7 @@ def _segment_for(end_user_id: str | None, message: str | None = None) -> dict[st
 async def test_recall_injects_memory_into_block_5() -> None:
     """A run with an end user recalls their durable facts into prompt slot ⑤,
     keyed on THIS turn's user message (not the trigger-doc fallback)."""
-    from tamtree_ai.embeddings import fake_embedding
+    from tamtree_ai.providers.embeddings import fake_embedding
 
     store = FakeMemoryStore([_mem("eu-7", "Prefers email over phone.")])
     model = FakeModel(responses=[AIMessage(content="Noted.")])
@@ -3856,7 +3857,7 @@ class _RouteProfiles(FixedProfiles):
 
 
 async def test_model_for_wraps_a_multi_profile_route_in_a_cascade() -> None:
-    from tamtree_ai.providers import CascadingChatModel
+    from tamtree_ai.providers.chat_model import CascadingChatModel
 
     model = FakeModel(responses=[AIMessage(content="ok")])
     runner, _ = _runner(model, crew_flow())
@@ -3867,7 +3868,7 @@ async def test_model_for_wraps_a_multi_profile_route_in_a_cascade() -> None:
 
 
 async def test_model_for_single_profile_is_not_wrapped() -> None:
-    from tamtree_ai.providers import CascadingChatModel
+    from tamtree_ai.providers.chat_model import CascadingChatModel
 
     model = FakeModel(responses=[AIMessage(content="ok")])
     runner, _ = _runner(model, crew_flow())
@@ -3884,7 +3885,7 @@ async def test_simulated_runtime_mocks_side_effecting_and_delegates_reads() -> N
     """Unit contract: side-effecting tools never reach the inner runtime and
     return the deterministic mock document; read-only tools delegate; every
     call is recorded either way."""
-    from tamtree_ai.tool_runtime import SimulatedToolRuntime
+    from tamtree_ai.tools.runtime import SimulatedToolRuntime
     from tamtree_plugin_sdk.tools import ToolLimits, ToolSpec
 
     inner = RecordingToolRuntime()
@@ -3983,7 +3984,7 @@ async def test_without_simulate_side_effecting_tool_executes_for_real() -> None:
 
 
 def test_attachment_block_image_becomes_data_url() -> None:
-    from tamtree_ai.harness import _attachment_block
+    from tamtree_ai.crew.base import _attachment_block
 
     block = _attachment_block(
         {"name": "shot.png", "content_type": "image/png", "size": 3, "key": "k"}, b"PNG"
@@ -3993,7 +3994,7 @@ def test_attachment_block_image_becomes_data_url() -> None:
 
 
 def test_attachment_block_text_is_inlined() -> None:
-    from tamtree_ai.harness import _attachment_block
+    from tamtree_ai.crew.base import _attachment_block
 
     block = _attachment_block(
         {"name": "note.txt", "content_type": "text/plain", "size": 5, "key": "k"}, b"hello"
@@ -4004,7 +4005,7 @@ def test_attachment_block_text_is_inlined() -> None:
 
 
 def test_attachment_block_pdf_and_missing_bytes_degrade_to_named_ref() -> None:
-    from tamtree_ai.harness import _attachment_block
+    from tamtree_ai.crew.base import _attachment_block
 
     pdf = _attachment_block(
         {"name": "doc.pdf", "content_type": "application/pdf", "size": 9, "key": "k"}, b"%PDF-1.7 "
@@ -4819,7 +4820,7 @@ async def test_a_member_s_token_deltas_never_stream_as_the_lead_s() -> None:
     and so sees the lead's token sink. Today's models do not stream under
     `stream_mode="updates"`, so nothing leaks; this pins that a streaming member
     could not leak either — its draft would read as the lead's reply."""
-    from tamtree_ai.events import (
+    from tamtree_ai.crew.events import (
         Delegation,
         emit_token_delta,
         reset_delegation,
@@ -4865,8 +4866,8 @@ async def test_a_looping_member_is_capped_with_one_marker(
     """A member that loops on a tool must not flood the stream. Past the
     cap its steps are counted, and the delegation reports them as one marker
     when it returns."""
-    from tamtree_ai import events as crew_events
-    from tamtree_ai.events import (
+    from tamtree_ai.crew import events as crew_events
+    from tamtree_ai.crew.events import (
         CrewEventEmitter,
         Delegation,
         reset_delegation,
@@ -4904,7 +4905,7 @@ async def test_the_lead_s_own_text_is_stored_as_said() -> None:
     stored, so the trace ended on its last model call with no reply. Its
     narration and its reply are now stored as `think` events marked `said`,
     narration before the call it leads into; reasoning blocks are not."""
-    from tamtree_ai.events import CrewEventEmitter
+    from tamtree_ai.crew.events import CrewEventEmitter
     from tamtree_kernel.events import ActEvent, ThinkEvent
 
     recorder = RecordingEvents()
@@ -4934,7 +4935,7 @@ async def test_the_lead_s_own_text_is_stored_as_said() -> None:
 
 
 async def test_a_long_reply_is_cut_for_the_trace() -> None:
-    from tamtree_ai.events import ARGUMENTS_MAX, said_text
+    from tamtree_ai.crew.events import ARGUMENTS_MAX, said_text
 
     assert said_text("  hi  ") == "hi"
     long = said_text("x" * (ARGUMENTS_MAX + 10))
@@ -4983,7 +4984,7 @@ async def test_cost_cap_ends_a_member_without_another_model_call() -> None:
     """Inside a delegation the lead's loop cannot stop the member — its calls
     all sit in one lead superstep — so the member's own middleware answers
     for it once the cap is crossed, and the delegation returns."""
-    from tamtree_ai.usage_middleware import COST_CAP_REPLY, MemberUsageMiddleware
+    from tamtree_ai.providers.usage_middleware import COST_CAP_REPLY, MemberUsageMiddleware
 
     reported: list[tuple[str, int, int]] = []
 
@@ -5002,7 +5003,7 @@ async def test_cost_cap_ends_a_member_without_another_model_call() -> None:
 async def test_cost_cap_counts_members_against_the_budget() -> None:
     from decimal import Decimal
 
-    from tamtree_ai.events import CrewEventEmitter
+    from tamtree_ai.crew.events import CrewEventEmitter
 
     emitter = CrewEventEmitter(
         run_id="run-1",
@@ -5447,7 +5448,7 @@ async def test_a_guardrail_decision_carries_the_member_it_was_made_for() -> None
     decision reached the run page unattributed and piled up after the
     delegations (run 01a1a43a). Inside a delegation it now names the member
     and its delegation, which nests it under that member's steps."""
-    from tamtree_ai.events import (
+    from tamtree_ai.crew.events import (
         CrewEventEmitter,
         Delegation,
         reset_delegation,
@@ -5482,7 +5483,7 @@ def _calls(*names: str) -> AIMessage:
 
 
 def test_data_calls_count_one_per_call_and_reset_on_reflection() -> None:
-    from tamtree_ai.reflection import data_calls_since_reflection
+    from tamtree_ai.crew.reflection import data_calls_since_reflection
 
     assert data_calls_since_reflection([]) == 0
     # Parallel calls count one each; utilities don't count at all.
@@ -5593,8 +5594,8 @@ async def test_a_member_can_reflect() -> None:
 async def test_a_member_past_the_event_cap_still_shows_its_reflections(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tamtree_ai import events as crew_events
-    from tamtree_ai.events import (
+    from tamtree_ai.crew import events as crew_events
+    from tamtree_ai.crew.events import (
         CrewEventEmitter,
         Delegation,
         reset_delegation,
@@ -5628,7 +5629,7 @@ async def test_a_call_left_by_a_stopped_turn_is_answered_with_the_true_reason() 
     """A member that fails stops the turn with its `task` call unanswered.
     The next message must not tell the lead that "another message came in" —
     the evidence run's lead blamed the user for a cancel they never made."""
-    from tamtree_ai.interrupted_calls import INTERRUPTED_CALL
+    from tamtree_ai.crew.interrupted_calls import INTERRUPTED_CALL
 
     # A member that raises is answered with an error result, so the
     # turn here stops the way never absorbs: the worker goes away (a
@@ -5675,7 +5676,7 @@ async def test_a_call_left_by_a_stopped_turn_is_answered_with_the_true_reason() 
 
 
 def test_a_malformed_dangling_call_keeps_deepagents_wording() -> None:
-    from tamtree_ai.interrupted_calls import INTERRUPTED_CALL, InterruptedCallsMiddleware
+    from tamtree_ai.crew.interrupted_calls import INTERRUPTED_CALL, InterruptedCallsMiddleware
 
     lead = AIMessage(
         content="",
@@ -5900,7 +5901,7 @@ async def test_a_crew_stepped_on_fresh_workers_runs_as_on_one_worker() -> None:
 
 
 def test_one_member_twice_in_one_turn_gets_two_step_ids() -> None:
-    from tamtree_ai.harness import _delegation_step_ids
+    from tamtree_ai.crew.harness import _delegation_step_ids
 
     assert _delegation_step_ids([(2, "a"), (2, "a"), (2, "b"), (3, "a")]) == [
         ("delegate:2:a", 2),
@@ -6196,7 +6197,7 @@ async def test_a_member_step_runs_on_its_own_thread_and_parks_its_tools() -> Non
 async def test_a_member_s_held_back_steps_are_told_on_its_last_step() -> None:
     """Across a member's steps: the cap's counts come in from the step
     before, and its last step says how many were held back."""
-    from tamtree_ai.events import MEMBER_EVENT_CAP
+    from tamtree_ai.crew.events import MEMBER_EVENT_CAP
 
     model = FakeModel(responses=[AIMessage(content="It launched in May.")])
     events = RecordingEvents()
@@ -6278,7 +6279,7 @@ async def test_a_parallel_call_slower_to_park_still_parks_in_the_same_step() -> 
             )
         ]
     )
-    from tamtree_ai.member_events import DelegationScopeMiddleware
+    from tamtree_ai.crew.member_events import DelegationScopeMiddleware
 
     scope = DelegationScopeMiddleware.awrap_tool_call
 
@@ -6422,7 +6423,7 @@ def test_a_call_s_estimate_is_its_prompt_plus_the_output_allowance() -> None:
 
     from langchain_core.messages import HumanMessage
     from langchain_core.messages.utils import count_tokens_approximately
-    from tamtree_ai.usage_middleware import RESERVED_OUTPUT_TOKENS, estimate_call_usd
+    from tamtree_ai.providers.usage_middleware import RESERVED_OUTPUT_TOKENS, estimate_call_usd
 
     messages = [HumanMessage(content="word " * 400)]
     request = SimpleNamespace(messages=messages, system_message=None)
@@ -6494,13 +6495,13 @@ class _LimitSeeingModel(FakeModel):
     seen: list[Any] = Field(default_factory=list)
 
     async def _agenerate(self, *args: Any, **kwargs: Any) -> Any:
-        from tamtree_ai import rate_limits
+        from tamtree_ai.providers import rate_limits
 
         self.seen.append(rate_limits._limits.get())
         return await super()._agenerate(*args, **kwargs)
 
     async def _astream(self, *args: Any, **kwargs: Any) -> Any:
-        from tamtree_ai import rate_limits
+        from tamtree_ai.providers import rate_limits
 
         self.seen.append(rate_limits._limits.get())
         async for chunk in super()._astream(*args, **kwargs):
@@ -6517,7 +6518,7 @@ def _factory_of(model: BaseChatModel) -> Callable[[dict[str, Any]], BaseChatMode
 async def test_a_step_prunes_its_thread_and_calls_under_the_shared_limit() -> None:
     """Each step keeps its thread to `CHECKPOINTS_KEPT`.: its
     model calls count against the shared per-key limit."""
-    from tamtree_ai.harness import CHECKPOINTS_KEPT
+    from tamtree_ai.crew.seams import CHECKPOINTS_KEPT
 
     limiter = object()
     model = _LimitSeeingModel(responses=[AIMessage(content="All done.")], seen=[])
@@ -6546,7 +6547,7 @@ async def test_a_step_prunes_its_thread_and_calls_under_the_shared_limit() -> No
 
 
 def test_the_output_allowance_is_the_profile_limit_else_the_record_else_the_floor() -> None:
-    from tamtree_ai.usage_middleware import RESERVED_OUTPUT_TOKENS, output_allowance
+    from tamtree_ai.providers.usage_middleware import RESERVED_OUTPUT_TOKENS, output_allowance
 
     assert output_allowance(32_000, None) == 32_000  # the call cannot write more
     assert output_allowance(1_000, 25_000) == 1_000  # the profile's limit wins
@@ -6625,7 +6626,7 @@ class _ToolChoiceSeen(FakeModel):
 async def test_a_member_s_last_step_is_told_to_answer_and_not_to_call_tools(
     provider: str, choice: str | None
 ) -> None:
-    from tamtree_ai.last_step import LAST_STEP_INSTRUCTION
+    from tamtree_ai.crew.last_step import LAST_STEP_INSTRUCTION
 
     class _OnProvider(FixedProfiles):
         async def resolve_route(self, workspace_id: str, **_: Any) -> list[dict[str, Any]]:
@@ -6649,7 +6650,7 @@ async def test_a_member_s_last_step_is_told_to_answer_and_not_to_call_tools(
 
 
 async def test_a_member_s_other_steps_carry_no_last_step_instruction() -> None:
-    from tamtree_ai.last_step import LAST_STEP_INSTRUCTION
+    from tamtree_ai.crew.last_step import LAST_STEP_INSTRUCTION
 
     model = _ToolChoiceSeen(responses=[AIMessage(content="May.")])
     runner, _ = _runner(model, _specialist_with_lookup(), tool_runtime=RecordingToolRuntime())
@@ -6750,7 +6751,7 @@ async def test_an_answers_citation_markers_resolve_to_the_passages_it_was_shown(
 
 
 def test_the_citation_book_keeps_first_numbers_and_ignores_unknown_markers() -> None:
-    from tamtree_ai.harness import CitationBook
+    from tamtree_ai.crew.citations import CitationBook
 
     book = CitationBook()
     first = book.number({"chunks": [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}]})
@@ -6762,7 +6763,7 @@ def test_the_citation_book_keeps_first_numbers_and_ignores_unknown_markers() -> 
 
 def test_recent_turns_reads_text_and_skips_tools() -> None:
     from langchain_core.messages import HumanMessage, ToolMessage
-    from tamtree_ai.harness import recent_turns
+    from tamtree_ai.crew.runtime_tools import recent_turns
 
     state = {
         "messages": [
@@ -6849,7 +6850,7 @@ async def test_simulate_mode_records_what_a_retrieval_tool_returned() -> None:
     """The passages a read-only retrieval tool returned
     are kept beside the recorded call, in rank order, for the retrieval
     assertions; other tools record none."""
-    from tamtree_ai.tool_runtime import SimulatedToolRuntime
+    from tamtree_ai.tools.runtime import SimulatedToolRuntime
     from tamtree_plugin_sdk.tools import ToolLimits, ToolSpec
 
     recorder = SimulatedToolRuntime(inner=_ChunkReturningRuntime())
@@ -6900,7 +6901,7 @@ def test_the_citation_book_carries_numbers_across_steps() -> None:
     thread's tool messages. Numbers go on from the highest seen, and a passage
     already numbered keeps its number."""
     from langchain_core.messages import ToolMessage
-    from tamtree_ai.harness import CitationBook
+    from tamtree_ai.crew.citations import CitationBook
 
     earlier = ToolMessage(
         content=json.dumps(

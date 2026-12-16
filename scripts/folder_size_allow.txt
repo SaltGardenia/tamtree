@@ -6,31 +6,29 @@
 # split, run `python3 scripts/check_folder_size.py --update`.
 
 # Flat folders
-folder packages/server/tamtree_server 204
-folder packages/ai/tamtree_ai 50
-folder packages/frontend/src/editor 292
-folder packages/frontend/src/lib 164
+folder packages/server/tamtree_server 203
+folder packages/ai/tamtree_ai 5
+folder packages/frontend/src/editor 50
+folder packages/frontend/src/lib 33
 folder packages/frontend/src/pages 62
 
 # Files over the line limit
-file packages/ai/tamtree_ai/harness.py 3622
-file packages/engine/tamtree_engine/activities/pipeline.py 5098
 file packages/engine/tamtree_engine/models.py 2892
 file packages/engine/tamtree_engine/stores.py 1971
 file packages/engine/tamtree_engine/workflows.py 3924
 file packages/frontend/src/components/runs/AgentTracePanel.tsx 1069
 file packages/frontend/src/components/runs/runtree/RunDetail.tsx 1506
-file packages/frontend/src/editor/AgentFacetCards.tsx 1119
-file packages/frontend/src/editor/FlowCanvas.tsx 8169
-file packages/frontend/src/editor/ParamPanel.tsx 3476
-file packages/frontend/src/editor/RunPlanPanel.tsx 1114
-file packages/frontend/src/editor/TamtreeNode.tsx 1014
+file packages/frontend/src/editor/members/AgentFacetCards.tsx 1119
+file packages/frontend/src/editor/canvas/FlowCanvas.tsx 5845
+file packages/frontend/src/editor/params/ParamPanel.tsx 3476
+file packages/frontend/src/editor/run/RunPlanPanel.tsx 1114
+file packages/frontend/src/editor/canvas/TamtreeNode.tsx 1014
 file packages/frontend/src/editor/flow-lint.ts 1287
 file packages/frontend/src/editor/insertpicker/InsertPicker.tsx 1253
-file packages/frontend/src/editor/run.ts 1042
+file packages/frontend/src/editor/run/run.ts 1042
 file packages/frontend/src/editor/steppanel/StepWorkbench.tsx 2202
 file packages/frontend/src/layouts/AppShell.tsx 1057
-file packages/frontend/src/lib/flows.ts 1445
+file packages/frontend/src/lib/api/flows.ts 1445
 file packages/frontend/src/pages/assets/AssetsPage.tsx 1074
 file packages/frontend/src/pages/ExtensionsPage.tsx 1055
 file packages/frontend/src/pages/flows/FlowEditorPage.tsx 2849
@@ -44,12 +42,10 @@ file packages/server/tamtree_server/agents_api.py 2022
 file packages/server/tamtree_server/app_runtime_reconciler.py 1531
 file packages/server/tamtree_server/auth.py 1704
 file packages/server/tamtree_server/authz.py 1560
-file packages/server/tamtree_server/cli.py 4187
 file packages/server/tamtree_server/evals_api.py 1777
 file packages/server/tamtree_server/knowledge_api.py 2374
 file packages/server/tamtree_server/knowledge_ingest.py 1809
 file packages/server/tamtree_server/scaffold_extension.py 2031
 file packages/server/tamtree_server/studio.py 6254
-file packages/server/tamtree_server/template_io.py 2489
 file packages/server/tamtree_server/templates_api.py 2553
 file packages/server/tamtree_server/v1.py 2929

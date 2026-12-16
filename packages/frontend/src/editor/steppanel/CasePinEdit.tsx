@@ -21,8 +21,8 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { Button, Modal } from '../../components/ui';
-import { type FlowCase, flowSuitesKey, updateEvalCase } from '../../lib/evals';
-import { effectiveParams, restoredParams } from '../case-pins';
+import { type FlowCase, flowSuitesKey, updateEvalCase } from '../../lib/api/evals';
+import { effectiveParams, restoredParams } from '../test-data/case-pins';
 import type { NodeManifest } from '../types';
 import { describeLine, diffValues } from './attempt-diff';
 

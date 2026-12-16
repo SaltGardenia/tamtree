@@ -5,7 +5,7 @@
  * an empty state, not a fabricated zero.
  *
  * "Tokens per turn" is measured per `usage_ledger` row, which is one execution
- * *segment* (up to 10 turns), not one model call — see `lib/agents.ts`
+ * *segment* (up to 10 turns), not one model call — see `lib/api/agents.ts`
  * before tightening this label further.
  */
 
@@ -14,8 +14,8 @@ import { Link } from 'react-router';
 
 import { AGENT_SECTION_ANCHORS, revealAgentAnchor } from '../../components/attachments/agent-anchors';
 import { ModelChip, RailEmpty, RailStat, RailWidget, Skeleton } from '../../components/ui';
-import type { Agent, AgentInsights } from '../../lib/agents';
-import type { ModelProfile } from '../../lib/models';
+import type { Agent, AgentInsights } from '../../lib/api/agents';
+import type { ModelProfile } from '../../lib/api/models';
 
 const nf = new Intl.NumberFormat('en-US');
 

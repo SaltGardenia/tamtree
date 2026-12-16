@@ -42,7 +42,7 @@ import { Disclosure } from '../ui/disclosure';
 import { ExpandableText } from '../ui/expandable-text';
 import { IconChip } from '../ui/icon-chip';
 import { LogBlock } from '../ui/log-block';
-import { getRunEventPayload, type RunEventOut, type StepOut } from '../../lib/flows';
+import { getRunEventPayload, type RunEventOut, type StepOut } from '../../lib/api/flows';
 import {
   actionOutcome,
   actionTone,
@@ -54,11 +54,11 @@ import {
   redactionSentence,
   totalRedaction,
   traceCheckHeadline,
-} from '../../lib/guardrails';
-import { detectorIcon } from '../../lib/icons';
-import { getObservabilityConfig } from '../../lib/observability';
-import { formatDuration, formatTokens, formatUsd } from '../../lib/format';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/guardrails';
+import { detectorIcon } from '../../lib/ui/icons';
+import { getObservabilityConfig } from '../../lib/api/observability';
+import { formatDuration, formatTokens, formatUsd } from '../../lib/ui/format';
+import { cn } from '../../lib/ui/utils';
 import {
   groupChecks,
   pairToolCalls,

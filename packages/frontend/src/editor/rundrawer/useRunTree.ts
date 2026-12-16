@@ -32,11 +32,11 @@ import {
   RUN_STEP_PASS_SEP,
   RUN_STEP_PATH_SEP,
   type StepOut,
-} from '../../lib/flows';
-import type { NodeRunState, RunProgress } from '../run';
+} from '../../lib/api/flows';
+import type { NodeRunState, RunProgress } from '../run/run';
 import { parseStepFailure } from '../../lib/run-errors';
-import { isRunInFlight } from '../use-editor-run';
-import { runGraph, skippedStepRows, type NodeRunFact, type RunGraph, type RunGraphEdge } from '../run-graph';
+import { isRunInFlight } from '../run/use-editor-run';
+import { runGraph, skippedStepRows, type NodeRunFact, type RunGraph, type RunGraphEdge } from '../run/run-graph';
 import type { RunStatus } from '../types';
 import { linkedStepId } from '../../components/runs/InspectorShell';
 import type {
@@ -382,7 +382,7 @@ export function useRunTree({
    * why it exists.
    *
    * **`startedAt` is always `null`, and that is the honest answer.** It is a
-   * *client* clock (`editor/run.ts`), stamped when this browser watched the
+   * *client* clock (`editor/run/run.ts`), stamped when this browser watched the
    * step begin, and it drives one thing: the running banner's ticking "started
    * 4 s ago". A run we did not stream has no such stamp, and `StepOut` cannot
    * supply one — the server derives `started_at` from the step's finish minus

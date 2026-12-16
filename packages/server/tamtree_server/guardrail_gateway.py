@@ -10,7 +10,7 @@ Every statement runs inside a transaction carrying `app.workspace_id`
 on `guardrail_events` (0022) — plus UPDATE on `runs` since 0002, which is what
 lets the same write roll the verdict onto `runs.trust_status` without
 a second connection. The judge lazily imports the LiteLLM router
-glue from `tamtree_ai.models` — pipeline-only workers that never hit a judge
+glue from `tamtree_ai.providers.models` — pipeline-only workers that never hit a judge
 detector never load it.
 """
 
@@ -219,7 +219,7 @@ class PgGuardrailGateway:
 
         async def _complete(system: str, user: str) -> str:
             # Lazy: litellm loads only when a judge detector actually runs.
-            from tamtree_ai.models import (
+            from tamtree_ai.providers.models import (
                 ModelProfile,
                 billed_cost_of_response,
                 build_router,

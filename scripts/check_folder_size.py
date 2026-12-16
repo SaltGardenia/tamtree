@@ -30,7 +30,7 @@ ALLOW_FILE = Path("scripts/folder_size_allow.txt")
 LIMITS = {".py": 1500, ".ts": 1000, ".tsx": 1000}
 
 # Generated files: their size is the generator's business.
-GENERATED = frozenset({"packages/frontend/src/lib/studio-api.gen.ts"})
+GENERATED = frozenset({"packages/frontend/src/lib/api/studio-api.gen.ts"})
 
 
 @dataclass

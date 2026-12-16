@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from tamtree_engine import InMemoryObjectStore, RunInput
-from tamtree_engine.activities.pipeline import _NodeExecutionContext
+from tamtree_engine.activities.pipeline.node_context import _NodeExecutionContext
 from tamtree_kernel import NodeInstance
 
 RUN = RunInput(run_id="run-r-1", flow_id="flow-r", flow_version=1, workspace_id="ws-1")

@@ -13,7 +13,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { Asset, AssetFacets, AssetGroup } from '../../lib/assets';
+import type { Asset, AssetFacets, AssetGroup } from '../../lib/api/assets';
 import { AssetsPage } from './AssetsPage';
 import { withPermissions } from '../../test/permissions';
 

@@ -5,7 +5,7 @@ against a scripted model answer: what it sends, how it reads a messy reply, and
 that it falls back to the question as asked rather than to nothing.
 """
 
-from tamtree_ai.query_transforms import (
+from tamtree_ai.retrieval.query_transforms import (
     QUERY_TRANSFORMS,
     CondenseTransform,
     DecomposeTransform,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Agent, AgentToolSummary, AgentVersionDetail } from '../../lib/agents';
+import type { Agent, AgentToolSummary, AgentVersionDetail } from '../../lib/api/agents';
 import {
   NONE,
   emptyAgentForm,

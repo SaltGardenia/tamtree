@@ -11,7 +11,7 @@ import { Check } from 'lucide-react';
 import { Fragment, useMemo } from 'react';
 
 import { Modal, Notice, Table, TableFrame, TableSkeleton, Td, Th, Tr } from '../components/ui';
-import { ROLE_LABELS, listRolePermissions, type RolePermission } from '../lib/workspace';
+import { ROLE_LABELS, listRolePermissions, type RolePermission } from '../lib/api/workspace';
 
 /** Catalogue order is kept: areas appear where their first permission does. */
 function byArea(permissions: RolePermission[]): [string, RolePermission[]][] {

@@ -17,8 +17,8 @@ import { Link } from 'react-router';
 
 import { Button, Notice } from '../components/ui';
 import { ProfileSelect } from '../components/models/ProfileSelect';
-import { getJudgeProfile, putJudgeProfile } from '../lib/guardrails';
-import { listModelProfiles } from '../lib/models';
+import { getJudgeProfile, putJudgeProfile } from '../lib/api/guardrails';
+import { listModelProfiles } from '../lib/api/models';
 
 export function SetupBanner() {
   const queryClient = useQueryClient();

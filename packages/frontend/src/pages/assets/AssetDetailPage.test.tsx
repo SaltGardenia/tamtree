@@ -10,7 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { Asset } from '../../lib/assets';
+import type { Asset } from '../../lib/api/assets';
 import { HeaderHarness } from '../../test/header-harness';
 import { AssetDetailPage } from './AssetDetailPage';
 import { withPermissions } from '../../test/permissions';

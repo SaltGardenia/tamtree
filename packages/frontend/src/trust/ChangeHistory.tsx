@@ -28,11 +28,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Badge, Card, Pager, Skeleton, type BadgeTone, Timestamp } from '../components/ui';
-import { detectorCopy } from '../lib/guardrails';
+import { detectorCopy } from '../lib/api/guardrails';
 import { useSession, useCan } from '../lib/session';
-import { useCursorPager } from '../lib/use-cursor-pager';
-import { cn } from '../lib/utils';
-import { listAudit, type AuditEntry } from '../lib/workspace';
+import { useCursorPager } from '../lib/ui/use-cursor-pager';
+import { cn } from '../lib/ui/utils';
+import { listAudit, type AuditEntry } from '../lib/api/workspace';
 
 const PAGE_SIZE = 20;
 const PREVIEW_TARGET_TYPES = ['policy', 'guardrail'];

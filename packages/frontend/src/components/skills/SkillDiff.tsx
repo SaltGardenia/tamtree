@@ -9,8 +9,8 @@
  * not a signal.
  */
 
-import { collapseContext, diffSummary, lineDiff } from '../../lib/line-diff';
-import { cn } from '../../lib/utils';
+import { collapseContext, diffSummary, lineDiff } from '../../lib/ui/line-diff';
+import { cn } from '../../lib/ui/utils';
 
 const ROW_TONE = {
   added: 'bg-good-soft text-good-ink',

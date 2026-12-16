@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fixAll, fixFixture, issuesBadge } from './case-issues';
-import type { CaseIssue, FlowFixture } from './evals';
+import type { CaseIssue, FlowFixture } from './api/evals';
 
 const FIXTURE: FlowFixture = {
   v: 1,

@@ -24,7 +24,8 @@ from tamtree_engine import (
     nested_trigger_input_key,
     step_output_key,
 )
-from tamtree_engine.activities.pipeline import IDEMPOTENCY_SWEEP_BATCH, PipelineActivities
+from tamtree_engine.activities.pipeline import PipelineActivities
+from tamtree_engine.activities.pipeline.maintenance import IDEMPOTENCY_SWEEP_BATCH
 from tamtree_engine.models import RunInput
 from tamtree_engine.stores import FinishedRunIds, LiveAssetKeys, run_scratch_key
 from tamtree_kernel import PluginRegistry

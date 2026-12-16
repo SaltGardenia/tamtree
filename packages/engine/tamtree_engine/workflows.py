@@ -350,7 +350,7 @@ _CREW_TURN_LIMIT_PATCH = "crew-turn-limit"
 # starts without it on the step path.
 _CREW_STEP_MODE_PATCH = "crew-step-mode"
 #: A step is one model call: the 600 s call deadline (`CREW_CALL_DEADLINE_S`
-#: in `tamtree_ai.providers`, restated, as the engine does not import it) plus
+#: in `tamtree_ai.providers.chat_model`, restated, as the engine does not import it) plus
 #: 60 s for the step's load, save and in-process tools.
 _STEP_TIMEOUT = timedelta(seconds=600 + 60)
 #: The per-chunk progress beats while the call streams.
@@ -2008,7 +2008,7 @@ async def _run_parked_tool(inp: CrewRunInput, tool: dict[str, Any]) -> dict[str,
         sentence = failure.message.rstrip(".")
         # `failed`: the call raised rather than answered, so the model reads
         # an error result with the code and ref, as on the in-process path
-        # (`tamtree_ai.tool_failures`), not an ordinary `ok: false` answer.
+        # (`tamtree_ai.tools.failures`), not an ordinary `ok: false` answer.
         return {
             "ok": False,
             "failed": True,
@@ -2062,7 +2062,7 @@ class CrewMemberWorkflow:
     thread: one model call per step through `run_crew_segment`, its parked
     tools as `run_tool` activities, until it answers.
 
-    It returns what the lead's `task` resumes with (`tamtree_ai.delegate`):
+    It returns what the lead's `task` resumes with (`tamtree_ai.crew.delegate`):
     `{"ok": true, "reply" | "reply_ref", "read_untrusted", "binary"}`, or
     `{"ok": false, "error"}` for a member that ran out of turns. A step that
     failed for good fails the child; the parent decides whether that is a

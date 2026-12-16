@@ -17,9 +17,9 @@ import { Link } from 'react-router';
 
 import { Button, LogBlock, buttonClass } from '../ui';
 import { noticeBox } from '../ui';
-import { cn } from '../../lib/utils';
-import type { RunErrorDetails } from '../../lib/flows';
-import { listModelProfiles } from '../../lib/models';
+import { cn } from '../../lib/ui/utils';
+import type { RunErrorDetails } from '../../lib/api/flows';
+import { listModelProfiles } from '../../lib/api/models';
 import { failureCopy, type RunFailure } from '../../lib/run-errors';
 import { humaniseNodeId } from './runtree/run-tree';
 

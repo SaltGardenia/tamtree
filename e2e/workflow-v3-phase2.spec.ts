@@ -259,7 +259,7 @@ test.describe('touch', () => {
            everything on a canvas lives inside React Flow's zoom transform, so
            at the ~0.65 `fitView` lands on in portrait a 44px control painted
            at ~29px and the CSS-height check passed anyway. The control now
-           counter-scales (`editor/canvas-touch.ts`), so the real box clears
+           counter-scales (`editor/canvas/canvas-touch.ts`), so the real box clears
            the floor and this measures the thing a finger actually hits. */
         const pill = page.getByTestId('subflow-expand');
         await expect(pill).toBeVisible();

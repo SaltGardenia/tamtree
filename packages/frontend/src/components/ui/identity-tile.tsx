@@ -13,7 +13,7 @@
  */
 
 import { identityClasses, monogram } from '../../lib/identity';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 const SIZE_CLASSES = {
   md: 'h-10 w-10 rounded-md text-lg',

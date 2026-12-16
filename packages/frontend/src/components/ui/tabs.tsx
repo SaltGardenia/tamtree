@@ -14,7 +14,7 @@
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { createContext, forwardRef, useContext } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 type TabsVariant = 'segmented' | 'underline';
 

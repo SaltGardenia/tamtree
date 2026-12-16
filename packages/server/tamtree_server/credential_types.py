@@ -173,7 +173,7 @@ CREDENTIAL_TYPES: dict[str, CredentialTypeSpec] = {
     ),
     # The key behind the built-in `web_search` tool. A workspace
     # holding one of these has web search set up; Tavily's own `search`
-    # provider (`tamtree_ai.search_providers`) reads `api_key`.
+    # provider (`tamtree_ai.providers.search`) reads `api_key`.
     "tavily": CredentialTypeSpec(
         type="tavily",
         display_name="Tavily API key",

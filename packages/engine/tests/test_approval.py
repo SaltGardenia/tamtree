@@ -575,7 +575,7 @@ async def test_an_external_preview_is_fetched_at_park_and_a_failed_one_left_out(
     from types import SimpleNamespace
 
     from tamtree_engine import InMemoryObjectStore
-    from tamtree_engine.activities import pipeline
+    from tamtree_engine.activities.pipeline import approval as pipeline
     from tamtree_plugin_sdk import NodeConfigurationError, UrlSource
 
     def external(binary_id: str) -> BinaryRef:

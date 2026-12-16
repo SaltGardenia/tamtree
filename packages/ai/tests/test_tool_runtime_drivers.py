@@ -6,7 +6,7 @@ app and runs in its own sandbox; only an App goes to the App Runtime.
 
 from typing import Any, Literal
 
-from tamtree_ai.tool_runtime import CompositeToolRuntime
+from tamtree_ai.tools.runtime import CompositeToolRuntime
 from tamtree_plugin_sdk.tools import ToolLimits, ToolResult, ToolSpec
 
 

@@ -21,7 +21,7 @@ from tamtree_kernel import FlowDefinition
 from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolSpec
 
-from tamtree_ai.composer import ComposerDraft, OpResult
+from tamtree_ai.composer.agent import ComposerDraft, OpResult
 
 __all__ = [
     "FAKE_PROFILE",

@@ -72,7 +72,7 @@ import { Link, useLocation } from 'react-router';
 
 import { navIconFor } from '../../layouts/nav-map';
 import { docsUrl } from '../../lib/docs';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { buttonClass } from './button';
 import { PageActions } from './page-actions';
 

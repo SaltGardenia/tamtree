@@ -24,13 +24,8 @@ from typing import Any
 
 import httpx
 import pytest
-from tamtree_server.cli import (
-    _app_collect,
-    _app_manifest,
-    _app_publish_core,
-    _app_wait,
-    build_parser,
-)
+from tamtree_server.cli import build_parser
+from tamtree_server.cli.apps import _app_collect, _app_manifest, _app_publish_core, _app_wait
 
 _APP = "0192a000-0000-7000-8000-0000000000a1"
 

@@ -15,8 +15,8 @@ import { Clock, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { StatusDisc, type StatusDiscTone } from '../ui';
-import { flowStatus, flowStatusKey } from '../../lib/flow-card';
-import type { StudioFlowSummary } from '../../lib/flows';
+import { flowStatus, flowStatusKey } from '../../lib/flows/flow-card';
+import type { StudioFlowSummary } from '../../lib/api/flows';
 
 /* The resting states carry their initial ("D" and "P"); the
    two attention states carry a glyph, so a "P" can never be misread as

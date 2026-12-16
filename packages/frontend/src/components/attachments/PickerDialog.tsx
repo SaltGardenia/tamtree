@@ -25,7 +25,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Modal, StatusDot, type StatusTone } from '../ui';
 import { AttachmentBadgeChip } from './AttachmentRow';
 import type { AttachmentBadge } from './attachment-items';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface PickerOption {
   id: string;

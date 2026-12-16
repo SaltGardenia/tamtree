@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BuiltinToolStatus } from '../../lib/agents';
+import type { BuiltinToolStatus } from '../../lib/api/agents';
 import {
   builtinEntries,
   codeRunApprovalOf,
@@ -30,8 +30,8 @@ const status: BuiltinToolStatus[] = [
   },
 ];
 
-vi.mock('../../lib/agents', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../lib/agents')>()),
+vi.mock('../../lib/api/agents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/api/agents')>()),
   listBuiltinToolStatus: () => Promise.resolve(status),
 }));
 

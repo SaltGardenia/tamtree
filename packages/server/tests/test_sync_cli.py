@@ -9,7 +9,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from tamtree_server.cli import _run_remote_flow, main
+from tamtree_server.cli import main
+from tamtree_server.cli.runs import _run_remote_flow
 from tamtree_server.git_sync import compute_sync_diff, snapshot_to_zip
 
 # -- compute_sync_diff ----------------------------------------------------------
@@ -271,7 +272,7 @@ def test_run_local_file_dispatches_to_flow_file(
         captured["trigger_input"] = trigger_input
         return 0
 
-    monkeypatch.setattr("tamtree_server.cli._run_flow_file", fake_run_flow_file)
+    monkeypatch.setattr("tamtree_server.cli.runs._run_flow_file", fake_run_flow_file)
     flow_file = tmp_path / "flow.json"
     flow_file.write_text("{}")
     assert main(["run", str(flow_file)]) == 0
@@ -318,7 +319,7 @@ def test_run_input_accepts_a_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         captured["trigger_input"] = trigger_input
         return 0
 
-    monkeypatch.setattr("tamtree_server.cli._run_flow_file", fake_run_flow_file)
+    monkeypatch.setattr("tamtree_server.cli.runs._run_flow_file", fake_run_flow_file)
     flow_file = tmp_path / "flow.json"
     flow_file.write_text("{}")
     payload_file = tmp_path / "payload.json"
@@ -340,7 +341,7 @@ def test_run_input_accepts_a_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 def test_run_input_refuses_what_cannot_be_a_trigger_item(raw: str, message: str) -> None:
     """Refused before the run starts. The alternative is a run that begins, does
     real work, and fails several nodes in on a trigger item of the wrong shape."""
-    from tamtree_server.cli import _parse_trigger_input
+    from tamtree_server.cli.runs import _parse_trigger_input
 
     with pytest.raises(SystemExit, match=message):
         _parse_trigger_input(raw)

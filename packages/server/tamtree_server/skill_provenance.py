@@ -49,7 +49,7 @@ SOURCE_KINDS: tuple[SourceKind, ...] = (
 CLIENT_SOURCE_KINDS: tuple[SourceKind, ...] = ("inline", "upload", "paste", "generated")
 
 # Lenient frontmatter read for keys the strict parser ignores. The strict
-# parser (`tamtree_ai.skillmd`) stays exactly as it is — it defines what a valid
+# parser (`tamtree_ai.skills.markdown`) stays exactly as it is — it defines what a valid
 # SKILL.md *is*, and a `version:` line is not part of that contract; this only
 # reads what happens to be there so the UI can show "v2.8.2 upstream".
 _FRONTMATTER_VERSION = re.compile(r"^version\s*:\s*(.+?)\s*$", re.IGNORECASE)

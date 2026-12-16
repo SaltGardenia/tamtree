@@ -17,9 +17,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { ModelChip, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '../ui';
-import { cn } from '../../lib/utils';
-import { listModelProfiles, type Modality } from '../../lib/models';
-import { listModelCollections } from '../../lib/model-collections';
+import { cn } from '../../lib/ui/utils';
+import { listModelProfiles, type Modality } from '../../lib/api/models';
+import { listModelCollections } from '../../lib/api/model-collections';
 import {
   FX_VALUE,
   buildModelChoices,

@@ -36,8 +36,8 @@ import {
   RUN_STEP_PATH_SEP,
   type StepFinding,
   type StepOut,
-} from '../../../lib/flows';
-import { weakestCostSource, type CostSource } from '../../../lib/format';
+} from '../../../lib/api/flows';
+import { weakestCostSource, type CostSource } from '../../../lib/ui/format';
 import type { RunStatus } from '../../../editor/types';
 
 /**

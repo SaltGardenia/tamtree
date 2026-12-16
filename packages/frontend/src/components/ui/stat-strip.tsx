@@ -6,7 +6,7 @@
 
 import type { ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { Button } from './button';
 import { StatTileInStripContext } from './stat-tile';
 

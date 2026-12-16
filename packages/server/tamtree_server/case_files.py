@@ -21,7 +21,7 @@ from typing import Any
 
 import yaml
 from pydantic import ValidationError
-from tamtree_ai.skillscan import scan_skill_markdown
+from tamtree_ai.skills.scan import scan_skill_markdown
 from tamtree_evals import FlowFixture, parse_assertions
 from tamtree_kernel import RESOURCE_API_VERSION, EvalSuiteSpec
 

@@ -8,7 +8,7 @@
  * Use it wherever a moment is rendered as part of the page, including inside
  * a sentence (`Updated <Timestamp …/>`). Only a moment that must be a plain
  * string (a `title`, an `aria-label`, a list of strings) is formatted with
- * `lib/format.ts` directly.
+ * `lib/ui/format.ts` directly.
  */
 
 import {
@@ -19,7 +19,7 @@ import {
   formatTimestamp,
   relativeTime,
   tableAge,
-} from '../../lib/format';
+} from '../../lib/ui/format';
 
 export type TimestampFormat = 'short' | 'relative' | 'compact' | 'date' | 'datetime' | 'age';
 

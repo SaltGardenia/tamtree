@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* Tag / TagList — a user-authored label, and the row of them a record carries.
  *

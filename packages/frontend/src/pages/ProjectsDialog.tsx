@@ -1,7 +1,7 @@
 /**
  * Create, rename and delete projects, and choose each root
  * folder's project, from the Workflows page. The API and the client functions
- * were built with (`organization_api.py`, `lib/organization.ts`); until
+ * were built with (`organization_api.py`, `lib/api/organization.ts`); until
  * this dialog nothing called them, so no project could exist.
  *
  * Only root folders offer a project: a subfolder takes its root's project,
@@ -27,8 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui';
-import { NO_PROJECT, projectSizes, rootFolders, sizeLabel, workflowsPerRoot } from '../lib/flow-projects';
-import type { StudioFlowSummary } from '../lib/flows';
+import { NO_PROJECT, projectSizes, rootFolders, sizeLabel, workflowsPerRoot } from '../lib/flows/flow-projects';
+import type { StudioFlowSummary } from '../lib/api/flows';
 import {
   createProject,
   deleteProject,
@@ -36,7 +36,7 @@ import {
   updateProject,
   type Folder,
   type Project,
-} from '../lib/organization';
+} from '../lib/api/organization';
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;

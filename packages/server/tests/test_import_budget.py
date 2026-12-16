@@ -66,7 +66,12 @@ _BUDGET: list[tuple[str, str, str | None]] = [
     # and the system namespace runs no crew segments (MO11 keeps it that way).
     *[
         ("worker-system", module, None)
-        for module in ("psycopg", "langgraph", "tamtree_ai.harness", "tamtree_ai.checkpointer")
+        for module in (
+            "psycopg",
+            "langgraph",
+            "tamtree_ai.crew.harness",
+            "tamtree_ai.crew.checkpointer",
+        )
     ],
 ]
 

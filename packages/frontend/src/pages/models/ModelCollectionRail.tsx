@@ -15,9 +15,9 @@
 import { Bot, Layers, Route } from 'lucide-react';
 
 import { RailEmpty, RailStat, RailWidget, Timestamp } from '../../components/ui';
-import { collectionDefaultName } from '../../lib/collection-card';
-import { cascades, type ModelCollection } from '../../lib/model-collections';
-import { modalityLabel } from '../../lib/models';
+import { collectionDefaultName } from '../../lib/models/collection-card';
+import { cascades, type ModelCollection } from '../../lib/api/model-collections';
+import { modalityLabel } from '../../lib/api/models';
 
 export function ModelCollectionRail({ collection }: { collection: ModelCollection }) {
   const head = collectionDefaultName(collection);

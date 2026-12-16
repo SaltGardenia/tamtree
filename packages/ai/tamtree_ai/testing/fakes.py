@@ -136,7 +136,7 @@ class FakeModel(BaseChatModel):
         run_manager: AsyncCallbackManagerForLLMRun | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[ChatGenerationChunk]:
-        from tamtree_ai.events import emit_token_delta
+        from tamtree_ai.crew.events import emit_token_delta
 
         for chunk in self._chunks(self._next(messages)):
             content = chunk.message.content

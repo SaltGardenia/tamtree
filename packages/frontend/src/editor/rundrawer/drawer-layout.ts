@@ -23,7 +23,7 @@
  * anything and the component below is left with only rendering to get wrong.
  */
 
-import { FLOAT_INSET_PX } from '../inspector-layout';
+import { FLOAT_INSET_PX } from '../steppanel/inspector-layout';
 
 export type RunDrawerMode = 'collapsed' | 'docked' | 'expanded';
 

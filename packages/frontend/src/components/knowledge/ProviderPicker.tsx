@@ -9,8 +9,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { listExtensions, type Extension } from '../../lib/extensions';
-import { cn } from '../../lib/utils';
+import { listExtensions, type Extension } from '../../lib/api/extensions';
+import { cn } from '../../lib/ui/utils';
 import { ExtensionConfigForm, type ExtensionConfigValue } from './ExtensionConfigForm';
 
 export interface ProviderChoice {

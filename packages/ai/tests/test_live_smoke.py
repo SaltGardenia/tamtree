@@ -13,8 +13,8 @@ import os
 
 import pytest
 from langchain_core.messages import HumanMessage
-from tamtree_ai.models import ModelProfile
-from tamtree_ai.providers import get_chat_model
+from tamtree_ai.providers.chat_model import get_chat_model
+from tamtree_ai.providers.models import ModelProfile
 
 pytestmark = pytest.mark.skipif(
     os.getenv("TAMTREE_LIVE_SMOKE") != "1",

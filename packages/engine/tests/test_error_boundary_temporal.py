@@ -124,7 +124,7 @@ APIConnectionError: type[Exception] = type(
     "APIConnectionError", (Exception,), {"__module__": "litellm.exceptions"}
 )
 
-#: What `tamtree_ai.models.provider_failure` raises for the incident.
+#: What `tamtree_ai.providers.models.provider_failure` raises for the incident.
 _DENIAL = (
     "Amazon Bedrock refused model profile “Bedrock_Haiku”: Model access is denied due to"
     " IAM user or service role is not authorized to perform the required AWS Marketplace"

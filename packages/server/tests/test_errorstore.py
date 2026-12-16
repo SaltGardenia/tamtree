@@ -404,7 +404,7 @@ async def test_retention_window_is_operator_configurable(monkeypatch: pytest.Mon
 
 async def test_every_shared_knob_reaches_the_worker() -> None:
     """…and only if it is *handed to the engine*: `EngineSettings` is built by
-    hand in `build_runtime_context`, so a knob added to both models but left
+    hand in `cli/runtime.py:_engine_settings`, so a knob added to both models but left
     out of that call is read at boot and silently ignored — which is how the
     retention window sat at the hardcoded default. Any field the two models
     name identically must appear in the call.
@@ -413,10 +413,10 @@ async def test_every_shared_knob_reaches_the_worker() -> None:
     import inspect
 
     from tamtree_engine import EngineSettings
-    from tamtree_server.cli import build_runtime_context
+    from tamtree_server.cli.runtime import _engine_settings
     from tamtree_server.settings import Settings
 
-    tree = ast.parse(inspect.getsource(build_runtime_context))
+    tree = ast.parse(inspect.getsource(_engine_settings))
     passed = {
         keyword.arg
         for node in ast.walk(tree)

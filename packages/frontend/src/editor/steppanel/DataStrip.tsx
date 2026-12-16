@@ -70,25 +70,25 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { Button, Input, Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui';
-import { createFlowCase, flowSuitesKey, updateEvalCase } from '../../lib/evals';
-import { cn } from '../../lib/utils';
-import { SchemaBuilder } from '../SchemaBuilder';
-import { relativeTime } from '../../lib/format';
-import { PollSampleSection } from '../PollSampleSection';
-import { PreviousRunPicker } from '../PreviousRunPicker';
-import { TestDataForm } from '../TestDataForm';
-import { WebhookCaptureSection } from '../WebhookCaptureSection';
-import type { NodeRunState } from '../run';
+import { createFlowCase, flowSuitesKey, updateEvalCase } from '../../lib/api/evals';
+import { cn } from '../../lib/ui/utils';
+import { SchemaBuilder } from '../params/SchemaBuilder';
+import { relativeTime } from '../../lib/ui/format';
+import { PollSampleSection } from '../test-data/PollSampleSection';
+import { PreviousRunPicker } from '../run/PreviousRunPicker';
+import { TestDataForm } from '../test-data/TestDataForm';
+import { WebhookCaptureSection } from '../test-data/WebhookCaptureSection';
+import type { NodeRunState } from '../run/run';
 import {
   oversize,
   parseTestData,
   testDataFieldCount,
   testDataItemsDropped,
   testDataToText,
-} from '../test-data';
+} from '../test-data/test-data';
 import type { PinnedItem, TestDataSource } from '../types';
-import { useTestWith } from '../use-test-with';
-import { useTriggerTestData } from '../use-trigger-test-data';
+import { useTestWith } from '../test-data/use-test-with';
+import { useTriggerTestData } from '../test-data/use-trigger-test-data';
 import { CompactEmpty, StepCard } from './StepCard';
 import { flattenItem, sampleText } from './InputCard';
 import { TriggerDataTable } from './TriggerDataTable';

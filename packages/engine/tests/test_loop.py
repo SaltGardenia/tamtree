@@ -1113,7 +1113,7 @@ def test_the_return_key_matches_between_the_engine_and_the_node() -> None:
     other (lint-imports rule 7). The node stamps it, the engine reads it back;
     if they drift, every Return silently stops being honoured and the caller
     quietly falls back to guessing. Nothing else would fail."""
-    from tamtree_engine.activities.pipeline import RETURN_KEY as engine_key
+    from tamtree_engine.activities.pipeline.base import RETURN_KEY as engine_key
     from tamtree_nodes.utility import RETURN_KEY as node_key
 
     assert engine_key == node_key

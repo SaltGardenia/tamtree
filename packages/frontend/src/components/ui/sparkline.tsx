@@ -18,7 +18,7 @@
  * widget, where it is the only thing on its line).
  */
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 const HEIGHT = 14;
 const BAR_W = 6;

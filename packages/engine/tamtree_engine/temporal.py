@@ -120,7 +120,7 @@ class TestConnectionInput(BaseModel):
 
 
 class ProbeResult(BaseModel):
-    """The engine-side mirror of `tamtree_ai.models.TestConnectionResult`;
+    """The engine-side mirror of `tamtree_ai.providers.models.TestConnectionResult`;
     the engine never imports the AI layer's types (sibling layers, rule 1)."""
 
     ok: bool
@@ -421,6 +421,16 @@ def _activities_for(namespace: str | None) -> frozenset[str] | None:
     return None
 
 
+def activity_key(fn: Callable[..., Any]) -> str:
+    """The `Class.method` name an activity has in the allow-lists above: the
+    class the worker registers it from, as the workflows write it. Not the
+    method's `__qualname__`: `PipelineActivities` inherits its activities from
+    one class per group (`activities/pipeline/`), so `finalize_run` is defined
+    on `FinalizeActivities` but reached as `PipelineActivities.finalize_run`."""
+    owner = getattr(fn, "__self__", None)
+    return f"{type(owner).__name__}.{fn.__name__}" if owner is not None else fn.__qualname__
+
+
 async def connect(address: str, namespace: str) -> Client:
     """Client with the Pydantic payload converter — every payload through
     history is a Pydantic model."""
@@ -569,7 +579,7 @@ def worker_activities(
     wanted = _activities_for(namespace)
     if wanted is None:
         return activities
-    return [fn for fn in activities if fn.__qualname__ in wanted]
+    return [fn for fn in activities if activity_key(fn) in wanted]
 
 
 #: Crew segment resilience: a crew segment's heartbeat carries its usage so

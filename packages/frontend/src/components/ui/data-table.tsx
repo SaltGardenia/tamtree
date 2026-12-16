@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { Button, type ButtonProps } from './button';
 import { statusEdge, type EdgeTone } from './status-edge';
 import { Timestamp } from './timestamp';

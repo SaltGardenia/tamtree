@@ -1,6 +1,6 @@
 """The other half of the editor's data-picker sweep.
 
-`packages/frontend/src/editor/ParamPanel.test.tsx` ("the data picker, on every
+`packages/frontend/src/editor/params/ParamPanel.test.tsx` ("the data picker, on every
 node type that maps upstream data") renders each of these params and checks the
 picker opens on it, names it, and spells a `{{ }}` reference into it. It has to
 transcribe the params to do that — the frontend has no generated copy of a

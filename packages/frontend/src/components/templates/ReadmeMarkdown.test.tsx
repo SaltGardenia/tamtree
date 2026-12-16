@@ -95,7 +95,7 @@ describe('ReadmeMarkdown — the structural guarantee', () => {
   it('never passes anything to dangerouslySetInnerHTML', () => {
     const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
     const component = read('src/components/templates/ReadmeMarkdown.tsx');
-    const parser = read('src/lib/readme-markdown.ts');
+    const parser = read('src/lib/ui/readme-markdown.ts');
 
     for (const source of [component, parser]) {
       expect(source).not.toMatch(/dangerouslySetInnerHTML\s*=/);

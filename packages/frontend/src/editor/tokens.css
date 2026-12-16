@@ -94,7 +94,7 @@
      three consumers need the identical number and none can read another: the
      panel's own `w-[var(--inspector-w)]`, the `inspectorDrawerIn` keyframe
      below (which has to name the value it opens *to*), and `inspectorWidthPx`
-     in `editor/inspector-layout.ts`, which the canvas uses to slide itself over
+     in `editor/steppanel/inspector-layout.ts`, which the canvas uses to slide itself over
      by exactly the width it is about to lose. `inspector-layout.test.ts` holds
      this declaration and those constants together.
 

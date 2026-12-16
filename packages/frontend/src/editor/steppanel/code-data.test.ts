@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContractField, StepContract } from '../../lib/flows';
+import type { ContractField, StepContract } from '../../lib/api/flows';
 import { inputNames, itemFieldsFromContract, itemFieldsFromSample } from './code-data';
 
 function field(partial: Partial<ContractField> & { path: string }): ContractField {

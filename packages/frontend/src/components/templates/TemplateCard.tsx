@@ -14,8 +14,8 @@ import {
   setupMinutesLabel,
   statsAgeLabel,
   tierBadgeLabel,
-} from '../../lib/template-card';
-import type { CatalogEntry } from '../../lib/templates';
+} from '../../lib/templates/template-card';
+import type { CatalogEntry } from '../../lib/api/templates';
 import { TemplateCover } from '../TemplateCover';
 
 export function TemplateCard({

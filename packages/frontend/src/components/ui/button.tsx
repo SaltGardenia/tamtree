@@ -7,7 +7,7 @@ import {
   useContext,
 } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* Meridian's button vocabulary: primary, secondary, ghost, danger, icon.
    34px tall on --r-btn (8px, one step softer than everything else in the

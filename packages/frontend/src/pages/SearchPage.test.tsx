@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { SearchHit, SearchResults } from '../lib/search';
+import type { SearchHit, SearchResults } from '../lib/api/search';
 import { SearchPage } from './SearchPage';
 
 function flowHit(i: number): SearchHit {

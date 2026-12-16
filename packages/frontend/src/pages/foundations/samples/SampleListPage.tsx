@@ -65,8 +65,8 @@ import {
   Th,
   ViewToggle,
 } from '../../../components/ui';
-import { pageCountOf, pageSlice, clampPage } from '../../../lib/pagination';
-import { byKey, nextSort, timeValue, type SortDirection, type SortState, type SortValue } from '../../../lib/compare';
+import { pageCountOf, pageSlice, clampPage } from '../../../lib/ui/pagination';
+import { byKey, nextSort, timeValue, type SortDirection, type SortState, type SortValue } from '../../../lib/ui/compare';
 import { Specimen, Stage, StageNote } from '../chrome';
 import { SAMPLE_MODELS, SAMPLE_RECORDS, SAMPLE_TOTALS, type SampleRecord } from './fixtures';
 import {

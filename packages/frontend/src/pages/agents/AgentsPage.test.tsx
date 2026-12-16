@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
 
-import type { AgentRollup, AgentRollupEntry } from '../../lib/agent-rollup';
-import type { Agent } from '../../lib/agents';
+import type { AgentRollup, AgentRollupEntry } from '../../lib/agents/agent-rollup';
+import type { Agent } from '../../lib/api/agents';
 import { AgentsPage } from './AgentsPage';
 import { HeaderHarness } from '../../test/header-harness';
 import { withPermissions } from '../../test/permissions';

@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Package } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { getOrigin } from '../lib/templates';
+import { getOrigin } from '../lib/api/templates';
 
 export function TemplateOriginChip({ kind, resourceId }: { kind: string; resourceId: string }) {
   const { data } = useQuery({

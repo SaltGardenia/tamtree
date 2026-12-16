@@ -9,7 +9,7 @@ later streams as `flow_edit`/`composer_done` is built on that.
 from typing import Any
 
 import pytest
-from tamtree_ai.composer import ComposerDraft, check_code, scan_code_safety
+from tamtree_ai.composer.agent import ComposerDraft, check_code, scan_code_safety
 from tamtree_ai.testing.composer_fixtures import (
     OP_SEQUENCES,
     apply_sequence,

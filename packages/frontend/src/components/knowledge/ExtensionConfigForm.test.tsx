@@ -3,16 +3,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Credential } from '../../lib/credentials';
+import type { Credential } from '../../lib/api/credentials';
 import type {
   Extension,
   ExtensionManifest,
   OptionsResult,
   ProbeResult,
-} from '../../lib/extensions';
+} from '../../lib/api/extensions';
 import type { ParamField } from '../../editor/types';
 import { ExtensionConfigForm, type ExtensionConfigValue } from './ExtensionConfigForm';
-import { LOAD_OPTIONS_METHODS } from '../fields/paramFields';
+import { LOAD_OPTIONS_METHODS } from '../fields/param-fields';
 import acmeTickets from '../__fixtures__/acme-tickets.extension.json';
 
 function manifest(overrides: Partial<ExtensionManifest> = {}): ExtensionManifest {
