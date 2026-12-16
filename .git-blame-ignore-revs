@@ -10,3 +10,6 @@
 
 # refactor(frontend): move pages into feature folders
 f1a8f454778b8687687f2aaf0baf1b580c6c58d6
+
+# refactor(engine): split activities/pipeline.py into a package (L2, move)
+bb4e983ff9c68e9706ce48319592693a400a169c
