@@ -28,8 +28,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
   arrived while a step was running, or just as the run reached an approval
   step, could end the run `failed` instead. Worse, if that step's error
   handling was set to continue or to an error output, the run kept going and
-  ran the rest of the workflow. Such a cancel now stops the run and marks it
-  `cancelled`, like any other cancel.
+  ran the rest of the workflow. The same applied while a Loop, Execute
+  Sub-workflow or crew step was running its inner workflow: a loop set to skip
+  failed items went on to its next pass, and a crew agent was told its
+  workflow tool had failed and carried on. Such a cancel now stops the run and
+  marks it `cancelled`, like any other cancel.
 
 ### Security
 
