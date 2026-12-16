@@ -16,7 +16,8 @@ import uuid
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.cli import _normalise_runtime_endpoint, main
+from tamtree_server.cli import main
+from tamtree_server.cli.admin import _normalise_runtime_endpoint
 
 
 async def _cli(argv: list[str]) -> int:

@@ -7,7 +7,7 @@ import sys
 import types
 
 import pytest
-from tamtree_server.cli import _start_debugpy
+from tamtree_server.cli.worker import _start_debugpy
 
 
 def test_debug_refuses_in_prod() -> None:

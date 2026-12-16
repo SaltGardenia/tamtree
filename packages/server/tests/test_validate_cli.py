@@ -11,12 +11,8 @@ from pathlib import Path
 import httpx
 import pytest
 import yaml
-from tamtree_server.cli import (
-    _collect_flow_files,
-    _diagnose_flow,
-    _resolve_target_key,
-    main,
-)
+from tamtree_server.cli import main
+from tamtree_server.cli.develop import _collect_flow_files, _diagnose_flow, _resolve_target_key
 
 _API = "tamtree.dev/v1"
 

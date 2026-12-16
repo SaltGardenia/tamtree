@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 from tamtree_plugin_sdk.plugin_manifest import PluginManifest, PluginManifestError
-from tamtree_server.cli import _find_and_validate_manifest, main
+from tamtree_server.cli import main
+from tamtree_server.cli.plugins import _find_and_validate_manifest
 
 GOOD_MANIFEST = """\
 [plugin]
@@ -68,7 +69,7 @@ def test_plugin_test_happy_path_runs_pytest_on_tests_dir(
         calls.update(tests_dir=tests_dir, cwd=cwd, env=env)
         return 0
 
-    monkeypatch.setattr("tamtree_server.cli._run_pytest", fake_run_pytest)
+    monkeypatch.setattr("tamtree_server.cli.plugins._run_pytest", fake_run_pytest)
 
     assert main(["plugin", "test", str(tmp_path)]) == 0
 
@@ -90,7 +91,7 @@ def test_plugin_test_broken_manifest_exits_2_without_running_pytest(
     def never_called(tests_dir: Path, cwd: Path, env: dict[str, str]) -> int:
         raise AssertionError("pytest must not run when the manifest is invalid")
 
-    monkeypatch.setattr("tamtree_server.cli._run_pytest", never_called)
+    monkeypatch.setattr("tamtree_server.cli.plugins._run_pytest", never_called)
 
     assert main(["plugin", "test", str(tmp_path)]) == 2
     assert "plugin manifest invalid" in capsys.readouterr().err
