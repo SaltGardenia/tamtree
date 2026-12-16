@@ -54,10 +54,8 @@ import {
   getFlow,
   getRunDefinition,
   getRunSteps,
-  listTriggerHealth,
   publishFlow,
   type StudioFlow,
-  type TriggerHealth,
 } from '../../lib/api/flows';
 import { reconnectEdges } from './edge-reconnect';
 import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
@@ -164,6 +162,8 @@ import { useStepGraph } from './use-step-graph';
 import { useCrewMemberEdits } from './use-crew-member-edits';
 import { useComposerProposal } from './use-composer-proposal';
 import { useDraftHistory } from './use-draft-history';
+import { useStepPins } from './use-step-pins';
+import { useTileStatus } from './use-tile-status';
 import {
   displayEdgesOf,
   displayNodesOf,
@@ -190,8 +190,6 @@ import { stripViewport } from '../steppanel/workbench-layout';
 import { changedSince, runChangeFor, staleDownstream } from '../publish/staleness';
 import { type BuildProgress, buildProgress } from '../build-progress';
 import { attemptsFor, useAttemptsRevision } from '../steppanel/attempts';
-import { useTestWith } from '../test-data/use-test-with';
-import { flowSuitesKey, getFlowSuites } from '../../lib/api/evals';
 import { railFor } from '../steppanel/step-rail';
 import { arePortsCompatible } from './ports';
 import type { RunProgress } from '../run/run';
@@ -1361,177 +1359,18 @@ function FlowCanvasInner({
     });
   }, [progress, setNodes]);
 
-  /* 6.2: the steps the picked test case mocks. */
-  const { selection: testWithSelection } = useTestWith();
-  const caseSuites = useQuery({
-    queryKey: flowSuitesKey(flowId ?? ''),
-    queryFn: () => getFlowSuites(flowId!),
-    enabled: Boolean(flowId),
+  const { caseMocked, onTriggerDataChange } = useStepPins({
+    flowId,
+    nodes,
+    setNodes,
+    pinnedData,
+    setPinnedData,
+    pendingCommit,
+    frozen,
+    onMigratePins,
   });
-  const caseMocked = useMemo(() => {
-    if (testWithSelection.kind !== 'case') return NO_CHANGES;
-    const caseId = testWithSelection.caseId;
-    const testCase = caseSuites.data?.own?.cases.find((candidate) => candidate.id === caseId);
-    return new Set(Object.keys(testCase?.fixture?.mocks ?? {}));
-  }, [testWithSelection, caseSuites.data]);
 
-  useEffect(() => {
-    setNodes((current) =>
-      current.map((node) => {
-        // 6.2: a step mocked by the case in use is pinned too.
-        const pinned = Boolean(pinnedData[node.id]?.length) || caseMocked.has(node.id);
-        if (Boolean(node.data.pinned) === pinned) return node;
-        return { ...node, data: { ...node.data, pinned } };
-      }),
-    );
-  }, [pinnedData, caseMocked, setNodes]);
-
-  /* A step's pin is case data now. On the
-     first load of a flow that still has step pins, they move into its test
-     case named "Default" as mocks (they still read as Pinned) and leave the
-     draft as one undo entry. Evals-only test data keeps this move for old
-     drafts: that case is an ordinary one now, run only when picked, and a pin
-     left in the draft would ride along on every plain run (the engine still
-     reads `pinned_data`). A trigger's pin is the exception and stays (see
-     below). Once per mount. */
-  const migratedPins = useRef(false);
-  useEffect(() => {
-    if (migratedPins.current || !onMigratePins || frozen) return;
-    /* A trigger's pin stays: it is the values typed on its panel for runs with
-       no test case picked, and a picked case always
-       wins over it on the server. */
-    const stepPins = Object.fromEntries(
-      Object.entries(pinnedData).filter(([nodeId, items]) => {
-        const node = nodes.find((candidate) => candidate.id === nodeId);
-        return items.length > 0 && node && node.data.manifest?.kind !== 'trigger';
-      }),
-    );
-    if (Object.keys(stepPins).length === 0) return;
-    migratedPins.current = true;
-    const ports = Object.fromEntries(
-      Object.keys(stepPins).map((nodeId) => {
-        const node = nodes.find((candidate) => candidate.id === nodeId);
-        return [nodeId, node?.data.instance.type === 'tamtree.if' ? 'true' : 'main'];
-      }),
-    );
-    void onMigratePins({ pins: stepPins, ports, triggers: [] })
-      .then(() => {
-        setPinnedData((current) =>
-          Object.fromEntries(Object.entries(current).filter(([id]) => !(id in stepPins))),
-        );
-        pendingCommit.current = true;
-      })
-      .catch(() => {
-        // Left in the draft, where the engine still reads them; next load retries.
-        migratedPins.current = false;
-      });
-  }, [pinnedData, nodes, onMigratePins, frozen]);
-
-  /* The values typed on a trigger's panel are its pin,
-     for runs with no test case picked. One undo entry per committed value. */
-  const onTriggerDataChange = useCallback(
-    (nodeId: string, items: PinnedItem[] | null) => {
-      if (frozen) return;
-      setPinnedData((current) => {
-        if (items && items.length > 0) return { ...current, [nodeId]: items };
-        if (!(nodeId in current)) return current;
-        return Object.fromEntries(Object.entries(current).filter(([id]) => id !== nodeId));
-      });
-      pendingCommit.current = true;
-    },
-    [frozen],
-  );
-
-  /* Live run progress → the tile's state layer, plus the failure reason and
-     the run it belongs to (so the failed tile's chip can link to the trace).
-
-     The *pinned* run's stream, not merely this session's. Pin an older run
-     while your own is still going and this clears, because the tile would
-     otherwise carry one run's live status over another run's border. */
-  useEffect(() => {
-    setNodes((current) =>
-      current.map((node) => {
-        const state = live?.nodes[node.id];
-        const status = state?.status ?? 'idle';
-        const runError = state?.error ?? undefined;
-        const runId = live?.runId;
-        // Only meaningful while `status === 'running'`; carried along here
-        // rather than in its own effect because it always changes in lockstep
-        // with `status` (both come off the same `state`).
-        const startedAt = state?.startedAt;
-        // A suspended step's wait, for the tile's countdown.
-        const runWaiting = state?.waiting ?? null;
-        // The stream carrying this run has stopped delivering. The tile
-        // keeps what it knows and stops animating it — see `TamtreeNodeData`.
-        const runStale = live?.connection === 'lost' || undefined;
-        // Undefined rather than `false`, like `runStale`, so a step that
-        // ran for real adds nothing to the node data.
-        const runDryRun = state?.dryRun || undefined;
-        // A side-effecting step that finished without a dry run sent.
-        const runSent =
-          (state?.status === 'succeeded' &&
-            !state.dryRun &&
-            node.data.manifest !== null &&
-            node.data.manifest !== undefined &&
-            isSideEffecting(node.data.manifest, node.data.instance.params)) ||
-          undefined;
-        if (
-          node.data.runStatus === status &&
-          node.data.runError === runError &&
-          node.data.runId === runId &&
-          node.data.startedAt === startedAt &&
-          node.data.runWaiting === runWaiting &&
-          node.data.runStale === runStale &&
-          node.data.runDryRun === runDryRun &&
-          node.data.runSent === runSent
-        ) {
-          return node;
-        }
-        return {
-          ...node,
-          data: {
-            ...node.data,
-            runStatus: status,
-            runError,
-            runId,
-            startedAt,
-            runWaiting,
-            runStale,
-            runDryRun,
-            runSent,
-          },
-        };
-      }),
-    );
-  }, [live, setNodes]);
-
-  /* Registered-trigger health → the dot on trigger nodes. Polled
-     on a 30 s interval and on window focus — fires are minutes apart at best
-     (the poll-interval floor), so this needs no SSE. Empty until the flow is
-     activated; a failed fetch simply leaves the dots off. */
-  const triggerHealth = useQuery({
-    queryKey: ['trigger-health', flowId],
-    queryFn: () => listTriggerHealth(flowId),
-    enabled: Boolean(flowId),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
-  });
-  const healthByNode = useMemo(() => {
-    const byNode = new Map<string, TriggerHealth>();
-    for (const item of triggerHealth.data?.items ?? []) {
-      if (item.node_id) byNode.set(item.node_id, item);
-    }
-    return byNode;
-  }, [triggerHealth.data]);
-  useEffect(() => {
-    setNodes((current) =>
-      current.map((node) => {
-        const health = healthByNode.get(node.id);
-        if (node.data.health === health) return node;
-        return { ...node, data: { ...node.data, health } };
-      }),
-    );
-  }, [healthByNode, setNodes]);
+  useTileStatus({ flowId, live, setNodes });
 
   /* The pinned run's record, gate, trace and verdict, and the latest run (`use-pinned-run`). */
   const {
