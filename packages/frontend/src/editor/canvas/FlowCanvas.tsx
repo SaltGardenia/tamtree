@@ -248,7 +248,9 @@ import { CasePinNote } from '../steppanel/CasePinEdit';
 import { CanvasRunProgress, RunProgressBar } from './RunProgressBar';
 import { DRAWER_PAN, WORKBENCH_RIGHT } from './editor-dock';
 import { EditorChatDock } from './EditorChatDock';
-import { EditorSidePanel, ChildDraft, RunPlanDock } from './EditorSidePanel';
+import { EditorSidePanel, RunPlanDock, type ChildDraft } from './EditorSidePanel';
+/* Part of this component's props (`onChildDraftsChange`), so callers import it from here. */
+export type { ChildDraft } from './EditorSidePanel';
 
 /** The crew canvas renders two node variants: real flow nodes and the synthetic
  *  member projection (the latter never enters the serialized graph). */

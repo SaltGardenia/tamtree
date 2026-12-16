@@ -69,8 +69,7 @@ import {
   sendingSteps,
 } from '../../editor/run/send-plan';
 import { FLOAT_TOP_CLASS } from '../../editor/steppanel/inspector-layout';
-import type { ChildDraft } from '../../editor/canvas/EditorSidePanel';
-import { FlowCanvas } from '../../editor/canvas/FlowCanvas';
+import { FlowCanvas, type ChildDraft } from '../../editor/canvas/FlowCanvas';
 import { FlowSettingsDialog } from '../../editor/FlowSettingsDialog';
 import { cn } from '../../lib/ui/utils';
 import { GateStatusBanner } from '../../editor/run/GateStatusBanner';
