@@ -1,7 +1,7 @@
 import { Badge } from '../../components/ui';
-import { TRUST_TEMPLATES, type TrustTemplateRule } from '../../lib/trustTemplates';
-import { enforcementLabel } from '../../lib/trust';
-import { cn } from '../../lib/utils';
+import { TRUST_TEMPLATES, type TrustTemplateRule } from '../../lib/trust/trust-templates';
+import { enforcementLabel } from '../../lib/api/trust';
+import { cn } from '../../lib/ui/utils';
 
 const BLANK_ID = 'blank';
 

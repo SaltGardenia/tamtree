@@ -15,7 +15,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PublishTemplateModal } from './PublishTemplateModal';
-import type { PublishPreview } from '../../lib/templates';
+import type { PublishPreview } from '../../lib/api/templates';
 
 const PREVIEW: PublishPreview = {
   flow_id: 'flow-1',

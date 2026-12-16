@@ -35,9 +35,9 @@ import {
   type CatalogueSection,
 } from './CataloguePicker';
 import { RECENT_STEPS_KEY } from './editor-prefs';
-import { NodeIcon } from './node-icons';
+import { NodeIcon } from './canvas/node-icons';
 import { groupByCategory } from './palette-mode';
-import { tileFor } from './tiles';
+import { tileFor } from './canvas/tiles';
 import type { NodeManifest } from './types';
 
 /** The curated agentic collection, which is a collection and not a category —

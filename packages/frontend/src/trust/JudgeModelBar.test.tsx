@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ModelProfile } from '../lib/models';
+import type { ModelProfile } from '../lib/api/models';
 import { JudgeModelBar } from './JudgeModelBar';
 
 const profile = (overrides: Partial<ModelProfile> & { id: string; name: string }): ModelProfile => ({

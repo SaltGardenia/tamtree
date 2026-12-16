@@ -14,13 +14,13 @@ import { useRef, useState } from 'react';
 
 import { Button, Modal } from '../ui';
 import { issueText } from './CaseIssuesNotice';
-import { ApiError } from '../../lib/api';
+import { ApiError } from '../../lib/api/api';
 import {
   type SuiteImportResult,
   downloadFlowCaseTemplate,
   downloadSuiteExport,
   importSuiteCases,
-} from '../../lib/evals';
+} from '../../lib/api/evals';
 
 /** An error's message and, from a 422, each problem the server listed. */
 export function errorLines(error: unknown): { message: string; detail: string[] } {

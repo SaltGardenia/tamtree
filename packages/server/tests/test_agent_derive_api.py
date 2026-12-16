@@ -31,7 +31,12 @@ ws_app = usage.ws_app
 api = usage.api
 
 SECTIONS_JSON = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "editor" / "override-sections.json"
+    Path(__file__).resolve().parents[2]
+    / "frontend"
+    / "src"
+    / "editor"
+    / "params"
+    / "override-sections.json"
 )
 
 

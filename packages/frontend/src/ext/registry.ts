@@ -18,7 +18,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { NavItem } from '../layouts/nav-map';
-import type { Edition } from '../lib/edition';
+import type { Edition } from '../lib/api/edition';
 import type { SessionUser } from '../lib/session';
 
 /** A page. `path` is absolute for a route inside the Studio shell, and

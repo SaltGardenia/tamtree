@@ -17,7 +17,7 @@ import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button, Field, Input, Label, Modal, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, Tooltip } from '../../components/ui';
-import { createEvalCase, type EvalAssertion, type EvalSuite } from '../../lib/evals';
+import { createEvalCase, type EvalAssertion, type EvalSuite } from '../../lib/api/evals';
 
 interface RuleDraft {
   type: 'contains' | 'not_contains' | 'judge';

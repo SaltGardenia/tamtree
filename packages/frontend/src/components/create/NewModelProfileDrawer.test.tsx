@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ModelProfile } from '../../lib/models';
+import type { ModelProfile } from '../../lib/api/models';
 import { NewModelProfileDrawer } from './NewModelProfileDrawer';
 
 const profile = (overrides: Partial<ModelProfile>): ModelProfile => ({

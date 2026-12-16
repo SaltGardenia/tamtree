@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { Button, Card, Input, Label } from '../components/ui';
-import { ApiError } from '../lib/api';
+import { ApiError } from '../lib/api/api';
 import { useSessionActions } from '../lib/session';
 
 /** Turn an auth failure into plain-language copy, calling out spent invites. */

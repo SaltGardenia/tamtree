@@ -1,6 +1,6 @@
 import { forwardRef, type InputHTMLAttributes } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* Meridian's field recipe: --r-sm (6px) on a --line-2 border, sitting on the
    opaque --surface rather than the inset --nested. A field is where you type,

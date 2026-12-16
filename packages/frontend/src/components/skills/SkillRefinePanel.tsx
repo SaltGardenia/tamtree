@@ -26,8 +26,8 @@ import { useEffect, useState } from 'react';
 
 import { SkillDiff } from './SkillDiff';
 import { AssistantBubble, ChatInputBar, UserBubble } from '../../editor/chat/ChatBubbles';
-import { diffSummary, lineDiff } from '../../lib/line-diff';
-import { refineSkill, trimTranscript, type RefineTurn } from '../../lib/skills';
+import { diffSummary, lineDiff } from '../../lib/ui/line-diff';
+import { refineSkill, trimTranscript, type RefineTurn } from '../../lib/api/skills';
 import { Button, Notice, SlidePanel } from '../ui';
 
 interface Suggestion {

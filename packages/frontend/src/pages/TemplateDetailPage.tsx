@@ -9,7 +9,7 @@
  * The readme renders through `ReadmeMarkdown`, which maps a closed
  * markdown AST onto React elements and builds no markup string — so this page
  * gained rendered structure without the app gaining a
- * `dangerouslySetInnerHTML` call. See `lib/readme-markdown.ts` for why that is
+ * `dangerouslySetInnerHTML` call. See `lib/ui/readme-markdown.ts` for why that is
  * the shape rather than a sanitiser.
  */
 
@@ -45,8 +45,8 @@ import {
   readinessLine,
   readinessTone,
   tierBadgeLabel,
-} from '../lib/template-card';
-import { getCatalogEntry, installSourceFor, comesWithTests, type TemplateSource } from '../lib/templates';
+} from '../lib/templates/template-card';
+import { getCatalogEntry, installSourceFor, comesWithTests, type TemplateSource } from '../lib/api/templates';
 import { TemplateRail } from './TemplateRail';
 
 /**
@@ -125,7 +125,7 @@ export function TemplateDetailPage() {
                 categoryLabel(record.category),
                 `v${record.version}`,
                 /* The hero line: publisher, then the stat with its age. Both
-                   come out of `lib/template-card`, where the label and
+                   come out of `lib/templates/template-card`, where the label and
                    suppression rules are enforced once. `MetaBar` drops the
                    falsy entries, so a bundled template's line simply ends. */
                 publisherLine(record),

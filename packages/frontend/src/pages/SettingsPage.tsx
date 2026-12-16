@@ -13,13 +13,13 @@ import { useLocation, useNavigate } from 'react-router';
 import { Button, CardGrid, LIST_PAGE_FRAME, Checkbox, ConfirmDialog, EmptyState, Field, Input, Label, NavCard, Notice, PageHeader, RowActionButton, RowActions, Section, Table, TableFrame, Textarea, Td, Th, Tr, fieldClass, Timestamp, TdDate } from '../components/ui';
 import { PricingPanel } from '../components/models/PricingPanel';
 import { UserAvatar } from '../components/UserAvatar';
-import { ApiError } from '../lib/api';
+import { ApiError } from '../lib/api/api';
 import {
   clearCodeEgressPolicy,
   getCodeEgressPolicy,
   setCodeEgressPolicy,
-} from '../lib/codeEgress';
-import { formatTimestamp, relativeTime } from '../lib/format';
+} from '../lib/api/code-egress';
+import { formatTimestamp, relativeTime } from '../lib/ui/format';
 import {
   DEFAULT_KEY_SCOPES,
   KEY_SCOPES,
@@ -34,9 +34,9 @@ import {
   scopeLabel,
   type ApiKey,
   type ApiKeyCreated,
-} from '../lib/keys';
+} from '../lib/api/keys';
 import { useSession, useSessionActions, useCan } from '../lib/session';
-import { getRegistryConfig, putRegistryConfig } from '../lib/templates';
+import { getRegistryConfig, putRegistryConfig } from '../lib/api/templates';
 import {
   Building2,
   CircleDollarSign,
@@ -81,7 +81,7 @@ import {
   type Member,
   type MemberRole,
   type Role,
-} from '../lib/workspace';
+} from '../lib/api/workspace';
 
 const SETTINGS_ROOT = '/settings';
 

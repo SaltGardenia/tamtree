@@ -35,7 +35,7 @@ import {
   type LintNode,
 } from './flow-lint';
 import { CREW_AGENT_LINT_COPY, crewAgentLint } from './flow-lint';
-import type { MemberRecord } from './members-projection';
+import type { MemberRecord } from './members/members-projection';
 
 /* Ported from the pytest crew matrix (test_graph.py) — the two must agree, so
  * these cases mirror those fixtures one-for-one. `test.llm` stands for a

@@ -23,9 +23,9 @@
 import { AlertTriangle, Loader2, Play } from 'lucide-react';
 
 import { Button, noticeBox, noticeInk } from '../../components/ui';
-import { cn } from '../../lib/utils';
-import { formatElapsed } from '../run-progress';
-import type { NodeRunState } from '../run';
+import { cn } from '../../lib/ui/utils';
+import { formatElapsed } from '../run/run-progress';
+import type { NodeRunState } from '../run/run';
 
 export interface StepRunBannerProps {
   /** This step's state in the current/last run. */

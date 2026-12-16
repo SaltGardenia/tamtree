@@ -20,8 +20,8 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { cn } from '../../lib/utils';
-import { clampPage, pageRange, pageWindow } from '../../lib/pagination';
+import { cn } from '../../lib/ui/utils';
+import { clampPage, pageRange, pageWindow } from '../../lib/ui/pagination';
 
 export interface PaginationProps {
   /** 1-based. Out-of-range values clamp rather than blanking the list. */

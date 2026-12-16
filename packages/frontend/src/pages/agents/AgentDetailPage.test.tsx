@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGENT_SECTION_ANCHORS } from '../../components/attachments/agent-anchors';
 import { ToastProvider } from '../../components/ui';
 
-import type { Agent, AgentInsights, AgentUsageFlow } from '../../lib/agents';
+import type { Agent, AgentInsights, AgentUsageFlow } from '../../lib/api/agents';
 import { AgentDetailPage } from './AgentDetailPage';
 import { DETAIL_GRID } from '../../components/ui';
 import { HeaderHarness } from '../../test/header-harness';

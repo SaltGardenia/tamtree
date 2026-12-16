@@ -13,7 +13,7 @@ import { useState } from 'react';
 
 import { SegmentedTabs } from '../../components/ui';
 import type { Connection, PinnedItem } from '../types';
-import type { RunEventOut } from '../../lib/flows';
+import type { RunEventOut } from '../../lib/api/flows';
 import { CrewRunBody, type CrewFocus } from '../../components/runs/CrewRunBody';
 import { RunBannerStrip } from '../../components/runs/runtree/RunBannerStrip';
 import { RunDetail } from '../../components/runs/runtree/RunDetail';

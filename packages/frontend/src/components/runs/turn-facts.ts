@@ -6,8 +6,8 @@
  * `turnStrip` the run page's crew tile uses, so the two cannot disagree.
  */
 
-import type { StudioRun } from '../../lib/flows';
-import { formatDuration, runDurationMs } from '../../lib/format';
+import type { StudioRun } from '../../lib/api/flows';
+import { formatDuration, runDurationMs } from '../../lib/ui/format';
 import type { TurnStrip } from './step-tree';
 
 export interface TurnFact {

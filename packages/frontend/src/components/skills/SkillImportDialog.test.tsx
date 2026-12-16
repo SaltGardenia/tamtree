@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SkillImportDialog, importedSummary } from './SkillImportDialog';
-import type { Skill } from '../../lib/skills';
+import type { Skill } from '../../lib/api/skills';
 
 const skill = (name: string): Skill => ({
   id: '01980000-0000-7000-8000-000000000001',

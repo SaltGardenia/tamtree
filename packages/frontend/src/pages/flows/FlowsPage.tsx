@@ -30,19 +30,19 @@ import { ExportWorkflowDialog } from '../../components/templates/ExportWorkflowD
 import { ImportSourceDialog } from '../../components/templates/ImportSourceDialog';
 import { ImportWizard } from '../../components/templates/ImportWizard';
 import { Badge, Button, CARD_TABLE_VIEW_OPTIONS, CardGrid, CountChip, EmptyState, EntityCard, EntityCardSkeleton, fieldClass, FilterBar, FilterChip, Identifier, IdentityTile, Input, LIST_PAGE_FRAME, ListToolbar, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Modal, PageHeader, Pagination, RowExpander, Skeleton, SortableTh, SortChip, Sparkline, StatStrip, StatTile, TabCount, Table, TableFrame, Tabs, TabsList, TabsTrigger, Timestamp, Tooltip, Td, Th, Tr, ViewToggle, TdDate } from '../../components/ui';
-import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../../lib/compare';
-import { useListPipeline } from '../../lib/list-pipeline';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
-import { useListView } from '../../lib/list-view';
+import { byKey, byNameThenId, timeValue, type SortDirection, type SortState, type SortValue } from '../../lib/ui/compare';
+import { useListPipeline } from '../../lib/ui/list-pipeline';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
+import { useListView } from '../../lib/ui/list-view';
 import { newNodeInstance } from '../../editor/convert';
 import type { FlowDefinition, NodeManifest } from '../../editor/types';
 import { useNow } from '../../hooks/useNow';
-import { ApiError, api } from '../../lib/api';
+import { ApiError, api } from '../../lib/api/api';
 import { FlowKindIcon } from '../../components/flows/FlowKindIcon';
 import { FlowStatusIcon } from '../../components/flows/FlowStatusIcon';
-import { flowChips, flowStatus, flowStatusKey, type FlowStatusKey } from '../../lib/flow-card';
-import { buildFlowHierarchy, nestToggleCopy, type FlowChild } from '../../lib/flow-hierarchy';
-import { folderProjects, foldersInProject, matchesProject, NO_PROJECT } from '../../lib/flow-projects';
+import { flowChips, flowStatus, flowStatusKey, type FlowStatusKey } from '../../lib/flows/flow-card';
+import { buildFlowHierarchy, nestToggleCopy, type FlowChild } from '../../lib/flows/flow-hierarchy';
+import { folderProjects, foldersInProject, matchesProject, NO_PROJECT } from '../../lib/flows/flow-projects';
 import {
   createFlow,
   deleteFlow,
@@ -53,7 +53,7 @@ import {
   type FlowRollupEntry,
   type FlowRollupTotals,
   type StudioFlowSummary,
-} from '../../lib/flows';
+} from '../../lib/api/flows';
 import {
   createFolder,
   createTag,
@@ -63,12 +63,12 @@ import {
   setFlowOrganization,
   type Folder,
   type Tag,
-} from '../../lib/organization';
-import { usePinned } from '../../lib/pinned';
+} from '../../lib/api/organization';
+import { usePinned } from '../../lib/ui/pinned';
 import { useCan } from '../../lib/session';
-import type { TemplateSource } from '../../lib/templates';
-import { spendVolumeDelta, volumeDelta } from '../../lib/stat-delta';
-import { cn } from '../../lib/utils';
+import type { TemplateSource } from '../../lib/api/templates';
+import { spendVolumeDelta, volumeDelta } from '../../lib/ui/stat-delta';
+import { cn } from '../../lib/ui/utils';
 import { NewWorkflowDialog } from './NewWorkflowDialog';
 import { ProjectsDialog } from '../ProjectsDialog';
 

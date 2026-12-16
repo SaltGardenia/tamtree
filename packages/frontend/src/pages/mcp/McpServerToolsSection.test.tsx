@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Tool } from '../../lib/tools';
+import type { Tool } from '../../lib/api/tools';
 import { McpServerToolsSection } from './McpServerToolsSection';
 
 const SERVER_ID = '01980000-0000-7000-8000-000000000009';

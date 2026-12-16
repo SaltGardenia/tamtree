@@ -35,9 +35,9 @@ import {
   useToast,
   TdDate,
 } from '../../components/ui';
-import { byKey, byNameThenId, timeValue, type SortValue } from '../../lib/compare';
-import { type ListStateSchema, useListState } from '../../lib/list-state';
-import { deletePersona, listPersonas, type Persona } from '../../lib/personas';
+import { byKey, byNameThenId, timeValue, type SortValue } from '../../lib/ui/compare';
+import { type ListStateSchema, useListState } from '../../lib/ui/list-state';
+import { deletePersona, listPersonas, type Persona } from '../../lib/api/personas';
 
 type SortKey = 'name' | 'version' | 'updated';
 

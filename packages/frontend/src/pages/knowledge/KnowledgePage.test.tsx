@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
 
-import type { KnowledgeBase } from '../../lib/knowledge';
+import type { KnowledgeBase } from '../../lib/api/knowledge';
 import { KnowledgePage } from './KnowledgePage';
 import { HeaderHarness } from '../../test/header-harness';
 

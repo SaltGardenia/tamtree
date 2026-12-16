@@ -12,7 +12,7 @@
 import type { StatusTone } from '../ui';
 import type { PickerAdapter, PickerGroup, PickerResult } from './PickerDialog';
 import { toolBadge, toolSource } from './attachment-items';
-import { listMcpServers, listTools, type Tool } from '../../lib/tools';
+import { listMcpServers, listTools, type Tool } from '../../lib/api/tools';
 
 /** One page of picker results; 50 keeps the dialog scannable. */
 export const TOOL_PICKER_LIMIT = 50;

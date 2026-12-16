@@ -38,10 +38,10 @@ import {
   type SearchChunk,
   type SearchStageTrace,
   type SearchUsedConfig,
-} from '../../lib/knowledge';
-import { safeHref } from '../../lib/safe-href';
-import { cn } from '../../lib/utils';
-import { degradedNotice } from '../../lib/vectorStores';
+} from '../../lib/api/knowledge';
+import { safeHref } from '../../lib/ui/safe-href';
+import { cn } from '../../lib/ui/utils';
+import { degradedNotice } from '../../lib/api/vector-stores';
 import { FilterBuilder, type FilterMap } from './FilterBuilder';
 import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from '../ui';
 

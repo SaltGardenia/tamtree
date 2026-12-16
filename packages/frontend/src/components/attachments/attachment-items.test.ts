@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AgentSkillSummary, AgentToolSummary } from '../../lib/agents';
+import type { AgentSkillSummary, AgentToolSummary } from '../../lib/api/agents';
 import {
   buildAttachmentItems,
   itemLookup,

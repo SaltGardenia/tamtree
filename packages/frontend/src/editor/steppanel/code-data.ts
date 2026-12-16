@@ -20,8 +20,8 @@
 
 import { useMemo } from 'react';
 
-import type { ContractField, StepContract } from '../../lib/flows';
-import type { UpstreamRef } from '../upstream-ref';
+import type { ContractField, StepContract } from '../../lib/api/flows';
+import type { UpstreamRef } from '../params/upstream-ref';
 import type { PinnedData, PinnedItem, VariableSpec } from '../types';
 import { subscriptPath } from './code-accessors';
 import { inputArgs, type InputArg } from './code-input-rows';

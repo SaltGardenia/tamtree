@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { Memory } from '../lib/memories';
+import type { Memory } from '../lib/api/memories';
 import { MemoriesPage } from './MemoriesPage';
 
 const memory = (overrides: Partial<Memory>): Memory => ({

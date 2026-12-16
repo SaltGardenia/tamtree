@@ -14,9 +14,9 @@ import {
   putBudget,
   type Budget,
   type UsageSummary,
-} from '../lib/budgets';
-import { cn } from '../lib/utils';
-import { formatWith } from '../lib/format';
+} from '../lib/api/budgets';
+import { cn } from '../lib/ui/utils';
+import { formatWith } from '../lib/ui/format';
 
 const EMPTY_LIMIT = '';
 

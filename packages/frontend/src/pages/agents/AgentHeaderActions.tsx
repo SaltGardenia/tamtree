@@ -20,8 +20,8 @@ import { useNavigate } from 'react-router';
 
 import { formToCreate, type AgentFormState } from '../../components/attachments/agent-form';
 import { Button, ConfirmDialog, Menu, MenuContent, MenuItem, MenuTrigger, Modal, Tooltip, useToast } from '../../components/ui';
-import { ApiError } from '../../lib/api';
-import { createAgent, deleteAgent, getAgentUsage } from '../../lib/agents';
+import { ApiError } from '../../lib/api/api';
+import { createAgent, deleteAgent, getAgentUsage } from '../../lib/api/agents';
 
 const MAX_DUPLICATE_ATTEMPTS = 20;
 

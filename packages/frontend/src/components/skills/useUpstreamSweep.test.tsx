@@ -3,10 +3,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useUpstreamSweep } from './useUpstreamSweep';
-import type { Skill } from '../../lib/skills';
+import type { Skill } from '../../lib/api/skills';
 
 const checkSkillUpstream = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/skills', () => ({ checkSkillUpstream }));
+vi.mock('../../lib/api/skills', () => ({ checkSkillUpstream }));
 
 function gitSkill(index: number): Skill {
   return {

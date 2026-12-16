@@ -20,8 +20,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui';
-import { overrideSectionList } from '../../editor/override-sections';
-import { getAgentUsage, type AgentUsageFlow, type AgentUsageReference } from '../../lib/agents';
+import { overrideSectionList } from '../../editor/params/override-sections';
+import { getAgentUsage, type AgentUsageFlow, type AgentUsageReference } from '../../lib/api/agents';
 
 const ROLE_LABEL: Record<AgentUsageReference['role'], string> = {
   lead: 'Lead',

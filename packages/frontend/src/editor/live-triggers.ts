@@ -18,7 +18,7 @@
  */
 
 import { MANUAL_TRIGGER_TYPE } from './conversion';
-import { SUBWORKFLOW_TRIGGER_TYPE } from './extract-loop';
+import { SUBWORKFLOW_TRIGGER_TYPE } from './subflow/extract-loop';
 import type { FlowDefinition, NodeManifest } from './types';
 
 /**

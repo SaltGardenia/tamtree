@@ -21,9 +21,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui';
-import { cn } from '../../lib/utils';
-import { listCredentials } from '../../lib/credentials';
-import { listModelCollections } from '../../lib/model-collections';
+import { cn } from '../../lib/ui/utils';
+import { listCredentials } from '../../lib/api/credentials';
+import { listModelCollections } from '../../lib/api/model-collections';
 import { PROVIDERS, providerFor } from '../../lib/model-providers';
 import {
   MODALITIES,
@@ -32,7 +32,7 @@ import {
   type ModelProfile,
   type ModelProfileCreate,
   type Modality,
-} from '../../lib/models';
+} from '../../lib/api/models';
 
 /** Per-provider hint for the free-text Model field — the id format differs
  * enough between providers that one generic example misleads. OpenRouter is

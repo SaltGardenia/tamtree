@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { GuardrailDriftAlert } from '../lib/guardrails';
+import type { GuardrailDriftAlert } from '../lib/api/guardrails';
 import { DriftAlerts, driftSummary } from './DriftAlerts';
 
 const alert = (overrides: Partial<GuardrailDriftAlert> = {}): GuardrailDriftAlert => ({

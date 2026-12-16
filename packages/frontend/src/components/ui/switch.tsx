@@ -7,7 +7,7 @@
 import * as SwitchPrimitive from '@radix-ui/react-switch';
 import { forwardRef } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { Label } from './label';
 
 export const Switch = forwardRef<

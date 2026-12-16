@@ -43,7 +43,7 @@ import { useAttachmentCatalogs } from '../../components/attachments/useAttachmen
 import { AgentInsightsRailEmpty } from './AgentInsightsRail';
 import { Button, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, PageHeader, useToast } from '../../components/ui';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { type Agent, createAgent } from '../../lib/agents';
+import { type Agent, createAgent } from '../../lib/api/agents';
 
 export function AgentNewPage() {
   const navigate = useNavigate();

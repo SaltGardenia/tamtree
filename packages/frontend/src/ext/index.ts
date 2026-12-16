@@ -15,23 +15,23 @@
 export * from '../components/ui';
 
 // The session-authenticated API client and its typed error.
-export { api, ApiError } from '../lib/api';
-export type { ApiErrorBody } from '../lib/api';
+export { api, ApiError } from '../lib/api/api';
+export type { ApiErrorBody } from '../lib/api/api';
 
 // Who is signed in, and what they may do.
 export { useCan, useSession } from '../lib/session';
 export type { SessionUser } from '../lib/session';
 
 // Dates and times in the viewer's chosen zone and clock.
-export { formatDateTime } from '../lib/format';
+export { formatDateTime } from '../lib/ui/format';
 
 // The workspace's stored credentials (names and types; never a secret).
-export { listCredentials } from '../lib/credentials';
-export type { Credential } from '../lib/credentials';
+export { listCredentials } from '../lib/api/credentials';
+export type { Credential } from '../lib/api/credentials';
 
 // Which edition is running, and which features it turned on.
-export { hasFeature, useEdition } from '../lib/edition';
-export type { Edition } from '../lib/edition';
+export { hasFeature, useEdition } from '../lib/api/edition';
+export type { Edition } from '../lib/api/edition';
 
 // Composing screens into the editor: routes, navigation, settings, shells.
 export { editorExtensions, registerEditorExtension } from './registry';

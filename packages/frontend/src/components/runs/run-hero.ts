@@ -22,7 +22,7 @@ import { statusWord, type RunOverallStatus } from './runtree/run-detail';
 import type { RunNode } from './runtree/run-tree';
 import { nodeName } from './runtree/run-tree';
 import type { RunUsage } from './run-usage';
-import { formatDuration, formatRunCost, formatTokens } from '../../lib/format';
+import { formatDuration, formatRunCost, formatTokens } from '../../lib/ui/format';
 
 /** A run that has stopped moving, for the tenses below. `awaiting_human` is
  *  deliberately not here — a parked run is still going, it is simply not

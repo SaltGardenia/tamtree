@@ -24,11 +24,11 @@
  * and this is a picture of a run.
  */
 
-import type { EdgeRun, EdgeRunState, RunGraph, TileRunState } from '../../../editor/run-graph';
-import { TILE_SIZE } from '../../../editor/tiles';
+import type { EdgeRun, EdgeRunState, RunGraph, TileRunState } from '../../../editor/run/run-graph';
+import { TILE_SIZE } from '../../../editor/canvas/tiles';
 import type { Connection, FlowDefinition, NodeManifest, PortSpec } from '../../../editor/types';
 import { statusWord, type RunOverallStatus } from '../runtree/run-detail';
-import { delegateEdgeId } from '../../../editor/members-projection';
+import { delegateEdgeId } from '../../../editor/members/members-projection';
 import type { CrewMapOverlay } from './crew-map';
 
 /** One card on the map: everything drawing it needs and nothing about React

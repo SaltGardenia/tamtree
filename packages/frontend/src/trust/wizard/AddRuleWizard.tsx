@@ -15,11 +15,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Button, Modal } from '../../components/ui';
-import { guardedClose } from '../../lib/guarded-close';
-import { createPolicy, type PolicyEnforcement } from '../../lib/policies';
-import { upsertGuardrail } from '../../lib/guardrails';
+import { guardedClose } from '../../lib/ui/guarded-close';
+import { createPolicy, type PolicyEnforcement } from '../../lib/api/policies';
+import { upsertGuardrail } from '../../lib/api/guardrails';
 import { useCan } from '../../lib/session';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { KindStep, type WizardKind } from './KindStep';
 import { PickChecksStep } from './PickChecksStep';
 import { ReviewChecksStep } from './ReviewChecksStep';

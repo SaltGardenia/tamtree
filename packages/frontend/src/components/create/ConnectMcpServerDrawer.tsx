@@ -28,7 +28,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
-import { createMcpServer, syncMcpServer, type McpServer } from '../../lib/tools';
+import { createMcpServer, syncMcpServer, type McpServer } from '../../lib/api/tools';
 import { Button, SlidePanel } from '../ui';
 import {
   EMPTY_MCP_CONNECT_FORM,

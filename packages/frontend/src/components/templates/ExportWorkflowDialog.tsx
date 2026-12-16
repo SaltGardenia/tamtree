@@ -20,13 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui';
-import { ApiError } from '../../lib/api';
-import { listFlowVersions } from '../../lib/flows';
+import { ApiError } from '../../lib/api/api';
+import { listFlowVersions } from '../../lib/api/flows';
 import {
   downloadFlowExport,
   type ExportVersion,
   type FlowExportOutcome,
-} from '../../lib/templates';
+} from '../../lib/api/templates';
 
 /** The secret-scan sentence the Flows row export has always used. */
 function exportError(cause: unknown, flowName: string): string {

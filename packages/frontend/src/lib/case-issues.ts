@@ -4,7 +4,7 @@
  * case editor applies the same fixes to its form, `fixForm`).
  */
 
-import type { CaseIssue, FlowFixture } from './evals';
+import type { CaseIssue, FlowFixture } from './api/evals';
 
 type Fix = NonNullable<CaseIssue['fix']>;
 

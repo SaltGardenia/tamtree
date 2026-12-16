@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../components/ui';
-import type { Skill } from '../lib/skills';
+import type { Skill } from '../lib/api/skills';
 import { SkillNewPage } from './SkillNewPage';
 import { HeaderHarness } from '../test/header-harness';
 

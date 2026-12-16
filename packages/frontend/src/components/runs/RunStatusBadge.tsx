@@ -19,7 +19,7 @@
  * on the page beside it is worse than either word alone.
  */
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { RUN_STATUS_ICON, RUN_STATUS_WORD, runStatusTone } from './run-status';
 
 /* The words, the glyphs and the tones moved to `run-status.ts`, which is now

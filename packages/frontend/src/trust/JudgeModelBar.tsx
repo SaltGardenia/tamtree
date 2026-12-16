@@ -12,9 +12,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 
 import { ProfileSelect } from '../components/models/ProfileSelect';
-import { getJudgeProfile, putJudgeProfile } from '../lib/guardrails';
+import { getJudgeProfile, putJudgeProfile } from '../lib/api/guardrails';
 import { providerLabel } from '../lib/model-providers';
-import { listModelProfiles } from '../lib/models';
+import { listModelProfiles } from '../lib/api/models';
 
 export function JudgeModelBar() {
   const queryClient = useQueryClient();

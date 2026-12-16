@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ModelProfile } from '../lib/models';
+import type { ModelProfile } from '../lib/api/models';
 import { UnusableJudgeBanner } from './UnusableJudgeBanner';
 
 const profile = (overrides: Partial<ModelProfile> & { id: string; name: string }): ModelProfile => ({
