@@ -16,13 +16,13 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { Button, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, Disclosure, Identifier, IdentityTile, MetaBar, Notice, PageHeader, Section, Skeleton, StatusDot, StickyActionBar, type StatusTone, Timestamp, useToast } from '../../components/ui';
-import { CredentialControl } from '../../components/fields/paramFields';
+import { CredentialControl } from '../../components/fields/param-fields';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { oauthAuthorizeUrl } from '../../lib/credentials';
-import { getMcpServersRollup } from '../../lib/mcp-rollup';
-import { authTypeLabel, serverStatusLabel } from '../../lib/mcp-server-card';
+import { oauthAuthorizeUrl } from '../../lib/api/credentials';
+import { getMcpServersRollup } from '../../lib/mcp/mcp-rollup';
+import { authTypeLabel, serverStatusLabel } from '../../lib/mcp/mcp-server-card';
 import { useCan } from '../../lib/session';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import {
   getMcpServer,
   getMcpServerUsage,
@@ -32,7 +32,7 @@ import {
   updateMcpServerCredential,
   updateMcpServerDescription,
   type Tool,
-} from '../../lib/tools';
+} from '../../lib/api/tools';
 import { McpServerHeaderActions } from './McpServerHeaderActions';
 import { McpServerRail } from './McpServerRail';
 import { McpServerToolsSection } from './McpServerToolsSection';

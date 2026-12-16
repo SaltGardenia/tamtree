@@ -16,7 +16,7 @@ import { FileDigit, Hash, Upload } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Identifier, RailEmpty, RailStat, RailWidget, Timestamp } from '../../components/ui';
-import { assetKindLabel, assetSourceLabel, formatBytes, type Asset } from '../../lib/assets';
+import { assetKindLabel, assetSourceLabel, formatBytes, type Asset } from '../../lib/api/assets';
 
 export function AssetRail({ asset }: { asset: Asset }) {
   return (

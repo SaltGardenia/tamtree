@@ -6,7 +6,7 @@ import {
   formatStepDuration,
   lastRunTelemetry,
 } from './last-run';
-import type { StepOut } from '../lib/flows';
+import type { StepOut } from '../lib/api/flows';
 
 const T0 = 1_700_000_000_000;
 

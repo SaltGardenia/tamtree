@@ -2,11 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as flows from '../lib/flows';
+import * as flows from '../lib/api/flows';
 import { DraftHistory, dayLabel, mergeEntries } from './DraftHistory';
 import { DEFAULT_NODE_SETTINGS, type FlowDefinition, type NodeInstance } from './types';
 
-vi.mock('../lib/flows', () => ({
+vi.mock('../lib/api/flows', () => ({
   listDraftRevisions: vi.fn(),
   getDraftRevision: vi.fn(),
 }));

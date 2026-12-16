@@ -50,8 +50,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui';
-import type { PlanGate, PlanSource, PlanStep } from '../lib/flows';
-import { cn } from '../lib/utils';
+import type { PlanGate, PlanSource, PlanStep } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { NodeIcon } from './node-icons';
 import type { RunProgress } from './run';
 import {

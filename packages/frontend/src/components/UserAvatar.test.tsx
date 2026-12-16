@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { AVATAR_PRESETS } from '../lib/account';
+import { AVATAR_PRESETS } from '../lib/api/account';
 import { isAvatarPreset, UserAvatar } from './UserAvatar';
 
 describe('UserAvatar', () => {

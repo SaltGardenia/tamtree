@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseSegments } from './expression-pills';
 import { fieldLookup, mismatchHint, refKey, segmentFor, stepSource } from './pill-types';
-import type { ContractField, StepContract } from '../lib/flows';
+import type { ContractField, StepContract } from '../lib/api/flows';
 
 function field(
   name: string,

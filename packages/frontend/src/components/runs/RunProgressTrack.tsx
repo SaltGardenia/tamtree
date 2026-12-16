@@ -22,7 +22,7 @@
  * full-width hero.
  */
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import type { RunOverallStatus } from './runtree/run-detail';
 import type { RunProgress } from './run-hero';
 

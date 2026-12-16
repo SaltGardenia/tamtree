@@ -33,7 +33,7 @@ import { Handle, Position, useStore, type NodeProps } from '@xyflow/react';
 import { Pencil } from 'lucide-react';
 import { memo } from 'react';
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { useCanvasActions } from './canvas-actions';
 import { canvasTapProps, counterScaleStyle, useCanvasCounterScale } from './canvas-touch';
 import {

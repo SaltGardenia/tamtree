@@ -61,7 +61,7 @@ import {
   useToast,
 } from '../../components/ui';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { createMcpServer, syncMcpServer, type McpAuthType, type McpServer } from '../../lib/tools';
+import { createMcpServer, syncMcpServer, type McpAuthType, type McpServer } from '../../lib/api/tools';
 import { McpServerRailEmpty } from './McpServerRail';
 
 const AUTH_OPTIONS: { value: McpAuthType; label: string }[] = [

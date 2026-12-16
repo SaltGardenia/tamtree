@@ -11,11 +11,11 @@
  * which is also what a reference to a since-deleted item would look like.
  */
 
-import type { AgentKnowledgeSummary, AgentSkillSummary, AgentToolSummary } from '../../lib/agents';
-import type { KnowledgeBase } from '../../lib/knowledge';
-import type { Policy } from '../../lib/policies';
-import type { Skill } from '../../lib/skills';
-import type { Tool } from '../../lib/tools';
+import type { AgentKnowledgeSummary, AgentSkillSummary, AgentToolSummary } from '../../lib/api/agents';
+import type { KnowledgeBase } from '../../lib/api/knowledge';
+import type { Policy } from '../../lib/api/policies';
+import type { Skill } from '../../lib/api/skills';
+import type { Tool } from '../../lib/api/tools';
 
 /** Badge tones map onto the product's soft/ink token pairs. */
 export type AttachmentBadgeTone = 'neutral' | 'warn' | 'danger';

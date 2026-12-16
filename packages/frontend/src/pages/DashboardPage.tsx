@@ -13,13 +13,13 @@ import { Link } from 'react-router';
 
 import { InsightsBarChart, stepDecimals } from '../components/dashboard/InsightsBarChart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatStrip, StatTile, Table, Td, Th, Tr } from '../components/ui';
-import { detectorCopy, listDriftAlerts } from '../lib/guardrails';
+import { detectorCopy, listDriftAlerts } from '../lib/api/guardrails';
 import {
   getInsightsSummary,
   type InsightsSummary,
   type InsightsTotals,
   type QualityRow,
-} from '../lib/insights';
+} from '../lib/api/insights';
 import { driftSummary } from '../trust/DriftAlerts';
 import { usePageHeader } from '../layouts/AppShell';
 

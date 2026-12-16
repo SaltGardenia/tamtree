@@ -19,8 +19,8 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { Button } from '../components/ui';
-import { ApiError } from '../lib/api';
-import { samplePollTrigger, type PollSample } from '../lib/flows';
+import { ApiError } from '../lib/api/api';
+import { samplePollTrigger, type PollSample } from '../lib/api/flows';
 
 export interface PollSampleSectionProps {
   flowId: string;

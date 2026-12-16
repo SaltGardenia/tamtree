@@ -39,7 +39,7 @@ import {
 import { Dropzone, type StagedFile } from '../../components/upload/Dropzone';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
 import { useSession, useCan } from '../../lib/session';
-import { uploadAsset } from '../../lib/assets';
+import { uploadAsset } from '../../lib/api/assets';
 import { AssetRailEmpty } from './AssetRail';
 
 /** What the upload copy has always promised. Enforced by the dropzone since

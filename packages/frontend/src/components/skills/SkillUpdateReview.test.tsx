@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SkillUpdateReview } from './SkillUpdateReview';
-import type { Skill } from '../../lib/skills';
+import type { Skill } from '../../lib/api/skills';
 
 const SKILL_ID = '01980000-0000-7000-8000-000000000001';
 const CURRENT = ['---', 'name: humanizer', 'description: x', '---', '', 'Cut hedging.'].join('\n');

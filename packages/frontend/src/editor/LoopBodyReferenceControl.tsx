@@ -17,8 +17,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { listFlows, type StudioFlowSummary } from '../lib/flows';
-import { cn } from '../lib/utils';
+import { listFlows, type StudioFlowSummary } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { OpenChildLink } from './drill-in';
 import { CONTROL_CLASS } from './controls';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui';

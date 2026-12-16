@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* A 6px track on the inset surface with a --r-pill fill. Used for seat counts,
    budget consumption, pass rates — anything with a denominator.

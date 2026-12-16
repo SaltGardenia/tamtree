@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DraftRevision } from '../lib/flows';
+import type { DraftRevision } from '../lib/api/flows';
 import { draftSummaryLine, removalNotice, removedCount, revisionTouchesStep } from './draft-summary';
 import { DEFAULT_NODE_SETTINGS, type FlowDefinition, type NodeInstance } from './types';
 

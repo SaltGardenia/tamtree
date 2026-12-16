@@ -9,7 +9,7 @@ beforeAll(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
-import type { StudioFlowSummary } from '../lib/flows';
+import type { StudioFlowSummary } from '../lib/api/flows';
 import { CrewReferenceControl, isRunnableCrew } from './CrewReferenceControl';
 
 const flow = (overrides: Partial<StudioFlowSummary> & { id: string; name: string }): StudioFlowSummary => ({

@@ -20,7 +20,7 @@
 
 import { MetaBar } from '../../components/ui';
 import { formatRelativeTime } from '../last-run';
-import { formatUsd } from '../../lib/format';
+import { formatUsd } from '../../lib/ui/format';
 import { TrustStatusBadge } from '../../trust/TrustStatusBadge';
 import {
   itemCount,
@@ -29,7 +29,7 @@ import {
   type RunOverallStatus,
 } from '../../components/runs/runtree/run-detail';
 import { runStatusTone } from '../../components/runs/run-status';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface RunHeadlineProps {
   /** The run's short id, already trimmed — `#<short id>`. */

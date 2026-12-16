@@ -29,8 +29,8 @@ import { useState } from 'react';
 
 import { RunStatusBadge } from '../components/runs/RunStatusBadge';
 import { Button, Timestamp } from '../components/ui';
-import { getNodeOutput, listRuns, type StudioRun } from '../lib/flows';
-import { cn } from '../lib/utils';
+import { getNodeOutput, listRuns, type StudioRun } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import type { PinnedItem } from './types';
 
 /** Ten is what the panel can show without becoming a page of its own, and more

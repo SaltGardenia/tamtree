@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { EvalSuite } from '../lib/evals';
+import type { EvalSuite } from '../lib/api/evals';
 import { WiderProtections } from './WiderProtections';
 import { withPermissions } from '../test/permissions';
 

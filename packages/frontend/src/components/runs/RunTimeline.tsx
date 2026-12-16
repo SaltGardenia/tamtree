@@ -22,9 +22,9 @@
 
 import type { ReactNode } from 'react';
 
-import type { StepOut } from '../../lib/flows';
-import { formatDuration } from '../../lib/format';
-import { cn } from '../../lib/utils';
+import type { StepOut } from '../../lib/api/flows';
+import { formatDuration } from '../../lib/ui/format';
+import { cn } from '../../lib/ui/utils';
 import { TIMELINE_MIN_SHARE, type TimelineBar } from './step-tree';
 
 /**

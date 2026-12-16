@@ -62,7 +62,7 @@ import {
   getAsset,
   updateAsset,
   type Asset,
-} from '../../lib/assets';
+} from '../../lib/api/assets';
 import { useCan } from '../../lib/session';
 import { AssetRail } from './AssetRail';
 

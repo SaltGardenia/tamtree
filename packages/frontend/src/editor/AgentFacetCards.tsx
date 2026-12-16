@@ -79,7 +79,7 @@ import {
   SelectValue,
   Textarea,
 } from '../components/ui';
-import { getAgent, getAgentVersion, type Agent } from '../lib/agents';
+import { getAgent, getAgentVersion, type Agent } from '../lib/api/agents';
 import {
   codeRunApprovalOf,
   memberBuiltinEntries,
@@ -87,8 +87,8 @@ import {
   setCodeRunApproval,
   toggleBuiltinEntry,
 } from '../lib/builtin-tools';
-import { listTools } from '../lib/tools';
-import { cn } from '../lib/utils';
+import { listTools } from '../lib/api/tools';
+import { cn } from '../lib/ui/utils';
 import { useAgentName } from './AgentReferenceControl';
 import {
   agentFacetValue,

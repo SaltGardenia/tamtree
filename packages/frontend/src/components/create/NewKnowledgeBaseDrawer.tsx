@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { createKnowledgeBase, type KnowledgeBase } from '../../lib/knowledge';
+import { createKnowledgeBase, type KnowledgeBase } from '../../lib/api/knowledge';
 import { Button, SlidePanel } from '../ui';
 import {
   EMPTY_KNOWLEDGE_BASE_FORM,

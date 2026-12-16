@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { StudioRun } from '../../lib/flows';
+import type { StudioRun } from '../../lib/api/flows';
 import { DRAWER_DEFAULT_PX, DRAWER_MIN_PX } from './drawer-layout';
 import {
   RUN_LIST_DEFAULT_ROWS,

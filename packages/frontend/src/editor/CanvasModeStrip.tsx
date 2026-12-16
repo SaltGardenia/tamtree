@@ -14,8 +14,8 @@
  */
 import { FlaskConical, Lock, Pencil, X } from 'lucide-react';
 
-import { cn } from '../lib/utils';
-import { formatDayMonth } from '../lib/format';
+import { cn } from '../lib/ui/utils';
+import { formatDayMonth } from '../lib/ui/format';
 
 export type CanvasMode =
   | { kind: 'draft' }

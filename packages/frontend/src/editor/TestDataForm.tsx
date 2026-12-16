@@ -18,7 +18,7 @@
 import { useState } from 'react';
 
 import { Checkbox, Input, Label, Textarea } from '../components/ui';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { coerceExample, rowsFromSchema, type SchemaRow } from './schema-rows';
 import { parseTestData } from './test-data';
 import { fieldInText, sampleFromSchema, setFieldInText } from './test-input';

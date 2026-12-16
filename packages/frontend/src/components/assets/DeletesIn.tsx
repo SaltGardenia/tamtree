@@ -11,9 +11,9 @@
 
 import { Clock } from 'lucide-react';
 
-import { deletesInLabel } from '../../lib/assets';
-import { cn } from '../../lib/utils';
-import { formatFullMoment } from '../../lib/format';
+import { deletesInLabel } from '../../lib/api/assets';
+import { cn } from '../../lib/ui/utils';
+import { formatFullMoment } from '../../lib/ui/format';
 
 const SOON_MS = 48 * 3_600_000;
 

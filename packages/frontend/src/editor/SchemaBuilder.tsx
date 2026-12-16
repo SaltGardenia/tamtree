@@ -55,7 +55,7 @@ import {
   Textarea,
   Tooltip,
 } from '../components/ui';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 type Mode = 'fields' | 'json';
 

@@ -23,7 +23,7 @@
 import { AlertTriangle, Loader2, Play } from 'lucide-react';
 
 import { Button, noticeBox, noticeInk } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { formatElapsed } from '../run-progress';
 import type { NodeRunState } from '../run';
 

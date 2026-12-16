@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { StepOut } from '../../lib/flows';
+import type { StepOut } from '../../lib/api/flows';
 import { costLabel, costNote, runUsage } from './run-usage';
 
 /* Moved here with the function itself (Bucket 2). It used to live in

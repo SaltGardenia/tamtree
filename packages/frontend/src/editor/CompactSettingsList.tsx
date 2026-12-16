@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Label } from '../components/ui';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { usePanelScale } from './steppanel/panel-scale';
 import { useInCard } from './steppanel/StepCard';
 

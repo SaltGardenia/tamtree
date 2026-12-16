@@ -7,15 +7,15 @@ const getNodeOutput = vi.fn();
 const getRunSteps = vi.fn();
 const getFlowSuites = vi.fn();
 
-vi.mock('../../lib/flows', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/flows')>()),
+vi.mock('../../lib/api/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/flows')>()),
   getNodeOutput: (...args: unknown[]) => getNodeOutput(...args),
   getRunSteps: (...args: unknown[]) => getRunSteps(...args),
   getRunPlan: vi.fn().mockRejectedValue(new Error('no plan')),
   getStepContract: vi.fn().mockRejectedValue(new Error('no contract')),
 }));
-vi.mock('../../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/evals')>()),
+vi.mock('../../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/evals')>()),
   getFlowSuites: (...args: unknown[]) => getFlowSuites(...args),
 }));
 

@@ -61,11 +61,11 @@ import {
   formatRunVersion,
   formatUsd,
   runDurationMs,
-} from '../../lib/format';
-import type { StudioConversationGroup, StudioRun } from '../../lib/flows';
+} from '../../lib/ui/format';
+import type { StudioConversationGroup, StudioRun } from '../../lib/api/flows';
 import { parseRunFailure } from '../../lib/run-errors';
 import { matchCountLabel, turnLabel, useConversationTurns } from '../../lib/run-grouping';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { conversationName } from '../chat/history';
 import { shortRunId } from '../use-editor-run';
 import { runDetailText, runRowTone } from './run-list';

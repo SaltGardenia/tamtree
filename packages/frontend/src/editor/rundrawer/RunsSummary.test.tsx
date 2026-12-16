@@ -6,7 +6,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { StudioRun } from '../../lib/flows';
+import type { StudioRun } from '../../lib/api/flows';
 import { RunsSummary } from './RunsSummary';
 
 const NOW = Date.parse('2026-08-17T12:00:00Z');

@@ -7,7 +7,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { type FlowCase, flowSuitesKey, getFlowSuites } from '../lib/evals';
+import { type FlowCase, flowSuitesKey, getFlowSuites } from '../lib/api/evals';
 import { replayedRecord } from './case-pins';
 import { useTestWith } from './use-test-with';
 

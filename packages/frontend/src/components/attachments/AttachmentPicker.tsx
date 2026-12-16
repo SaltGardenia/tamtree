@@ -9,7 +9,7 @@
  * is byte-identical to the original CheckboxList, which the agent page relies on.
  */
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface Choice {
   value: string;

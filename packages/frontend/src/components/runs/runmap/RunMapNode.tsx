@@ -42,7 +42,7 @@
 
 import type { NodeProps, Node } from '@xyflow/react';
 
-import { cn } from '../../../lib/utils';
+import { cn } from '../../../lib/ui/utils';
 import { formatStepDuration } from '../../../editor/last-run';
 import { MemberIcon } from '../../../editor/node-icons';
 import { PortHandle, StepTile, StepTileLabel } from '../../../editor/step-tile';

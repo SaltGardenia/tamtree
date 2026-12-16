@@ -40,7 +40,7 @@ import {
   withReturnedConnection,
 } from '../../components/create/ModelProfileFields';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { createModelProfile, type ModelProfile } from '../../lib/models';
+import { createModelProfile, type ModelProfile } from '../../lib/api/models';
 import { ModelRailEmpty } from './ModelRail';
 
 const FORM_ID = 'model-new-form';

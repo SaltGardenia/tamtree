@@ -56,7 +56,7 @@ import {
   MenuTrigger,
   Textarea,
 } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import { KvModeTabs, type KvMode } from '../KeyValueEditor';
 import { TypePicker } from '../SchemaBuilder';
 import {

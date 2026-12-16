@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { setDisplayPreferences } from '../../lib/format';
+import { setDisplayPreferences } from '../../lib/ui/format';
 import { Timestamp } from './timestamp';
 
 const NOW = Date.parse('2026-11-21T12:00:00Z');

@@ -16,14 +16,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 
-import { listExtensions, type Extension, type ExtensionFamily } from '../../lib/extensions';
+import { listExtensions, type Extension, type ExtensionFamily } from '../../lib/api/extensions';
 import type {
   KnowledgeBase,
   KnowledgePipeline,
   KnowledgePipelineStage,
   KnowledgeQueryPipeline,
-} from '../../lib/knowledge';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/knowledge';
+import { cn } from '../../lib/ui/utils';
 import { ExtensionConfigForm } from './ExtensionConfigForm';
 import {
   Checkbox,

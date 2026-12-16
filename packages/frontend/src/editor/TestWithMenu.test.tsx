@@ -8,14 +8,14 @@ const createFlowCase = vi.fn();
 const listRuns = vi.fn();
 const updateEvalCase = vi.fn();
 
-vi.mock('../lib/evals', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/evals')>()),
+vi.mock('../lib/api/evals', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/evals')>()),
   getFlowSuites: (...args: unknown[]) => getFlowSuites(...args),
   createFlowCase: (...args: unknown[]) => createFlowCase(...args),
   updateEvalCase: (...args: unknown[]) => updateEvalCase(...args),
 }));
-vi.mock('../lib/flows', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/flows')>()),
+vi.mock('../lib/api/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/flows')>()),
   listRuns: (...args: unknown[]) => listRuns(...args),
 }));
 

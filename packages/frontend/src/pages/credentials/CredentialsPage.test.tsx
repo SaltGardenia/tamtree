@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
-import type { Credential, CredentialTypeSpec } from '../../lib/credentials';
+import type { Credential, CredentialTypeSpec } from '../../lib/api/credentials';
 import { CredentialsPage } from './CredentialsPage';
 
 const types: CredentialTypeSpec[] = [

@@ -67,14 +67,14 @@ import {
   uploadAvatar,
   type ProfilePatch,
   type TimeFormat,
-} from '../lib/account';
-import { deviceClock, deviceTimeZone, isValidTimeZone } from '../lib/format';
+} from '../lib/api/account';
+import { deviceClock, deviceTimeZone, isValidTimeZone } from '../lib/ui/format';
 import { identityClasses, monogram } from '../lib/identity';
 import { useCan, useSession, type SessionUser } from '../lib/session';
-import { providerErrorMessage } from '../lib/sign-in';
+import { providerErrorMessage } from '../lib/api/sign-in';
 import { START_PAGES } from '../lib/start-pages';
-import { currentChoice, setThemeChoice, type ThemeChoice } from '../lib/theme';
-import { cn } from '../lib/utils';
+import { currentChoice, setThemeChoice, type ThemeChoice } from '../lib/ui/theme';
+import { cn } from '../lib/ui/utils';
 
 interface AccountForm {
   name: string;

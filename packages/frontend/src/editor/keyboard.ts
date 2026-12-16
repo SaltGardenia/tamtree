@@ -68,7 +68,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import { isDialogOpen } from '../lib/dialog-stack';
+import { isDialogOpen } from '../lib/ui/dialog-stack';
 
 /** Input types that hold no text, so they have no undo stack of their own to
  *  protect. A checkbox is the one that matters: the member inspector's tools and

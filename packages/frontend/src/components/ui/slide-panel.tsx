@@ -10,10 +10,10 @@
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
-import { useDialogStack } from '../../lib/dialog-stack';
-import { useFocusTrap } from '../../lib/focus-trap';
-import { useBodyScrollLock } from '../../lib/scroll-lock';
-import { cn } from '../../lib/utils';
+import { useDialogStack } from '../../lib/ui/dialog-stack';
+import { useFocusTrap } from '../../lib/ui/focus-trap';
+import { useBodyScrollLock } from '../../lib/ui/scroll-lock';
+import { cn } from '../../lib/ui/utils';
 
 export interface SlidePanelProps {
   isOpen: boolean;

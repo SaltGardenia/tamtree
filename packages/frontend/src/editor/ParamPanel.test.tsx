@@ -3,8 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Credential, CredentialTypeSpec } from '../lib/credentials';
-import type { StepContract, TriggerHealth } from '../lib/flows';
+import type { Credential, CredentialTypeSpec } from '../lib/api/credentials';
+import type { StepContract, TriggerHealth } from '../lib/api/flows';
 import { isFieldVisible, ParamPanel, parseJsonParam } from './ParamPanel';
 import type { NodeRunState } from './run';
 import {

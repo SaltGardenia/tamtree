@@ -19,7 +19,7 @@ export interface NodeRunState {
    *  "something here went wrong", which is not worth a colour. */
   error: string | null;
   /** A failed Code step's line — where in the code it broke, 1-based — and the
-   *  fingerprint of the code that ran (`codeDigest`, `lib/code.ts`), both from
+   *  fingerprint of the code that ran (`codeDigest`, `lib/api/code.ts`), both from
    *  its `step_complete`. The panel paints the line only while its buffer still
    *  hashes to `errorCodeHash`; once edited, the number is only *said*.
    *  Absent on every other step and from a worker that predates them. */
@@ -292,7 +292,7 @@ interface WirePayloadBase {
 /**
  * The qualified step id, equal to the `node_id` of the `run_steps` row this
  * event opens or closes (`enrich.format`, `batch:3.send` — see
- * `RUN_STEP_PATH_SEP` in `lib/flows.ts`). `step_id` stays the bare canvas node
+ * `RUN_STEP_PATH_SEP` in `lib/api/flows.ts`). `step_id` stays the bare canvas node
  * id, which means a nested step's `step_id` can collide with an unrelated node
  * of *this* flow; `step_path` is the identity that cannot. Optional: an earlier
  * worker sends none, and a reader falls back to `step_id` — right for a

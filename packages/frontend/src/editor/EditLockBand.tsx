@@ -9,7 +9,7 @@
 import { Lock } from 'lucide-react';
 
 import { Button, Timestamp } from '../components/ui';
-import type { EditLock } from '../lib/flows';
+import type { EditLock } from '../lib/api/flows';
 
 export function EditLockBand({
   lock,

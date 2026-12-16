@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
 import { HeaderHarness } from '../../test/header-harness';
-import type { Credential, CredentialTypeSpec } from '../../lib/credentials';
+import type { Credential, CredentialTypeSpec } from '../../lib/api/credentials';
 import { CredentialNewPage } from './CredentialNewPage';
 
 const types: CredentialTypeSpec[] = [

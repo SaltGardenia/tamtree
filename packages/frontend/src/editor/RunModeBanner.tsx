@@ -7,7 +7,7 @@
 
 import { Send, ShieldCheck, TriangleAlert } from 'lucide-react';
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import type { RunModeBannerModel } from './run-mode';
 
 export function RunModeBanner({ banner, className }: { banner: RunModeBannerModel; className?: string }) {

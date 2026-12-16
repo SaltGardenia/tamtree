@@ -21,7 +21,7 @@ import {
   syncMcpServer,
   type McpServer,
   type McpServerUsageAgent,
-} from '../../lib/tools';
+} from '../../lib/api/tools';
 
 export interface McpServerHeaderActionsProps {
   server: McpServer;

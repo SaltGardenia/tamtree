@@ -16,7 +16,7 @@
 
 import { useId, useState } from 'react';
 
-import type { Agent } from '../lib/agents';
+import type { Agent } from '../lib/api/agents';
 import { Button, Field, Input, Modal, Textarea } from '../components/ui';
 import { NEUTRAL_AGENT_INSTRUCTIONS, useCreateAgentInPlace } from './create-agent-in-place';
 import type { MemberSeed } from './AddMemberDialog';

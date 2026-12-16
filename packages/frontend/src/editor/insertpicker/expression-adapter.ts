@@ -28,7 +28,7 @@
  *   it existed.
  */
 
-import type { ContractField, StepContract } from '../../lib/flows';
+import type { ContractField, StepContract } from '../../lib/api/flows';
 import { refKey, stepSource } from '../pill-types';
 import type { NodeManifest, VariableSpec } from '../types';
 import type { UpstreamRef } from '../upstream-ref';

@@ -25,7 +25,7 @@ import {
   Skeleton,
   Tooltip,
 } from '../../components/ui';
-import { TERMINAL_EVAL_RUN, assertionClause } from '../../lib/eval-card';
+import { TERMINAL_EVAL_RUN, assertionClause } from '../../lib/evals/eval-card';
 import {
   type EvalSuite,
   type FlowCase,
@@ -37,7 +37,7 @@ import {
   getFlowSuites,
   triggerEvalRunOn,
   type EvalTarget,
-} from '../../lib/evals';
+} from '../../lib/api/evals';
 import { ranOnLabel } from '../../components/evals/RunTargetSelect';
 import { CaseFileActions, errorLines } from '../../components/evals/CaseFileActions';
 import { issuesBadge } from '../../lib/case-issues';

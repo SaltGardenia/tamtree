@@ -21,8 +21,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ModelChoiceSelect } from '../components/models/ModelChoiceSelect';
-import { cn } from '../lib/utils';
-import { listModelProfiles, type Modality } from '../lib/models';
+import { cn } from '../lib/ui/utils';
+import { listModelProfiles, type Modality } from '../lib/api/models';
 import {
   FX_VALUE,
   choiceToNodeParams,

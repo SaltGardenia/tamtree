@@ -39,9 +39,9 @@ import {
 import { AssetPreview } from '../../components/assets/AssetPreview';
 import { DeleteAssetsDialog } from '../../components/assets/DeleteAssetsDialog';
 import { usePageHeader } from '../../layouts/AppShell';
-import { contentsSummary, fileBadge, outputTitle, primaryAsset } from '../../lib/asset-groups';
-import { assetContentUrl, assetKindLabel, formatBytes, listAssets } from '../../lib/assets';
-import { getRun } from '../../lib/flows';
+import { contentsSummary, fileBadge, outputTitle, primaryAsset } from '../../lib/assets/asset-groups';
+import { assetContentUrl, assetKindLabel, formatBytes, listAssets } from '../../lib/api/assets';
+import { getRun } from '../../lib/api/flows';
 import { useCan } from '../../lib/session';
 
 export function AssetOutputPage() {

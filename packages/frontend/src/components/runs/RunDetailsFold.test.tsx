@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { RunDetailsFold } from './RunDetailsFold';
-import type { RunEventOut, StepOut, StudioRun } from '../../lib/flows';
+import type { RunEventOut, StepOut, StudioRun } from '../../lib/api/flows';
 import type { RunUsage } from './run-usage';
 
 const RUN: StudioRun = {

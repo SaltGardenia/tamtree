@@ -26,7 +26,7 @@
  * the tab shows the second.
  */
 
-import { formatDuration } from '../../../lib/format';
+import { formatDuration } from '../../../lib/ui/format';
 import { RUN_STATUS_WORD } from '../RunStatusBadge';
 import { formatStepDuration } from '../../../editor/last-run';
 import type { RunStatus } from '../../../editor/types';

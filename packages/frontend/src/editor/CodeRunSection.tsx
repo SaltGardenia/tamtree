@@ -17,10 +17,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { runCode, type CodeInputRow, type CodeTestResult } from '../lib/code';
-import { inferOutputSchema, type SchemaInferResult } from '../lib/codegen';
+import { runCode, type CodeInputRow, type CodeTestResult } from '../lib/api/code';
+import { inferOutputSchema, type SchemaInferResult } from '../lib/api/codegen';
 import { schemaFromItems } from './schema-rows';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 type Tab = 'output' | 'logs' | 'error';
 

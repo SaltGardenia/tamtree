@@ -37,11 +37,11 @@ import { AssetPreview } from '../../components/assets/AssetPreview';
 import { DeleteAssetsDialog } from '../../components/assets/DeleteAssetsDialog';
 import { DeletesIn } from '../../components/assets/DeletesIn';
 import { AssetTrash } from './AssetTrash';
-import { contentsSummary, primaryAsset } from '../../lib/asset-groups';
-import { clampPage, pageCountOf } from '../../lib/pagination';
-import { useListView } from '../../lib/list-view';
+import { contentsSummary, primaryAsset } from '../../lib/assets/asset-groups';
+import { clampPage, pageCountOf } from '../../lib/ui/pagination';
+import { useListView } from '../../lib/ui/list-view';
 import { useCan } from '../../lib/session';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import {
   assetContentUrl,
   assetKindLabel,
@@ -60,7 +60,7 @@ import {
   type AssetFilters,
   type AssetOrder,
   type AssetSource,
-} from '../../lib/assets';
+} from '../../lib/api/assets';
 
 const PAGE_SIZE = 24;
 

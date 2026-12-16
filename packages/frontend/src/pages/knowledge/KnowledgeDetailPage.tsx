@@ -23,8 +23,8 @@ import { usePageHeader, useLeaveGuard } from '../../layouts/AppShell';
 import { KnowledgeIndexedWith } from './KnowledgeRail';
 import { ExtensionConfigForm, type ExtensionConfigValue } from '../../components/knowledge/ExtensionConfigForm';
 import { TemplateOriginChip } from '../../components/TemplateOriginChip';
-import { listExtensions } from '../../lib/extensions';
-import { listVectorStoreConnections, storeLabel } from '../../lib/vectorStores';
+import { listExtensions } from '../../lib/api/extensions';
+import { listVectorStoreConnections, storeLabel } from '../../lib/api/vector-stores';
 import { PipelineSettings } from '../../components/knowledge/PipelineSettings';
 import { StoragePicker, type StorageChoice } from '../../components/knowledge/StoragePicker';
 import {
@@ -84,9 +84,9 @@ import {
   type PreviewField,
   type RetrieverMode,
   type SyncFrequency,
-} from '../../lib/knowledge';
-import { formatDuration } from '../../lib/format';
-import { cn } from '../../lib/utils';
+} from '../../lib/api/knowledge';
+import { formatDuration } from '../../lib/ui/format';
+import { cn } from '../../lib/ui/utils';
 import { Dropzone, type StagedFile } from '../../components/upload/Dropzone';
 
 const EMPTY_DOC = {

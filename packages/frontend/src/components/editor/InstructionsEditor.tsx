@@ -42,7 +42,7 @@ import {
   roundTripMarkdown,
 } from './instructions-markdown';
 import { Label } from '../ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface InstructionsEditorProps {
   value: string;

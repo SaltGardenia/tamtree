@@ -18,12 +18,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { listKnowledgeBases } from '../../lib/knowledge';
-import { listModelCollections } from '../../lib/model-collections';
-import { listModelProfiles } from '../../lib/models';
-import { listPersonas } from '../../lib/personas';
-import { listPolicies } from '../../lib/policies';
-import { listSkills } from '../../lib/skills';
+import { listKnowledgeBases } from '../../lib/api/knowledge';
+import { listModelCollections } from '../../lib/api/model-collections';
+import { listModelProfiles } from '../../lib/api/models';
+import { listPersonas } from '../../lib/api/personas';
+import { listPolicies } from '../../lib/api/policies';
+import { listSkills } from '../../lib/api/skills';
 
 export function useAttachmentCatalogs() {
   const models = useQuery({ queryKey: ['models'], queryFn: listModelProfiles });

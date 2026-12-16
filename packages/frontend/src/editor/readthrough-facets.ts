@@ -14,8 +14,8 @@ import { Brain, Cpu, GraduationCap, ShieldCheck, UserRound, Wrench, BookOpen } f
 import type { LucideIcon } from 'lucide-react';
 
 import type { AgentFacet } from '../components/attachments/agent-anchors';
-import type { ModelCollection } from '../lib/model-collections';
-import type { Tool } from '../lib/tools';
+import type { ModelCollection } from '../lib/api/model-collections';
+import type { Tool } from '../lib/api/tools';
 
 /** The seven read-through facets — the keys of the agent-config anchor table, so
  *  a tile and the section it opens can never disagree. */

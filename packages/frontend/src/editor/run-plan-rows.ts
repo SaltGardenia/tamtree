@@ -13,7 +13,7 @@
  * planner's own answer, so nothing here re-derives what the server decided.
  */
 
-import type { PlanGate, PlanSource, PlanStep, TestRunOptions } from '../lib/flows';
+import type { PlanGate, PlanSource, PlanStep, TestRunOptions } from '../lib/api/flows';
 import type { NodeRunState } from './run';
 
 export type RowGroup = 'before' | 'start' | 'after';

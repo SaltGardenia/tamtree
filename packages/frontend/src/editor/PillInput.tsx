@@ -10,7 +10,7 @@
  */
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 import { CONTROL_CLASS } from './controls';
 import { parseSegments, type Segment } from './expression-pills';
 import { useReadOnly } from './steppanel/read-only';

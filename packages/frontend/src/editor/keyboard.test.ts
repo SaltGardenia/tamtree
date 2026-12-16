@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { __resetDialogStackForTests, useDialogStack } from '../lib/dialog-stack';
+import { __resetDialogStackForTests, useDialogStack } from '../lib/ui/dialog-stack';
 import {
   ESCAPE_ORDER,
   runEscapeChain,

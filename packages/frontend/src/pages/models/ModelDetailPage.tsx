@@ -58,7 +58,7 @@ import {
   type ModelProfileFormState,
 } from '../../components/create/ModelProfileFields';
 import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
-import { listAgents } from '../../lib/agents';
+import { listAgents } from '../../lib/api/agents';
 import { providerLabel } from '../../lib/model-providers';
 import {
   deleteModelProfile,
@@ -67,7 +67,7 @@ import {
   testModelProfile,
   updateModelProfile,
   type TestConnectionResult,
-} from '../../lib/models';
+} from '../../lib/api/models';
 import { ModelRail } from './ModelRail';
 
 const FORM_ID = 'model-detail-form';

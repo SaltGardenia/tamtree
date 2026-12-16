@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContractField, StepContract } from '../../lib/flows';
+import type { ContractField, StepContract } from '../../lib/api/flows';
 import { refKey, segmentFor, stepSource } from '../pill-types';
 import type { VariableSpec } from '../types';
 import { upstreamPorts, type UpstreamRef } from '../upstream-ref';

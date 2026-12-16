@@ -3,9 +3,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FlowSettingsDialog } from './FlowSettingsDialog';
-import * as flows from '../lib/flows';
+import * as flows from '../lib/api/flows';
 
-vi.mock('../lib/flows', () => ({
+vi.mock('../lib/api/flows', () => ({
   listFlows: vi.fn(),
 }));
 

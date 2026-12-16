@@ -12,7 +12,7 @@
  */
 
 import { parseRunFailure } from '../../lib/run-errors';
-import type { StudioRun } from '../../lib/flows';
+import type { StudioRun } from '../../lib/api/flows';
 import type { EdgeTone } from '../../components/ui/status-edge';
 import { DRAWER_COLLAPSED_PX } from './drawer-layout';
 

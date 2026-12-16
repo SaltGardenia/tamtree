@@ -31,7 +31,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { IconChip, type IconChipTone } from './icon-chip';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface NavCardProps {
   /** Where the card goes. */

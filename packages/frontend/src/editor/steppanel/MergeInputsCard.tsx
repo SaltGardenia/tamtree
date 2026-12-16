@@ -16,7 +16,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { Inbox, Unplug } from 'lucide-react';
 
-import { getNodeOutput } from '../../lib/flows';
+import { getNodeOutput } from '../../lib/api/flows';
 import type { PinnedData, PortSpec } from '../types';
 import { CompactEmpty, StepCard } from './StepCard';
 

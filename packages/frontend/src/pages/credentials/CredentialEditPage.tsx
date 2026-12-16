@@ -75,8 +75,8 @@ import {
   type CredentialTypeSpec,
   type StoredField,
   type TestConnectionResult,
-} from '../../lib/credentials';
-import { oauthStatusLabel } from '../../lib/credential-card';
+} from '../../lib/api/credentials';
+import { oauthStatusLabel } from '../../lib/credentials/credential-card';
 import { CredentialRail } from './CredentialFields';
 import { SetupStepSection, TestAction, stepAnchor, stepStatus } from './CredentialSetupStep';
 

@@ -8,7 +8,7 @@
  * canvas groups' expand state per user for the same reason.
  *
  * `localStorage` *throws* rather than returning in a locked-down browser, so
- * every access is guarded, exactly as `lib/list-view.ts` guards its own.
+ * every access is guarded, exactly as `lib/ui/list-view.ts` guards its own.
  */
 
 const KEY_PREFIX = 'tamtree.flow.';
