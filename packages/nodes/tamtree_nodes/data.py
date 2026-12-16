@@ -13,11 +13,11 @@ a missing key resolves to nothing, not an error.
 """
 
 from collections.abc import Callable
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeConfigurationError, NodeManifest
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeConfigurationError, NodeManifest
 
-from tamtree_nodes.utility import _item, _manifest
+from tamtree_nodes._support import make_item, node_manifest
 
 __all__ = ["AddToDigestNode", "AggregateNode", "SetVariableNode", "SortNode", "SplitOutNode"]
 
@@ -58,9 +58,9 @@ def _without_path(json_: dict[str, Any], path: str) -> dict[str, Any]:
     return root
 
 
-class SplitOutNode:
+class SplitOutNode(Node):
     name: ClassVar[str] = "tamtree.split_out"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.split_out",
         display_name="Split Out",
         description="Turns one item's list field into one item per element.",
@@ -104,6 +104,7 @@ class SplitOutNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         outputs: list[Item] = []
         for item in ctx.input_items():
@@ -128,7 +129,7 @@ class SplitOutNode:
                     json_ = {**others, **element}
                 else:
                     json_ = {**others, "value": element}
-                outputs.append(_item(json_, item))
+                outputs.append(make_item(json_, item))
         return {"main": outputs}
 
 
@@ -165,9 +166,9 @@ def _aggregate(op: str, values: list[Any]) -> Any:
     return max(numbers)  # "max" — the op set is validated before we get here
 
 
-class AggregateNode:
+class AggregateNode(Node):
     name: ClassVar[str] = "tamtree.aggregate"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.aggregate",
         display_name="Aggregate",
         description=(
@@ -224,6 +225,7 @@ class AggregateNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         mode = ctx.param("mode") or "all_items"
@@ -235,7 +237,7 @@ class AggregateNode:
         if mode != "group_by":
             # An aggregate of nothing is an empty aggregate, not nothing: this
             # emits one item even for zero input, so a downstream step still runs.
-            return {"main": [_item(self._collect(items, specs, output_field, include_items))]}
+            return {"main": [make_item(self._collect(items, specs, output_field, include_items))]}
 
         group_field = str(ctx.param("group_field") or "")
         if not group_field:
@@ -250,7 +252,7 @@ class AggregateNode:
         for keyed, members in groups.items():  # first-seen order; never sorted
             json_ = {key_name: _group_value(keyed)}
             json_.update(self._collect(members, specs, output_field, include_items))
-            outputs.append(_item(json_))
+            outputs.append(make_item(json_))
         return {"main": outputs}
 
     def _aggregation_specs(self, raw: Any) -> list[tuple[str, str, str]]:
@@ -329,9 +331,9 @@ def _by_path(path: str) -> Callable[[Item], tuple[int, Any]]:
     return key
 
 
-class SortNode:
+class SortNode(Node):
     name: ClassVar[str] = "tamtree.sort"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.sort",
         display_name="Sort",
         description="Reorders items by one or more fields.",
@@ -351,6 +353,7 @@ class SortNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         keys = ctx.param("keys") or []
         if not isinstance(keys, list):
@@ -368,7 +371,7 @@ class SortNode:
         return {"main": ordered}
 
 
-class SetVariableNode:
+class SetVariableNode(Node):
     """Registered as `tamtree.set_variable` — the `$vars` writer.
 
     An **ordinary activity node**, deliberately, and this is the load-bearing
@@ -381,7 +384,7 @@ class SetVariableNode:
     """
 
     name: ClassVar[str] = "tamtree.set_variable"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.set_variable",
         display_name="Set Variable",
         description="Updates workflow variables for the rest of the run; items pass through.",
@@ -404,6 +407,7 @@ class SetVariableNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         # No items is not nothing to do: a Set Variable at the top of a flow
@@ -422,7 +426,7 @@ class SetVariableNode:
         return {"main": items}
 
 
-class AddToDigestNode:
+class AddToDigestNode(Node):
     """Digest: drop each input item into a named digest, under a key.
     The step finishes straight away — the run does not wait. The digest's own
     flow (the one starting with that Digest Trigger) runs later, once, with
@@ -434,7 +438,7 @@ class AddToDigestNode:
     the step with a sentence instead of an AttributeError."""
 
     name: ClassVar[str] = "tamtree.digest_add"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.digest_add",
         display_name="Add to Digest",
         description=(
@@ -478,6 +482,7 @@ class AddToDigestNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         digests = getattr(ctx, "digests", None)
         if digests is None:
@@ -491,5 +496,5 @@ class AddToDigestNode:
                 ctx.param("item", item),
                 index=index,
             )
-            out.append(_item(result, item))
+            out.append(make_item(result, item))
         return {"main": out}

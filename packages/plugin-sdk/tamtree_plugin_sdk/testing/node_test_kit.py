@@ -10,7 +10,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, override
 
 import httpx
 
@@ -161,10 +161,12 @@ class FakeContext(FakeExecutionContext):
         super().__init__(**kwargs)
         self._recording = transport
 
+    @override
     def param(self, name: str, item: Item | None = None) -> Any:
         value = self._params.get(name)
         return value(item) if callable(value) else value
 
+    @override
     def http(self) -> httpx.AsyncClient:
         if self._recording is None:
             raise AssertionError("test did not provide a RecordingTransport")

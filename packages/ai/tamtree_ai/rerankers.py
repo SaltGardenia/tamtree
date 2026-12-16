@@ -32,6 +32,7 @@ import logging
 import re
 from typing import Any, ClassVar
 
+from tamtree_plugin_sdk import Reranker
 from tamtree_plugin_sdk.extension_manifest import ExtensionManifest
 from tamtree_plugin_sdk.vectorstore import ScoredChunk
 
@@ -264,4 +265,4 @@ def _parse_scores(content: str) -> dict[int, float]:
     return scores
 
 
-RERANKERS = [LiteLlmReranker, LlmReranker]
+RERANKERS: list[type[Reranker]] = [LiteLlmReranker, LlmReranker]

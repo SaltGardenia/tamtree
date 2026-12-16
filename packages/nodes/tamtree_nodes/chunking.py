@@ -90,10 +90,10 @@ _MARKDOWN_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 # boundary, and the alternative is a sentence tokenizer with a model download
 # behind it (the same objection that ruled out tiktoken).
 _SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+")
-_PDF_MIME = "application/pdf"
-_DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-_MARKDOWN_MIMES = ("text/markdown", "text/x-markdown")
-_HTML_MIMES = ("text/html", "application/xhtml+xml")
+PDF_MIME = "application/pdf"
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MARKDOWN_MIMES = ("text/markdown", "text/x-markdown")
+HTML_MIMES = ("text/html", "application/xhtml+xml")
 _HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 
 
@@ -257,21 +257,21 @@ def parse_blocks(data: bytes, mime_type: str) -> list[Block]:
     `parse_document` joins them into one string, and a chunk that could have
     said "page 7" cannot.
     """
-    if mime_type == _PDF_MIME or mime_type.endswith("/pdf"):
-        return _pdf_blocks(data)
-    if mime_type == _DOCX_MIME:
-        return _docx_blocks(data)
+    if mime_type == PDF_MIME or mime_type.endswith("/pdf"):
+        return pdf_blocks(data)
+    if mime_type == DOCX_MIME:
+        return docx_blocks(data)
     text = data.decode("utf-8", errors="replace")
-    if mime_type in _MARKDOWN_MIMES:
-        return _markdown_blocks(text)
-    if mime_type in _HTML_MIMES:
-        return _html_blocks(text)
+    if mime_type in MARKDOWN_MIMES:
+        return markdown_blocks(text)
+    if mime_type in HTML_MIMES:
+        return html_blocks(text)
     return [Block(text=text)] if text.strip() else []
 
 
 def is_html(mime_type: str) -> bool:
     """Whether DOM scoping applies to this document."""
-    return mime_type in _HTML_MIMES
+    return mime_type in HTML_MIMES
 
 
 def scope_html(
@@ -360,7 +360,7 @@ def extract_title(blocks: list[Block], *, uri: str = "", filename: str = "") -> 
     return ""
 
 
-def _markdown_blocks(text: str) -> list[Block]:
+def markdown_blocks(text: str) -> list[Block]:
     """ATX headings (`# `…`###### `) bound sections; the heading stack is
     maintained so a nested section knows its ancestors.
 
@@ -399,7 +399,7 @@ def _markdown_blocks(text: str) -> list[Block]:
     return blocks
 
 
-def _html_blocks(text: str) -> list[Block]:
+def html_blocks(text: str) -> list[Block]:
     """h1-h6 sectioning, through BeautifulSoup since.
 
     This was written on `html.parser` because bs4 was not yet a dependency;
@@ -452,7 +452,7 @@ def _html_blocks(text: str) -> list[Block]:
     return blocks
 
 
-def _pdf_blocks(data: bytes) -> list[Block]:
+def pdf_blocks(data: bytes) -> list[Block]:
     """One block per page, keeping the page number `parse_document` discards.
 
     pypdf is imported lazily, as it is there — the dependency is only needed
@@ -473,7 +473,7 @@ def _pdf_blocks(data: bytes) -> list[Block]:
 # -- chunk ---------------------------------------------------------------------
 
 
-def _docx_blocks(data: bytes) -> list[Block]:
+def docx_blocks(data: bytes) -> list[Block]:
     """Word paragraphs under their heading trail.
 
     Headings are paragraphs styled `Heading N`; each one resets the trail at its
@@ -523,7 +523,7 @@ def resolve_strategy(strategy: str, mime_type: str) -> str:
     """
     if strategy != "auto":
         return strategy
-    if mime_type in _MARKDOWN_MIMES or mime_type in _HTML_MIMES:
+    if mime_type in MARKDOWN_MIMES or mime_type in HTML_MIMES:
         return "heading"
     return "fixed"
 

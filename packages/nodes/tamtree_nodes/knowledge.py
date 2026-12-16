@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from tamtree_kernel.kb_config import DEFAULT_CRAWL_PAGES, MAX_CRAWL_PAGES
+from tamtree_plugin_sdk import KnowledgeSource
 from tamtree_plugin_sdk.extension_manifest import ExtensionManifest
 from tamtree_plugin_sdk.extensions import IngestContext, SourceDocument
 from tamtree_plugin_sdk.http_client import SafeHttpClient
@@ -283,7 +284,11 @@ class CrawlKnowledgeSource:
         return generate()
 
 
-KNOWLEDGE_SOURCES = [UploadKnowledgeSource, UrlKnowledgeSource, CrawlKnowledgeSource]
+KNOWLEDGE_SOURCES: list[type[KnowledgeSource]] = [
+    UploadKnowledgeSource,
+    UrlKnowledgeSource,
+    CrawlKnowledgeSource,
+]
 
 
 # -- crawl discovery -----------------------------------------------------------

@@ -1157,7 +1157,7 @@ class ServerIngestor:
                     data = scoped.encode("utf-8")
                     if warning:
                         warnings.append(warning)
-                # Off the event loop. `_pdf_blocks` is synchronous
+                # Off the event loop. `pdf_blocks` is synchronous
                 # pypdf, and on a several-thousand-page manual it is minutes of
                 # pure CPU during which this worker's loop runs *nothing* —
                 # including the heartbeats just added, which is

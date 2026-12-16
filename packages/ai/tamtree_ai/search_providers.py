@@ -8,6 +8,7 @@ egress-policed client the runtime hands it; no Tavily SDK, no LangChain wrapper.
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
+from tamtree_plugin_sdk import SearchProvider
 from tamtree_plugin_sdk.http_client import SafeHttpClient, request_bounded
 from tamtree_plugin_sdk.search import SearchProviderError, SearchResult
 
@@ -70,4 +71,4 @@ class TavilySearchProvider:
         ]
 
 
-SEARCH_PROVIDERS = [TavilySearchProvider]
+SEARCH_PROVIDERS: list[type[SearchProvider]] = [TavilySearchProvider]

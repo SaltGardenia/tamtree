@@ -19,7 +19,7 @@ non-retryable, so a step retry cannot post the earlier ones twice.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, ClassVar, Final
+from typing import Any, ClassVar, Final, override
 
 from tamtree_plugin_sdk import (
     ExecutionContext,
@@ -166,6 +166,7 @@ class FacebookUploadReelNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         http = ctx.http()
         access = await resolve_access(ctx, http, need_instagram=False)

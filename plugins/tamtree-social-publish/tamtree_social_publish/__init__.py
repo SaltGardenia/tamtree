@@ -14,6 +14,8 @@ Platforms land one at a time (planning:):
 * **TikTok** — `tiktok.upload_to_inbox` with the `tiktok_oauth` credential.
 """
 
+from tamtree_plugin_sdk import Node
+
 from tamtree_social_publish.credentials import (
     META_CREDENTIAL_TYPE,
     TIKTOK_CREDENTIAL_TYPE,
@@ -26,7 +28,7 @@ from tamtree_social_publish.youtube import YouTubeUploadVideoNode
 
 __version__ = "0.1.0"
 
-NODES: list[object] = [
+NODES: list[Node] = [
     YouTubeUploadVideoNode(),
     FacebookUploadReelNode(),
     InstagramUploadReelNode(),

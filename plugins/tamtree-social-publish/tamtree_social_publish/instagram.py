@@ -22,7 +22,7 @@ which is why these nodes use the Meta (Page) credential.
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 import httpx
 
@@ -127,6 +127,7 @@ class InstagramUploadReelNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         http = ctx.http()
         access = await resolve_access(ctx, http, need_instagram=True)
@@ -245,6 +246,7 @@ class InstagramPublishReelNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         http = ctx.http()
         access = await resolve_access(ctx, http, need_instagram=True)
