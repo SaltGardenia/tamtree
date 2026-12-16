@@ -36,7 +36,7 @@ from tamtree_kernel.events import (
 from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.tools import ToolLimits, ToolResult, ToolRuntime, ToolSpec
 
-from tamtree_ai.composer import (
+from tamtree_ai.composer.agent import (
     CODE_NODE_TYPE,
     CODE_PARAM,
     LANGUAGE_PARAM,
@@ -44,25 +44,25 @@ from tamtree_ai.composer import (
     OpResult,
     scan_code_safety,
 )
-from tamtree_ai.composer_prompt import (
+from tamtree_ai.composer.prompt import (
     build_composer_messages,
     build_composer_prompt,
     render_manifest,
 )
-from tamtree_ai.events import (
+from tamtree_ai.crew.events import (
     CrewEventEmitter,
     EventSink,
     map_stream_chunk,
     reset_token_sink,
     set_token_sink,
 )
-from tamtree_ai.models import ModelProfile
-from tamtree_ai.providers import get_chat_model
+from tamtree_ai.providers.chat_model import get_chat_model
+from tamtree_ai.providers.models import ModelProfile
 
 if TYPE_CHECKING:
     from langchain_core.language_models import BaseChatModel
 
-    from tamtree_ai.harness import ObjectStore, ProfileSource
+    from tamtree_ai.crew.harness import ObjectStore, ProfileSource
 
 __all__ = [
     "COMPOSER_INPUT_KEY",

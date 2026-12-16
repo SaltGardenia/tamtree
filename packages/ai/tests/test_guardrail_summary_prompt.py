@@ -10,7 +10,7 @@ verify)."""
 import json
 import re
 
-from tamtree_ai.guardrail_summary_prompt import (
+from tamtree_ai.guardrails.summary_prompt import (
     SUMMARY_SYSTEM_PROMPT,
     detector_display_name,
     render_data_block,

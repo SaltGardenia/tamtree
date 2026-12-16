@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 from langchain_core.messages import ToolMessage
-from tamtree_ai.events import CrewEventEmitter, Delegation, reset_delegation, set_delegation
-from tamtree_ai.progress import ProgressMiddleware, SegmentProgress, heartbeating
+from tamtree_ai.crew.events import CrewEventEmitter, Delegation, reset_delegation, set_delegation
+from tamtree_ai.crew.progress import ProgressMiddleware, SegmentProgress, heartbeating
 from tamtree_kernel.errors import TamtreeRunError
 
 _TICK = 0.01
@@ -74,7 +74,7 @@ async def test_member_events_past_the_cap_still_count_as_progress(
 ) -> None:
     """The evidence run's two busiest members both hit `MEMBER_EVENT_CAP`;
     an event-only gate would have gone quiet on exactly them."""
-    from tamtree_ai import events as crew_events
+    from tamtree_ai.crew import events as crew_events
 
     monkeypatch.setattr(crew_events, "MEMBER_EVENT_CAP", 2)
     clock = _Clock()
@@ -131,14 +131,14 @@ async def test_a_member_call_streaming_only_reasoning_is_not_a_stall(
     from types import SimpleNamespace
 
     from langchain_core.messages import HumanMessage
-    from tamtree_ai.events import (
+    from tamtree_ai.crew.events import (
         reset_activity_hook,
         reset_token_sink,
         set_activity_hook,
         set_token_sink,
     )
-    from tamtree_ai.models import FAKE_PROVIDER, ModelProfile
-    from tamtree_ai.providers import get_chat_model
+    from tamtree_ai.providers.chat_model import get_chat_model
+    from tamtree_ai.providers.models import FAKE_PROVIDER, ModelProfile
 
     def frame(**delta: Any) -> Any:
         delta = {"content": None, "reasoning_content": None, "tool_calls": None, **delta}

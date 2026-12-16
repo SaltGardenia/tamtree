@@ -510,7 +510,7 @@ class VectorStoreProvider:
         )
 
     async def _embed_query(self, workspace_id: str, embed_profile: str, query: str) -> list[float]:
-        from tamtree_ai.embeddings import embed_texts
+        from tamtree_ai.providers.embeddings import embed_texts
 
         profile = (
             await self._models.resolve_profile(workspace_id, embed_profile)

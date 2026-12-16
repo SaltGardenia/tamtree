@@ -226,7 +226,7 @@ def _near_threshold_findings(near: list[tuple[int, float]]) -> list[ScanFinding]
 
 def _description_findings(content_md: str) -> list[ScanFinding]:
     """Advise on a `description` an agent cannot act on."""
-    from tamtree_ai.skillmd import SkillMarkdownError, parse_skill_markdown
+    from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
 
     try:
         parsed = parse_skill_markdown(content_md)
@@ -251,7 +251,7 @@ def _description_findings(content_md: str) -> list[ScanFinding]:
 
 
 def _body_bytes(content_md: str, total: int) -> int:
-    from tamtree_ai.skillmd import SkillMarkdownError, parse_skill_markdown
+    from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
 
     try:
         return len(parse_skill_markdown(content_md).body.encode("utf-8"))

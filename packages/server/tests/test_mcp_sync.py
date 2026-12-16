@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_ai.mcp_sync import sync_mcp_server
+from tamtree_ai.tools.mcp_sync import sync_mcp_server
 
 URL = "https://fixture.test/mcp"
 
@@ -99,7 +99,7 @@ def _remote(name: str = "echo", *, annotations: dict[str, Any] | None = None) ->
 async def _sync(
     engine: AsyncEngine, ws: str, server_id: str, remote: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    with patch("tamtree_ai.mcp_sync.list_remote_tools", return_value=remote):
+    with patch("tamtree_ai.tools.mcp_sync.list_remote_tools", return_value=remote):
         async with engine.begin() as conn:
             return await sync_mcp_server(conn, workspace_id=ws, server_id=server_id, url=URL)
 

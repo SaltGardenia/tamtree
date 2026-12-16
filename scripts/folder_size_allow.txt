@@ -7,13 +7,13 @@
 
 # Flat folders
 folder packages/server/tamtree_server 204
-folder packages/ai/tamtree_ai 50
+folder packages/ai/tamtree_ai 5
 folder packages/frontend/src/editor 50
 folder packages/frontend/src/lib 33
 folder packages/frontend/src/pages 62
 
 # Files over the line limit
-file packages/ai/tamtree_ai/harness.py 3622
+file packages/ai/tamtree_ai/crew/harness.py 3622
 file packages/engine/tamtree_engine/activities/pipeline.py 5098
 file packages/engine/tamtree_engine/models.py 2892
 file packages/engine/tamtree_engine/stores.py 1971

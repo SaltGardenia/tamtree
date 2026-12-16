@@ -307,7 +307,7 @@ async def _fail(
 def _retry_after_s(chain: list[BaseException]) -> float | None:
     """Crew step mode H-5b: a failure that knows when trying again could work
     (a provider's 429 `Retry-After`, or the shared limiter's wait, set by
-    `tamtree_ai.rate_limits`) says so as `retry_after_s`. The retry then lands
+    `tamtree_ai.providers.rate_limits`) says so as `retry_after_s`. The retry then lands
     after it, in place of the policy's own backoff, and never sooner."""
     for link in chain:
         value = getattr(link, "retry_after_s", None)

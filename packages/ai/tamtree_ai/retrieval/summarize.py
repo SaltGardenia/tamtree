@@ -17,7 +17,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from tamtree_ai.models import FAKE_PROVIDER, ModelProfile, build_router, translating
+from tamtree_ai.providers.models import FAKE_PROVIDER, ModelProfile, build_router, translating
 
 __all__ = ["Summary", "summarize_document"]
 

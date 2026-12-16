@@ -8,8 +8,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
-from tamtree_ai.call_ids import unique_call_ids
-from tamtree_ai.fsbackend import crew_fs_key
+from tamtree_ai.crew.call_ids import unique_call_ids
+from tamtree_ai.crew.fsbackend import crew_fs_key
 from tests.test_harness import _drive, _runner, _segment, crew_flow
 
 

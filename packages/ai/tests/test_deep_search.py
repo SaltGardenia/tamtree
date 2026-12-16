@@ -4,7 +4,7 @@ What it sends, and above all how it reads the reply: anything it cannot
 understand must stop the loop ("enough"), never spin it.
 """
 
-from tamtree_ai.deep_search import MAX_FOLLOW_UPS, judge_sufficiency
+from tamtree_ai.retrieval.deep_search import MAX_FOLLOW_UPS, judge_sufficiency
 from tamtree_plugin_sdk.testing import FakePipelineContext
 
 

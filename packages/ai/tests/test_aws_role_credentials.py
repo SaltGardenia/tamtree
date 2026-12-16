@@ -12,15 +12,15 @@ from unittest.mock import patch
 import litellm
 import pytest
 from litellm.llms.bedrock.base_aws_llm import BaseAWSLLM
-from tamtree_ai.aws_role_credentials import (
+from tamtree_ai.providers.aws_role_credentials import (
     ROLE_REFERENCE,
     AwsRoleCredentialError,
     AwsRoleReference,
     register_aws_role_source,
 )
-from tamtree_ai.models import ModelProfile, build_router, missing_credential, model_list
-from tamtree_ai.providers import TamtreeChatModel
-from tamtree_ai.rerankers import LiteLlmReranker
+from tamtree_ai.providers.chat_model import TamtreeChatModel
+from tamtree_ai.providers.models import ModelProfile, build_router, missing_credential, model_list
+from tamtree_ai.providers.rerankers import LiteLlmReranker
 from tamtree_plugin_sdk import AwsCredentials
 from tamtree_plugin_sdk.vectorstore import Chunk, ScoredChunk
 

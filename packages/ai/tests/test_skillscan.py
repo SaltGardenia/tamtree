@@ -10,7 +10,7 @@ tightening any threshold.
 from pathlib import Path
 
 import pytest
-from tamtree_ai.skillscan import MAX_SKILL_BYTES, ScanFinding, scan_skill_markdown
+from tamtree_ai.skills.scan import MAX_SKILL_BYTES, ScanFinding, scan_skill_markdown
 
 CORPUS = Path(__file__).parent / "data" / "skillscan"
 

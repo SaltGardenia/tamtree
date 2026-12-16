@@ -30,9 +30,9 @@ from pydantic import BaseModel
 from tamtree_kernel.errors import TamtreeRunError, exception_chain
 from tamtree_kernel.pricing import snapshot_catalog
 
-from tamtree_ai.aws_role_credentials import AwsRoleCredentialError
-from tamtree_ai.aws_role_credentials import install as install_aws_role_credentials
-from tamtree_ai.model_types import (
+from tamtree_ai.providers.aws_role_credentials import AwsRoleCredentialError
+from tamtree_ai.providers.aws_role_credentials import install as install_aws_role_credentials
+from tamtree_ai.providers.model_types import (
     BEDROCK_DEFAULT_REGION,
     FAKE_PROVIDER,
     FAKE_RESPONSE,
@@ -46,7 +46,7 @@ from tamtree_ai.model_types import (
     missing_credential,
     translating,
 )
-from tamtree_ai.openrouter_cost import install as install_openrouter_cost_capture
+from tamtree_ai.providers.openrouter_cost import install as install_openrouter_cost_capture
 
 logger = logging.getLogger(__name__)
 

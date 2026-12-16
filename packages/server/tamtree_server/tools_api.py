@@ -12,8 +12,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from tamtree_ai.mcp_client import assert_https_mcp_url
-from tamtree_ai.mcp_sync import sync_mcp_server
+from tamtree_ai.tools.mcp_client import assert_https_mcp_url
+from tamtree_ai.tools.mcp_sync import sync_mcp_server
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.tools import ToolLimits, ToolRuntime, ToolSpec
 

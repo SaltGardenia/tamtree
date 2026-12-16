@@ -16,7 +16,7 @@ from typing import Any
 
 from tamtree_kernel import PluginRegistry
 
-from tamtree_ai.model_types import FAKE_PROVIDER, ModelProfile, build_router, translating
+from tamtree_ai.providers.model_types import FAKE_PROVIDER, ModelProfile, build_router, translating
 
 __all__ = [
     "EMBED_MAX_BATCH_TEXTS",

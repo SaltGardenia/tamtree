@@ -49,7 +49,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.runtime import Runtime
 from tamtree_plugin_sdk.tools import ToolSpec
 
-from tamtree_ai.events import current_delegation
+from tamtree_ai.crew.events import current_delegation
 
 __all__ = [
     "EGRESS_APPROVAL_REASON",

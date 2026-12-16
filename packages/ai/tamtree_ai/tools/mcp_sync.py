@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.ids import uuid7
 
-from tamtree_ai.mcp_client import list_remote_tools, tool_snapshot
+from tamtree_ai.tools.mcp_client import list_remote_tools, tool_snapshot
 
 __all__ = ["sync_mcp_server"]
 

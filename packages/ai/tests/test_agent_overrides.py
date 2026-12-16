@@ -1,4 +1,4 @@
-"""A crew's override record read as ids (`tamtree_ai.agent_overrides`).
+"""A crew's override record read as ids (`tamtree_ai.crew.agent_overrides`).
 
 The unit tests pin each of the harness's four rules on the id-level merge. The
 parity tests are the guarantee behind Save as new agent: a crew built through
@@ -11,13 +11,13 @@ from dataclasses import replace
 from typing import Any, ClassVar
 
 import pytest
-from tamtree_ai.agent_overrides import (
+from tamtree_ai.crew.agent_overrides import (
     AgentVersionIds,
     OverrideNotSavable,
     merge_override_ids,
     overridden_sections,
 )
-from tamtree_ai.harness import CrewConfig, crew_config_from_flow
+from tamtree_ai.crew.harness import CrewConfig, crew_config_from_flow
 from tests.test_harness import _registry, crew_flow
 
 TOOL_A = "11111111-1111-4111-8111-111111111111"

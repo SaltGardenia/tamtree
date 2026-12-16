@@ -3,10 +3,10 @@
 The Router-poisoning bug was silent for ten days across three surfaces, and the
 reason it was silent is that nothing anywhere asserted the pricing path still
 knew anything. The fix — `tamtree_kernel.pricing.snapshot_catalog()`, called from
-`tamtree_ai.models` at import — rests on two structural facts, neither of which
+`tamtree_ai.providers.models` at import — rests on two structural facts, neither of which
 any other test would notice the loss of:
 
-1. the snapshot is taken when `tamtree_ai.models` is imported, not lazily on
+1. the snapshot is taken when `tamtree_ai.providers.models` is imported, not lazily on
    first price; and
 2. nothing builds a `Router` earlier than that, because `build_router` is the
    only place one is built.
@@ -35,12 +35,12 @@ def test_importing_the_model_layer_takes_the_catalog_snapshot() -> None:
 
     In-process this would prove nothing: by the time this file runs, something
     else has already imported the model layer and priced something. The
-    subprocess imports `tamtree_ai.models` and nothing else, then asks the
+    subprocess imports `tamtree_ai.providers.models` and nothing else, then asks the
     pricing module whether it already holds rates — which is only true if the
     import itself took them.
     """
     probe = (
-        "import tamtree_ai.models;"
+        "import tamtree_ai.providers.models;"
         " from tamtree_kernel import pricing;"
         " snapshot = pricing._CATALOG;"
         " assert snapshot is not None, 'importing the model layer did not snapshot the catalog';"
@@ -76,5 +76,5 @@ def test_the_router_has_exactly_one_construction_site() -> None:
     # The file, not the line — asserting a line number would make every edit
     # above `build_router` look like a new Router.
     assert sorted({site.rsplit(":", 1)[0] for site in builders}) == [
-        "packages/ai/tamtree_ai/models.py"
+        "packages/ai/tamtree_ai/providers/models.py"
     ], f"the LiteLLM Router is built somewhere new — see this test's docstring; found {builders}"

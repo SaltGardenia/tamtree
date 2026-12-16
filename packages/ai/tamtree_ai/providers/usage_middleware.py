@@ -35,7 +35,7 @@ from langchain_core.messages.utils import count_tokens_approximately
 from langchain_core.outputs import LLMResult
 from tamtree_kernel.pricing import step_cost_usd
 
-from tamtree_ai.events import usage_from_message
+from tamtree_ai.crew.events import usage_from_message
 
 __all__ = [
     "COST_CAP_REPLY",

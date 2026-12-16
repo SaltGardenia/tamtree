@@ -39,9 +39,9 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 from tamtree_kernel.errors import TamtreeRunError
 
-from tamtree_ai.events import Delegation, reset_delegation, set_delegation
-from tamtree_ai.model_types import PROVIDER_FAILURE_CODES
-from tamtree_ai.reflection import THINK_TOOL
+from tamtree_ai.crew.events import Delegation, reset_delegation, set_delegation
+from tamtree_ai.crew.reflection import THINK_TOOL
+from tamtree_ai.providers.model_types import PROVIDER_FAILURE_CODES
 
 __all__ = ["DelegationScopeMiddleware", "MemberEventMiddleware", "MemberEventSink"]
 

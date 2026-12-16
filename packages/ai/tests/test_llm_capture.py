@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from tamtree_ai.events import (
+from tamtree_ai.crew.events import (
     ARGUMENTS_MAX,
     CAPTURE_MAX_BYTES,
     CapturedLlmCall,
@@ -31,7 +31,7 @@ from tamtree_ai.events import (
     set_delegation,
     set_result_writer,
 )
-from tamtree_ai.providers import ScriptedToolModel
+from tamtree_ai.providers.chat_model import ScriptedToolModel
 from tamtree_kernel.events import LlmCallEvent, RunEvent, run_event_adapter
 
 
@@ -78,7 +78,7 @@ async def test_scripted_model_assembles_no_payload_with_capture_off(
     async def spy(call: CapturedLlmCall) -> None:  # pragma: no cover - must not run
         reached.append(call)
 
-    monkeypatch.setattr("tamtree_ai.events.capture_llm_call", spy)
+    monkeypatch.setattr("tamtree_ai.crew.events.capture_llm_call", spy)
 
     model = ScriptedToolModel(tool_name="noop", final_text="done")
     result = await model._agenerate([HumanMessage(content="go")])
@@ -239,7 +239,7 @@ def test_a_members_step_never_writes_to_the_leads_keys() -> None:
     segment and counts its calls from 0, so both wrote `llm/0-0.json` and the
     lead's transcript was overwritten by the member's. Keys stay deterministic
     (an activity retry overwrites) and the lead's keep their old shape."""
-    from tamtree_ai.harness import _capture_key, _SegmentInput
+    from tamtree_ai.crew.harness import _capture_key, _SegmentInput
 
     run = {
         "run_id": "r",

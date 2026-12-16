@@ -9,8 +9,8 @@ from collections.abc import Sequence
 from typing import Any, ClassVar
 
 import pytest
-import tamtree_ai.embeddings as embeddings_module
-from tamtree_ai.embeddings import (
+import tamtree_ai.providers.embeddings as embeddings_module
+from tamtree_ai.providers.embeddings import (
     EMBED_CONCURRENCY,
     EMBED_MAX_BATCH_TEXTS,
     EMBED_MAX_BATCH_TOKENS,

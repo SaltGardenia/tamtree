@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolRuntime, ToolSpec
 
-from tamtree_ai.mcp_client import AuthResolver, McpHttpToolRuntime
+from tamtree_ai.tools.mcp_client import AuthResolver, McpHttpToolRuntime
 
 __all__ = ["CompositeToolRuntime", "RecordedToolCall", "SimulatedToolRuntime"]
 

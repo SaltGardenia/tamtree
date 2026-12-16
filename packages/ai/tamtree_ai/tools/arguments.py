@@ -34,9 +34,9 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 from tamtree_plugin_sdk.tools import ToolSpec
 
-from tamtree_ai.tool_envelope import ENVELOPE as _ENVELOPE
-from tamtree_ai.tool_envelope import advertised_properties as _properties
-from tamtree_ai.tool_envelope import normalize_envelope
+from tamtree_ai.tools.envelope import ENVELOPE as _ENVELOPE
+from tamtree_ai.tools.envelope import advertised_properties as _properties
+from tamtree_ai.tools.envelope import normalize_envelope
 
 __all__ = ["INVALID_ARGUMENTS", "TRUNCATED", "ToolArgumentsMiddleware", "normalize_envelope"]
 

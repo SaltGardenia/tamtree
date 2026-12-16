@@ -15,7 +15,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.messages.utils import count_tokens_approximately
 from langchain_core.outputs import ChatGeneration, ChatResult, LLMResult
 from pydantic import Field
-from tamtree_ai.usage_middleware import SummaryMeter, SummaryRefused
+from tamtree_ai.providers.usage_middleware import SummaryMeter, SummaryRefused
 from tests.test_harness import (
     _drive,
     _noop_heartbeat,
@@ -191,7 +191,7 @@ async def test_a_member_past_the_trigger_is_shown_a_summary() -> None:
     assert SUMMARY in shown and "OUT-1 " not in shown
     # The dropped messages are kept in the member's own doc, every summary
     # appended (the backend can be read back for an append).
-    from tamtree_ai.fsbackend import crew_member_fs_key
+    from tamtree_ai.crew.fsbackend import crew_member_fs_key
 
     doc: dict[str, Any] = (
         await store.get_json(crew_member_fs_key("ws-1", "run-1", 1, "task-a")) or {}

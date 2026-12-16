@@ -37,7 +37,7 @@ from typing import Any, Protocol
 import httpx
 from tamtree_kernel.errors import TamtreeRunError, exception_chain
 
-from tamtree_ai.model_types import ModelProfile
+from tamtree_ai.providers.model_types import ModelProfile
 
 __all__ = [
     "DEFAULT_COOLDOWN_S",
