@@ -10,7 +10,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ImportWizard } from './ImportWizard';
-import type { TemplateCollision } from '../../lib/templates';
+import type { TemplateCollision } from '../../lib/api/templates';
 
 const INSPECTION = {
   name: 'support-crew',

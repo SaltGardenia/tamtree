@@ -56,6 +56,9 @@ jobs:
       - run: python3 scripts/check_edition_boundary.py
       - run: python3 scripts/check_internal_refs.py
       - run: python3 scripts/check_sql_composition.py
+      - run: python3 scripts/check_workflow_determinism.py
+      - run: python3 scripts/check_folder_size.py
+      - run: python3 scripts/check_module_paths.py
 
   python-tests:
     name: pytest ${{ matrix.package }} (cov >= ${{ matrix.cov }}%)

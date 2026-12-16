@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { GuardrailRule, GuardrailStats } from '../lib/guardrails';
-import type { Policy } from '../lib/policies';
+import type { GuardrailRule, GuardrailStats } from '../lib/api/guardrails';
+import type { Policy } from '../lib/api/policies';
 import { RuleGroups, firedCopy, groupStatus, voiceGroupStatus } from './RuleGroups';
 import { withPermissions } from '../test/permissions';
 

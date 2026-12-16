@@ -25,7 +25,7 @@ import {
   putObservabilityConfig,
   sendTestTrace,
   type TestTraceResult,
-} from '../lib/observability';
+} from '../lib/api/observability';
 
 /** User guide — docs, not connectors: one mechanism, four endpoints. */
 const RECIPES: Array<{ platform: string; endpoint: string; headers: string }> = [

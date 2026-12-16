@@ -12,8 +12,8 @@
  */
 
 import { noticeBox, noticeInk } from '../components/ui';
-import { cn } from '../lib/utils';
-import { flowIssuesLead, type FlowIssue } from '../lib/flow-issues';
+import { cn } from '../lib/ui/utils';
+import { flowIssuesLead, type FlowIssue } from '../lib/flows/flow-issues';
 
 /** Amber for "you can fix this here", neutral-red for a missing referent. */
 /* 35% was this file's own invention; the shared box carries the design's 30/28

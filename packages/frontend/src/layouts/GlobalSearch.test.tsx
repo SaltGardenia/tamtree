@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { parseQuery, secondaryAction, snippetParts, type RecentHit, type SearchResults } from '../lib/search';
+import { parseQuery, secondaryAction, snippetParts, type RecentHit, type SearchResults } from '../lib/api/search';
 import { GlobalSearch } from './GlobalSearch';
 
 const FLOW_ID = '01980000-0000-7000-8000-0000000000f1';

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { StepOut } from '../../lib/flows';
+import type { StepOut } from '../../lib/api/flows';
 import { CrewTimeline, RunTimeline, crewTimelineSpan } from './RunTimeline';
 import type { TimelineBar } from './step-tree';
 

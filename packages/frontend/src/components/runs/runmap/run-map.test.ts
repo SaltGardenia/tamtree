@@ -8,7 +8,7 @@ import {
   runMapLinks,
   type RunMapInput,
 } from './run-map';
-import type { RunGraph } from '../../../editor/run-graph';
+import type { RunGraph } from '../../../editor/run/run-graph';
 import type { NodeInstance } from '../../../editor/types';
 
 const node = (id: string, x: number, y = 0): NodeInstance => ({

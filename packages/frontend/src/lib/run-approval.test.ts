@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RunEventOut } from './flows';
+import type { RunEventOut } from './api/flows';
 import { pendingApproval } from './run-approval';
 
 const APPROVAL_EVENT: RunEventOut = {

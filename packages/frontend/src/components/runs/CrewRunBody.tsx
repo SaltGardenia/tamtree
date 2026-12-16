@@ -48,8 +48,8 @@ import {
   SPLIT_TREE_EXPANDED_W,
 } from './runtree/workspace-layout';
 import { numberedTree, openingStep, turnTree, type StepNode } from './step-tree';
-import { isRunInFlight } from '../../editor/use-editor-run';
-import { downloadText } from '../../lib/download';
+import { isRunInFlight } from '../../editor/run/use-editor-run';
+import { downloadText } from '../../lib/ui/download';
 import { parseRunFailure } from '../../lib/run-errors';
 import {
   getRunEvents,
@@ -57,7 +57,7 @@ import {
   type RunEventOut,
   type RunOutput,
   type StepOut,
-} from '../../lib/flows';
+} from '../../lib/api/flows';
 
 export interface CrewRunBodyProps {
   runId: string;

@@ -27,8 +27,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 
 import pytest
-from tamtree_ai.models import ModelProfile, build_router
 from tamtree_ai.nodes import LlmChatNode
+from tamtree_ai.providers.models import ModelProfile, build_router
 from tamtree_kernel.testing import FakeRunContext
 
 _TEXT_FRAME = {

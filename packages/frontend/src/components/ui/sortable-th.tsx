@@ -11,8 +11,8 @@
 
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 
-import type { SortState } from '../../lib/compare';
-import { cn } from '../../lib/utils';
+import type { SortState } from '../../lib/ui/compare';
+import { cn } from '../../lib/ui/utils';
 import { Th } from './data-table';
 
 export function SortableTh<K extends string>({

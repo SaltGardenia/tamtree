@@ -171,7 +171,7 @@ class CuratedCliToolRuntime:
                 )
             self._registry[key] = backend
 
-    async def execute(
+    async def execute(  # noqa: C901
         self,
         tool: ToolSpec,
         input: dict[str, Any],

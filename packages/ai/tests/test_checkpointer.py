@@ -10,8 +10,8 @@ from langchain_core.messages import AIMessage
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
-from tamtree_ai.checkpointer import TenantCheckpointer
-from tamtree_ai.harness import CrewSegmentRunner
+from tamtree_ai.crew.checkpointer import TenantCheckpointer
+from tamtree_ai.crew.harness import CrewSegmentRunner
 from tamtree_ai.testing.fakes import FakeModel
 from testcontainers.postgres import PostgresContainer
 from tests.test_harness import (

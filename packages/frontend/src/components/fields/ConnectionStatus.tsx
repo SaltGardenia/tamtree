@@ -14,8 +14,8 @@
 import { CircleAlert, CircleCheck, CircleX, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router';
 
-import type { Credential } from '../../lib/credentials';
-import { cn } from '../../lib/utils';
+import type { Credential } from '../../lib/api/credentials';
+import { cn } from '../../lib/ui/utils';
 
 export type ConnectionTone = 'good' | 'warn' | 'danger';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RunEventOut } from '../../lib/flows';
+import type { RunEventOut } from '../../lib/api/flows';
 import {
   groupChecks,
   pairToolCalls,

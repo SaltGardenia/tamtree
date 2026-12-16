@@ -13,7 +13,7 @@ T = TypeVar("T", bound="AgentUsageReference")
 @_attrs_define
 class AgentUsageReference:
     """One place a workflow names the agent, and the sections it changes
-    there (`tamtree_ai.agent_overrides.OVERRIDE_SECTIONS` ids).
+    there (`tamtree_ai.crew.agent_overrides.OVERRIDE_SECTIONS` ids).
 
         Attributes:
             role (AgentUsageReferenceRole):

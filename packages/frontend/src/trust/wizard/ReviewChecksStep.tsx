@@ -1,6 +1,6 @@
 import { IconChip } from '../../components/ui';
-import { detectorIcon } from '../../lib/icons';
-import { detectorCopy } from '../../lib/guardrails';
+import { detectorIcon } from '../../lib/ui/icons';
+import { detectorCopy } from '../../lib/api/guardrails';
 
 export function ReviewChecksStep({ selected }: { selected: string[] }) {
   return (

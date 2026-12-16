@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getNodeOutput = vi.fn();
 
-vi.mock('../../lib/flows', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/flows')>()),
+vi.mock('../../lib/api/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/flows')>()),
   getNodeOutput: (...args: unknown[]) => getNodeOutput(...args),
 }));
 

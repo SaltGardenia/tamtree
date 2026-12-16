@@ -17,7 +17,7 @@
 
 import type { ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export const STEP_ROW =
   'relative flex min-h-[30px] cursor-pointer items-center gap-2 py-1 pr-3 text-sm ' +

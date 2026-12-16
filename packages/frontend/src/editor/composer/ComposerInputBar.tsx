@@ -9,7 +9,7 @@ import { AtSign, CornerDownLeft, Paperclip, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Textarea } from '../../components/ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface ComposerInputBarProps {
   enabled: boolean;

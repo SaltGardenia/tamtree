@@ -138,7 +138,7 @@ do not re-run them after every edit.
 
 - While you work, run only the narrowest tests that prove a change
   (`uv run pytest packages/server/tests/test_app_runtime_api.py -k release`,
-  `pnpm --filter @tamtree/frontend test src/pages/AgentsPage`).
+  `pnpm --filter @tamtree/frontend test src/pages/agents/AgentsPage`).
   The cheap static checks (`ruff`, `mypy`, `pnpm lint`, `pnpm typecheck`) can
   run any time.
 - Once the change is complete, run the gates above (`make ci`) before opening

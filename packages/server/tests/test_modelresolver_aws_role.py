@@ -14,8 +14,8 @@ from botocore.exceptions import (  # type: ignore[import-untyped]
     EndpointConnectionError,
     NoCredentialsError,
 )
-from tamtree_ai import aws_role_credentials
-from tamtree_ai.aws_role_credentials import AwsRoleReference
+from tamtree_ai.providers import aws_role_credentials
+from tamtree_ai.providers.aws_role_credentials import AwsRoleReference
 from tamtree_plugin_sdk import (
     AwsCredentials,
     FunctionTrustError,

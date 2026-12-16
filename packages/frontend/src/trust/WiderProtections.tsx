@@ -19,9 +19,9 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { IconChip, Section } from '../components/ui';
-import { getCodeEgressPolicy } from '../lib/codeEgress';
-import { listEvalSuites } from '../lib/evals';
-import { CODE_EGRESS_ICON, QUALITY_GATES_ICON } from '../lib/icons';
+import { getCodeEgressPolicy } from '../lib/api/code-egress';
+import { listEvalSuites } from '../lib/api/evals';
+import { CODE_EGRESS_ICON, QUALITY_GATES_ICON } from '../lib/ui/icons';
 import { useCan } from '../lib/session';
 
 export function WiderProtections() {

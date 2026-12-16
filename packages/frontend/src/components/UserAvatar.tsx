@@ -11,9 +11,9 @@
 
 import type { ReactNode } from 'react';
 
-import type { Avatar, AvatarPreset } from '../lib/account';
+import type { Avatar, AvatarPreset } from '../lib/api/account';
 import { identityClasses, monogram } from '../lib/identity';
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 const SIZES = {
   sm: 'h-[30px] w-[30px] text-sm',

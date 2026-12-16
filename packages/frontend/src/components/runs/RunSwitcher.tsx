@@ -37,9 +37,9 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
-import { listRuns, type StudioRun } from '../../lib/flows';
+import { listRuns, type StudioRun } from '../../lib/api/flows';
 import { TURNS_LIMIT, useConversationTurns } from '../../lib/run-grouping';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /** How far back the switcher can see. Fifty is one page of `/api/runs` and
  *  comfortably more than the run list's own first screen, so any run a reader

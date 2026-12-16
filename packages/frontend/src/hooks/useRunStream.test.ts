@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { KNOWN_EVENTS } from '../editor/run';
+import { KNOWN_EVENTS } from '../editor/run/run';
 import { DISCONNECT_GRACE_MS, RUN_STREAM_EVENTS, useRunStream } from './useRunStream';
 
 class FakeEventSource {

@@ -12,7 +12,7 @@
  * feed's `actionTone`).
  */
 
-import { cn } from '../lib/utils';
+import { cn } from '../lib/ui/utils';
 
 const BADGE: Record<string, { label: string; className: string }> = {
   flagged: { label: 'Flagged', className: 'bg-warn-soft text-warn-ink' },

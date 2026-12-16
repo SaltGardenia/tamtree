@@ -33,9 +33,9 @@ import {
   type RecordSort,
   type RecordsInspectRequest,
   type RecordsInspection,
-} from '../../lib/records';
-import { ExpressionModeField } from '../ExpressionModeField';
-import { PanelField } from '../PanelField';
+} from '../../lib/api/records';
+import { ExpressionModeField } from '../params/ExpressionModeField';
+import { PanelField } from '../params/PanelField';
 
 export const RECORDS_NODE_TYPES = new Set([
   'tamtree.records_find',

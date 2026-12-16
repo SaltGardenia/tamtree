@@ -3,9 +3,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { EvalSuite } from '../lib/evals';
-import type { GuardrailRule } from '../lib/guardrails';
-import type { Policy, PolicyVersion } from '../lib/policies';
+import type { EvalSuite } from '../lib/api/evals';
+import type { GuardrailRule } from '../lib/api/guardrails';
+import type { Policy, PolicyVersion } from '../lib/api/policies';
 import { PolicyDetailPage } from './PolicyDetailPage';
 import { withPermissions } from '../test/permissions';
 

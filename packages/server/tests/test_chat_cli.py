@@ -9,7 +9,7 @@ from collections import deque
 
 import httpx
 import pytest
-from tamtree_server.cli import _chat_hil_reply, _chat_loop, _chat_stream_turn
+from tamtree_server.cli.runs import _chat_hil_reply, _chat_loop, _chat_stream_turn
 
 _CONV_ID = "0192a000-0000-7000-8000-0000000000c0"
 _FLOW_ID = "0192a000-0000-7000-8000-0000000000f0"

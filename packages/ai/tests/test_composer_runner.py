@@ -11,8 +11,8 @@ import re
 from typing import Any, cast
 
 from langchain_core.messages import AIMessage
-from tamtree_ai.composer import ComposerDraft
-from tamtree_ai.composer_prompt import (
+from tamtree_ai.composer.agent import ComposerDraft
+from tamtree_ai.composer.prompt import (
     CODE_NODE_GUIDE,
     MAX_TRANSCRIPT_CHARS,
     MAX_TRANSCRIPT_TURNS,
@@ -22,7 +22,7 @@ from tamtree_ai.composer_prompt import (
     catalog_line,
     render_manifest,
 )
-from tamtree_ai.composer_runner import (
+from tamtree_ai.composer.runner import (
     COMPOSER_INPUT_KEY,
     DRY_RUN_TIMEOUT_S,
     MAX_MODEL_CALLS,

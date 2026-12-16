@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Credential } from '../../lib/credentials';
+import type { Credential } from '../../lib/api/credentials';
 import { connectionState } from './ConnectionStatus';
 
 const base: Credential = {

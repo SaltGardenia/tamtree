@@ -20,8 +20,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { fileBadge, isTextPreviewable, snippetLines } from '../../lib/asset-groups';
-import { assetContentUrl, type Asset } from '../../lib/assets';
+import { fileBadge, isTextPreviewable, snippetLines } from '../../lib/assets/asset-groups';
+import { assetContentUrl, type Asset } from '../../lib/api/assets';
 import { Badge } from '../ui';
 
 const KIND_GLYPH: Record<string, string> = {

@@ -13,8 +13,8 @@ import inspect
 from typing import Any
 
 import pytest
-from tamtree_ai.composer_runner import ComposerRunner
-from tamtree_ai.harness import CrewSegmentRunner
+from tamtree_ai.composer.runner import ComposerRunner
+from tamtree_ai.crew.harness import CrewSegmentRunner
 from tamtree_ai.worker import LazyComposerRunner, LazyCrewSegmentRunner
 
 

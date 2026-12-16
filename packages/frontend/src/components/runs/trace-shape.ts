@@ -17,8 +17,8 @@
  *   `splitChecks` lifts them out into one summary per section.
  */
 
-import type { RunEventOut } from '../../lib/flows';
-import { isTraceCheckError } from '../../lib/guardrails';
+import type { RunEventOut } from '../../lib/api/flows';
+import { isTraceCheckError } from '../../lib/api/guardrails';
 
 /** The worker's cap on `observe.summary` (`_OBSERVE_MAX`, tamtree_ai/events.py). */
 export const OBSERVE_SUMMARY_MAX = 500;

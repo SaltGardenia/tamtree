@@ -8,7 +8,7 @@
 import { useRef, useState } from 'react';
 
 import { Button, Field, Input, Modal } from '../ui';
-import { fileToBase64, type TemplateSource } from '../../lib/templates';
+import { fileToBase64, type TemplateSource } from '../../lib/api/templates';
 
 export function ImportSourceDialog({
   onPick,

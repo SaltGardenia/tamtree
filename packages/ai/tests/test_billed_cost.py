@@ -13,8 +13,8 @@ from typing import Any
 
 import pytest
 from tamtree_ai import nodes as ai_nodes
-from tamtree_ai.models import billed_cost, billed_cost_of_response
 from tamtree_ai.nodes import EmbedNode, LlmChatNode
+from tamtree_ai.providers.models import billed_cost, billed_cost_of_response
 from tamtree_kernel.testing import FakeRunContext
 
 

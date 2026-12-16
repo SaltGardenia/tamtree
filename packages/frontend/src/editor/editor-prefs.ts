@@ -14,7 +14,7 @@
  *
  * Both reads and writes are guarded: `localStorage` throws rather than returning
  * null under blocked cookies and in private-mode Safari, and a remembered
- * preference is worth less than an editor that renders (the `lib/list-view.ts`
+ * preference is worth less than an editor that renders (the `lib/ui/list-view.ts`
  * rule, same reasoning).
  */
 
@@ -22,7 +22,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 /* Type-only, and so erased at compile time: `crew-layout.ts` imports the two
    functions below, and a value import back would be a real cycle. */
-import type { CrewLayout } from './crew-layout';
+import type { CrewLayout } from './canvas/crew-layout';
 
 const DOCK_KEY = 'tamtree.editor.dock';
 const FOCUS_PREFIX = 'tamtree.editor.focus.';

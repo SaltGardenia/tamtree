@@ -1,6 +1,6 @@
 import { forwardRef, type HTMLAttributes } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* Meridian's one container. `.panel` is the only box in the system — cards,
    sections, side rails and tables are panels with different insides, so there

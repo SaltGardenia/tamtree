@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { ChatItem } from '../run';
+import type { ChatItem } from '../run/run';
 import { ApprovalCard, AssistantBubble, AwaitingBanner, ChatMessageList } from './ChatBubbles';
 
 const ITEMS: ChatItem[] = [

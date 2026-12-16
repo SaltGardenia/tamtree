@@ -27,14 +27,7 @@ from langchain_core.messages import (
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from litellm.router import Router
 from pydantic import ValidationError
-from tamtree_ai.models import (
-    FAKE_PROVIDER,
-    FAKE_RESPONSE,
-    MissingCredentialError,
-    ModelProfile,
-    build_router,
-)
-from tamtree_ai.providers import (
+from tamtree_ai.providers.chat_model import (
     CascadingChatModel,
     MissingCredentialChatModel,
     ScriptedToolModel,
@@ -44,8 +37,15 @@ from tamtree_ai.providers import (
     get_cascading_chat_model,
     get_chat_model,
 )
+from tamtree_ai.providers.models import (
+    FAKE_PROVIDER,
+    FAKE_RESPONSE,
+    MissingCredentialError,
+    ModelProfile,
+    build_router,
+)
 from tamtree_ai.testing import provider_errors
-from tamtree_ai.tool_arguments import INVALID_ARGUMENTS, TRUNCATED
+from tamtree_ai.tools.arguments import INVALID_ARGUMENTS, TRUNCATED
 from tamtree_kernel.errors import TamtreeRunError, classify
 
 
@@ -228,7 +228,7 @@ async def _crew_call(
 ) -> tuple[AIMessage, int, list[str]]:
     """`ainvoke` inside a crew segment: the activity hook and the token
     sink both set. Returns the reply, the stamps and the tokens published."""
-    from tamtree_ai.events import (
+    from tamtree_ai.crew.events import (
         reset_activity_hook,
         reset_token_sink,
         set_activity_hook,
@@ -301,7 +301,7 @@ async def test_a_crew_call_cut_mid_arguments_is_marked_truncated(
 
 async def test_a_crew_call_streams_through_the_real_router() -> None:
     """LiteLLM's own stream objects reassemble too (mock_response, no network)."""
-    from tamtree_ai.events import reset_activity_hook, set_activity_hook
+    from tamtree_ai.crew.events import reset_activity_hook, set_activity_hook
 
     stamps: list[None] = []
     hook = set_activity_hook(lambda: stamps.append(None))
@@ -328,7 +328,7 @@ async def test_a_crew_call_silent_past_the_idle_timeout_fails_alone(
 ) -> None:
     """A call that stops sending fails as one retryable provider error,
     long before the segment's stall budget would notice."""
-    from tamtree_ai import providers
+    from tamtree_ai.providers import chat_model as providers
 
     monkeypatch.setattr(providers, "CREW_CALL_IDLE_S", 0.05)
 
@@ -349,7 +349,7 @@ async def test_a_crew_call_streaming_steadily_runs_to_the_deadline(
 ) -> None:
     """The evidence run's 306 s call succeeded: steady frames are never cut
     by the idle timeout, however long the call — only the deadline ends it."""
-    from tamtree_ai import providers
+    from tamtree_ai.providers import chat_model as providers
 
     monkeypatch.setattr(providers, "CREW_CALL_IDLE_S", 0.05)
     monkeypatch.setattr(providers, "CREW_CALL_DEADLINE_S", 2.0)
@@ -1027,9 +1027,9 @@ def test_a_step_mode_call_makes_one_try_at_the_router() -> None:
     segment says so asks the router for no retries of its own. Outside it the
     router keeps its default."""
     from langchain_core.messages import HumanMessage as _Human
-    from tamtree_ai.events import reset_provider_retries, set_provider_retries
-    from tamtree_ai.models import _Router
-    from tamtree_ai.providers import TamtreeChatModel
+    from tamtree_ai.crew.events import reset_provider_retries, set_provider_retries
+    from tamtree_ai.providers.chat_model import TamtreeChatModel
+    from tamtree_ai.providers.models import _Router
 
     router = _Router(
         model_list=[{"model_name": "m", "litellm_params": {"model": "openai/x", "api_key": "k"}}]

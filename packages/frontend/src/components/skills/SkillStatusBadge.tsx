@@ -10,8 +10,8 @@
 
 import { CircleAlert, CircleCheck, Loader, RefreshCw } from 'lucide-react';
 
-import { skillStatus } from '../../lib/skill-card';
-import type { ScanStatus } from '../../lib/skills';
+import { skillStatus } from '../../lib/skills/skill-card';
+import type { ScanStatus } from '../../lib/api/skills';
 import { Badge } from '../ui';
 
 const STATUS_ICON = {

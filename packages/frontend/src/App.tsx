@@ -20,7 +20,7 @@ import {
   type ExtensionRoute,
 } from './ext/registry';
 import { AppShell } from './layouts/AppShell';
-import { useEdition } from './lib/edition';
+import { useEdition } from './lib/api/edition';
 // Side-effect import: fills the `load_options_method` registry the param
 // panel's dynamic dropdowns read. Here rather than in `main.tsx` so a test
 // that mounts `App` gets the same dropdowns the app has.
@@ -59,40 +59,40 @@ function page<K extends string>(
 const FeedbackHubPage = page(() => import('./pages/hubs'), 'FeedbackHubPage');
 const ModelsHubPage = page(() => import('./pages/hubs'), 'ModelsHubPage');
 const AccountPage = page(() => import('./pages/AccountPage'), 'AccountPage');
-const AgentDetailPage = page(() => import('./pages/AgentDetailPage'), 'AgentDetailPage');
-const AgentNewPage = page(() => import('./pages/AgentNewPage'), 'AgentNewPage');
-const AgentsPage = page(() => import('./pages/AgentsPage'), 'AgentsPage');
-const AssetDetailPage = page(() => import('./pages/AssetDetailPage'), 'AssetDetailPage');
-const AssetOutputPage = page(() => import('./pages/AssetOutputPage'), 'AssetOutputPage');
-const AssetNewPage = page(() => import('./pages/AssetNewPage'), 'AssetNewPage');
-const AssetsPage = page(() => import('./pages/AssetsPage'), 'AssetsPage');
+const AgentDetailPage = page(() => import('./pages/agents/AgentDetailPage'), 'AgentDetailPage');
+const AgentNewPage = page(() => import('./pages/agents/AgentNewPage'), 'AgentNewPage');
+const AgentsPage = page(() => import('./pages/agents/AgentsPage'), 'AgentsPage');
+const AssetDetailPage = page(() => import('./pages/assets/AssetDetailPage'), 'AssetDetailPage');
+const AssetOutputPage = page(() => import('./pages/assets/AssetOutputPage'), 'AssetOutputPage');
+const AssetNewPage = page(() => import('./pages/assets/AssetNewPage'), 'AssetNewPage');
+const AssetsPage = page(() => import('./pages/assets/AssetsPage'), 'AssetsPage');
 const BudgetsPage = page(() => import('./pages/BudgetsPage'), 'BudgetsPage');
 const ToolsPage = page(() => import('./pages/ToolsPage'), 'ToolsPage');
-const CredentialsPage = page(() => import('./pages/CredentialsPage'), 'CredentialsPage');
-const CredentialEditPage = page(() => import('./pages/CredentialEditPage'), 'CredentialEditPage');
-const CredentialNewPage = page(() => import('./pages/CredentialNewPage'), 'CredentialNewPage');
+const CredentialsPage = page(() => import('./pages/credentials/CredentialsPage'), 'CredentialsPage');
+const CredentialEditPage = page(() => import('./pages/credentials/CredentialEditPage'), 'CredentialEditPage');
+const CredentialNewPage = page(() => import('./pages/credentials/CredentialNewPage'), 'CredentialNewPage');
 const ConfirmEmailPage = page(() => import('./pages/ConfirmEmailPage'), 'ConfirmEmailPage');
 const ConversationPage = page(() => import('./pages/ConversationPage'), 'ConversationPage');
 const DashboardPage = page(() => import('./pages/DashboardPage'), 'DashboardPage');
 const EvalSuiteDetailPage = page(() => import('./pages/EvalSuiteDetailPage'), 'EvalSuiteDetailPage');
 const EvalsPage = page(() => import('./pages/EvalsPage'), 'EvalsPage');
 const ExtensionsPage = page(() => import('./pages/ExtensionsPage'), 'ExtensionsPage');
-const FlowEditorPage = page(() => import('./pages/FlowEditorPage'), 'FlowEditorPage');
-const FlowsPage = page(() => import('./pages/FlowsPage'), 'FlowsPage');
-const KnowledgeDetailPage = page(() => import('./pages/KnowledgeDetailPage'), 'KnowledgeDetailPage');
-const KnowledgeNewPage = page(() => import('./pages/KnowledgeNewPage'), 'KnowledgeNewPage');
-const KnowledgePage = page(() => import('./pages/KnowledgePage'), 'KnowledgePage');
-const McpServerDetailPage = page(() => import('./pages/McpServerDetailPage'), 'McpServerDetailPage');
-const McpServerNewPage = page(() => import('./pages/McpServerNewPage'), 'McpServerNewPage');
+const FlowEditorPage = page(() => import('./pages/flows/FlowEditorPage'), 'FlowEditorPage');
+const FlowsPage = page(() => import('./pages/flows/FlowsPage'), 'FlowsPage');
+const KnowledgeDetailPage = page(() => import('./pages/knowledge/KnowledgeDetailPage'), 'KnowledgeDetailPage');
+const KnowledgeNewPage = page(() => import('./pages/knowledge/KnowledgeNewPage'), 'KnowledgeNewPage');
+const KnowledgePage = page(() => import('./pages/knowledge/KnowledgePage'), 'KnowledgePage');
+const McpServerDetailPage = page(() => import('./pages/mcp/McpServerDetailPage'), 'McpServerDetailPage');
+const McpServerNewPage = page(() => import('./pages/mcp/McpServerNewPage'), 'McpServerNewPage');
 const MemoriesPage = page(() => import('./pages/MemoriesPage'), 'MemoriesPage');
-const ModelDetailPage = page(() => import('./pages/ModelDetailPage'), 'ModelDetailPage');
-const ModelNewPage = page(() => import('./pages/ModelNewPage'), 'ModelNewPage');
-const PersonaDetailPage = page(() => import('./pages/PersonaDetailPage'), 'PersonaDetailPage');
-const PersonaNewPage = page(() => import('./pages/PersonaNewPage'), 'PersonaNewPage');
-const PersonasPage = page(() => import('./pages/PersonasPage'), 'PersonasPage');
+const ModelDetailPage = page(() => import('./pages/models/ModelDetailPage'), 'ModelDetailPage');
+const ModelNewPage = page(() => import('./pages/models/ModelNewPage'), 'ModelNewPage');
+const PersonaDetailPage = page(() => import('./pages/personas/PersonaDetailPage'), 'PersonaDetailPage');
+const PersonaNewPage = page(() => import('./pages/personas/PersonaNewPage'), 'PersonaNewPage');
+const PersonasPage = page(() => import('./pages/personas/PersonasPage'), 'PersonasPage');
 const PolicyDetailPage = page(() => import('./pages/PolicyDetailPage'), 'PolicyDetailPage');
-const ModelCollectionDetailPage = page(() => import('./pages/ModelCollectionDetailPage'), 'ModelCollectionDetailPage');
-const ModelCollectionNewPage = page(() => import('./pages/ModelCollectionNewPage'), 'ModelCollectionNewPage');
+const ModelCollectionDetailPage = page(() => import('./pages/models/ModelCollectionDetailPage'), 'ModelCollectionDetailPage');
+const ModelCollectionNewPage = page(() => import('./pages/models/ModelCollectionNewPage'), 'ModelCollectionNewPage');
 const RunDetailPage = page(() => import('./pages/RunDetailPage'), 'RunDetailPage');
 const RunsPage = page(() => import('./pages/RunsPage'), 'RunsPage');
 const SearchPage = page(() => import('./pages/SearchPage'), 'SearchPage');
@@ -103,9 +103,9 @@ const SkillsPage = page(() => import('./pages/SkillsPage'), 'SkillsPage');
 const TemplateDetailPage = page(() => import('./pages/TemplateDetailPage'), 'TemplateDetailPage');
 const TemplatesPage = page(() => import('./pages/TemplatesPage'), 'TemplatesPage');
 const TrustPage = page(() => import('./pages/TrustPage'), 'TrustPage');
-const WidgetDetailPage = page(() => import('./pages/WidgetDetailPage'), 'WidgetDetailPage');
-const WidgetNewPage = page(() => import('./pages/WidgetNewPage'), 'WidgetNewPage');
-const WidgetsPage = page(() => import('./pages/WidgetsPage'), 'WidgetsPage');
+const WidgetDetailPage = page(() => import('./pages/widgets/WidgetDetailPage'), 'WidgetDetailPage');
+const WidgetNewPage = page(() => import('./pages/widgets/WidgetNewPage'), 'WidgetNewPage');
+const WidgetsPage = page(() => import('./pages/widgets/WidgetsPage'), 'WidgetsPage');
 
 /** `/` opens the start page the signed-in user chose for their account. */
 function StartRedirect() {

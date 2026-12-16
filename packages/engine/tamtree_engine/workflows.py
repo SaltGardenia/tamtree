@@ -350,7 +350,7 @@ _CREW_TURN_LIMIT_PATCH = "crew-turn-limit"
 # starts without it on the step path.
 _CREW_STEP_MODE_PATCH = "crew-step-mode"
 #: A step is one model call: the 600 s call deadline (`CREW_CALL_DEADLINE_S`
-#: in `tamtree_ai.providers`, restated, as the engine does not import it) plus
+#: in `tamtree_ai.providers.chat_model`, restated, as the engine does not import it) plus
 #: 60 s for the step's load, save and in-process tools.
 _STEP_TIMEOUT = timedelta(seconds=600 + 60)
 #: The per-chunk progress beats while the call streams.
@@ -1055,7 +1055,7 @@ class PipelineWorkflow:
                 "could not finalize run %s as failed (ref=%s)", inp.run_id, err.ref, exc_info=True
             )
 
-    async def _execute(self, inp: RunInput) -> RunOutput:
+    async def _execute(self, inp: RunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
         plan = await workflow.execute_activity_method(
             PipelineActivities.load_execution_plan,
             inp,
@@ -1696,7 +1696,7 @@ class PipelineWorkflow:
             retry_policy=_HOUSEKEEPING_RETRY,
         )
 
-    async def _run_loop(
+    async def _run_loop(  # noqa: C901
         self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
     ) -> StepResult | RunOutput:
         """Loop: run the body flow pass after pass.
@@ -2008,7 +2008,7 @@ async def _run_parked_tool(inp: CrewRunInput, tool: dict[str, Any]) -> dict[str,
         sentence = failure.message.rstrip(".")
         # `failed`: the call raised rather than answered, so the model reads
         # an error result with the code and ref, as on the in-process path
-        # (`tamtree_ai.tool_failures`), not an ordinary `ok: false` answer.
+        # (`tamtree_ai.tools.failures`), not an ordinary `ok: false` answer.
         return {
             "ok": False,
             "failed": True,
@@ -2062,7 +2062,7 @@ class CrewMemberWorkflow:
     thread: one model call per step through `run_crew_segment`, its parked
     tools as `run_tool` activities, until it answers.
 
-    It returns what the lead's `task` resumes with (`tamtree_ai.delegate`):
+    It returns what the lead's `task` resumes with (`tamtree_ai.crew.delegate`):
     `{"ok": true, "reply" | "reply_ref", "read_untrusted", "binary"}`, or
     `{"ok": false, "error"}` for a member that ran out of turns. A step that
     failed for good fails the child; the parent decides whether that is a
@@ -2496,7 +2496,7 @@ class CrewWorkflow:
             return RunOutput(run_id=inp.run_id, status="failed", error=err.message, run_error=err)
         raise error
 
-    async def _execute(self, inp: CrewRunInput) -> RunOutput:
+    async def _execute(self, inp: CrewRunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
         # finalize_run takes the plain run coordinates.
         run = RunInput(
             run_id=inp.run_id,

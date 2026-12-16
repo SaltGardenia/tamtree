@@ -21,8 +21,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { TemplateOriginChip } from '../components/TemplateOriginChip';
 import { Badge, Button, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, IdentityTile, Menu, MenuContent, MenuItem, MenuTrigger, MetaBar, PageHeader, RailWidget, Section, Skeleton, StickyActionBar, TableSkeleton, Textarea, Tooltip, Timestamp } from '../components/ui';
 import { useLeaveGuard, usePageHeader } from '../layouts/AppShell';
-import { listEvalSuites } from '../lib/evals';
-import { getJudgeProfile, listGuardrails, actionOutcome } from '../lib/guardrails';
+import { listEvalSuites } from '../lib/api/evals';
+import { getJudgeProfile, listGuardrails, actionOutcome } from '../lib/api/guardrails';
 import {
   getPolicyVersion,
   listPolicies,
@@ -31,7 +31,7 @@ import {
   deletePolicy,
   type Policy,
   type PolicyVersion,
-} from '../lib/policies';
+} from '../lib/api/policies';
 import { useCan } from '../lib/session';
 
 function enforcementBadge(policy: Policy) {

@@ -28,8 +28,8 @@
 import type { Edge } from '@xyflow/react';
 
 import { edgeId, newNodeInstance, type CanvasNode } from './convert';
-import { renameRefsInParams } from './node-rename';
-import { DATA_PORT_TYPES } from './ports';
+import { renameRefsInParams } from './canvas/node-rename';
+import { DATA_PORT_TYPES } from './canvas/ports';
 import type { NodeManifest, ParamField, PortSpec } from './types';
 
 export interface ReplaceResult {

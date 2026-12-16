@@ -3600,7 +3600,7 @@ async def _test_step_trigger_items(
 
 
 @studio_flows_router.post("/flows/{flow_id}/nodes/{node_id}/test-step")
-async def test_step(
+async def test_step(  # noqa: C901
     flow_id: str,
     node_id: str,
     body: StepTestIn,
@@ -3885,7 +3885,7 @@ async def _run_node_outputs(
 ) -> dict[str, dict[str, Any]]:
     """One run's stored step outputs, `node_id -> {port: [raw item, …]}`.
 
-    The same documents `_load_node_items` (`activities/pipeline.py`) reads to
+    The same documents `_load_node_items` (`activities/pipeline/base.py`) reads to
     build a real run's `$node()` scope, fetched the way every other editor read
     of a step output does it: the ref out of `run_steps` inside the transaction,
     the document out of the object store outside it.
@@ -4588,7 +4588,7 @@ async def generate_code(
     )
     messages = build_messages(body, input_names=input_names, packages=packages, sample=sample)
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:
@@ -4707,7 +4707,7 @@ async def _bench_model_call(
     )
     messages = build(node_type=node_type, manifest=manifest, sample=sample)
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:
@@ -4862,7 +4862,7 @@ async def infer_output_schema(
         body.code, language=body.language, input_names=input_names, sample=sample
     )
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:

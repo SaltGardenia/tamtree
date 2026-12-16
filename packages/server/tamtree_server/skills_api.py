@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-from tamtree_ai.skillmd import SkillMarkdownError, parse_skill_markdown
-from tamtree_ai.skillscan import ScanResult, scan_skill_markdown
+from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
+from tamtree_ai.skills.scan import ScanResult, scan_skill_markdown
 from tamtree_kernel.git_auth import (
     GIT_CREDENTIAL_TYPE,
     credential_host_allowed,

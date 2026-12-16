@@ -18,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { SkillDiff } from './SkillDiff';
-import { importSkillUpdate, previewSkillUpdate } from '../../lib/skills';
+import { importSkillUpdate, previewSkillUpdate } from '../../lib/api/skills';
 import { Button, Modal, Notice, Skeleton } from '../ui';
 
 export function SkillUpdateReview({

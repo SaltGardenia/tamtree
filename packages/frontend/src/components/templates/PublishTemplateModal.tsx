@@ -42,8 +42,8 @@ import {
   TagInput,
   Textarea,
 } from '../ui';
-import { ApiError } from '../../lib/api';
-import { CATEGORY_LABEL } from '../../lib/template-card';
+import { ApiError } from '../../lib/api/api';
+import { CATEGORY_LABEL } from '../../lib/templates/template-card';
 import {
   getPublishPreview,
   publishTemplate,
@@ -51,7 +51,7 @@ import {
   type PublishPreview,
   type PublishStripped,
   type PublishedTemplate,
-} from '../../lib/templates';
+} from '../../lib/api/templates';
 
 /** The server's sentence, or a fallback for the errors that have none worth
  *  showing (a 500 says nothing a person can act on). */

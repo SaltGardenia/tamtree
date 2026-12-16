@@ -22,13 +22,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
-import { anyScanPending } from '../../lib/skill-card';
+import { anyScanPending } from '../../lib/skills/skill-card';
 import {
   listSkills,
   restoreSkillVersion,
   updateSkill,
   type Skill,
-} from '../../lib/skills';
+} from '../../lib/api/skills';
 import {
   parseSkillMarkdown,
   skillContentToSave,

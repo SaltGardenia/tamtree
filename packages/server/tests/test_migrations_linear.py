@@ -19,7 +19,7 @@ import pytest
 import tamtree_server
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from tamtree_server import cli
+from tamtree_server.cli import db as cli_db
 from tamtree_server.cli import main
 from tamtree_server.db._heads import HEADS
 from tamtree_server.db.preflight import packaged_heads
@@ -159,7 +159,7 @@ def test_db_upgrade_refuses_a_forked_history_without_touching_a_database(
     """No TAMTREE_DATABASE_URL is set: the check must run before `Settings()`,
     so the failure is the fork rather than a confusing config error."""
     monkeypatch.delenv("TAMTREE_DATABASE_URL", raising=False)
-    monkeypatch.setattr(cli, "MIGRATIONS_DIR", two_heads)
+    monkeypatch.setattr(cli_db, "MIGRATIONS_DIR", two_heads)
 
     assert main(["db", "upgrade"]) == 1
 
@@ -184,7 +184,7 @@ def test_db_upgrade_names_a_duplicate_id_as_such(
         _REVISION_TEMPLATE.format(revision="0085", down_revision='"0084"')
     )
     monkeypatch.delenv("TAMTREE_DATABASE_URL", raising=False)
-    monkeypatch.setattr(cli, "MIGRATIONS_DIR", tmp_path)
+    monkeypatch.setattr(cli_db, "MIGRATIONS_DIR", tmp_path)
 
     assert main(["db", "upgrade"]) == 1
 

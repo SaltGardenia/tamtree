@@ -14,7 +14,7 @@ from typing import Any, ClassVar, Literal
 
 import pytest
 from tamtree_engine import EngineSettings, InMemoryObjectStore, RunInput, RuntimeContext
-from tamtree_engine.activities.pipeline import _NodeExecutionContext
+from tamtree_engine.activities.pipeline.node_context import _NodeExecutionContext
 from tamtree_kernel import NodeInstance, PluginRegistry
 from tamtree_kernel.guardrails import GuardrailEventRecord, GuardrailRule
 from tamtree_plugin_sdk import ExecutionContext
@@ -336,7 +336,7 @@ async def test_a_hanging_detector_times_out_and_fails_open() -> None:
     detector that wedges must not wedge the step with it."""
     ctx = _context(detectors={"slow": HangingDetector()})
 
-    with_short_budget = "tamtree_engine.activities.pipeline.DEFAULT_DETECTOR_TIMEOUT_S"
+    with_short_budget = "tamtree_engine.activities.pipeline.node_context.DEFAULT_DETECTOR_TIMEOUT_S"
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(with_short_budget, 0.01)
         verdict = await ctx.check("slow", "hi")

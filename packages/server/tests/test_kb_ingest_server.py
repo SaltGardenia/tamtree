@@ -2541,7 +2541,7 @@ async def test_an_enricher_changes_what_is_embedded_not_what_is_shown(
     engine_role_engine: AsyncEngine, admin_engine: AsyncEngine, registry: PluginRegistry
 ) -> None:
     """Batch C acceptance: contextual retrieval in miniature."""
-    from tamtree_ai.embeddings import fake_embedding
+    from tamtree_ai.providers.embeddings import fake_embedding
     from tamtree_plugin_sdk.groups import GROUP_CHUNK_ENRICHERS
 
     registry.register(GROUP_CHUNK_ENRICHERS, "prefixer", _Prefixer(), plugin="tests")

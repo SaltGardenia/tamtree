@@ -8,8 +8,8 @@
 
 import { TabbedHub } from '../components/TabbedHub';
 import { FeedbackPage } from './FeedbackPage';
-import { ModelCollectionsPage } from './ModelCollectionsPage';
-import { ModelsPage } from './ModelsPage';
+import { ModelCollectionsPage } from './models/ModelCollectionsPage';
+import { ModelsPage } from './models/ModelsPage';
 import { ProposalsPage } from './ProposalsPage';
 
 export function ModelsHubPage() {

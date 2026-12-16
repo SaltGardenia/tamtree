@@ -31,6 +31,10 @@
   contracts, a database migration or a new dependency starts as an issue, so
   the design is agreed before you write it ([GOVERNANCE.md](GOVERNANCE.md)).
   Small fixes can go straight to a pull request.
+- **`git blame` skips pure moves** once you run
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`. A commit that only
+  moves or reformats code is listed there, so blame shows who last changed a
+  line, not who moved the file.
 - **Security problems** are reported privately, never in an issue or pull
   request: see [SECURITY.md](SECURITY.md).
 - **Dependencies** must be under a license the policy below allows, and

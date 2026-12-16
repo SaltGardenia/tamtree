@@ -13,8 +13,8 @@
 
 import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
 
-import type { SortDirection, SortState } from '../../lib/compare';
-import { cn } from '../../lib/utils';
+import type { SortDirection, SortState } from '../../lib/ui/compare';
+import { cn } from '../../lib/ui/utils';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from './menu';
 
 /* `rounded-sm`, the search `Input`'s radius, not `rounded-full`:

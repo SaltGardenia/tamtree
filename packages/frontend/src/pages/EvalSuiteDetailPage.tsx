@@ -34,7 +34,7 @@ import {
   scoreLabel,
   sourceLabel,
   suiteTone,
-} from '../lib/eval-card';
+} from '../lib/evals/eval-card';
 import {
   deleteEvalCase,
   deleteEvalSuite,
@@ -48,14 +48,14 @@ import {
   type EvalRun,
   type EvalSuite,
   type EvalTarget,
-} from '../lib/evals';
-import { listFlows, listGates, removeGate, upsertGate, type StudioFlowSummary } from '../lib/flows';
-import { formatRunVersion } from '../lib/format';
+} from '../lib/api/evals';
+import { listFlows, listGates, removeGate, upsertGate, type StudioFlowSummary } from '../lib/api/flows';
+import { formatRunVersion } from '../lib/ui/format';
 import { RunTargetSelect } from '../components/evals/RunTargetSelect';
 import { ProfileSelect } from '../components/models/ProfileSelect';
-import { listModelProfiles } from '../lib/models';
-import { FlowCasesSection } from './FlowCasesSection';
-import { NewCaseDialog } from './NewCaseDialog';
+import { listModelProfiles } from '../lib/api/models';
+import { FlowCasesSection } from './flows/FlowCasesSection';
+import { NewCaseDialog } from './flows/NewCaseDialog';
 
 const RUN_POLL_MS = 1500;
 

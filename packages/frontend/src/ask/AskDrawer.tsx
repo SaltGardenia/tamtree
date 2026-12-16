@@ -19,8 +19,8 @@
 import { Sparkles, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import { useFocusTrap } from '../lib/focus-trap';
-import { useBodyScrollLock } from '../lib/scroll-lock';
+import { useFocusTrap } from '../lib/ui/focus-trap';
+import { useBodyScrollLock } from '../lib/ui/scroll-lock';
 
 export interface AskDrawerProps {
   isOpen: boolean;

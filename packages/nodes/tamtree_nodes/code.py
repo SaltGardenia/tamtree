@@ -464,7 +464,7 @@ class SubprocessToolRuntime:
             set_hash=str(digest),
         )
 
-    async def _run(
+    async def _run(  # noqa: C901
         self,
         tool: ToolSpec,
         input: dict[str, Any],
@@ -798,7 +798,7 @@ class CodeNode(Node):
         # with "needs the Deno runtime" would be absurd.
         #
         # Pass-through, never zero items: `emitted_ports` counts only ports
-        # that carried something (activities/pipeline.py), so emitting nothing
+        # that carried something (activities/pipeline/step.py), so emitting nothing
         # prunes every downstream step — an empty step in the middle of a flow
         # would silently delete the rest of it. Passing items through is also
         # exactly what both launchers already do when `exec`/`AsyncFunction`

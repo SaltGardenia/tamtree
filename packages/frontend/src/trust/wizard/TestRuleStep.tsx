@@ -10,10 +10,10 @@ import { useState } from 'react';
 
 import { Badge, Button, Field, Textarea, type BadgeTone } from '../../components/ui';
 import { ProfileSelect } from '../../components/models/ProfileSelect';
-import { ApiError } from '../../lib/api';
-import { actionOutcome, putJudgeProfile } from '../../lib/guardrails';
-import { listModelProfiles } from '../../lib/models';
-import { previewPolicy, type PolicyPreviewOut } from '../../lib/trust';
+import { ApiError } from '../../lib/api/api';
+import { actionOutcome, putJudgeProfile } from '../../lib/api/guardrails';
+import { listModelProfiles } from '../../lib/api/models';
+import { previewPolicy, type PolicyPreviewOut } from '../../lib/api/trust';
 import type { RuleForm } from './AddRuleWizard';
 
 export function TestRuleStep({

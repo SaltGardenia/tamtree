@@ -36,7 +36,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Card, EmptyState, IconChip, Pager, Section, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton, Timestamp } from '../components/ui';
-import { detectorIcon } from '../lib/icons';
+import { detectorIcon } from '../lib/ui/icons';
 import {
   ACTION_DEFAULT,
   ACTION_OPTIONS,
@@ -50,10 +50,10 @@ import {
   listGuardrailEvents,
   seedEvalCaseFromEvent,
   type GuardrailEvent,
-} from '../lib/guardrails';
-import { useCursorPager } from '../lib/use-cursor-pager';
-import { useInView } from '../lib/use-in-view';
-import { cn } from '../lib/utils';
+} from '../lib/api/guardrails';
+import { useCursorPager } from '../lib/ui/use-cursor-pager';
+import { useInView } from '../lib/ui/use-in-view';
+import { cn } from '../lib/ui/utils';
 
 const DEFAULT_WINDOW_DAYS = 14;
 // Matches the mockup's own lazy-load margin — the fetch starts a little

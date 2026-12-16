@@ -15,7 +15,7 @@ cannot be pointed at another object to overwrite it.
 
 **S3 needs the AWS code in `tamtree_nodes`,** which the engine may not import
 (rule 1). The worker registers a reader at boot, the
-`tamtree_ai.aws_role_credentials` precedent; with none registered an S3 source
+`tamtree_ai.providers.aws_role_credentials` precedent; with none registered an S3 source
 is refused, never read some other way.
 """
 

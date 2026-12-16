@@ -8,7 +8,7 @@
 import { Eye, UserCheck } from 'lucide-react';
 
 import { Tooltip } from './tooltip';
-import type { Tool } from '../../lib/tools';
+import type { Tool } from '../../lib/api/tools';
 
 export function ToolRiskIndicator({ tool }: { tool: Pick<Tool, 'side_effecting'> }) {
   if (!tool.side_effecting) {

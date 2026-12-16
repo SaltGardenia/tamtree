@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-from tamtree_ai import code_run as code_run_module
-from tamtree_ai.builtin_tools import BuiltinToolEntry, builtin_tool_specs
-from tamtree_ai.code_run import (
+from tamtree_ai.tools import code_run as code_run_module
+from tamtree_ai.tools.builtin import BuiltinToolEntry, builtin_tool_specs
+from tamtree_ai.tools.code_run import (
     CODE_RUN_ENTRYPOINT,
     CODE_RUN_MAX_DATA_BYTES,
     always_gate,

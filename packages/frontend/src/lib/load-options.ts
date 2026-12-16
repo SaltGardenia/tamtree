@@ -5,17 +5,17 @@
  * empty select rather than throwing, so this file is purely additive — nothing
  * that existed before it behaves differently.
  *
- * It lives apart from `paramFields.tsx` and mutates the registry at module load
+ * It lives apart from `param-fields.tsx` and mutates the registry at module load
  * because the alternative is a cycle: the loaders need the API clients, and a
  * page that imports a field control would then import itself back through them.
  * Imported once from the app root; importing it twice is harmless (assignment,
  * not append).
  */
-import { LOAD_OPTIONS_METHODS } from '../components/fields/paramFields';
-import { listApps } from './apps';
-import { listDigests } from './flows';
-import { detectorCopy, listGuardrails } from './guardrails';
-import { isUsable, listKnowledgeBases } from './knowledge';
+import { LOAD_OPTIONS_METHODS } from '../components/fields/param-fields';
+import { listApps } from './api/apps';
+import { listDigests } from './api/flows';
+import { detectorCopy, listGuardrails } from './api/guardrails';
+import { isUsable, listKnowledgeBases } from './api/knowledge';
 
 /** `Search Knowledge`'s knowledge-base picker. */
 LOAD_OPTIONS_METHODS.knowledge_bases = async () => {

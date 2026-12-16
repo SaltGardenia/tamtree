@@ -6,7 +6,7 @@
 
 COMPOSE := docker compose -f deploy/docker/docker-compose.dev.yml
 
-.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check plugins-recycle plugins-requirements-check journey clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
+.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check plugins-recycle plugins-requirements-check journey clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
 
 # A bare `make` lists the targets rather than running the first one — nobody
 # wants `make` to mean `make bootstrap` by accident. Every target's `## text`
@@ -185,7 +185,7 @@ studio-types: ## regenerate the Studio API (/api) schema snapshot and frontend t
 	bash scripts/gen_studio_types.sh
 
 studio-types-check: studio-types ## fail if the committed Studio API schema or frontend types are stale (CI determinism gate)
-	git diff --exit-code packages/server/tests/data/openapi_studio.json packages/frontend/src/lib/studio-api.gen.ts
+	git diff --exit-code packages/server/tests/data/openapi_studio.json packages/frontend/src/lib/api/studio-api.gen.ts
 
 schemas: ## regenerate JSON Schema for every resource kind into schemas/
 	uv run python scripts/gen_schemas.py
@@ -236,6 +236,9 @@ lint: ## ruff + mypy + import-linter + migration history + pnpm lint/typecheck
 	$(MAKE) --no-print-directory edition-check
 	$(MAKE) --no-print-directory internal-refs-check
 	$(MAKE) --no-print-directory sql-composition-check
+	$(MAKE) --no-print-directory workflow-determinism-check
+	$(MAKE) --no-print-directory folder-size-check
+	$(MAKE) --no-print-directory module-paths-check
 	pnpm lint
 	pnpm typecheck
 
@@ -269,6 +272,21 @@ internal-refs-check: ## published text cites no internal codes
 # source with `ast`, so it needs no database and fails before any test runs.
 sql-composition-check: ## no value that is not fixed in code is put into text() SQL
 	python3 scripts/check_sql_composition.py
+
+# Temporal replays workflow code, so it must not read the clock, draw a random
+# number or do I/O itself. Caught here, from the source, not at replay time.
+workflow-determinism-check: ## workflow code makes no non-deterministic call
+	python3 scripts/check_workflow_determinism.py
+
+# The flat folders and the oversized files may only shrink: new code goes in a
+# subfolder or another module. Caps are in scripts/folder_size_allow.txt.
+folder-size-check: ## no listed folder gains files; no source file grows past its line cap
+	python3 scripts/check_folder_size.py
+
+# Entry points, uvicorn app paths and mock.patch targets name modules in
+# strings, which no import check sees. A module move must keep them right.
+module-paths-check: ## every tamtree_* module path written as a string exists
+	python3 scripts/check_module_paths.py
 
 test: ## pytest + the JS test suites
 	uv run pytest

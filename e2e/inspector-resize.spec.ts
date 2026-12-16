@@ -38,7 +38,7 @@ const EMAIL = process.env.TAMTREE_E2E_EMAIL ?? 'dev@tamtree.local';
 const PASSWORD = process.env.TAMTREE_E2E_PASSWORD ?? 'tamtree dev sandbox';
 const CSRF = { 'X-Tamtree-Client': 'studio' };
 
-/** The bounds under test, from `editor/inspector-layout.ts`. Repeated rather
+/** The bounds under test, from `editor/steppanel/inspector-layout.ts`. Repeated rather
  *  than imported: this spec is the check that the numbers in that module are
  *  the numbers on the screen, and importing them would make it agree with
  *  itself. */

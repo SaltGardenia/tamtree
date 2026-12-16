@@ -120,7 +120,7 @@ def variable_defaults(definition: FlowDefinition | None) -> dict[str, Any]:
     """A flow's declared variables as `name -> starting value`.
 
     The same comprehension `load_execution_plan` uses to seed a real run's
-    state (`activities/pipeline.py`, `variable_defaults=`), so the editor and
+    state (`activities/pipeline/plan.py`, `variable_defaults=`), so the editor and
     the run agree on where a variable starts by construction rather than by
     two similar lines staying similar. Takes the draft `FlowDefinition` or
     `None` — the editor routinely has no parseable draft, and a scope with no
@@ -143,7 +143,7 @@ def build_editor_scope(
     """**The editor's one approximation of a real run's scope.**
 
     A run resolves a param against `ExpressionScope` assembled in `ctx.param`
-    (`activities/pipeline.py`) with the item, the upstream items, the run's
+    (`activities/pipeline/node_context.py`) with the item, the upstream items, the run's
     ids, the node's params and `$vars`. The editor has no run, so it
     approximates: pinned data stands in for the items and the flow's declared
     defaults stand in for `$vars` — what the **first** step of a real run would
