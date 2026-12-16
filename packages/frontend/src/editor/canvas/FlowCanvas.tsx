@@ -44,36 +44,29 @@ import { ApprovalBanner } from '../../components/runs/ApprovalBanner';
 import { ConversationPanel } from '../../components/runs/CrewTranscript';
 import { RunFailureBanner } from '../../components/runs/RunFailureBanner';
 import { runUsage } from '../../components/runs/run-usage';
-import { hasAgentTrace } from '../../components/runs/AgentTracePanel';
 import { RunDetailsFold } from '../../components/runs/RunDetailsFold';
 import { RunSwitcher } from '../../components/runs/RunSwitcher';
 import { runProgress } from '../../components/runs/run-hero';
 import { runTraceLinks } from '../../lib/api/observability';
 import type { RunOverallStatus } from '../../components/runs/runtree/run-detail';
 import { Button, useToast } from '../../components/ui';
-import { ApiError } from '../../lib/api/api';
 import {
   createFlow,
   getFlow,
-  getRun,
   getRunDefinition,
-  getRunEvents,
   getRunSteps,
-  listRuns,
   listTriggerHealth,
   publishFlow,
   type StudioFlow,
   type TriggerHealth,
 } from '../../lib/api/flows';
-import { pendingApproval } from '../../lib/run-approval';
-import { parseRunFailure } from '../../lib/run-errors';
 import { reconnectEdges } from './edge-reconnect';
 import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
 import { RunPlanPanel } from '../run/RunPlanPanel';
 import { DEFAULT_CANVAS_TOOL, gesturesFor, toolForKeyCode } from './canvas-tool';
 import type { CanvasTool } from './canvas-tool';
 import { openGlobalSearch } from '../../lib/api/search';
-import { CommandPalette, type Command } from '../CommandPalette';
+import { CommandPalette } from '../CommandPalette';
 import { EmptyCanvasState } from './EmptyCanvasState';
 import { AddStepDialog } from '../AddStepDialog';
 import { AddMemberDialog, type CrewPick, type MemberSeed } from '../members/AddMemberDialog';
@@ -173,6 +166,8 @@ import { StepSettingsHistory } from '../history/StepSettingsHistory';
 import type { StepHistoryControls } from '../steppanel/StepPanelHeader';
 import { useCrewLayout } from './crew-layout';
 import { useFlowLint } from './use-flow-lint';
+import { usePinnedRun } from './use-pinned-run';
+import { useCanvasCommands } from './use-canvas-commands';
 import {
   displayEdgesOf,
   displayNodesOf,
@@ -299,11 +294,6 @@ const FRAME_FIT = { maxZoom: 1, padding: 0.3 } as const;
 /** Half a tile, so a click or drop lands the step *centred* on the pointer.
  *  Was `{95, 24}` — half the old 190px card. */
 const DROP_OFFSET = { x: TILE_SIZE / 2, y: TILE_SIZE / 2 };
-
-/** How often a pinned run's record is re-read while the run is still going.
- *  Same 1 s `RunDetailPage` uses on the same `['run', id]` key — the two
- *  surfaces read one run, so they should notice it finishing at one speed. */
-const PINNED_RUN_POLL_MS = 1000;
 
 /* Moved `isEditableTarget` to `keyboard.ts`, beside the Escape chain that
    needs it: "did this keystroke land in a text field" is a rule about the
@@ -1853,177 +1843,18 @@ function FlowCanvasInner({
     );
   }, [healthByNode, setNodes]);
 
-  /* Per-step last-run telemetry — a quiet history pill in the tile's
-     label stack ("ran 2m ago · 180ms · $0.002"). Read-only and draft-safe: it
-     never touches border/edge state, only `data.lastRun`. One fetch per flow
-     for the latest run id, then that run's steps; a flow with no runs makes
-     the one request and stops — `getRunSteps` stays disabled with no run to
-     ask about, so an empty `items` never turns into a retry loop.
-
-     The latest run is still read in build mode (nothing is pinned, and "what
-     did this do last time" is the honest thing for an idle tile to say) and to
-     tell the chip whether the pinned run is the newest one. What it no
-     longer does is decide what the editor is *showing*. */
-  const latestRun = useQuery({
-    queryKey: ['runs', flowId, 'latest'],
-    queryFn: () => listRuns({ flowId, limit: 1 }),
-    enabled: Boolean(flowId),
-    staleTime: 5 * 60_000,
-  });
-  const latestRunId = latestRun.data?.items[0]?.id ?? null;
-
-  /* The pinned run's own record — its status (is it still going?), and
-     on its `flow_version`. On the same `['run', id]` key `RunDetailPage` uses,
-     so arriving from a run page costs no round trip. Only the run's own status
-     can answer "has it finished": its rows cannot, because a run killed
-     mid-step leaves that step's row open forever. */
-  const pinnedRun = useQuery({
-    queryKey: ['run', pinnedRunId],
-    queryFn: () => getRun(pinnedRunId as string),
-    enabled: Boolean(pinnedRunId),
-    staleTime: 5 * 60_000,
-    /* Polls off its *own* status, not the live stream's. `useRunTree` polls on
-       `live` and the drawer's tree is right to — but a run pinned by `?run=` in
-       a tab that never streamed it has no `live` at all, and that is exactly the
-       cold-arrival case the banner exists for. Without this the record is
-       fetched once: answering the gate invalidates it, the refetch races
-       Temporal's resume and comes back still `awaiting_human`, and nothing ever
-       asks again — so the banner keeps posing a question the run answered
-       seconds ago. `POLL_MS` matches `RunDetailPage`, which has always polled
-       this same key this way; the interval stops itself the moment the record
-       goes terminal. */
-    refetchInterval: (query) =>
-      isRunInFlight(query.state.data?.status) ? PINNED_RUN_POLL_MS : false,
-  });
-  /* The live stream is ahead of any fetch, so it answers first where it
-     applies; otherwise the record does. */
-  const pinnedStatus = live?.status ?? pinnedRun.data?.status ?? null;
-  const pinnedInFlight = isRunInFlight(pinnedStatus);
-
-  /* The gate a pinned run is parked on, if it is parked on one.
-     `tamtree.approval` publishes what it is asking into the run's trace, and
-     the *trace* is what this reads: a run can sit parked for a day, and
-     the editor can pin a run it never streamed at all, so component state and
-     the live frame are both the wrong place to keep the ask. The stream only
-     invalidates this — two readers of one gate is how the drawer and
-     `/runs/:id` would end up disagreeing about whether it has been answered.
-
-     Enabled off the run *record*, not `pinnedStatus`: the record is the thing
-     that survives a reload, and answering the gate refetches it, which is what
-     takes the banner away. The default `TRACE_EVENT_TYPES` is deliberate — the
-     detail page reads this key with the same filter, and a narrower set here
-     would poison its cache. */
-  const parked = pinnedRun.data?.status === 'awaiting_human';
-  /* The second reason to want this run's events: the detail pane's
-     **What the agent did** view. Two conditions, and the second needs
-     explaining.
-
-     A run's event list is one fetch, but it is not free, and a drawer being
-     open is not on its own a reason to want it — most runs have no agent step
-     and their trace tab never appears. What says it is wanted is the run
-     having a `crew.*` or `tamtree.agent` row at all.
-
-     Those rows are `useRunTree`'s query, which is declared *below* this one
-     because the gate this query answers feeds it (`waitingStepId`). So this
-     reads the same cache entry through an observer that never fetches:
-     `enabled: false` subscribes to `['run-steps', id]` and returns whatever is
-     there, updating when `useRunTree`'s own fetch lands. No second request, no
-     duplicated fetch policy, and no ordering to unpick. */
-  const cachedSteps = useQuery({
-    queryKey: ['run-steps', pinnedRunId],
-    queryFn: () => getRunSteps(pinnedRunId as string),
-    enabled: false,
-  });
-  const hasAgentStep = useMemo(
-    () => (cachedSteps.data?.items ?? []).some((step) => hasAgentTrace(step.node_type)),
-    [cachedSteps.data],
-  );
-  const runEvents = useQuery({
-    queryKey: ['run-events', pinnedRunId],
-    queryFn: () => getRunEvents(pinnedRunId as string),
-    /* `parked` keeps its old, unconditional enablement on purpose. The header
-       announcement — "Waiting for you — Review" — renders in *every* drawer
-       mode, and collapsed it is the only thing on screen saying this run wants
-       a person; gating the gate's own query on the drawer being open would have
-       taken that away. The trace is otherwise read inside a body nobody can
-       see while collapsed, with two exceptions. A crew's canvas tiles take
-       their state from it (a crew run writes no step row for the lead or a
-       member), so a crew reads it in every mode, or the tiles would go idle
-       when the drawer closes. And the Run details fold reads its checks from
-       it, so any run reads it while that fold is on screen. */
-    enabled:
-      Boolean(pinnedRunId) &&
-      (parked ||
-        isCrew ||
-        isOverlayMode(runDrawer.mode) ||
-        (runDrawer.mode !== 'collapsed' && hasAgentStep)),
-    /* The trace keeps growing while the run does. Fetched once, a crew run's
-       events froze at the delegations: the members' returns landed after, the
-       record went terminal, and every delegation read as one that never came
-       back — "Failed" on a run that succeeded. So it polls alongside the
-       record, and the terminal flip below takes the last frame. */
-    refetchInterval: pinnedInFlight ? PINNED_RUN_POLL_MS : false,
-  });
-  const wasInFlight = useRef(pinnedInFlight);
-  useEffect(() => {
-    if (wasInFlight.current && !pinnedInFlight && pinnedRunId) {
-      void queryClient.invalidateQueries({ queryKey: ['run-events', pinnedRunId] });
-    }
-    wasInFlight.current = pinnedInFlight;
-  }, [pinnedInFlight, pinnedRunId, queryClient]);
-  const pendingGate = useMemo(
-    () =>
-      pinnedRun.data && runEvents.data
-        ? pendingApproval(pinnedRun.data, runEvents.data.items)
-        : null,
-    [pinnedRun.data, runEvents.data],
-  );
-
-  /* Bucket 4 — the run-level verdict, off the record the drawer already holds.
-     No new fetch: `pinnedRun` is the same `['run', id]` query `/runs/:id` uses,
-     and `error` / `error_details` are fields it has always returned and this
-     surface has never read.
-
-     Gated on `failed` exactly as the page gates it: a *cancelled* run puts its
-     reason in the same `error` column, and a cancel is a decision somebody
-     made, not a fault to assign blame for. */
-  const pinnedFailure = useMemo(
-    () =>
-      pinnedRun.data?.status === 'failed' ? parseRunFailure(pinnedRun.data.error) : null,
-    [pinnedRun.data],
-  );
-
-  /* The canvas is the draft, and a pinned run may not be. `flow_version`
-     is 0 for a manual test (the draft is exactly what it ran, so there is
-     nothing to say) and the published version otherwise — which the canvas is
-     not showing, whatever else is true. Undefined means "no disagreement to
-     report", which is also the answer while the record is still loading. */
-  const ranOnVersion =
-    pinnedRun.data && pinnedRun.data.flow_version > 0 ? pinnedRun.data.flow_version : undefined;
-
-  /* Never substitute. A `?run=` that cannot be honoured drops to build
-     mode and *says so*; it does not quietly fall through to some other run,
-     which is the whole behaviour this change exists to end. Two ways it can
-     happen, and they need different sentences: a run purged by retention
-     (`settings.retention_days`, 365 days by default) or a mistyped link 404s,
-     and a link pasted from a *different* workflow resolves to a run that is
-     not this flow's. Either way the param goes — `replace`, so Back does not
-     walk straight into the dead link again.
-
-     A run that fails to load for any other reason (offline, a 500) is left
-     alone: the id is not known to be wrong, and dropping it would lose the
-     reader's place over a transient fetch. */
-  useEffect(() => {
-    if (!pinnedRunId) return;
-    const notFound = pinnedRun.error instanceof ApiError && pinnedRun.error.status === 404;
-    const foreign = Boolean(pinnedRun.data && pinnedRun.data.flow_id !== flowId);
-    if (!notFound && !foreign) return;
-    editorRun.clear({ replace: true });
-    toast(
-      notFound ? 'That run is no longer available.' : 'That run belongs to a different workflow.',
-      'info',
-    );
-  }, [pinnedRunId, pinnedRun.error, pinnedRun.data, flowId, editorRun, toast]);
+  /* The pinned run's record, gate, trace and verdict, and the latest run (`use-pinned-run`). */
+  const {
+    latestRun,
+    latestRunId,
+    pinnedRun,
+    pinnedStatus,
+    pinnedInFlight,
+    runEvents,
+    pendingGate,
+    pinnedFailure,
+    ranOnVersion,
+  } = usePinnedRun({ flowId, pinnedRunId, live, isCrew, runDrawer, queryClient, editorRun, toast });
 
   /* `selectedId` / `selectNodeById` are handed in rather than mirrored: there
      is exactly one selection in this editor, and the tree reads and writes the
@@ -2783,80 +2614,14 @@ function FlowCanvasInner({
     void queryClient.invalidateQueries({ queryKey: ['run-events', pinnedRunId] });
   }, [queryClient, pinnedRunId]);
 
-  /* What ⌘K can do right now. Built here because only the canvas knows: a crew
-     has no test run, a run already in flight can't start another, and the list
-     of steps is the graph. `disabledReason` rather than omission wherever the
-     command *exists* but can't fire — "why isn't Run here?" has to have an
-     answer, and a list that changes length as you work is one you stop
-     trusting. */
-  const commands = useMemo<Command[]>(() => {
-    const actions: Command[] = [
-      {
-        id: 'add-step',
-        group: 'Actions',
-        label: isCrew ? 'Add to your crew' : 'Add a step',
-        hint: 'browse the library',
-        run: () => openAddCatalogue(),
-      },
-    ];
-    if (onTestRun) {
-      actions.push({
-        id: 'test-run',
-        group: 'Actions',
-        label: 'Plan run',
-        disabledReason: runPending ? 'a run is already in flight' : null,
-        run: onTestRun,
-      });
-    }
-    actions.push(
-      {
-        id: 'fit-view',
-        group: 'Actions',
-        label: 'Fit the whole workflow on screen',
-        run: () => void fitView({ padding: 0.18, maxZoom: 1, duration: 200 }),
-      },
-      {
-        id: 'toggle-minimap',
-        group: 'Actions',
-        label: showMiniMap ? 'Hide the minimap' : 'Show the minimap',
-        run: () => setShowMiniMap((value) => !value),
-      },
-      {
-        id: 'toggle-dock',
-        group: 'Actions',
-        label: dockOpen ? 'Hide the panel' : 'Show the panel',
-        hint: '⌘\\',
-        run: toggleDock,
-      },
-    );
-    /* The palette is where a keystroke people have not learned yet is
-       discoverable. Absent rather than disabled for a caller with no focus mode
-       to toggle — it is not a thing that editor can do. */
-    if (onToggleFocusMode) {
-      actions.push({
-        id: 'toggle-focus',
-        group: 'Actions',
-        label: focusMode ? 'Show the editor chrome' : 'Focus mode — hide the chrome',
-        hint: '⌘.',
-        run: onToggleFocusMode,
-      });
-    }
-    const steps: Command[] = nodes.map((node) => ({
-      id: `jump-${node.id}`,
-      group: 'Steps in this workflow',
-      // The id, because that is what the tile's pill says and what expressions
-      // reference; the type is the hint, for when you only remember that.
-      label: node.data.instance.id,
-      hint: node.data.manifest?.display_name ?? node.data.instance.type,
-      run: () => jumpToNode(node.id),
-    }));
-    return [...actions, ...steps];
-  }, [
+  /* ⌘K's command list and the canvas's own shortcuts (⌘K, `/`, ⌘⇧F): `use-canvas-commands`. */
+  const commands = useCanvasCommands({
     isCrew,
     openAddCatalogue,
     onTestRun,
     runPending,
     showMiniMap,
+    setShowMiniMap,
     dockOpen,
     toggleDock,
     focusMode,
@@ -2864,74 +2629,12 @@ function FlowCanvasInner({
     nodes,
     fitView,
     jumpToNode,
-  ]);
-
-  /* ⌘K is claimed by the editor, and only the editor: this listener exists
-     only while the canvas is mounted, so the shortcut cannot leak to any other
-     route. Not suppressed inside text inputs — a modified key is not something
-     you type, and having to leave a param field before you can reach a command
-     is exactly the friction the palette is for. It does stand aside for an
-     open dialog, though: stacking a palette on the step picker would be two
-     searches at once. */
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'k' || !(event.metaKey || event.ctrlKey)) return;
-      if (catalogueOpen) return;
-      event.preventDefault();
-      setPaletteOpen((value) => !value);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [catalogueOpen]);
-
-  /* `/` opens the add-step dialog with the current selection as context —
-     the keyboard's own `+`, and the shortcut every canvas tool has trained
-     people to expect. Unmodified, so unlike ⌘K it *must* stand aside for text
-     input: a slash typed into a param field is a slash, and `isEditableTarget`
-     is the same guard undo/redo uses. It also stands aside for an open dialog,
-     including this one — reopening the picker from inside its own search box is
-     how you lose what you typed. */
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (catalogueOpen || paletteOpen) return;
-      if (isEditableTarget(event.target)) return;
-      if (frozen) return; // soft freeze
-      event.preventDefault();
-      openAddCatalogue();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [catalogueOpen, paletteOpen, frozen, openAddCatalogue]);
-
-  /* Gives the run view the whole window; (answered 2026-08-17) decides
-     which key does it.
-
-     It shipped as a bare `F`, which — like `/` above and unlike ⌘K — stood
-     aside for text input, correctly: an `f` typed into a param field is an `f`.
-     What the browser pass found is that selecting a step *autofocuses* the
-     inspector's first textarea, so the keyboard route to expand was dead in
-     exactly the state you most want it: you have clicked the step you are
-     debugging, and now the only way to see its run in full is the mouse.
-
-     ⌘⇧F / Ctrl+⇧F survives text input, so the shortcut works where it is needed.
-     Autofocus stays — it is what makes the panel typeable straight after a
-     click, and losing that to win a keystroke is the wrong trade. `⇧` is in
-     there because ⌘F is Find in every browser.
-
-     The keyboard map owns the vocabulary this now joins (⌘E code workspace, ⌘\ Composer
-     rail); until it lands, this is the first member of it. */
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'f' && event.key !== 'F') return;
-      if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey) return;
-      if (catalogueOpen || paletteOpen) return;
-      event.preventDefault();
-      runDrawer.toggleExpand();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [catalogueOpen, paletteOpen, runDrawer]);
+    catalogueOpen,
+    paletteOpen,
+    setPaletteOpen,
+    frozen,
+    runDrawer,
+  });
 
   /* The prompt has done its job the moment the step is wired to anything, and
      it must not outlive the step itself (undo of the splice). Watching the

@@ -21,7 +21,7 @@ file packages/engine/tamtree_engine/workflows.py 3924
 file packages/frontend/src/components/runs/AgentTracePanel.tsx 1069
 file packages/frontend/src/components/runs/runtree/RunDetail.tsx 1506
 file packages/frontend/src/editor/members/AgentFacetCards.tsx 1119
-file packages/frontend/src/editor/canvas/FlowCanvas.tsx 6142
+file packages/frontend/src/editor/canvas/FlowCanvas.tsx 5845
 file packages/frontend/src/editor/params/ParamPanel.tsx 3476
 file packages/frontend/src/editor/run/RunPlanPanel.tsx 1114
 file packages/frontend/src/editor/canvas/TamtreeNode.tsx 1014
