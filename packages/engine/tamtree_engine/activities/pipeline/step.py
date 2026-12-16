@@ -5,9 +5,11 @@ import contextlib
 import json
 import time
 from collections.abc import AsyncIterator, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from tamtree_kernel import FlowDefinition, NodeInstance
 from tamtree_kernel.errors import RunError, TamtreeRunError, classify
 from tamtree_kernel.events import (
     StepStartEvent,
@@ -15,6 +17,7 @@ from tamtree_kernel.events import (
 from tamtree_plugin_sdk import (
     Item,
     NodeConfigurationError,
+    NodeManifest,
     StepExecutionError,
 )
 from tamtree_plugin_sdk.suspension import (
@@ -250,6 +253,36 @@ def _bag_line(bag: Mapping[str, str]) -> int | None:
     return int(raw) if raw is not None and raw.isdigit() else None
 
 
+@dataclass(frozen=True)
+class _PreparedStep:
+    """What `_prepare_step` hands the node: its context, the side-effect
+    guard's verdict, and the event a callback phase resumes on."""
+
+    exec_ctx: _NodeExecutionContext
+    effect: SideEffectMode | None
+    event: ResumeEvent | None
+
+
+@dataclass(frozen=True)
+class _StepFrame:
+    """The step's fixed facts, from before it runs to its terminal write."""
+
+    step_index: int
+    started: float
+    step_path: str
+    items_in: int
+    dry_run: bool
+
+
+@dataclass(frozen=True)
+class _NodeRun:
+    """What the node's phase came back with."""
+
+    outputs: dict[str, list[Item]]
+    suspension: SuspensionInfo | None
+    pending: PollOutcome | None
+
+
 class StepActivities(WaitActivities, _Pricing):
     """Running one node step, and the error port of a failed one."""
 
@@ -403,7 +436,7 @@ class StepActivities(WaitActivities, _Pricing):
         finally:
             _STEP_ATTEMPT.reset(attempt_token)
 
-    async def _execute_step_phase(  # noqa: C901, PLR0912, PLR0915
+    async def _execute_step_phase(
         self,
         inp: NodeStepInput | ResumeStepInput,
         guard: "StepGuard | None",
@@ -423,6 +456,66 @@ class StepActivities(WaitActivities, _Pricing):
                 f"no node implementation registered for {node.type!r}", non_retryable=True
             )
         await self._ensure_plugin_enabled(inp.run.workspace_id, node.type)
+        inputs = await self._step_inputs(
+            inp, definition, manifests, node, inputs_override, item_index
+        )
+        prepared = await self._prepare_step(
+            inp, definition, manifests, node, manifest, inputs, phase
+        )
+        exec_ctx = prepared.exec_ctx
+        frame = _StepFrame(
+            step_index=definition.nodes_in_order.index(inp.node_id),
+            started=time.monotonic(),
+            step_path=self._step_id(inp.run, inp.node_id),
+            # The input count is knowable now, before the step runs, and it is
+            # the half of `items in → out` a *running* row can honestly show. The
+            # output half arrives with the terminal write; `record_step` coalesces,
+            # so neither erases the other.
+            items_in=_items_in(inputs),
+            dry_run=prepared.effect == "dry_run",
+        )
+        # A resumed half is the same step, already opened: its row is
+        # `running` and its start event went out when it was dispatched.
+        if phase == "execute":
+            await self._open_step(inp, node, frame)
+        try:
+            ran = await self._run_node(
+                inp, guard, definition, node, manifest, impl, inputs, prepared, phase, attempt
+            )
+        except Exception as error:
+            failure = await self._fail_step(inp, node, exec_ctx, frame, inputs, error, phase)
+            if failure is None:
+                raise
+            raise failure from error
+        finally:
+            await exec_ctx.aclose()
+        if ran.suspension is not None:
+            return StepResult(step_id=inp.node_id, status="suspended", suspension=ran.suspension)
+        if ran.pending is not None:
+            assert isinstance(inp, ResumeStepInput) and inp.deadline is not None
+            return StepResult(
+                step_id=inp.node_id,
+                status="suspended",
+                suspension=SuspensionInfo(
+                    kind="poll",
+                    deadline=inp.deadline,
+                    attempt=attempt,
+                    retry_after_s=ran.pending.retry_after_s,
+                ),
+            )
+        return await self._complete_step(inp, node, exec_ctx, frame, ran.outputs)
+
+    async def _step_inputs(
+        self,
+        inp: NodeStepInput | ResumeStepInput,
+        definition: FlowDefinition,
+        manifests: dict[str, NodeManifest],
+        node: NodeInstance,
+        inputs_override: dict[str, list[Item]] | None,
+        item_index: int | None,
+    ) -> dict[str, list[Item]]:
+        """The step's input items, by port: loaded from upstream (or given),
+        narrowed to one item for a test step, plus a trigger's payload."""
         inputs = (
             dict(inputs_override)
             if inputs_override is not None
@@ -445,6 +538,20 @@ class StepActivities(WaitActivities, _Pricing):
                     inputs.setdefault(port, []).extend(
                         Item.model_validate(raw) for raw in raw_items
                     )
+        return inputs
+
+    async def _prepare_step(
+        self,
+        inp: NodeStepInput | ResumeStepInput,
+        definition: FlowDefinition,
+        manifests: dict[str, NodeManifest],
+        node: NodeInstance,
+        manifest: NodeManifest | None,
+        inputs: dict[str, list[Item]],
+        phase: Literal["execute", "callback", "poll"],
+    ) -> "_PreparedStep":
+        """What the node runs with: its `$node` sources, resume URLs and
+        state, the side-effect guard's verdict, and its execution context."""
         # `$node(...)` sources: every other node's output doc, so only for a
         # step that can read them. Loading them unconditionally made a run of
         # N steps fetch ~N² docs from the object store.
@@ -541,258 +648,277 @@ class StepActivities(WaitActivities, _Pricing):
             resume_urls=resume_urls,
             dry_run=effect == "dry_run",
         )
-        step_index = definition.nodes_in_order.index(inp.node_id)
-        started = time.monotonic()
-        step_path = self._step_id(inp.run, inp.node_id)
-        # The input count is knowable now, before the step runs, and it is
-        # the half of `items in → out` a *running* row can honestly show. The
-        # output half arrives with the terminal write; `record_step` coalesces,
-        # so neither erases the other.
-        items_in = _items_in(inputs)
-        # A resumed half is the same step, already opened: its row is
-        # `running` and its start event went out when it was dispatched.
-        if phase == "execute":
-            await self._record_step(
-                StepRecord(
-                    run_id=inp.run.run_id,
-                    workspace_id=inp.run.workspace_id,
-                    node_id=step_path,
-                    node_type=node.type,
-                    step_index=step_index,
-                    status="running",
-                    items_in=items_in,
-                )
-            )
-            await self._publish(
-                StepStartEvent(
-                    run_id=inp.run.run_id,
-                    seq=0,
-                    ts=datetime.now(UTC),
-                    step_id=inp.node_id,
-                    node_id=inp.node_id,
-                    node_type=node.type,
-                    iteration=None,
-                    step_path=step_path,
-                ),
+        return _PreparedStep(exec_ctx=exec_ctx, effect=effect, event=event)
+
+    async def _open_step(
+        self, inp: NodeStepInput | ResumeStepInput, node: NodeInstance, frame: "_StepFrame"
+    ) -> None:
+        """The step's `running` row and its start event."""
+        await self._record_step(
+            StepRecord(
+                run_id=inp.run.run_id,
                 workspace_id=inp.run.workspace_id,
+                node_id=frame.step_path,
+                node_type=node.type,
+                step_index=frame.step_index,
+                status="running",
+                items_in=frame.items_in,
             )
+        )
+        await self._publish(
+            StepStartEvent(
+                run_id=inp.run.run_id,
+                seq=0,
+                ts=datetime.now(UTC),
+                step_id=inp.node_id,
+                node_id=inp.node_id,
+                node_type=node.type,
+                iteration=None,
+                step_path=frame.step_path,
+            ),
+            workspace_id=inp.run.workspace_id,
+        )
+
+    async def _run_node(
+        self,
+        inp: NodeStepInput | ResumeStepInput,
+        guard: "StepGuard | None",
+        definition: FlowDefinition,
+        node: NodeInstance,
+        manifest: NodeManifest | None,
+        impl: Any,
+        inputs: dict[str, list[Item]],
+        prepared: "_PreparedStep",
+        phase: Literal["execute", "callback", "poll"],
+        attempt: int,
+    ) -> "_NodeRun":
+        """Runs the node's phase, inside the failure envelope: its outputs,
+        or how it suspended, or the poll still pending."""
+        exec_ctx = prepared.exec_ctx
+        outputs: dict[str, list[Item]]
         suspension: SuspensionInfo | None = None
         pending: PollOutcome | None = None
-        try:
-            # Heartbeat in the background for as long as the node runs: the
-            # 30 s heartbeat timeout is worker-crash detection, not a duration
-            # ceiling (see `_heartbeating`). Covers the guardrail passes too —
-            # a detector calling out to a gateway is just as slow as a node.
-            async with _heartbeating(_STEP_HEARTBEAT_S):
-                if effect == "blocked":
-                    assert manifest is not None
-                    raise NodeConfigurationError(blocked_step_message(node, manifest))
-                if phase == "execute":
-                    if guard is not None:
-                        # In-pass inside the failure envelope: a guardrail
-                        # block records/publishes its decision, then fails the
-                        # step through the same path as any node error (ledger +
-                        # failed StepRecord).
-                        exec_ctx.replace_inputs(await guard.check_inputs(inputs))
-                    try:
-                        outputs = await impl.execute(exec_ctx)
-                    except StepSuspended as signal:
-                        if _EPHEMERAL_RECORDS.get() is not None:
-                            raise StepNeedsRealRun(_NEEDS_REAL_RUN) from None
-                        # Not an error — the node handed its work off.
-                        # Anything wrong with *how* it suspended raises from
-                        # here into the failure envelope below.
-                        suspension = await self._suspend(
-                            inp.run, node.id, impl, exec_ctx, signal, attempt=attempt
-                        )
-                        outputs = {}
-                    except BaseExceptionGroup as group:
-                        # Raised inside an `asyncio.TaskGroup`, the signal comes
-                        # wrapped — and a `BaseExceptionGroup` is not an
-                        # `Exception`, so unhandled it would escape the envelope
-                        # entirely. One suspension belongs to one step.
-                        if group.subgroup(StepSuspended) is None:
-                            raise
-                        raise NodeConfigurationError(
-                            "This node suspended from inside a group of concurrent tasks."
-                            " A step suspends once, after its tasks have finished."
-                        ) from None
-                    if guard is not None and suspension is None:
-                        outputs = await guard.check_outputs(
-                            outputs, regenerate=lambda: impl.execute(exec_ctx)
-                        )
-                elif phase == "callback":
-                    assert event is not None  # loaded with the phase
-                    outputs = await _call_resume(impl, exec_ctx, event)
+        # Heartbeat in the background for as long as the node runs: the
+        # 30 s heartbeat timeout is worker-crash detection, not a duration
+        # ceiling (see `_heartbeating`). Covers the guardrail passes too —
+        # a detector calling out to a gateway is just as slow as a node.
+        async with _heartbeating(_STEP_HEARTBEAT_S):
+            if prepared.effect == "blocked":
+                assert manifest is not None
+                raise NodeConfigurationError(blocked_step_message(node, manifest))
+            if phase == "execute":
+                if guard is not None:
+                    # In-pass inside the failure envelope: a guardrail
+                    # block records/publishes its decision, then fails the
+                    # step through the same path as any node error (ledger +
+                    # failed StepRecord).
+                    exec_ctx.replace_inputs(await guard.check_inputs(inputs))
+                try:
+                    outputs = await impl.execute(exec_ctx)
+                except StepSuspended as signal:
+                    if _EPHEMERAL_RECORDS.get() is not None:
+                        raise StepNeedsRealRun(_NEEDS_REAL_RUN) from None
+                    # Not an error — the node handed its work off.
+                    # Anything wrong with *how* it suspended raises from
+                    # here into the failure envelope below.
+                    suspension = await self._suspend(
+                        inp.run, node.id, impl, exec_ctx, signal, attempt=attempt
+                    )
+                    outputs = {}
+                except BaseExceptionGroup as group:
+                    # Raised inside an `asyncio.TaskGroup`, the signal comes
+                    # wrapped — and a `BaseExceptionGroup` is not an
+                    # `Exception`, so unhandled it would escape the envelope
+                    # entirely. One suspension belongs to one step.
+                    if group.subgroup(StepSuspended) is None:
+                        raise
+                    raise NodeConfigurationError(
+                        "This node suspended from inside a group of concurrent tasks."
+                        " A step suspends once, after its tasks have finished."
+                    ) from None
+                if guard is not None and suspension is None:
+                    outputs = await guard.check_outputs(
+                        outputs, regenerate=lambda: impl.execute(exec_ctx)
+                    )
+            elif phase == "callback":
+                assert prepared.event is not None  # loaded with the phase
+                outputs = await _call_resume(impl, exec_ctx, prepared.event)
+            else:
+                outcome = await _call_poll(impl, exec_ctx)
+                if outcome.done:
+                    outputs = outcome.output or {}
                 else:
-                    outcome = await _call_poll(impl, exec_ctx)
-                    if outcome.done:
-                        outputs = outcome.output or {}
-                    else:
-                        pending, outputs = outcome, {}
-            # `$vars`: check what the step wrote against the flow's
-            # declarations, inside the failure envelope — a variable written
-            # with the wrong type fails the step like any other node error,
-            # rather than poisoning the run's state for everything downstream.
-            if exec_ctx.variable_updates:
-                exec_ctx.variable_updates = coerce_variable_updates(
-                    definition.variables, exec_ctx.variable_updates
-                )
-        except Exception as error:
-            # (step 4): a step that failed after preparing a resume
-            # token revokes it, so a late callback finds nothing to resume.
-            await self._revoke_tokens(inp.run.workspace_id, exec_ctx.prepared_tokens)
-            duration_ms = int((time.monotonic() - started) * 1000)
-            # Tokens burned by the failing attempt are real spend: price and
-            # ledger them on the failed step too.
-            usage = await self._price_usage(exec_ctx.usage)
-            bag = _step_error_bag(error)
-            findings = capped_findings(exec_ctx.findings)
-            await self._record_step(
-                StepRecord(
-                    run_id=inp.run.run_id,
-                    workspace_id=inp.run.workspace_id,
-                    node_id=step_path,
-                    node_type=node.type,
-                    step_index=step_index,
-                    status="failed",
-                    duration_ms=duration_ms,
-                    # A step that raised emitted nothing, and that is a
-                    # measured zero rather than an unknown — `50 → 0` on the
-                    # failing row is exactly the reading that locates the break.
-                    items_in=items_in,
-                    items_out=0,
-                    ports={},
-                    # Architect: capture state on a failure too. "What was
-                    # `$vars` when it broke" is the question a failure is asked,
-                    # and a success-only write cannot answer it. No updates:
-                    # A failed node writes nothing, so this is exactly
-                    # what the step was dispatched with.
-                    variables=_state_snapshot(inp.variables),
-                    # (F): what it printed before it broke — the half of a
-                    # failed step the author actually reads. Reported by the
-                    # node before it raised, so this is the same buffer the
-                    # success path drains.
-                    logs=capped_logs(exec_ctx.logs),
-                    sent=exec_ctx.sent_record(),
-                    findings=findings,
-                    error={
-                        **bag,
-                        # How many items went down with this step. A step
-                        # runs once per input item and fails as a whole, so a
-                        # failure at item 47 of 50 loses the 46 that worked —
-                        # the run detail's banner turns this number into the
-                        # nudge toward a Loop. Stringified like every other
-                        # value in this bag (and in `runs.error`), so the shape
-                        # existing readers see is unchanged.
-                        "input_items": str(len(inputs.get("main", []))),
-                    },
-                    tokens_in=usage.tokens_in,
-                    tokens_out=usage.tokens_out,
-                    cost_usd=usage.cost_usd,
-                    cost_source=usage.cost_source,
-                    provider=usage.provider,
-                    model=usage.model,
-                )
+                    pending, outputs = outcome, {}
+        # `$vars`: check what the step wrote against the flow's
+        # declarations, inside the failure envelope — a variable written
+        # with the wrong type fails the step like any other node error,
+        # rather than poisoning the run's state for everything downstream.
+        if exec_ctx.variable_updates:
+            exec_ctx.variable_updates = coerce_variable_updates(
+                definition.variables, exec_ctx.variable_updates
             )
-            await self._publish(
-                _step_complete_event(
-                    inp.run.run_id,
-                    inp.node_id,
-                    "failed",
-                    duration_ms,
-                    output_ref=None,
-                    tokens_in=usage.tokens_in,
-                    tokens_out=usage.tokens_out,
-                    cost_usd=float(usage.cost_usd or 0),
-                    step_path=step_path,
-                    items_in=items_in,
-                    items_out=0,
-                    ports={},
-                    variables=_state_snapshot(inp.variables),
-                    # The editor's copy of a Code step's failure line — it reads
-                    # SSE, not the step row the run page reads.
-                    error_line=_bag_line(bag),
-                    code_hash=bag.get("code_hash"),
-                    dry_run=effect == "dry_run",
-                ),
+        return _NodeRun(outputs=outputs, suspension=suspension, pending=pending)
+
+    async def _fail_step(
+        self,
+        inp: NodeStepInput | ResumeStepInput,
+        node: NodeInstance,
+        exec_ctx: _NodeExecutionContext,
+        frame: "_StepFrame",
+        inputs: dict[str, list[Item]],
+        error: Exception,
+        phase: Literal["execute", "callback", "poll"],
+    ) -> ApplicationError | None:
+        """Records a failed step and publishes its end, then says how to
+        raise it: the error to raise from `error`, or `None` to re-raise it."""
+        # (step 4): a step that failed after preparing a resume
+        # token revokes it, so a late callback finds nothing to resume.
+        await self._revoke_tokens(inp.run.workspace_id, exec_ctx.prepared_tokens)
+        duration_ms = int((time.monotonic() - frame.started) * 1000)
+        # Tokens burned by the failing attempt are real spend: price and
+        # ledger them on the failed step too.
+        usage = await self._price_usage(exec_ctx.usage)
+        bag = _step_error_bag(error)
+        findings = capped_findings(exec_ctx.findings)
+        await self._record_step(
+            StepRecord(
+                run_id=inp.run.run_id,
                 workspace_id=inp.run.workspace_id,
+                node_id=frame.step_path,
+                node_type=node.type,
+                step_index=frame.step_index,
+                status="failed",
+                duration_ms=duration_ms,
+                # A step that raised emitted nothing, and that is a
+                # measured zero rather than an unknown — `50 → 0` on the
+                # failing row is exactly the reading that locates the break.
+                items_in=frame.items_in,
+                items_out=0,
+                ports={},
+                # Architect: capture state on a failure too. "What was
+                # `$vars` when it broke" is the question a failure is asked,
+                # and a success-only write cannot answer it. No updates:
+                # A failed node writes nothing, so this is exactly
+                # what the step was dispatched with.
+                variables=_state_snapshot(inp.variables),
+                # (F): what it printed before it broke — the half of a
+                # failed step the author actually reads. Reported by the
+                # node before it raised, so this is the same buffer the
+                # success path drains.
+                logs=capped_logs(exec_ctx.logs),
+                sent=exec_ctx.sent_record(),
+                findings=findings,
+                error={
+                    **bag,
+                    # How many items went down with this step. A step
+                    # runs once per input item and fails as a whole, so a
+                    # failure at item 47 of 50 loses the 46 that worked —
+                    # the run detail's banner turns this number into the
+                    # nudge toward a Loop. Stringified like every other
+                    # value in this bag (and in `runs.error`), so the shape
+                    # existing readers see is unchanged.
+                    "input_items": str(len(inputs.get("main", []))),
+                },
+                tokens_in=usage.tokens_in,
+                tokens_out=usage.tokens_out,
+                cost_usd=usage.cost_usd,
+                cost_source=usage.cost_source,
+                provider=usage.provider,
+                model=usage.model,
             )
-            # A node raising is a handled domain event, not a worker fault: the
-            # on_error matrix, the bounded retries, the failed StepRecord above,
-            # and the error-flow dispatch all treat it as expected, and the user
-            # sees it as a failed run carrying this error. So surface it BENIGN —
-            # Temporal logs the activity failure at DEBUG instead of WARNING, so
-            # one user's flaky node can't flood the worker log with a traceback on
-            # every attempt. `type` mirrors Temporal's own default wrapping, so the
-            # workflow's EXPR_ERROR mapping and the persisted error code are
-            # unchanged; an already-typed ApplicationError (a structural fault
-            # raised with its own category) keeps it and stays loud.
-            if isinstance(error, ApplicationError):
-                raise
-            raise ApplicationError(
-                str(error),
-                # A failure the author caused — a expression that does
-                # not work out, or a node that says it is misconfigured — is
-                # their configuration, and the run banner has to say so rather
-                # than apologise for an outage. `field` rides along so the
-                # editor can open the offending parameter.
-                *_authoring_run_error(error, inp.node_id),
-                # What the step found, for the `on_error` item the
-                # workflow builds when this step routes its failure on.
-                *findings_detail(findings),
-                type=type(error).__name__,
-                category=ApplicationErrorCategory.BENIGN,
-                # …with one exception: a node that says it is *misconfigured*
-                # can never succeed on attempt two, so retrying only delays the
-                # failure and buries its message under
-                # RETRY_STATE_MAXIMUM_ATTEMPTS_REACHED — the original
-                # crew-lead-in-a-pipeline bug this plan opened with. `packages/ai`
-                # may not import temporalio, so `NodeConfigurationError`
-                # is how a node carries that intent across the layer boundary.
-                # An expression error is deterministic for the same reason: the
-                # inputs a retry re-evaluates are the ones already loaded.
-                # `StepExecutionError` is deliberately **not** in this list even
-                # though it is classified above: it says whose failure this is,
-                # not whether repeating it could help, and a step that ran and
-                # went wrong keeps the retry budget it has always had — unless
-                # the node says otherwise (below).
-                #
-                # The same holds for a node's `resume`, which reads a
-                # stored callback — it will fail the same way every time. The
-                # workflow's re-dispatch is how that step is retried.
-                #
-                # 2.8.0: a `StepExecutionError` raised with `retryable=False`
-                # is the node passing on the other side's word that the answer
-                # will not change — a Cloud Function that rejected its input
-                # would otherwise be re-run, minutes each time, to say so again.
-                #
-                # A `TamtreeRunError` carries its own answer: only a
-                # `transient.*` code (a provider that was busy) is worth
-                # another attempt.
-                non_retryable=(
-                    isinstance(error, NodeConfigurationError | ExpressionError)
-                    or (isinstance(error, StepExecutionError) and not error.retryable)
-                    or (isinstance(error, TamtreeRunError) and not error.error.retryable)
-                    or phase == "callback"
-                ),
-            ) from error
-        finally:
-            await exec_ctx.aclose()
-        if suspension is not None:
-            return StepResult(step_id=inp.node_id, status="suspended", suspension=suspension)
-        if pending is not None:
-            assert isinstance(inp, ResumeStepInput) and inp.deadline is not None
-            return StepResult(
-                step_id=inp.node_id,
-                status="suspended",
-                suspension=SuspensionInfo(
-                    kind="poll",
-                    deadline=inp.deadline,
-                    attempt=attempt,
-                    retry_after_s=pending.retry_after_s,
-                ),
-            )
+        )
+        await self._publish(
+            _step_complete_event(
+                inp.run.run_id,
+                inp.node_id,
+                "failed",
+                duration_ms,
+                output_ref=None,
+                tokens_in=usage.tokens_in,
+                tokens_out=usage.tokens_out,
+                cost_usd=float(usage.cost_usd or 0),
+                step_path=frame.step_path,
+                items_in=frame.items_in,
+                items_out=0,
+                ports={},
+                variables=_state_snapshot(inp.variables),
+                # The editor's copy of a Code step's failure line — it reads
+                # SSE, not the step row the run page reads.
+                error_line=_bag_line(bag),
+                code_hash=bag.get("code_hash"),
+                dry_run=frame.dry_run,
+            ),
+            workspace_id=inp.run.workspace_id,
+        )
+        # A node raising is a handled domain event, not a worker fault: the
+        # on_error matrix, the bounded retries, the failed StepRecord above,
+        # and the error-flow dispatch all treat it as expected, and the user
+        # sees it as a failed run carrying this error. So surface it BENIGN —
+        # Temporal logs the activity failure at DEBUG instead of WARNING, so
+        # one user's flaky node can't flood the worker log with a traceback on
+        # every attempt. `type` mirrors Temporal's own default wrapping, so the
+        # workflow's EXPR_ERROR mapping and the persisted error code are
+        # unchanged; an already-typed ApplicationError (a structural fault
+        # raised with its own category) keeps it and stays loud.
+        if isinstance(error, ApplicationError):
+            return None
+        return ApplicationError(
+            str(error),
+            # A failure the author caused — a expression that does
+            # not work out, or a node that says it is misconfigured — is
+            # their configuration, and the run banner has to say so rather
+            # than apologise for an outage. `field` rides along so the
+            # editor can open the offending parameter.
+            *_authoring_run_error(error, inp.node_id),
+            # What the step found, for the `on_error` item the
+            # workflow builds when this step routes its failure on.
+            *findings_detail(findings),
+            type=type(error).__name__,
+            category=ApplicationErrorCategory.BENIGN,
+            # …with one exception: a node that says it is *misconfigured*
+            # can never succeed on attempt two, so retrying only delays the
+            # failure and buries its message under
+            # RETRY_STATE_MAXIMUM_ATTEMPTS_REACHED — the original
+            # crew-lead-in-a-pipeline bug this plan opened with. `packages/ai`
+            # may not import temporalio, so `NodeConfigurationError`
+            # is how a node carries that intent across the layer boundary.
+            # An expression error is deterministic for the same reason: the
+            # inputs a retry re-evaluates are the ones already loaded.
+            # `StepExecutionError` is deliberately **not** in this list even
+            # though it is classified above: it says whose failure this is,
+            # not whether repeating it could help, and a step that ran and
+            # went wrong keeps the retry budget it has always had — unless
+            # the node says otherwise (below).
+            #
+            # The same holds for a node's `resume`, which reads a
+            # stored callback — it will fail the same way every time. The
+            # workflow's re-dispatch is how that step is retried.
+            #
+            # 2.8.0: a `StepExecutionError` raised with `retryable=False`
+            # is the node passing on the other side's word that the answer
+            # will not change — a Cloud Function that rejected its input
+            # would otherwise be re-run, minutes each time, to say so again.
+            #
+            # A `TamtreeRunError` carries its own answer: only a
+            # `transient.*` code (a provider that was busy) is worth
+            # another attempt.
+            non_retryable=(
+                isinstance(error, NodeConfigurationError | ExpressionError)
+                or (isinstance(error, StepExecutionError) and not error.retryable)
+                or (isinstance(error, TamtreeRunError) and not error.error.retryable)
+                or phase == "callback"
+            ),
+        )
+
+    async def _complete_step(
+        self,
+        inp: NodeStepInput | ResumeStepInput,
+        node: NodeInstance,
+        exec_ctx: _NodeExecutionContext,
+        frame: "_StepFrame",
+        outputs: dict[str, list[Item]],
+    ) -> StepResult:
+        """Stores a finished step's output, records it and publishes its end."""
         # A token the node prepared and then did not wait on (it finished after
         # all) must not stay resumable.
         await self._revoke_tokens(inp.run.workspace_id, exec_ctx.prepared_tokens)
@@ -803,7 +929,7 @@ class StepActivities(WaitActivities, _Pricing):
             for port, items in outputs.items()
         }
         await self._store().put_json(ref, stored)
-        duration_ms = int((time.monotonic() - started) * 1000)
+        duration_ms = int((time.monotonic() - frame.started) * 1000)
         usage = await self._price_usage(exec_ctx.usage)
         # The same dict `emitted_ports` is derived from, counted instead of
         # filtered — so the per-port breakdown and the branch-pruning decision
@@ -818,9 +944,9 @@ class StepActivities(WaitActivities, _Pricing):
             StepRecord(
                 run_id=inp.run.run_id,
                 workspace_id=inp.run.workspace_id,
-                node_id=step_path,
+                node_id=frame.step_path,
                 node_type=node.type,
-                step_index=step_index,
+                step_index=frame.step_index,
                 status="succeeded",
                 output_ref=ref,
                 duration_ms=duration_ms,
@@ -830,7 +956,7 @@ class StepActivities(WaitActivities, _Pricing):
                 cost_source=usage.cost_source,
                 provider=usage.provider,
                 model=usage.model,
-                items_in=items_in,
+                items_in=frame.items_in,
                 items_out=items_out,
                 ports=ports,
                 variables=state,
@@ -850,12 +976,12 @@ class StepActivities(WaitActivities, _Pricing):
                 tokens_in=usage.tokens_in,
                 tokens_out=usage.tokens_out,
                 cost_usd=float(usage.cost_usd or 0),
-                step_path=step_path,
-                items_in=items_in,
+                step_path=frame.step_path,
+                items_in=frame.items_in,
                 items_out=items_out,
                 ports=ports,
                 variables=state,
-                dry_run=effect == "dry_run",
+                dry_run=frame.dry_run,
             ),
             workspace_id=inp.run.workspace_id,
         )
