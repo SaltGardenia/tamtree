@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../components/ui';
 import type { CanvasNode } from '../convert';
-import { EditorChatDock, EditorSidePanel, FlowCanvas, isEditableTarget } from './FlowCanvas';
+import { EditorChatDock } from './EditorChatDock';
+import { EditorSidePanel } from './EditorSidePanel';
+import { FlowCanvas, isEditableTarget } from './FlowCanvas';
 import { INSPECTOR_DRAWER_CLASS, INSPECTOR_WIDTH_CLASS, RUN_PLAN_WIDTH_CLASS } from '../steppanel/inspector-layout';
 import { applyRunEvent, newRunProgress, type RunProgress } from '../run/run';
 import type { FlowDefinition } from '../types';
