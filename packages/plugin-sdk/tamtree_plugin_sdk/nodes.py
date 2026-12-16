@@ -10,16 +10,16 @@ REST call, or needs a library, or transforms data on the way through.
 """
 
 from collections.abc import Mapping
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
-from tamtree_plugin_sdk.context import ExecutionContext
+from tamtree_plugin_sdk.context import ExecutionContext, Node
 from tamtree_plugin_sdk.items import Item
 from tamtree_plugin_sdk.manifest import NodeManifest
 
 __all__ = ["ProgrammaticNode"]
 
 
-class ProgrammaticNode:
+class ProgrammaticNode(Node):
     """Base class for programmatic connector nodes.
 
     Subclasses set ``manifest`` and implement ``execute``. Abstract manifests
@@ -38,5 +38,6 @@ class ProgrammaticNode:
         say less rather than guess."""
         return None
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         raise NotImplementedError(f"{type(self).__name__}.execute")

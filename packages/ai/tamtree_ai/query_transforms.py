@@ -27,6 +27,7 @@ from __future__ import annotations
 import re
 from typing import Any, ClassVar
 
+from tamtree_plugin_sdk import QueryTransform
 from tamtree_plugin_sdk.extension_manifest import ExtensionManifest
 from tamtree_plugin_sdk.pipeline import ConversationTurn, PipelineContext, QueryVariant
 
@@ -252,7 +253,7 @@ class HydeTransform:
 
 
 #: Entry-point target (`packages/ai/pyproject.toml`).
-QUERY_TRANSFORMS: list[Any] = [
+QUERY_TRANSFORMS: list[type[QueryTransform]] = [
     CondenseTransform,
     MultiQueryTransform,
     DecomposeTransform,

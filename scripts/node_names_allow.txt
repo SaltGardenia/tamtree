@@ -1,0 +1,7 @@
+# Findings the node name check allows, one `rule:subject  reason` per line
+# (rules: literal, duplicate, name-attr, near-miss, unregistered).
+#
+# The check (scripts/check_node_names.py) fails on a node type name that is not
+# a literal or not unique, a `name` that differs from `manifest.name`, a method
+# named like a misspelled hook, or an exported node that is never registered. A
+# stale entry fails the check, so this list only ever shrinks.

@@ -151,6 +151,7 @@ def _provision_roles() -> None:
     from sqlalchemy.engine import make_url
 
     from tamtree_server.db import create_engine
+    from tamtree_server.db.scram import scram_sha_256_verifier
     from tamtree_server.settings import Settings
 
     settings = Settings()
@@ -176,10 +177,14 @@ def _provision_roles() -> None:
         try:
             async with engine.begin() as conn:
                 for role, password in wanted.items():
-                    # role is allowlisted (regex-safe); escape the password
-                    # literal (PASSWORD cannot be a bind parameter).
-                    escaped = password.replace("'", "''")
-                    await conn.execute(text(f"ALTER ROLE {role} WITH LOGIN PASSWORD '{escaped}'"))
+                    # role is allowlisted (regex-safe). PASSWORD cannot be a
+                    # bind parameter, so its literal is in the statement text,
+                    # which Postgres may log: send a SCRAM verifier, never the
+                    # password. A verifier is base64, `$` and `:`, no quote;
+                    # its colons are escaped so text() does not read `:<key>`
+                    # as a bind parameter.
+                    verifier = scram_sha_256_verifier(password).replace(":", r"\:")
+                    await conn.execute(text(f"ALTER ROLE {role} WITH LOGIN PASSWORD '{verifier}'"))
                     print(f"provisioned login for {role}")
         finally:
             await engine.dispose()

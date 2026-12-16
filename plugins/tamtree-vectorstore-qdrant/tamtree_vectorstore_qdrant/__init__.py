@@ -53,7 +53,7 @@ import re
 import time
 import uuid
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from tamtree_plugin_sdk import (
     GROUP_VECTOR_STORES,
@@ -267,6 +267,7 @@ class QdrantAdapter(VectorStoreAdapterBase):
     def _point_id(chunk_id: str) -> str:
         return str(uuid.uuid5(_POINT_NS, chunk_id))
 
+    @override
     async def ensure_collection(self, workspace_id: str, kb_id: str, dim: int) -> None:
         """Create the KB's collection (cosine) if missing. A width change only
         happens on a reindex; drop and recreate so the vector size matches."""
@@ -297,6 +298,7 @@ class QdrantAdapter(VectorStoreAdapterBase):
             ),
         )
 
+    @override
     async def upsert(self, workspace_id: str, kb_id: str, chunks: list[Chunk]) -> None:
         from qdrant_client import models as qm
 
@@ -326,6 +328,7 @@ class QdrantAdapter(VectorStoreAdapterBase):
         # wait=True so a subsequent search in the same request sees the writes.
         await client.upsert(coll, points=points, wait=True)
 
+    @override
     async def delete(
         self,
         workspace_id: str,
@@ -430,6 +433,7 @@ class QdrantAdapter(VectorStoreAdapterBase):
         )
         return [_chunk_from_payload(point.payload) for point in points]
 
+    @override
     async def dense_search(
         self,
         workspace_id: str,
@@ -464,6 +468,7 @@ class QdrantAdapter(VectorStoreAdapterBase):
             for p in resp.points
         ]
 
+    @override
     async def keyword_search(
         self,
         workspace_id: str,

@@ -44,7 +44,7 @@ file packages/server/tamtree_server/agents_api.py 2022
 file packages/server/tamtree_server/app_runtime_reconciler.py 1531
 file packages/server/tamtree_server/auth.py 1704
 file packages/server/tamtree_server/authz.py 1560
-file packages/server/tamtree_server/cli.py 4182
+file packages/server/tamtree_server/cli.py 4187
 file packages/server/tamtree_server/evals_api.py 1777
 file packages/server/tamtree_server/knowledge_api.py 2374
 file packages/server/tamtree_server/knowledge_ingest.py 1809

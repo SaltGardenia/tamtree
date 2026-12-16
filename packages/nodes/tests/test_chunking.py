@@ -500,7 +500,7 @@ def test_scoped_html_still_sections_by_heading() -> None:
 
 
 def test_an_unclosed_heading_no_longer_swallows_the_page() -> None:
-    """Why `_html_blocks` moved onto bs4. The stdlib version tracked
+    """Why `html_blocks` moved onto bs4. The stdlib version tracked
     headings by matching end tags, so this input made the whole body one
     heading — rare in hand-written HTML and routine in the wild, which is
     exactly what a crawl feeds it."""

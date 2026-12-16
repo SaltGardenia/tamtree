@@ -8,7 +8,7 @@ import datetime
 import os
 from collections.abc import Mapping
 from email.message import EmailMessage
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 from urllib.parse import urlparse
 
 from tamtree_plugin_sdk import (
@@ -82,6 +82,7 @@ class SlackPostMessageNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         token = await bearer_token(ctx, "slack_api")
         outputs: list[Item] = []
@@ -126,6 +127,7 @@ class GitHubCreateIssueNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         token = await bearer_token(ctx, "github_api")
         outputs: list[Item] = []
@@ -172,6 +174,7 @@ class TelegramSendMessageNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         token = await bearer_token(ctx, "telegram_bot")
         outputs: list[Item] = []
@@ -212,6 +215,7 @@ class NotionCreatePageNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         token = await bearer_token(ctx, "notion_api")
         outputs: list[Item] = []
@@ -277,6 +281,7 @@ class GoogleSheetsAppendNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         try:
             token = await sheets_token(ctx)
@@ -327,6 +332,7 @@ class GmailSendNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         token = await bearer_token(ctx, "google_api")
         client = ctx.http()
@@ -666,6 +672,7 @@ MAX_LIST_OBJECTS = 10_000
 class S3PutObjectNode(ProgrammaticNode):
     name: ClassVar[str] = "tamtree.s3_put_object"
 
+    @override
     @classmethod
     def describe_target(cls, params: Mapping[str, Any]) -> str | None:
         """The bucket a live run writes to."""
@@ -714,6 +721,7 @@ class S3PutObjectNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         conn = await _S3Binding.bind(ctx)
         outputs: list[Item] = []
@@ -817,6 +825,7 @@ class S3GetObjectNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         conn = await _S3Binding.bind(ctx)
         outputs: list[Item] = []
@@ -917,6 +926,7 @@ class S3ListObjectsNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         conn = await _S3Binding.bind(ctx)
         outputs: list[Item] = []
@@ -1056,6 +1066,7 @@ class S3CreateSignedUrlNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         outputs: list[Item] = []
         conn: _S3Binding | None = None
@@ -1182,6 +1193,7 @@ class PostgresQueryNode(ProgrammaticNode):
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         cred = await ctx.credential("postgres")
         # psycopg connects directly (never ctx.http()), so the host would

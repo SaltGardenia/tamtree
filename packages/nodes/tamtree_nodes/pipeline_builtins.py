@@ -13,23 +13,24 @@ pypdf), so each runs off the event loop, as the ingest pipeline always did.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, ClassVar
+from typing import ClassVar, override
 
+from tamtree_plugin_sdk import Chunker, DocumentParser
 from tamtree_plugin_sdk.pipeline import Block, ChunkDraft, ChunkerConfig, PipelineContext
 
 from tamtree_nodes.chunking import (
-    _DOCX_MIME,
-    _HTML_MIMES,
-    _MARKDOWN_MIMES,
-    _PDF_MIME,
+    DOCX_MIME,
+    HTML_MIMES,
+    MARKDOWN_MIMES,
+    PDF_MIME,
     ChunkPiece,
-    _docx_blocks,
-    _html_blocks,
-    _markdown_blocks,
-    _pdf_blocks,
     chunk_document,
     chunk_records,
+    docx_blocks,
     field_map_from_config,
+    html_blocks,
+    markdown_blocks,
+    pdf_blocks,
     record_format,
 )
 
@@ -65,20 +66,22 @@ class MarkdownParser(_TextualParser):
     """Sections under their heading trail."""
 
     name: ClassVar[str] = "markdown"
-    mime_types: ClassVar[tuple[str, ...]] = _MARKDOWN_MIMES
+    mime_types: ClassVar[tuple[str, ...]] = MARKDOWN_MIMES
 
+    @override
     def _blocks(self, text: str) -> list[Block]:
-        return _markdown_blocks(text)
+        return markdown_blocks(text)
 
 
 class HtmlParser(_TextualParser):
     """Text under its heading trail; DOM scoping is applied before parsing."""
 
     name: ClassVar[str] = "html"
-    mime_types: ClassVar[tuple[str, ...]] = _HTML_MIMES
+    mime_types: ClassVar[tuple[str, ...]] = HTML_MIMES
 
+    @override
     def _blocks(self, text: str) -> list[Block]:
-        return _html_blocks(text)
+        return html_blocks(text)
 
 
 class TextParser(_TextualParser):
@@ -87,6 +90,7 @@ class TextParser(_TextualParser):
     name: ClassVar[str] = "text"
     mime_types: ClassVar[tuple[str, ...]] = ("text/plain", "*/*")
 
+    @override
     def _blocks(self, text: str) -> list[Block]:
         return [Block(text=text)] if text.strip() else []
 
@@ -95,28 +99,28 @@ class PdfParser:
     """One block per page with text, carrying its page number (pypdf)."""
 
     name: ClassVar[str] = "pdf"
-    mime_types: ClassVar[tuple[str, ...]] = (_PDF_MIME,)
+    mime_types: ClassVar[tuple[str, ...]] = (PDF_MIME,)
 
     async def parse(
         self, data: bytes, mime_type: str, filename: str, ctx: PipelineContext
     ) -> list[Block]:
         if not data:
             return []
-        return await asyncio.to_thread(_pdf_blocks, data)
+        return await asyncio.to_thread(pdf_blocks, data)
 
 
 class DocxParser:
     """Word documents: paragraphs under their heading trail, tables as blocks."""
 
     name: ClassVar[str] = "docx"
-    mime_types: ClassVar[tuple[str, ...]] = (_DOCX_MIME,)
+    mime_types: ClassVar[tuple[str, ...]] = (DOCX_MIME,)
 
     async def parse(
         self, data: bytes, mime_type: str, filename: str, ctx: PipelineContext
     ) -> list[Block]:
         if not data:
             return []
-        return await asyncio.to_thread(_docx_blocks, data)
+        return await asyncio.to_thread(docx_blocks, data)
 
 
 def _draft(piece: ChunkPiece) -> ChunkDraft:
@@ -186,5 +190,17 @@ class RecordsChunker:
 
 
 #: Entry-point targets (`packages/nodes/pyproject.toml`).
-DOCUMENT_PARSERS: list[Any] = [MarkdownParser, HtmlParser, PdfParser, DocxParser, TextParser]
-CHUNKERS: list[Any] = [AutoChunker, HeadingChunker, FixedChunker, WholeChunker, RecordsChunker]
+DOCUMENT_PARSERS: list[type[DocumentParser]] = [
+    MarkdownParser,
+    HtmlParser,
+    PdfParser,
+    DocxParser,
+    TextParser,
+]
+CHUNKERS: list[type[Chunker]] = [
+    AutoChunker,
+    HeadingChunker,
+    FixedChunker,
+    WholeChunker,
+    RecordsChunker,
+]

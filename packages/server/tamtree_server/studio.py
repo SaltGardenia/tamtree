@@ -80,7 +80,7 @@ from tamtree_engine.activities.pipeline import (
 )
 from tamtree_engine.digest import digest_settings_from_config, release_due_at
 from tamtree_engine.step_overrides import apply_step_overrides
-from tamtree_kernel import FlowDefinition, WorkspaceContext
+from tamtree_kernel import FlowDefinition, PluginRegistry, WorkspaceContext
 from tamtree_kernel.contract import answer_text, output_schema
 from tamtree_kernel.errors import TamtreeRunError
 from tamtree_kernel.ids import uuid7
@@ -3211,7 +3211,7 @@ def _fixture_overrides(fixture: Any) -> dict[str, dict[str, Any]]:
     return applied_overrides(fixture)
 
 
-def _target_describer(registry: Any) -> TargetDescriber:
+def _target_describer(registry: PluginRegistry) -> TargetDescriber:
     """Each node's optional `describe_target(params)` (SDK 2.11.0),
     looked up by node type. A node without it, or whose hook fails or answers
     nothing useful, has no target: the editor then shows the step's name only.

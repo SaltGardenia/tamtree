@@ -188,6 +188,21 @@ exclude = [
     "plugins/tamtree-connector-minio/tests/",
 ]
 
+# Every method that overrides a base class's says so with `@override`, so a
+# misspelled hook or one whose base method went away is an error on the class
+# itself. Enabled package by package as each converts.
+[[tool.mypy.overrides]]
+module = [
+    "tamtree_nodes.*",
+    "tamtree_plugin_sdk.*",
+    "tamtree_connector_minio.*",
+    "tamtree_social_publish.*",
+    "tamtree_embeddings_fastembed.*",
+    "tamtree_vectorstore_qdrant.*",
+    "tamtree_vectorstore_opensearch.*",
+]
+enable_error_code = ["explicit-override"]
+
 [[tool.mypy.overrides]]
 module = ["testcontainers.*"]
 ignore_missing_imports = true

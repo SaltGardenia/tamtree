@@ -31,12 +31,13 @@ node, `vectorstore_upsert`/`vectorstore_query`) was specced and cut before it wa
 built; do not re-add it.
 """
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from tamtree_plugin_sdk import (
     ExecutionContext,
     IndexItem,
     Item,
+    Node,
     NodeConfigurationError,
     NodeManifest,
 )
@@ -221,7 +222,7 @@ def _manifest() -> NodeManifest:
     )
 
 
-class KnowledgeSearchNode:
+class KnowledgeSearchNode(Node):
     """Searches a knowledge base once per input item.
 
     Per *item*, not once per node: the query is normally an expression over the
@@ -233,6 +234,7 @@ class KnowledgeSearchNode:
     name: ClassVar[str] = "tamtree.knowledge_search"
     manifest: ClassVar[NodeManifest] = _manifest()
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         retriever = ctx.knowledge()
         items = ctx.input_items()
@@ -577,7 +579,7 @@ def _upsert_manifest() -> NodeManifest:
     )
 
 
-class KnowledgeUpsertNode:
+class KnowledgeUpsertNode(Node):
     """Indexes its input items into one knowledge base.
 
     All the items in one step, in a single call, rather than one call per item
@@ -590,6 +592,7 @@ class KnowledgeUpsertNode:
     name: ClassVar[str] = "tamtree.knowledge_upsert"
     manifest: ClassVar[NodeManifest] = _upsert_manifest()
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         indexer = ctx.indexing()
         items = ctx.input_items()
@@ -746,7 +749,7 @@ def _chunk_manifest() -> NodeManifest:
     )
 
 
-class KnowledgeChunkNode:
+class KnowledgeChunkNode(Node):
     """Splits text into one item per piece, ready for `knowledge_upsert`.
 
     A pure function's `chunk_document` — no `ctx.indexing()`, no KB, no
@@ -764,6 +767,7 @@ class KnowledgeChunkNode:
     name: ClassVar[str] = "tamtree.knowledge_chunk"
     manifest: ClassVar[NodeManifest] = _chunk_manifest()
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         from tamtree_nodes.chunking import Block, chunk_document
 

@@ -24,12 +24,13 @@ otherwise becomes the "file" and the failure surfaces a step later, as a broken
 upload or an unplayable video."""
 
 from collections.abc import Mapping
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 import httpx
 from tamtree_plugin_sdk import (
     ExecutionContext,
     Item,
+    Node,
     NodeManifest,
     SentLog,
     StepExecutionError,
@@ -38,9 +39,9 @@ from tamtree_plugin_sdk import (
 )
 from tamtree_plugin_sdk.http_client import credential_auth_headers
 
+from tamtree_nodes._support import node_manifest
 from tamtree_nodes.binary import require_binary
 from tamtree_nodes.targets import target_host
-from tamtree_nodes.utility import _manifest
 
 __all__ = ["HttpRequestNode"]
 
@@ -135,7 +136,7 @@ def _response_mime(response: Any) -> str:
     return raw.split(";", 1)[0].strip() or "application/octet-stream"
 
 
-class HttpRequestNode:
+class HttpRequestNode(Node):
     name: ClassVar[str] = "tamtree.http_request"
 
     @classmethod
@@ -147,7 +148,7 @@ class HttpRequestNode:
             method = "Request"
         return f"{method} {target_host(params.get('url'))}".strip()
 
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.http_request",
         display_name="HTTP Request",
         description="Calls a URL once per input item and outputs the response.",
@@ -261,6 +262,7 @@ class HttpRequestNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items() or [Item()]
         outputs: list[Item] = []

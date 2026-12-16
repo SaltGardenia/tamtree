@@ -11,16 +11,16 @@ Split out of `utility.py` (which was getting long); registered through the
 same `tamtree.nodes` entry point via `UTILITY_NODES`.
 """
 
-from typing import ClassVar
+from typing import ClassVar, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest
 
-from tamtree_nodes.utility import _filter_param, _manifest, _payload_schema_param
+from tamtree_nodes._support import filter_param, node_manifest, payload_schema_param
 
 __all__ = ["DigestTriggerNode", "PollTriggerNode"]
 
 
-class PollTriggerNode:
+class PollTriggerNode(Node):
     """Generic polling trigger: on a Temporal-Schedule interval the worker
     fetches `url`, extracts items via `items_path`, deduplicates them against a
     durable per-trigger cursor, and starts a run for the new items. Optional
@@ -29,7 +29,7 @@ class PollTriggerNode:
     test-runs, like Manual)."""
 
     name: ClassVar[str] = "tamtree.poll_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.poll_trigger",
         display_name="Poll for new data",
         description="Checks an address on a schedule and starts the flow for anything new.",
@@ -114,16 +114,17 @@ class PollTriggerNode:
             },
             # A poll item is the feed entry itself, so its fields are top-level
             # — unlike the webhook's wrapped {'body': …} shape.
-            _filter_param("{{ $json['status'] == 'open' }}"),
-            _payload_schema_param(),
+            filter_param("{{ $json['status'] == 'open' }}"),
+            payload_schema_param(),
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}
 
 
-class DigestTriggerNode:
+class DigestTriggerNode(Node):
     """Digest: the receiving end of a digest. *Add to Digest* steps in
     other workflows drop items into the digest named here; once a key goes
     quiet (or has waited long enough, or has enough items) the digest releases
@@ -136,7 +137,7 @@ class DigestTriggerNode:
     test-run, like Manual)."""
 
     name: ClassVar[str] = "tamtree.digest_trigger"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.digest_trigger",
         display_name="Digest Trigger",
         description=(
@@ -207,5 +208,6 @@ class DigestTriggerNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         return {"main": ctx.input_items() or [Item()]}

@@ -1,5 +1,7 @@
 """Launch connectors."""
 
+from tamtree_plugin_sdk import Node
+
 from tamtree_nodes.connectors.launch import (
     GitHubCreateIssueNode,
     GmailSendNode,
@@ -14,7 +16,7 @@ from tamtree_nodes.connectors.launch import (
     TelegramSendMessageNode,
 )
 
-CONNECTOR_NODES = [
+CONNECTOR_NODES: list[Node] = [
     SlackPostMessageNode(),
     GitHubCreateIssueNode(),
     TelegramSendMessageNode(),
