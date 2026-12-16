@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CodeRunState } from '../CodeRunSection';
+import type { CodeRunState } from '../code/CodeRunSection';
 import { FIELD_DRAG_MIME, type Catalog } from '../insertpicker/catalog';
 import { CodeWorkspace, toItems } from './CodeWorkspace';
 import type { CodeDataSources } from './code-data';

@@ -20,7 +20,7 @@
  * the direct step" — is testable without a panel.
  */
 
-import { parseSegments } from '../expression-pills';
+import { parseSegments } from '../params/expression-pills';
 import { itemAccessor } from './code-accessors';
 
 export interface DirectRead {

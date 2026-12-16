@@ -19,7 +19,7 @@
  */
 
 import { MetaBar } from '../../components/ui';
-import { formatRelativeTime } from '../last-run';
+import { formatRelativeTime } from '../run/last-run';
 import { formatUsd } from '../../lib/ui/format';
 import { TrustStatusBadge } from '../../trust/TrustStatusBadge';
 import {
@@ -49,7 +49,7 @@ export interface RunHeadlineProps {
    * **Omitted at zero, not printed as `free`.** A run that called no model has
    * no cost story, and a sixth segment saying so on every `set_fields` workflow
    * is a fact that never varies and therefore never informs. The canvas already
-   * prints a per-tile `$0.002` (`editor/last-run.ts`), so the editor is not
+   * prints a per-tile `$0.002` (`editor/run/last-run.ts`), so the editor is not
    * cost-free by policy; `RunRow`'s deliberate omission of a Cost column is
    * about a *table of many runs*, and this is the one run you have open.
    *

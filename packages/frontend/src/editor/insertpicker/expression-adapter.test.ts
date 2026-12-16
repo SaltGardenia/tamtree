@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ContractField, StepContract } from '../../lib/api/flows';
-import { refKey, segmentFor, stepSource } from '../pill-types';
+import { refKey, segmentFor, stepSource } from '../params/pill-types';
 import type { VariableSpec } from '../types';
-import { upstreamPorts, type UpstreamRef } from '../upstream-ref';
+import { upstreamPorts, type UpstreamRef } from '../params/upstream-ref';
 import {
   buildExpressionCatalog,
   PAYLOAD_GROUP_ID,

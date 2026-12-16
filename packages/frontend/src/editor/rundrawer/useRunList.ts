@@ -45,7 +45,7 @@ import {
 } from '../../lib/api/flows';
 import { runPollInterval } from '../../lib/run-poll';
 import { useCursorPager } from '../../lib/ui/use-cursor-pager';
-import { useEditorParams } from '../use-editor-run';
+import { useEditorParams } from '../run/use-editor-run';
 import { MOVING_STATUSES } from './run-list';
 
 /** Prefixed, so the drawer's filters can never be mistaken for the editor's

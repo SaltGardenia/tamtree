@@ -16,8 +16,8 @@ for editing surfaces, Radix UI primitives.
 - `src/components/` — `ui/` is the shared design-system library (50 modules)
   and the single import surface: `import { Button, Badge } from
   '../components/ui'`, never a deep path. Everything else is a feature folder
-  (`agents/`, `attachments/`, `auth/`, `create/`, `dashboard/`, `editor/`,
-  `fields/`, `flows/`, `knowledge/`, `runs/`, `skills/`, `upload/`). Nothing
+  (`agents/`, `attachments/`, `auth/`, `create/`, `dashboard/`, `fields/`,
+  `flows/`, `instructions/`, `knowledge/`, `runs/`, `skills/`, `upload/`). Nothing
   sits loose at the top level: if a component has one consumer it belongs to
   that feature, so "is this safe to reuse?" is answerable from the path.
 - `src/layouts/AppShell.tsx` — owns the page `<h1>` and nav via
@@ -35,7 +35,14 @@ for editing surfaces, Radix UI primitives.
   - At the top: app-wide modules such as `session.tsx`.
   File names are kebab-case.
 - `src/hooks/` — currently just `useRunStream.ts`, the run-log SSE hook.
-- `src/ask/`, `src/editor/`, `src/trust/` — feature-specific subtrees.
+- `src/editor/` — the flow editor, by area: `canvas/` (`FlowCanvas.tsx`, nodes,
+  edges, tiles), `params/` (`ParamPanel.tsx` and its fields), `run/`,
+  `members/` (crew members), `subflow/`, `test-data/`, `history/`, `publish/`,
+  `code/`, and the existing `steppanel/`, `insertpicker/`, `rundrawer/`,
+  `chat/`, `composer/`. Modules that serve the whole editor (`types.ts`,
+  `flow-lint.ts`, `CommandPalette.tsx`, …) stay at the top, which
+  `scripts/check_folder_size.py` caps.
+- `src/ask/`, `src/trust/` — feature-specific subtrees.
 - `App.tsx` — the 37-route table.
 
 ## The design system

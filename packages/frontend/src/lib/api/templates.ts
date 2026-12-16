@@ -170,7 +170,7 @@ export interface TemplateImportResult {
 }
 
 /** 7.3: the editor link for an installed flow — on Test with its first shipped
- *  case when it came with tests (`?case=`, see `editor/use-test-with`). */
+ *  case when it came with tests (`?case=`, see `editor/test-data/use-test-with`). */
 export function installedFlowHref(result: TemplateImportResult, flowId: string): string {
   const slug = Object.keys(result.flows).find((key) => result.flows[key] === flowId);
   const caseId = slug ? result.test_cases?.[slug] : undefined;

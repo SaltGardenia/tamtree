@@ -44,7 +44,7 @@ import { FileText, Sparkles, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { InstructionsEditor } from '../components/editor/InstructionsEditor';
+import { InstructionsEditor } from '../components/instructions/InstructionsEditor';
 import { SkillRefinePanel } from '../components/skills/SkillRefinePanel';
 import { Button, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, Field, Input, Notice, PageHeader, RailEmpty, RailStat, RailWidget, Section, Textarea, useToast } from '../components/ui';
 import { useLeaveGuard, usePageHeader } from '../layouts/AppShell';

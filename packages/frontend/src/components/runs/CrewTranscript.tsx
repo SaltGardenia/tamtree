@@ -52,7 +52,7 @@ import {
   type StepNode,
   type TurnTree,
 } from './step-tree';
-import { isRunInFlight } from '../../editor/use-editor-run';
+import { isRunInFlight } from '../../editor/run/use-editor-run';
 import { formatDuration, formatTokens } from '../../lib/ui/format';
 import {
   getRunEvents,

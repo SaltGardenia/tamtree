@@ -2,7 +2,7 @@
  * Shared `ParamField` rendering — the pieces the node inspector and the
  * extension config form both use.
  *
- * These moved out of `editor/ParamPanel` unchanged. The reason they are shared
+ * These moved out of `editor/params/ParamPanel` unchanged. The reason they are shared
  * rather than copied: `ExtensionManifest` deliberately reuses `ParamField`,
  * `ParamOption` and `CredentialRequirement` instead of inventing a parallel
  * vocabulary, and a second implementation of the same field types is
@@ -20,7 +20,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
-import { CONTROL_CLASS, toText } from '../../editor/controls';
+import { CONTROL_CLASS, toText } from '../../editor/params/controls';
 import type { ParamField } from '../../editor/types';
 import { listCredentialTypes, listCredentials, oauthAuthorizeUrl } from '../../lib/api/credentials';
 import { loadParamOptions } from '../../lib/api/extensions';

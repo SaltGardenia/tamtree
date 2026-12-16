@@ -915,7 +915,7 @@
 /* A canvas control holds its on-screen size as the canvas zooms out.
    Everything inside React Flow's transform paints at `size × zoom`, so a 44px
    control is 28.6px at the 0.65 `fitView` lands on in iPad portrait. The scale
-   comes from `editor/canvas-touch.ts` as a custom property because it is
+   comes from `editor/canvas/canvas-touch.ts` as a custom property because it is
    dynamic and Tailwind cannot template a class from it; the media query lives
    here so a mouse never sees a control balloon as it zooms out. */
 @utility canvas-counter {

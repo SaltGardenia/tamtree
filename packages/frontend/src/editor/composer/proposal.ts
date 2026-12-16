@@ -34,7 +34,7 @@
  */
 
 import { edgeId } from '../convert';
-import { diffDefinitions, equalValue, type FlowGraph } from '../diff';
+import { diffDefinitions, equalValue, type FlowGraph } from '../history/diff';
 import type { Connection, FlowDefinition, NodeInstance } from '../types';
 
 export type ChangeKind =

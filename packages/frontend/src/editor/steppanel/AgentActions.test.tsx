@@ -19,7 +19,7 @@ vi.mock('../../lib/api/evals', async (importActual) => ({
 }));
 
 const { AgentActions, withParams } = await import('./AgentActions');
-const { edgeCases } = await import('../edge-cases');
+const { edgeCases } = await import('../canvas/edge-cases');
 
 function renderActions(onAccept = vi.fn()) {
   render(

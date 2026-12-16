@@ -17,8 +17,8 @@
  */
 
 import type { StepContract } from '../../lib/api/flows';
-import type { CodeLanguage } from '../CodeEditor';
-import type { UpstreamRef } from '../upstream-ref';
+import type { CodeLanguage } from '../code/CodeEditor';
+import type { UpstreamRef } from '../params/upstream-ref';
 import { itemFieldsFromContract, type CodeDataSources } from '../steppanel/code-data';
 import type { ItemFieldRef } from '../steppanel/variable-completion';
 import type { NodeManifest } from '../types';
@@ -69,7 +69,7 @@ function toCatalogFields(fields: readonly ItemFieldRef[]): CatalogField[] {
 }
 
 /** Manifest fields a step tile actually needs, matching `tileFor`
- *  (`editor/tiles.ts`) and the picker's kind pill. A step this session has
+ *  (`editor/canvas/tiles.ts`) and the picker's kind pill. A step this session has
  *  never fetched a manifest for — dead reference, plugin uninstalled since —
  *  still has to render a row rather than vanish, so it falls back to
  *  `KIND_TILE`'s own default the same way `tileFor` does for an unshipped

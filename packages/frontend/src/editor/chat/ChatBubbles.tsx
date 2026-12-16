@@ -9,14 +9,14 @@ import { Markdown } from '../../components/templates/ReadmeMarkdown';
 import { Badge, Button, Input } from '../../components/ui';
 import type { QueuedMessage } from '../../lib/api/conversations';
 import { cn } from '../../lib/ui/utils';
-import { CodeEditor } from '../CodeEditor';
+import { CodeEditor } from '../code/CodeEditor';
 import type {
   AnswerCitation,
   AwaitingHumanState,
   ChatItem,
   PendingTool,
   UsageState,
-} from '../run';
+} from '../run/run';
 
 export function UserBubble({ content }: { content: string }) {
   return (

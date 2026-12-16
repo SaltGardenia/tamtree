@@ -39,7 +39,7 @@ import {
 import { ConnectionStatus } from '../../components/fields/ConnectionStatus';
 import { describeCloudFunction, listCloudFunctions } from '../../lib/api/cloud-functions';
 import { listCredentials, listCredentialTypes } from '../../lib/api/credentials';
-import { PanelField } from '../PanelField';
+import { PanelField } from '../params/PanelField';
 
 /** Pages fetched for the list before it stops asking: the provider pages at 50,
  *  and a function past the 500th is still one typed name away. */

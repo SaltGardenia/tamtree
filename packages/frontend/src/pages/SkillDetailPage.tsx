@@ -37,7 +37,7 @@ import { UpdateAvailableChip } from '../components/skills/SkillStatusBadge';
 import { SkillUpdateReview } from '../components/skills/SkillUpdateReview';
 import { SkillVersionHistoryWidget } from '../components/skills/SkillVersionHistory';
 import { useSkillEditor } from '../components/skills/useSkillEditor';
-import { InstructionsEditor } from '../components/editor/InstructionsEditor';
+import { InstructionsEditor } from '../components/instructions/InstructionsEditor';
 import { Button, ConfirmDialog, DETAIL_COLUMN, DETAIL_GRID, DETAIL_PAGE_FRAME_STICKY, DETAIL_PAGE_WRAPPER, DETAIL_RAIL_SCROLLING, IdentityTile, Input, Label, Menu, MenuContent, MenuItem, MenuTrigger, MetaBar, Notice, PageHeader, RailEmpty, RailStat, RailWidget, Section, Skeleton, StatusDot, StickyActionBar, Tooltip, useToast, Timestamp } from '../components/ui';
 import { useLeaveGuard, usePageHeader } from '../layouts/AppShell';
 import { ApiError } from '../lib/api/api';

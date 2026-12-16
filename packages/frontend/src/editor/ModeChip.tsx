@@ -21,7 +21,7 @@ import { Link } from 'react-router';
 
 import { RUN_STATUS_ICON } from '../components/runs/run-status';
 import { cn } from '../lib/ui/utils';
-import type { CanvasMode } from './CanvasModeStrip';
+import type { CanvasMode } from './canvas/CanvasModeStrip';
 import { formatDayMonth } from '../lib/ui/format';
 
 export type ModeChipMode = Extract<CanvasMode, { kind: 'run-data' | 'run-view' | 'version-view' }>;

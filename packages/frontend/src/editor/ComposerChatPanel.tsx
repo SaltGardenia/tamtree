@@ -70,7 +70,7 @@ import {
   type ChatItem,
   type ComposerResult,
   type RunProgress,
-} from './run';
+} from './run/run';
 import type { FlowDefinition } from './types';
 
 /** Caps the transcript at 20 turns; trim client-side so a long session

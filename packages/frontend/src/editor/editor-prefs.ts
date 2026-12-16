@@ -22,7 +22,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 /* Type-only, and so erased at compile time: `crew-layout.ts` imports the two
    functions below, and a value import back would be a real cycle. */
-import type { CrewLayout } from './crew-layout';
+import type { CrewLayout } from './canvas/crew-layout';
 
 const DOCK_KEY = 'tamtree.editor.dock';
 const FOCUS_PREFIX = 'tamtree.editor.focus.';

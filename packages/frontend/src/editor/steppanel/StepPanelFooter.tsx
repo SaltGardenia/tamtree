@@ -26,9 +26,9 @@
 import { Copy, History, Play, Replace, RotateCw, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/ui/utils';
-import { formatElapsed } from '../run-progress';
-import { DraftSaveLine } from '../SaveStatus';
-import type { NodeRunState } from '../run';
+import { formatElapsed } from '../run/run-progress';
+import { DraftSaveLine } from '../publish/SaveStatus';
+import type { NodeRunState } from '../run/run';
 
 export interface StepPanelFooterProps {
   onRunFrom?: () => void;

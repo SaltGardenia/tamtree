@@ -55,7 +55,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { rowsFromSchema } from '../schema-rows';
+import { rowsFromSchema } from '../params/schema-rows';
 import type { ParamField } from '../types';
 
 /** A data card the panel renders itself, rather than a group of fields. Named

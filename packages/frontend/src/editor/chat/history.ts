@@ -33,7 +33,7 @@ import {
   type ChatItem,
   type RunProgress,
   type UsageState,
-} from '../run';
+} from '../run/run';
 
 /** Turn states the stream still has something to say about. */
 const LIVE = new Set(['queued', 'running', 'awaiting_human']);

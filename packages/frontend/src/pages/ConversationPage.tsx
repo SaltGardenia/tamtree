@@ -63,7 +63,7 @@ import {
   RunBanner,
   UserBubble,
 } from '../editor/chat/ChatBubbles';
-import { isRunInFlight } from '../editor/use-editor-run';
+import { isRunInFlight } from '../editor/run/use-editor-run';
 import { useRunStream } from '../hooks/useRunStream';
 import { usePageHeader } from '../layouts/AppShell';
 import { ApiError } from '../lib/api/api';

@@ -67,7 +67,7 @@ import { parseRunFailure } from '../../lib/run-errors';
 import { matchCountLabel, turnLabel, useConversationTurns } from '../../lib/run-grouping';
 import { cn } from '../../lib/ui/utils';
 import { conversationName } from '../chat/history';
-import { shortRunId } from '../use-editor-run';
+import { shortRunId } from '../run/use-editor-run';
 import { runDetailText, runRowTone } from './run-list';
 import { LiveHereBadge, RunRow } from './RunRow';
 import type { RunListController } from './useRunList';

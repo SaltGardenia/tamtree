@@ -25,7 +25,7 @@ import { parseRunFailure } from '../../lib/run-errors';
 import { turnLabel } from '../../lib/run-grouping';
 import { cn } from '../../lib/ui/utils';
 import { runDetailText, runRowTone } from './run-list';
-import { shortRunId } from '../use-editor-run';
+import { shortRunId } from '../run/use-editor-run';
 
 /** Marks the row of what this editor is executing: a workflow's test run
  *  started here, or a crew's conversation open in Try it. One term for both,

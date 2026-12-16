@@ -11,7 +11,7 @@
  * contract (`packages/server/tamtree_server/composer_api.py`).
  */
 
-import { MEMBERS_PARAM, NEW_AGENT_PARAM } from '../../editor/members-projection';
+import { MEMBERS_PARAM, NEW_AGENT_PARAM } from '../../editor/members/members-projection';
 import type { FlowDefinition } from '../../editor/types';
 import { api } from './api';
 

@@ -10,15 +10,15 @@ import type { Edge, Node } from '@xyflow/react';
 import { isProjectedId } from './projection-ids';
 
 import type { TriggerHealth } from '../lib/api/flows';
-import { EMPTY_CREW_LAYOUT, memberPosition, type CrewLayout } from './crew-layout';
+import { EMPTY_CREW_LAYOUT, memberPosition, type CrewLayout } from './canvas/crew-layout';
 import { CREW_LEAD_TYPES, WEBHOOK_TRIGGER_TYPES } from './flow-lint';
-import type { LastRunTelemetry } from './last-run';
+import type { LastRunTelemetry } from './run/last-run';
 import {
   DELEGATE_EDGE_LABEL,
   memberSlot,
   projectMembers,
   type SyntheticMemberNode,
-} from './members-projection';
+} from './members/members-projection';
 import type {
   Connection,
   FlowDefinition,
@@ -27,10 +27,10 @@ import type {
   PinnedData,
   RunStatus,
 } from './types';
-import { TILE_SIZE } from './tiles';
+import { TILE_SIZE } from './canvas/tiles';
 import { DEFAULT_NODE_SETTINGS } from './types';
-import type { TileRunState } from './run-graph';
-import type { RunWaiting } from './run';
+import type { TileRunState } from './run/run-graph';
+import type { RunWaiting } from './run/run';
 import { displayTimeZone } from '../lib/ui/format';
 
 export interface TamtreeNodeData {
