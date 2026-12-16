@@ -99,6 +99,8 @@ EXCEPTIONS: dict[str, str] = {
     "lightningcss-win32-x64-msvc": "MPL-2.0 — platform binary of lightningcss",
     "minimatch": "BlueOak-1.0.0 — permissive, OSI-adjacent",
     "lru-cache": "BlueOak-1.0.0 — permissive, OSI-adjacent",
+    "graceful-fs": "BlueOak-1.0.0 — permissive, OSI-adjacent",
+    "@isaacs/nonrecursive-glob-match": "BlueOak-1.0.0 — permissive, OSI-adjacent",
     "hypothesis": "MPL-2.0 — dev-only (test dependency), unmodified",
     "orjson": "MPL-2.0 AND (Apache-2.0 OR MIT) — file-level copyleft, unmodified",
     "tqdm": "MPL-2.0 AND MIT — file-level copyleft, unmodified",
