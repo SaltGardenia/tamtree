@@ -371,7 +371,7 @@ _ReferenceRole = Literal["lead", "member", "step"]
 
 class AgentUsageReference(BaseModel):
     """One place a workflow names the agent, and the sections it changes
-    there (`tamtree_ai.agent_overrides.OVERRIDE_SECTIONS` ids)."""
+    there (`tamtree_ai.crew.agent_overrides.OVERRIDE_SECTIONS` ids)."""
 
     role: _ReferenceRole
     member_name: str | None = None

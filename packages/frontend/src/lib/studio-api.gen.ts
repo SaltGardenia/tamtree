@@ -6787,7 +6787,7 @@ export interface components {
         /**
          * AgentUsageReference
          * @description One place a workflow names the agent, and the sections it changes
-         *     there (`tamtree_ai.agent_overrides.OVERRIDE_SECTIONS` ids).
+         *     there (`tamtree_ai.crew.agent_overrides.OVERRIDE_SECTIONS` ids).
          */
         AgentUsageReference: {
             /** Member Name */
@@ -16800,7 +16800,7 @@ export interface components {
             version: string;
         };
         /** TestConnectionResult */
-        tamtree_ai__models__TestConnectionResult: {
+        tamtree_ai__providers__models__TestConnectionResult: {
             /** Dim */
             dim?: number | null;
             /** Latency Ms */
@@ -24741,7 +24741,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["tamtree_ai__models__TestConnectionResult"];
+                    "application/json": components["schemas"]["tamtree_ai__providers__models__TestConnectionResult"];
                 };
             };
             /** @description Validation Error */
