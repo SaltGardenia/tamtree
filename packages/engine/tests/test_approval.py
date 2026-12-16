@@ -694,6 +694,50 @@ async def test_cancelling_a_parked_run_finalizes_it(client: Client) -> None:
     assert "no" not in ProbeNode.received
 
 
+async def test_a_cancel_while_the_gate_parks_ends_cancelled_not_failed(client: Client) -> None:
+    """The run reads `awaiting_human` as soon as `park_for_approval` writes it,
+    but the workflow only reaches its wait once that activity has returned. A
+    cancel in between reached the workflow as `ActivityError(cause=
+    CancelledError)` and was finalized `failed`; it is a cancel. The store
+    holds the park open right after the write, which is that window."""
+    parked, release = asyncio.Event(), asyncio.Event()
+
+    class HoldingRunStore(RecordingRunStore):
+        async def transition_run(
+            self,
+            workspace_id: str,
+            run_id: str,
+            status: RunLifecycleStatus,
+            *,
+            error: dict[str, str] | None = None,
+            output_ref: str | None = None,
+        ) -> None:
+            await super().transition_run(
+                workspace_id, run_id, status, error=error, output_ref=output_ref
+            )
+            if status == "awaiting_human":
+                parked.set()
+                await release.wait()
+
+    doubles = _Run()
+    doubles.runs = HoldingRunStore()
+    ctx = _ctx({("flow-1", 1): _flow()}, doubles.runs, doubles.store, doubles.events)
+    async with create_worker(client, ctx, TQ_DEFAULT):
+        handle: WorkflowHandle[Any, Any] = await client.start_workflow(
+            PipelineWorkflow.run,
+            _run_input("ap-cancel-parking"),
+            id="run-ap-cancel-parking",
+            task_queue=TQ_DEFAULT,
+        )
+        await asyncio.wait_for(parked.wait(), timeout=10)
+        await handle.cancel()
+        with pytest.raises(WorkflowFailureError) as excinfo:
+            await handle.result()
+        release.set()
+    assert isinstance(excinfo.value.cause, CancelledError)
+    assert doubles.runs.transitions == ["running", "awaiting_human", "cancelled"]
+
+
 async def test_a_gate_inside_a_sub_workflow_is_refused(client: Client) -> None:
     """A decision is signalled to `run-{run_id}`; a sub-workflow child is a
     different execution under the same run, which that address cannot reach.

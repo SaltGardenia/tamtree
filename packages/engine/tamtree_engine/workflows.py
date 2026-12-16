@@ -1006,20 +1006,24 @@ class PipelineWorkflow:
         """
         try:
             return await self._execute(inp)
-        except (asyncio.CancelledError, CancelledError):
-            # A user-initiated cancel (`POST /runs/{id}/cancel` → Temporal's
-            # native workflow cancel) landing here mid-execution — anywhere
-            # `_run_approval`'s own catch did not already handle it. Same
-            # finalize-then-raise shield, generalized: the "no fault leaves
-            # the run row non-terminal" invariant does not carve out a cancel.
-            # A nested child shares the parent's run row and must not
-            # finalize it — the parent's own cancel does that.
-            if not inp.nested and not self._finalized:
-                # Through `_finalize`, so a cancelled run is delivered too.
-                await asyncio.shield(self._finalize(FinalizeRunInput(run=inp, status="cancelled")))
-            raise  # Temporal's own control flow, never a tenant fault
         except Exception as error:
-            return await self._fail_terminally(inp, error)
+            # A user cancel (`POST /runs/{id}/cancel`) arrives bare or, landing
+            # while an activity is in flight (the approval park, a running step),
+            # as its `ActivityError(cause=CancelledError)` — once finalized
+            # `failed`. Either way the run row ends `cancelled`.
+            if not is_cancelled_exception(error):
+                return await self._fail_terminally(inp, error)
+            await self._finalize_cancelled(inp)
+            raise  # Temporal's own control flow, never a tenant fault
+        except asyncio.CancelledError:
+            await self._finalize_cancelled(inp)
+            raise
+
+    async def _finalize_cancelled(self, inp: RunInput) -> None:
+        """Shielded, so finalize runs once cancellation is delivered. A nested
+        child shares its parent's run row; the parent's own cancel finalizes it."""
+        if not inp.nested and not self._finalized:
+            await asyncio.shield(self._finalize(FinalizeRunInput(run=inp, status="cancelled")))
 
     async def _fail_terminally(self, inp: RunInput, error: Exception) -> RunOutput:
         """Drive the run to `failed`, then decide whether the *workflow* failed.
@@ -1095,6 +1099,8 @@ class PipelineWorkflow:
                 try:
                     results[node.id] = await self._run_approval(inp, node, variables)
                 except ActivityError as error:
+                    if is_cancelled_exception(error):
+                        raise  # a cancel during the park, not a failed gate: `run` finalizes it
                     # Deliberately *not* the on_error matrix. A gate's ports are
                     # `approved`/`rejected` — there is no `main` or `error` port
                     # for a continue/error_output item to land on, so honouring
@@ -1273,6 +1279,8 @@ class PipelineWorkflow:
                         inp, plan, node, step_activity, dict(variables)
                     )
             except ActivityError as error:
+                if is_cancelled_exception(error):
+                    raise  # a cancel mid-step, not a failed step: `run` finalizes it
                 if node.on_error == "stop":
                     await self._finalize(
                         FinalizeRunInput(
@@ -1663,15 +1671,7 @@ class PipelineWorkflow:
             )
         except TimeoutError:
             timed_out = True
-        except asyncio.CancelledError:
-            # A parked run is the one an operator most often cancels — it can
-            # sit here for a day. Without this the workflow would end while the
-            # run row stayed at `awaiting_human` forever, which reads as "still
-            # waiting for you" on every surface. `awaiting_human → cancelled` is
-            # an allowed transition; the shield is what lets the finalize
-            # activity run at all once cancellation has been delivered.
-            await asyncio.shield(self._finalize(FinalizeRunInput(run=inp, status="cancelled")))
-            raise
+        # A cancel while parked propagates to `run`, which finalizes it `cancelled`.
         if timed_out:
             decision = node.approval_on_timeout
             message = "Nobody answered before the deadline."
