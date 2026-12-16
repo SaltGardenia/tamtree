@@ -20,7 +20,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '../lib/api';
 import { listFlows, type StudioFlowSummary } from '../lib/flows';
-import { createStarterFlow } from '../pages/FlowsPage';
+import { createStarterFlow } from '../pages/flows/FlowsPage';
 import type { NodeManifest } from './types';
 import { cn } from '../lib/utils';
 import { OpenChildLink } from './drill-in';

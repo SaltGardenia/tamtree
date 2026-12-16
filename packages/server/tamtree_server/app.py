@@ -19,13 +19,14 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
@@ -173,6 +174,10 @@ except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     sync_router = None  # type: ignore[assignment]
     templates_router = None  # type: ignore[assignment]
 
+if TYPE_CHECKING:
+    from tamtree_engine import ObjectStore
+    from tamtree_kernel import PluginRegistry
+
 logger = logging.getLogger("tamtree.server")
 
 _MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
@@ -291,13 +296,13 @@ def _start_notification_sweep(
     )
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: C901, PLR0912, PLR0915
-    settings = Settings()
-    # Two engines. `admin_engine` owns the schema and creates
-    # the default workspace on first boot; `engine` (the runtime engine) is the
-    # non-owner `tamtree_app` login every request path runs on, so RLS enforces.
-    # The request path's pool is a setting; the owner engine only boots.
+def _create_engines(settings: Settings) -> tuple[AsyncEngine, AsyncEngine | None]:
+    """The runtime engine, and the owner engine only when error details are on.
+
+    Two engines. `admin_engine` owns the schema and creates the default
+    workspace on first boot; `engine` (the runtime engine) is the non-owner
+    `tamtree_app` login every request path runs on, so RLS enforces. The
+    request path's pool is a setting; the owner engine only boots."""
     engine = create_engine(
         settings.runtime_database_url(),
         **settings.db_pool(),
@@ -307,6 +312,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: C901, PLR0912,
     # that takes traffic from the internet. The one reader that needs it is the
     #  error-detail view, and only when the operator turned that on.
     owner_engine = create_engine(settings.database_url) if settings.show_error_details else None
+    return engine, owner_engine
+
+
+async def _check_runtime_database(engine: AsyncEngine, settings: Settings) -> None:
     try:
         await require_non_superuser(engine, component="api", env=settings.env)
         # warning-only here: the worker exits on schema drift because a
@@ -319,6 +328,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: C901, PLR0912,
         raise
     except Exception as exc:  # runtime DB not up yet in dev — guard runs best-effort
         logger.warning("runtime-role boot guard skipped (database unavailable): %s", exc)
+
+
+def _configure_services(
+    settings: Settings, engine: AsyncEngine
+) -> tuple[EnvelopeCrypto, "ObjectStore"]:
+    """Credentials, instance mail, memory and the object store: the process-wide
+    services the registry and `/v1` are built on."""
     crypto = EnvelopeCrypto(resolve_root_key(settings))
     configure_credentials(engine=engine, crypto=crypto)
     # user-profile follow-up: the operator's fallback mail server, if any.
@@ -339,6 +355,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: C901, PLR0912,
         s3_endpoint_url=settings.s3_endpoint_url,
         s3_region=settings.s3_region,
     )
+    return crypto, object_store
+
+
+async def _boot_registry(
+    settings: Settings, engine: AsyncEngine, object_store: "ObjectStore"
+) -> "PluginRegistry":
+    """Plugins, then the server's own hooks over the core defaults, then an
+    installed application extension, which boots last so a hook it registers
+    is the one that wins."""
     registry = build_registry(settings, engine=engine, object_store=object_store)
     # OTel exporter (off by default). After the registry, because
     #  lets a plugin supply the exporter `OTEL_TRACES_EXPORTER` names.
@@ -358,218 +383,247 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: C901, PLR0912,
     # The same installed set, in the current-state table the rollout
     # view reads (instance audit rows are unreadable past RLS by design).
     await record_plugin_set_boot(engine, registry, component="api")
-    # An installed application extension boots last, after the server's own
-    # hooks are in place, so a hook it registers is the one that wins.
     await boot_api_extension(registry, engine, settings, audit_sink)
     # After the extension's boot, which may have registered the router.
     install_workspace_span_router(registry.workspace_span_router())
-    app.state.registry = registry
-    app.state.settings = settings
+    return registry
 
-    if getattr(app.state, "auth", None) is None:
-        app.state.auth = AuthDeps(
-            db=engine,
-            jwt_secret=resolve_jwt_secret(settings),
-            secure_cookies=settings.env == "prod",
-            object_store=object_store,
-            # The second factor's secret sits under the root key itself, so a
-            # sign-in mid-`rotate-root` needs the previous key to open it.
-            crypto=EnvelopeCrypto(
-                resolve_root_key(settings),
-                previous_root_key=resolve_previous_root_key(settings),
-            ),
-        )
+
+def _auth_deps(settings: Settings, engine: AsyncEngine, object_store: "ObjectStore") -> AuthDeps:
+    return AuthDeps(
+        db=engine,
+        jwt_secret=resolve_jwt_secret(settings),
+        secure_cookies=settings.env == "prod",
+        object_store=object_store,
+        # The second factor's secret sits under the root key itself, so a
+        # sign-in mid-`rotate-root` needs the previous key to open it.
+        crypto=EnvelopeCrypto(
+            resolve_root_key(settings),
+            previous_root_key=resolve_previous_root_key(settings),
+        ),
+    )
+
+
+async def _default_workspace(engine: AsyncEngine, settings: Settings) -> Any:
     try:
         # `tamtree db upgrade` creates the default workspace as the owner;
         # here it is only read (created once outside prod, for dev and tests).
-        workspace_id = await resolve_default_workspace(
+        return await resolve_default_workspace(
             engine, owner_url=settings.database_url, may_create=settings.env != "prod"
         )
     except Exception as exc:  # DB may not be up yet in dev
         logger.warning("default-workspace bootstrap skipped (database unavailable): %s", exc)
-        workspace_id = None
+        return None
+
+
+async def _connect_temporal(settings: Settings) -> tuple[Any, Any]:
+    """The runs and system namespace clients; either is `None` when Temporal
+    is not up yet (dev), with a warning naming what will not work."""
+    from tamtree_engine.temporal import connect
+
+    try:
+        temporal = await connect(
+            settings.temporal_address,
+            settings.temporal_namespace_runs,
+        )
+    except Exception as exc:  # Temporal may not be up yet in dev
+        logger.warning("temporal unavailable at boot; /v1 runs will fail: %s", exc)
+        temporal = None
+    try:
+        temporal_system = await connect(
+            settings.temporal_address,
+            settings.temporal_namespace_system,
+        )
+    except Exception as exc:  # system ns backs KB ingest
+        logger.warning("temporal system ns unavailable; KB ingest will not fire: %s", exc)
+        temporal_system = None
+    return temporal, temporal_system
+
+
+async def _ensure_system_schedules(
+    temporal_system: Any, settings: Settings, engine: AsyncEngine
+) -> None:
+    """Every system schedule, each best-effort like the connect: one that fails
+    logs its name and the rest still run."""
+    from tamtree_server.system_schedules import (
+        ensure_app_image_gc_schedule,
+        ensure_asset_expiry_schedule,
+        ensure_asset_trash_purge_schedule,
+        ensure_binary_gc_schedule,
+        ensure_conversation_queue_sweep_schedule,
+        ensure_digest_sweep_schedule,
+        ensure_guardrail_drift_schedule,
+        ensure_kb_sync_schedule,
+        ensure_online_eval_schedule,
+        ensure_partition_maintenance_schedule,
+        ensure_resume_token_sweep_schedule,
+        ensure_search_reconcile_schedule,
+        ensure_stranded_run_sweep_schedule,
+        ensure_trace_retention_schedule,
+        sync_app_build_schedule,
+        sync_app_runtime_schedule,
+    )
+
+    async def app_runtime() -> None:
+        from tamtree_server.app_runtime import any_workspace_runtime
+
+        await sync_app_runtime_schedule(
+            temporal_system,
+            settings,
+            has_runtimes=lambda: any_workspace_runtime(engine),
+        )
+
+    schedules: list[tuple[str, Callable[[], Awaitable[object]]]] = [
+        ("online-eval", lambda: ensure_online_eval_schedule(temporal_system)),
+        (
+            "binary-gc",
+            lambda: ensure_binary_gc_schedule(
+                temporal_system, ttl_days=settings.binary_gc_ttl_days
+            ),
+        ),
+        ("asset-trash-purge", lambda: ensure_asset_trash_purge_schedule(temporal_system)),
+        ("asset-expiry", lambda: ensure_asset_expiry_schedule(temporal_system)),
+        ("trace-retention", lambda: ensure_trace_retention_schedule(temporal_system)),
+        ("resume-token-sweep", lambda: ensure_resume_token_sweep_schedule(temporal_system)),
+        ("digest-sweep", lambda: ensure_digest_sweep_schedule(temporal_system)),
+        ("partition-maintenance", lambda: ensure_partition_maintenance_schedule(temporal_system)),
+        ("search-reconcile", lambda: ensure_search_reconcile_schedule(temporal_system)),
+        ("guardrail-drift", lambda: ensure_guardrail_drift_schedule(temporal_system)),
+        ("kb-sync", lambda: ensure_kb_sync_schedule(temporal_system)),
+        (
+            "conversation-queue-sweep",
+            lambda: ensure_conversation_queue_sweep_schedule(temporal_system),
+        ),
+        ("stranded-run-sweep", lambda: ensure_stranded_run_sweep_schedule(temporal_system)),
+        # Batch 3. Where runtimes can exist (hosted, an endpoint,
+        # a chart) or a runtime row does, and removed otherwise.
+        # Like the build sweep, every tick is a whole
+        # workflow execution, so a box with no runtimes was paying
+        # ~1,440 a day for nothing. `POST /app-runtime` ensures it
+        # too, so a runtime asked for after boot is reconciled.
+        ("app-runtime", app_runtime),
+        # Batch 6 Pipeline B. Only where a builder is configured,
+        # and removed where one is not: each tick is a whole
+        # workflow execution, not one query, and a box with no
+        # builder can never act on what it finds. The drift this
+        # once avoided is answered by one predicate shared with the
+        # worker's builder, and a test for each branch.
+        ("app-build", lambda: sync_app_build_schedule(temporal_system, settings)),
+        (
+            "app-image-gc",
+            lambda: ensure_app_image_gc_schedule(
+                temporal_system, interval_s=settings.app_image_gc_interval_s
+            ),
+        ),
+    ]
+    for name, ensure in schedules:
+        try:
+            await ensure()
+        except Exception as exc:  # best-effort like the connect
+            logger.warning("%s schedule bootstrap failed: %s", name, exc)
+    # An application extension keeps its schedules beside these.
+    await ensure_extension_schedules(temporal_system)
+
+
+async def _start_v1(
+    app: FastAPI,
+    settings: Settings,
+    *,
+    engine: AsyncEngine,
+    owner_engine: AsyncEngine | None,
+    registry: "PluginRegistry",
+    object_store: "ObjectStore",
+    crypto: EnvelopeCrypto,
+    workspace_id: Any,
+) -> None:
+    """`/v1`'s dependencies: Temporal, the system schedules, the run event
+    stream on Redis, and the Redis-backed rate limits."""
+    from redis.asyncio import BlockingConnectionPool, Redis
+
+    from tamtree_server.events import RedisRunEventStream
+    from tamtree_server.runevents import PersistentRunEventSink
+
+    temporal, temporal_system = await _connect_temporal(settings)
+    if temporal_system is not None:
+        await _ensure_system_schedules(temporal_system, settings, engine)
+
+    app.state.v1 = V1Deps(
+        db=engine,
+        registry=registry,
+        workspace_id=str(workspace_id),
+        temporal=temporal,
+        temporal_system=temporal_system,
+        # Redis stays the live transport; the sink also persists
+        # each lifecycle event to `run_events`, so a finished run's
+        # trace outlives the stream's 24 h TTL. The API's own publish is
+        # the `human_message` reply, which belongs in that trace too.
+        events=PersistentRunEventSink(
+            RedisRunEventStream(
+                Redis(
+                    connection_pool=BlockingConnectionPool.from_url(
+                        settings.redis_url,
+                        max_connections=settings.redis_max_connections,
+                        timeout=settings.redis_pool_timeout_s,
+                    )
+                )
+            ),
+            engine,
+            object_store=object_store,
+        ),
+        object_store=object_store,
+        crypto=crypto,
+        # Only when the operator asked for it. The owner engine is
+        # the one connection that can read `error_reports` at all, so
+        # passing it here is the entire decision — with the flag off no
+        # route has anything to read a traceback with.
+        error_details_db=owner_engine,
+    )
+    if settings.show_error_details:
+        logger.warning(
+            "TAMTREE_SHOW_ERROR_DETAILS is on: failed runs expose their"
+            " traceback to anyone who can open the run page"
+        )
+    # Per-key limit enforcement for the `/v1` gate (fail-open —
+    # the limiter logs and admits if Redis is unreachable).
+    from tamtree_server.ratelimit import KeyRateLimiter
+
+    app.state.rate_limiter = KeyRateLimiter(Redis.from_url(settings.redis_url))
+    # The login throttle and the register limit share one window
+    # across replicas.
+    auth_deps = getattr(app.state, "auth", None)
+    if isinstance(auth_deps, AuthDeps):
+        auth_deps.throttle.attach(Redis.from_url(settings.redis_url))
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Boot in dependency order, one function per subsystem, so a startup
+    failure's traceback names the subsystem that failed."""
+    settings = Settings()
+    engine, owner_engine = _create_engines(settings)
+    await _check_runtime_database(engine, settings)
+    crypto, object_store = _configure_services(settings, engine)
+    registry = await _boot_registry(settings, engine, object_store)
+    app.state.registry = registry
+    app.state.settings = settings
+    if getattr(app.state, "auth", None) is None:
+        app.state.auth = _auth_deps(settings, engine, object_store)
+    workspace_id = await _default_workspace(engine, settings)
     app.state.default_workspace_id = workspace_id
 
     mcp_lifespan = _mcp_lifespan_impl if _mcp_lifespan_impl is not None else _kernel_mcp_lifespan
     async with mcp_lifespan(app):
         if getattr(app.state, "v1", None) is None and workspace_id is not None:
-            from redis.asyncio import BlockingConnectionPool, Redis
-            from tamtree_engine.temporal import connect
-
-            from tamtree_server.events import RedisRunEventStream
-            from tamtree_server.runevents import PersistentRunEventSink
-
-            try:
-                temporal = await connect(
-                    settings.temporal_address,
-                    settings.temporal_namespace_runs,
-                )
-            except Exception as exc:  # Temporal may not be up yet in dev
-                logger.warning("temporal unavailable at boot; /v1 runs will fail: %s", exc)
-                temporal = None
-            try:
-                temporal_system = await connect(
-                    settings.temporal_address,
-                    settings.temporal_namespace_system,
-                )
-            except Exception as exc:  # system ns backs KB ingest
-                logger.warning("temporal system ns unavailable; KB ingest will not fire: %s", exc)
-                temporal_system = None
-            if temporal_system is not None:
-                from tamtree_server.system_schedules import (
-                    ensure_app_image_gc_schedule,
-                    ensure_asset_expiry_schedule,
-                    ensure_asset_trash_purge_schedule,
-                    ensure_binary_gc_schedule,
-                    ensure_conversation_queue_sweep_schedule,
-                    ensure_digest_sweep_schedule,
-                    ensure_guardrail_drift_schedule,
-                    ensure_kb_sync_schedule,
-                    ensure_online_eval_schedule,
-                    ensure_partition_maintenance_schedule,
-                    ensure_resume_token_sweep_schedule,
-                    ensure_search_reconcile_schedule,
-                    ensure_stranded_run_sweep_schedule,
-                    ensure_trace_retention_schedule,
-                    sync_app_build_schedule,
-                    sync_app_runtime_schedule,
-                )
-
-                try:
-                    await ensure_online_eval_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("online-eval schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_binary_gc_schedule(
-                        temporal_system, ttl_days=settings.binary_gc_ttl_days
-                    )
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("binary-gc schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_asset_trash_purge_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("asset-trash-purge schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_asset_expiry_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("asset-expiry schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_trace_retention_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("trace-retention schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_resume_token_sweep_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("resume-token-sweep schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_digest_sweep_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("digest-sweep schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_partition_maintenance_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("partition-maintenance schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_search_reconcile_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("search-reconcile schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_guardrail_drift_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("guardrail-drift schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_kb_sync_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("kb-sync schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_conversation_queue_sweep_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("conversation-queue-sweep schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_stranded_run_sweep_schedule(temporal_system)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("stranded-run-sweep schedule bootstrap failed: %s", exc)
-                try:
-                    # Batch 3. Where runtimes can exist (hosted, an endpoint,
-                    # a chart) or a runtime row does, and removed otherwise.
-                    # Like the build sweep, every tick is a whole
-                    # workflow execution, so a box with no runtimes was paying
-                    # ~1,440 a day for nothing. `POST /app-runtime` ensures it
-                    # too, so a runtime asked for after boot is reconciled.
-                    from tamtree_server.app_runtime import any_workspace_runtime
-
-                    await sync_app_runtime_schedule(
-                        temporal_system,
-                        settings,
-                        has_runtimes=lambda: any_workspace_runtime(engine),
-                    )
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("app-runtime schedule bootstrap failed: %s", exc)
-                try:
-                    # Batch 6 Pipeline B. Only where a builder is configured,
-                    # and removed where one is not: each tick is a whole
-                    # workflow execution, not one query, and a box with no
-                    # builder can never act on what it finds. The drift this
-                    # once avoided is answered by one predicate shared with the
-                    # worker's builder, and a test for each branch.
-                    await sync_app_build_schedule(temporal_system, settings)
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("app-build schedule bootstrap failed: %s", exc)
-                try:
-                    await ensure_app_image_gc_schedule(
-                        temporal_system, interval_s=settings.app_image_gc_interval_s
-                    )
-                except Exception as exc:  # best-effort like the connect above
-                    logger.warning("app-image-gc schedule bootstrap failed: %s", exc)
-                # An application extension keeps its schedules beside these.
-                await ensure_extension_schedules(temporal_system)
-
-            app.state.v1 = V1Deps(
-                db=engine,
+            await _start_v1(
+                app,
+                settings,
+                engine=engine,
+                owner_engine=owner_engine,
                 registry=registry,
-                workspace_id=str(workspace_id),
-                temporal=temporal,
-                temporal_system=temporal_system,
-                # Redis stays the live transport; the sink also persists
-                # each lifecycle event to `run_events`, so a finished run's
-                # trace outlives the stream's 24 h TTL. The API's own publish is
-                # the `human_message` reply, which belongs in that trace too.
-                events=PersistentRunEventSink(
-                    RedisRunEventStream(
-                        Redis(
-                            connection_pool=BlockingConnectionPool.from_url(
-                                settings.redis_url,
-                                max_connections=settings.redis_max_connections,
-                                timeout=settings.redis_pool_timeout_s,
-                            )
-                        )
-                    ),
-                    engine,
-                    object_store=object_store,
-                ),
                 object_store=object_store,
                 crypto=crypto,
-                # Only when the operator asked for it. The owner engine is
-                # the one connection that can read `error_reports` at all, so
-                # passing it here is the entire decision — with the flag off no
-                # route has anything to read a traceback with.
-                error_details_db=owner_engine,
+                workspace_id=workspace_id,
             )
-            if settings.show_error_details:
-                logger.warning(
-                    "TAMTREE_SHOW_ERROR_DETAILS is on: failed runs expose their"
-                    " traceback to anyone who can open the run page"
-                )
-            # Per-key limit enforcement for the `/v1` gate (fail-open —
-            # the limiter logs and admits if Redis is unreachable).
-            from tamtree_server.ratelimit import KeyRateLimiter
-
-            app.state.rate_limiter = KeyRateLimiter(Redis.from_url(settings.redis_url))
-            # The login throttle and the register limit share one window
-            # across replicas.
-            auth_deps = getattr(app.state, "auth", None)
-            if isinstance(auth_deps, AuthDeps):
-                auth_deps.throttle.attach(Redis.from_url(settings.redis_url))
         notification_sweep = _start_notification_sweep(app, engine, registry, settings)
         try:
             yield
@@ -581,23 +635,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # noqa: C901, PLR0912,
         await owner_engine.dispose()
 
 
-def create_app(  # noqa: C901, PLR0915
-    deps: V1Deps | None = None,
-    auth: AuthDeps | None = None,
-    *,
-    cors_origin: str | None = None,
-) -> FastAPI:
-    # The permission catalogue closes before any plugin
-    # loads (plugins load in `lifespan`, after this). The application
-    # extension's permissions, route rows and path parameters go in first.
-    install_extension_authorization()
-    freeze_permissions()
-    app = FastAPI(title="Tamtree", lifespan=lifespan)
-    app.state.v1 = deps
-    app.state.auth = auth
-    if deps is not None:
-        app.state.registry = deps.registry
-
+def _add_ops_routes(app: FastAPI, deps: V1Deps | None) -> None:
     @app.get("/api/health")
     async def health() -> dict[str, str | int]:
         # Quarantined plugins, so monitoring can alert on a boot
@@ -615,6 +653,10 @@ def create_app(  # noqa: C901, PLR0915
 
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
+
+def _include_unmatrixed_routers(app: FastAPI) -> None:
+    """The routers outside the studio authz matrix: `/v1` (API keys), sign-in,
+    and the public ingress routes."""
     app.include_router(v1_router)
     app.include_router(usage_v1_router)  # month-to-date spend for API keys
     app.include_router(assets_v1_router)  # a run's saved assets for API keys
@@ -639,9 +681,11 @@ def create_app(  # noqa: C901, PLR0915
     app.include_router(resume_router)  # Suspended-step callbacks
     app.include_router(widget_runtime_router)  # public embeddable widget runtime
 
-    # Every studio router mounts behind the role x endpoint authz matrix
-    # (`authz.py`) — a session below the route's minimum role gets a 403, and
-    # an /api route missing from the matrix is denied outright (default deny).
+
+def _include_studio_routers(app: FastAPI) -> None:
+    """Every studio router mounts behind the role x endpoint authz matrix
+    (`authz.py`) — a session below the route's minimum role gets a 403, and
+    an /api route missing from the matrix is denied outright (default deny)."""
     studio_routers = [
         studio_router,
         studio_flows_router,
@@ -703,6 +747,9 @@ def create_app(  # noqa: C901, PLR0915
     # Which edition is running: any signed-in member may ask, so it sits outside
     # the role matrix beside `/api/auth/me`.
     app.include_router(edition_router)
+
+
+def _include_extension_routes(app: FastAPI) -> None:
     # Routes an application extension contributes mount under `/api/x/{name}`,
     # behind the same gate: each needs a row in the extension's
     # `authorization()`, or it is refused. None when no extension is installed.
@@ -729,6 +776,10 @@ def create_app(  # noqa: C901, PLR0915
             f"{api_prefix}/openapi.json", extension_openapi_document, include_in_schema=False
         )
 
+
+def _add_middleware(app: FastAPI, cors_origin: str | None) -> None:
+    """In the order they must wrap: each one added later sits outside the
+    ones before it."""
     # Audit sweep: one audit_log row per mutating /api request (+);
     # registered before csrf_guard so the CSRF 403 (no session
     # context resolved yet) never reaches it.
@@ -797,6 +848,8 @@ def create_app(  # noqa: C901, PLR0915
 
     _add_security_headers(app)  # outermost: every response, errors included
 
+
+def _add_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
         return exc.response()
@@ -822,6 +875,30 @@ def create_app(  # noqa: C901, PLR0915
 
     app.add_exception_handler(DBAPIError, _malformed_value_handler)
 
+
+def create_app(
+    deps: V1Deps | None = None,
+    auth: AuthDeps | None = None,
+    *,
+    cors_origin: str | None = None,
+) -> FastAPI:
+    # The permission catalogue closes before any plugin
+    # loads (plugins load in `lifespan`, after this). The application
+    # extension's permissions, route rows and path parameters go in first.
+    install_extension_authorization()
+    freeze_permissions()
+    app = FastAPI(title="Tamtree", lifespan=lifespan)
+    app.state.v1 = deps
+    app.state.auth = auth
+    if deps is not None:
+        app.state.registry = deps.registry
+
+    _add_ops_routes(app, deps)
+    _include_unmatrixed_routers(app)
+    _include_studio_routers(app)
+    _include_extension_routes(app)
+    _add_middleware(app, cors_origin)
+    _add_exception_handlers(app)
     _mount_widget(app)  # widget bundle + iframe page, before the SPA catch-all
     _mount_spa(app)  # last: the SPA catch-all must lose to every route above
     return app

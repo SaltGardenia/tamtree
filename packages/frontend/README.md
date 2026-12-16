@@ -8,8 +8,11 @@ for editing surfaces, Radix UI primitives.
 
 ## What's here
 
-- `src/pages/` — one file per route (`AgentsPage.tsx`, `AgentDetailPage.tsx`,
-  …), flat rather than nested by folder.
+- `src/pages/` — one file per route. A feature with several pages has its own
+  folder, matching `components/`: `agents/AgentsPage.tsx`,
+  `agents/AgentDetailPage.tsx`, and so on. A single-page feature stays at the
+  top. `scripts/check_folder_size.py` caps the top level, so a new feature's
+  pages go in a folder.
 - `src/components/` — `ui/` is the shared design-system library (50 modules)
   and the single import surface: `import { Button, Badge } from
   '../components/ui'`, never a deep path. Everything else is a feature folder

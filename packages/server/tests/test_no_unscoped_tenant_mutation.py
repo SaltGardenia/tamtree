@@ -27,9 +27,10 @@ import tamtree_server
 SERVER_ROOT = Path(tamtree_server.__file__).parent
 MIGRATIONS = SERVER_ROOT / "migrations" / "versions"
 
-# The frozen known-good set (module basename, tenant table). Seeded from a full
-# sweep on 2026-07-21. Adding an entry is a conscious act — the reviewer confirms
-# the new mutation runs inside a workspace-scoped transaction.
+# The frozen known-good set (module path under `tamtree_server/`, tenant table).
+# Seeded from a full sweep on 2026-07-21. Adding an entry is a conscious act —
+# the reviewer confirms the new mutation runs inside a workspace-scoped
+# transaction.
 KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
     {
         ("agents_api.py", "agents"),
@@ -76,13 +77,13 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # workflow-promote: promote-mode updates of an existing flow,
         # eval suite or knowledge base, inside `install_template_package`'s
         # workspace-scoped transaction; all three tables have FORCE RLS.
-        ("template_io.py", "eval_suites"),
-        ("template_io.py", "flows"),
-        ("template_io.py", "knowledge_bases"),
-        ("template_io.py", "agents"),
-        ("template_io.py", "personas"),
-        ("template_io.py", "policies"),
-        ("template_io.py", "skills"),
+        ("templates/install.py", "eval_suites"),
+        ("templates/install.py", "flows"),
+        ("templates/install.py", "knowledge_bases"),
+        ("templates/install.py", "agents"),
+        ("templates/install.py", "personas"),
+        ("templates/install.py", "policies"),
+        ("templates/install.py", "skills"),
         ("tools_api.py", "mcp_servers"),
         ("tools_api.py", "tools"),
         ("triggers.py", "triggers"),
@@ -155,7 +156,9 @@ def _rls_only_mutations() -> dict[tuple[str, str], str]:
                 continue
             for table in _MUTATION.findall(sql):
                 if table in tenant:
-                    found.setdefault((py.name, table), " ".join(sql.split()))
+                    found.setdefault(
+                        (py.relative_to(SERVER_ROOT).as_posix(), table), " ".join(sql.split())
+                    )
     return found
 
 

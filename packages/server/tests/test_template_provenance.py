@@ -13,7 +13,7 @@ them):
 - a failing (re)install rolls back the provenance rows with everything else
   (the `0035` guarantee, re-asserted for the new tables);
 - an imported skill's `skill_source_refs.source_name` is the package name
-  (the `template_io.py:1101` one-liner);
+  (the `upsert_source_ref` call in `templates/install.py:_install_skills`);
 - `GET /api/templates/installs` / `installs/{id}`: shapes, resource
   `display_name`/`exists`, tombstone on a deleted resource, 404 on an unknown
   id, RLS through the route (not just the table);
