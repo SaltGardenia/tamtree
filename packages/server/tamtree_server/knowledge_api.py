@@ -59,6 +59,7 @@ from tamtree_server.knowledge_retrieval import (
     KnowledgeRetrievalService,
     UnknownKnowledgeProviderError,
 )
+from tamtree_server.sql_parts import set_clause
 from tamtree_server.store_health import (
     StoreHealthOut,
     check_store_health,
@@ -407,6 +408,20 @@ class KbUpdate(BaseModel):
     prep: PrepIn | None = None
     #: Replaces a draft's saved wizard state. Refused on a published base.
     draft: dict[str, object] | None = None
+
+
+# The `knowledge_bases` columns `update_kb` may set: every patchable field, and
+# the three it derives (the backing's store, and the embedding it resets).
+_KB_UPDATE_COLUMNS = frozenset(KbUpdate.model_fields) | {"vector_store", "embed_dim", "embed_model"}
+_KB_JSONB_COLUMNS = (
+    "retriever_filters",
+    "prep",
+    "provider_config",
+    "pipeline",
+    "query_pipeline",
+    "draft",
+)
+_DOC_UPDATE_COLUMNS = ("title", "tags")
 
 
 class KbOut(BaseModel):
@@ -788,21 +803,7 @@ async def update_kb(kb_id: str, body: KbUpdate, ctx: WorkspaceDep, deps: DepsDep
             if "prep" in fields:
                 fields["prep"] = json.dumps(fields["prep"])
 
-            _JSONB_FIELDS = (
-                "retriever_filters",
-                "prep",
-                "provider_config",
-                "pipeline",
-                "query_pipeline",
-                "draft",
-            )
-
-            def _assign(key: str) -> str:
-                return (
-                    f"{key} = CAST(:{key} AS jsonb)" if key in _JSONB_FIELDS else f"{key} = :{key}"
-                )
-
-            assignments = ", ".join(_assign(key) for key in fields)
+            assignments = set_clause(fields, _KB_UPDATE_COLUMNS, jsonb=_KB_JSONB_COLUMNS)
             try:
                 await conn.execute(
                     text(
@@ -2002,10 +2003,7 @@ async def update_document(
         fields["tags"] = _json(_clean_tags(body.tags))
     async with _tx(deps, ctx.workspace_id) as conn:
         if fields:
-            assignments = ", ".join(
-                "tags = CAST(:tags AS jsonb)" if key == "tags" else f"{key} = :{key}"
-                for key in fields
-            )
+            assignments = set_clause(fields, _DOC_UPDATE_COLUMNS, jsonb=("tags",))
             result = await conn.execute(
                 text(
                     f"UPDATE kb_documents SET {assignments}, updated_at = now()"
