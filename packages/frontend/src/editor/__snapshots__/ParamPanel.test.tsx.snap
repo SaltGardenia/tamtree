@@ -198,7 +198,7 @@ exports[`ParamPanel field rendering > renders the code field 1`] = `
                 >
                   <svg
                     aria-hidden="true"
-                    class="lucide lucide-text-wrap size-3.5"
+                    class="lucide lucide-text-wrap lucide-wrap-text size-3.5"
                     fill="none"
                     height="24"
                     stroke="currentColor"
@@ -236,7 +236,7 @@ exports[`ParamPanel field rendering > renders the code field 1`] = `
                 >
                   <svg
                     aria-hidden="true"
-                    class="lucide lucide-code-xml size-3.5"
+                    class="lucide lucide-code-xml lucide-code-2 size-3.5"
                     fill="none"
                     height="24"
                     stroke="currentColor"
