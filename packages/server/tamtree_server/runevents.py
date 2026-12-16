@@ -14,7 +14,7 @@ The live stream and the run itself are unaffected.
 
 **Replay-safe.** Every `publish` call site is inside a Temporal activity
 or an HTTP handler — never a workflow body — so nothing here touches workflow
-history. Verified against `activities/pipeline.py`, `activities/guardrails.py`
+history. Verified against `activities/pipeline/`, `activities/guardrails.py`
 and `v1.py`; `workflows.py` never publishes.
 
 **Token deltas are never persisted**: they are best-effort pub/sub

@@ -3885,7 +3885,7 @@ async def _run_node_outputs(
 ) -> dict[str, dict[str, Any]]:
     """One run's stored step outputs, `node_id -> {port: [raw item, …]}`.
 
-    The same documents `_load_node_items` (`activities/pipeline.py`) reads to
+    The same documents `_load_node_items` (`activities/pipeline/base.py`) reads to
     build a real run's `$node()` scope, fetched the way every other editor read
     of a step output does it: the ref out of `run_steps` inside the transaction,
     the document out of the object store outside it.
