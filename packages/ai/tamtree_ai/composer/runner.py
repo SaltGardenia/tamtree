@@ -62,7 +62,7 @@ from tamtree_ai.providers.models import ModelProfile
 if TYPE_CHECKING:
     from langchain_core.language_models import BaseChatModel
 
-    from tamtree_ai.crew.harness import ObjectStore, ProfileSource
+    from tamtree_ai.crew.seams import ObjectStore, ProfileSource
 
 __all__ = [
     "COMPOSER_INPUT_KEY",

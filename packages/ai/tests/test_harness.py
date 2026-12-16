@@ -24,13 +24,10 @@ from langchain_core.outputs import ChatResult
 from langchain_core.tools import BaseTool
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BaseModel, Field, PrivateAttr
+from tamtree_ai.crew.config import CrewConfig, crew_config_from_flow
 from tamtree_ai.crew.events import usage_from_message
-from tamtree_ai.crew.harness import (
-    CrewConfig,
-    CrewSegmentRunner,
-    _drop_unavailable_builtins,
-    crew_config_from_flow,
-)
+from tamtree_ai.crew.harness import CrewSegmentRunner
+from tamtree_ai.crew.runtime_tools import _drop_unavailable_builtins
 from tamtree_ai.providers.chat_model import TamtreeChatModel
 from tamtree_ai.providers.models import ModelProfile, build_router
 from tamtree_ai.testing import provider_errors
@@ -353,7 +350,7 @@ async def _run_parked_tool(
     """`CrewActivities.run_tool`, in-test: one parked call through the
     runner's own `ToolRuntime`, resumed with what the activity returns. A
     failure the workflow turns into a result is one here too."""
-    from tamtree_ai.crew.harness import _CrewBinaryPutter
+    from tamtree_ai.crew.runtime_tools import _CrewBinaryPutter
     from tamtree_kernel.tools import accepts_binary_store
     from tamtree_plugin_sdk import ToolLimits, ToolSpec
 
@@ -1352,7 +1349,7 @@ async def test_a_segment_that_reports_no_tokens_is_recorded_and_warned_about(
 
     model = _NoUsageModel(responses=[AIMessage(content="No usage from me.")])
     runner, _ = _runner(model, crew_flow())
-    with caplog.at_level(logging.WARNING, logger="tamtree_ai.crew.harness"):
+    with caplog.at_level(logging.WARNING, logger="tamtree_ai.crew.segment"):
         result = await runner.run_segment(_segment(), heartbeat=_noop_heartbeat)
 
     step = next(s for s in result["steps"] if s["node_type"] == "crew.usage")
@@ -1520,7 +1517,7 @@ async def test_a_member_that_reports_no_tokens_is_recorded_and_warned_about(
 
     model = _NoUsageModel(responses=_delegating_model().responses)
     runner, _ = _runner(model, _member_flow())
-    with caplog.at_level(logging.WARNING, logger="tamtree_ai.crew.harness"):
+    with caplog.at_level(logging.WARNING, logger="tamtree_ai.crew.segment"):
         result = await _drive(runner, _segment(), heartbeat=_noop_heartbeat)
 
     member = _usage_steps(result)[_MEMBER_USAGE]
@@ -2256,7 +2253,8 @@ async def test_scratch_files_persist_to_the_object_store() -> None:
 async def test_runtime_tool_shim_uses_the_idempotency_key_contract() -> None:
     """Attached tools execute only through the ToolRuntime, keyed
     `"{run_id}:{turn}:{tool_call_id}"`."""
-    from tamtree_ai.crew.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.tools import ToolResult, ToolSpec
 
     class SpyRuntime:
@@ -2298,7 +2296,8 @@ async def test_runtime_tool_advertises_the_catalog_schema_to_the_provider() -> N
     that rebuild copies annotations while discarding field metadata. So the test
     is on the rebuilt schema: the tool's real field names must survive it, and
     `tool_call_id` must not appear in what the model is asked to fill in."""
-    from tamtree_ai.crew.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.tools import ToolSpec
 
     schema = {
@@ -2330,7 +2329,8 @@ async def test_runtime_tool_advertises_the_catalog_schema_to_the_provider() -> N
 async def test_runtime_tool_without_a_synced_schema_stays_open() -> None:
     """A `native` tool declares no schema anywhere, so the envelope stays an
     open object -- the pre-1.33 behavior, unchanged."""
-    from tamtree_ai.crew.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.tools import ToolSpec
 
     tool = runtime_tool(
@@ -2372,7 +2372,8 @@ async def test_runtime_tool_collects_binary_refs_from_tool(tmp_path: Any) -> Non
     """A tool that writes binary through the passed `binary_store`
     lands its bytes under `ws/{ws}/runs/{run}/binary/…` and the ref is
     collected into the segment's shared `binary_sink` (refs only)."""
-    from tamtree_ai.crew.harness import _TurnClock, runtime_tool
+    from tamtree_ai.crew.citations import _TurnClock
+    from tamtree_ai.crew.runtime_tools import runtime_tool
     from tamtree_plugin_sdk.items import BinaryRef
     from tamtree_plugin_sdk.tools import BinaryPutter, ToolResult, ToolSpec
 
@@ -3983,7 +3984,7 @@ async def test_without_simulate_side_effecting_tool_executes_for_real() -> None:
 
 
 def test_attachment_block_image_becomes_data_url() -> None:
-    from tamtree_ai.crew.harness import _attachment_block
+    from tamtree_ai.crew.base import _attachment_block
 
     block = _attachment_block(
         {"name": "shot.png", "content_type": "image/png", "size": 3, "key": "k"}, b"PNG"
@@ -3993,7 +3994,7 @@ def test_attachment_block_image_becomes_data_url() -> None:
 
 
 def test_attachment_block_text_is_inlined() -> None:
-    from tamtree_ai.crew.harness import _attachment_block
+    from tamtree_ai.crew.base import _attachment_block
 
     block = _attachment_block(
         {"name": "note.txt", "content_type": "text/plain", "size": 5, "key": "k"}, b"hello"
@@ -4004,7 +4005,7 @@ def test_attachment_block_text_is_inlined() -> None:
 
 
 def test_attachment_block_pdf_and_missing_bytes_degrade_to_named_ref() -> None:
-    from tamtree_ai.crew.harness import _attachment_block
+    from tamtree_ai.crew.base import _attachment_block
 
     pdf = _attachment_block(
         {"name": "doc.pdf", "content_type": "application/pdf", "size": 9, "key": "k"}, b"%PDF-1.7 "
@@ -6517,7 +6518,7 @@ def _factory_of(model: BaseChatModel) -> Callable[[dict[str, Any]], BaseChatMode
 async def test_a_step_prunes_its_thread_and_calls_under_the_shared_limit() -> None:
     """Each step keeps its thread to `CHECKPOINTS_KEPT`.: its
     model calls count against the shared per-key limit."""
-    from tamtree_ai.crew.harness import CHECKPOINTS_KEPT
+    from tamtree_ai.crew.seams import CHECKPOINTS_KEPT
 
     limiter = object()
     model = _LimitSeeingModel(responses=[AIMessage(content="All done.")], seen=[])
@@ -6750,7 +6751,7 @@ async def test_an_answers_citation_markers_resolve_to_the_passages_it_was_shown(
 
 
 def test_the_citation_book_keeps_first_numbers_and_ignores_unknown_markers() -> None:
-    from tamtree_ai.crew.harness import CitationBook
+    from tamtree_ai.crew.citations import CitationBook
 
     book = CitationBook()
     first = book.number({"chunks": [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}]})
@@ -6762,7 +6763,7 @@ def test_the_citation_book_keeps_first_numbers_and_ignores_unknown_markers() -> 
 
 def test_recent_turns_reads_text_and_skips_tools() -> None:
     from langchain_core.messages import HumanMessage, ToolMessage
-    from tamtree_ai.crew.harness import recent_turns
+    from tamtree_ai.crew.runtime_tools import recent_turns
 
     state = {
         "messages": [
@@ -6900,7 +6901,7 @@ def test_the_citation_book_carries_numbers_across_steps() -> None:
     thread's tool messages. Numbers go on from the highest seen, and a passage
     already numbered keeps its number."""
     from langchain_core.messages import ToolMessage
-    from tamtree_ai.crew.harness import CitationBook
+    from tamtree_ai.crew.citations import CitationBook
 
     earlier = ToolMessage(
         content=json.dumps(

@@ -46,7 +46,8 @@ from psycopg_pool import AsyncConnectionPool
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from tamtree_ai.crew.checkpointer import TenantCheckpointer
-from tamtree_ai.crew.harness import CHECKPOINTS_KEPT, CrewSegmentRunner
+from tamtree_ai.crew.harness import CrewSegmentRunner
+from tamtree_ai.crew.seams import CHECKPOINTS_KEPT
 from tamtree_ai.providers.rate_limits import admit_call
 from tamtree_engine import (
     TQ_CREW,

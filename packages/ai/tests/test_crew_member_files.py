@@ -19,7 +19,7 @@ from langchain_core.messages import AIMessage, BaseMessage, SystemMessage, ToolM
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 from tamtree_ai.crew.fsbackend import crew_fs_key, crew_member_fs_key
-from tamtree_ai.crew.harness import TOOL_RESULT_EVICT_TOKENS
+from tamtree_ai.crew.runtime_tools import TOOL_RESULT_EVICT_TOKENS
 from tamtree_engine.stores import crew_member_fs_key as engine_member_fs_key
 from tests.test_harness import (
     _noop_heartbeat,
