@@ -38,10 +38,11 @@ describe('AskDrawer', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Ask about Tamtree' });
     expect(dialog.getAttribute('aria-modal')).toBe('false'); // non-modal's contract
+    const box = (await screen.findByRole('textbox', { name: 'Your question' })) as HTMLElement & {
+      editor: { getText: () => string };
+    };
     expect(screen.getByText('About: Trust summary, last 7 days')).toBeTruthy();
-    expect(
-      ((await screen.findByRole('textbox', { name: 'Your question' })) as HTMLTextAreaElement).value,
-    ).toBe('Go through my policies');
+    expect(box.editor.getText()).toBe('Go through my policies');
   });
 
   it('closes on Escape', () => {
@@ -79,7 +80,9 @@ describe('AskDrawer', () => {
     expect(document.activeElement).toBe(opener);
 
     fireEvent.click(opener);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+    expect(
+      screen.getByRole('dialog', { name: 'Ask about Tamtree' }).contains(document.activeElement),
+    ).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(document.activeElement).toBe(opener);

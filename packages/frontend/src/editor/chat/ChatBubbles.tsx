@@ -3,6 +3,7 @@
  * styled to match demo/v2.0 crew-editor.html.
  */
 
+import { Check, Copy, Pencil, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Markdown } from '../../components/templates/ReadmeMarkdown';
@@ -18,7 +19,18 @@ import type {
   UsageState,
 } from '../run';
 
-export function UserBubble({ content }: { content: string }) {
+/** `panel`: the editor's Try-it chat. `ask`: the Ask drawer, styled as a
+ *  chat app (soft question bubble, unboxed answer, message actions). */
+export type ChatVariant = 'panel' | 'ask';
+
+export function UserBubble({ content, variant = 'panel' }: { content: string; variant?: ChatVariant }) {
+  if (variant === 'ask') {
+    return (
+      <div className="ask-msg max-w-[85%] self-end break-words rounded-[20px] rounded-br-md bg-brand-soft px-4 py-2.5 text-[15px] leading-relaxed text-ink">
+        <Markdown source={content} />
+      </div>
+    );
+  }
   return (
     <div className="max-w-[78%] self-end rounded rounded-br-[4px] bg-brand px-3.5 py-2.5 text-sm leading-[1.55] text-white">
       {content}
@@ -47,17 +59,26 @@ export function AssistantBubble({
   content,
   streaming,
   citations,
+  variant = 'panel',
 }: {
   content: string;
   streaming?: boolean;
   citations?: AnswerCitation[];
+  variant?: ChatVariant;
 }) {
   // A crew's answer is usually a markdown report (headings, tables, lists).
   // `Markdown` builds elements from a closed AST, never an HTML string, so a
   // model's output can't put markup on the page.: cited
   // `[n]` markers in its text become superscripts naming their source.
   const bubble = (
-    <div className="min-w-0 max-w-[78%] self-start rounded rounded-bl-[4px] border border-line bg-surface px-3.5 py-2.5 text-sm leading-[1.55] text-ink">
+    <div
+      className={cn(
+        'min-w-0 self-start text-ink',
+        variant === 'ask'
+          ? 'ask-msg w-full text-[15px] leading-relaxed'
+          : 'max-w-[78%] rounded rounded-bl-[4px] border border-line bg-surface px-3.5 py-2.5 text-sm leading-[1.55]',
+      )}
+    >
       <Markdown
         source={content}
         renderText={
@@ -69,7 +90,7 @@ export function AssistantBubble({
   );
   if (!citations?.length) return bubble;
   return (
-    <div className="flex max-w-[78%] flex-col gap-1 self-start">
+    <div className={cn('flex flex-col gap-1 self-start', variant === 'ask' ? 'w-full' : 'max-w-[78%]')}>
       {bubble}
       <details className="px-1 text-xs text-ink-2">
         <summary className="cursor-pointer">
@@ -257,6 +278,89 @@ export function MemberActivityLine({ member, tool }: { member: string; tool: str
         'is working…'
       )}
     </TraceBubble>
+  );
+}
+
+/** One line per member: two open delegations to the same member (a lead that
+ *  delegated twice in one step) read as one, and the most specific state wins
+ *  ("is calling X" over "is working…"). */
+export function memberActivity(items: ChatItem[]): { member: string; tool: string | null }[] {
+  const byMember = new Map<string, string | null>();
+  for (const { member, tool } of openDelegations(items)) {
+    byMember.set(member, byMember.get(member) ?? tool);
+  }
+  return [...byMember].map(([member, tool]) => ({ member, tool }));
+}
+
+/** Ask's mark beside each answer. */
+export function AskAvatar() {
+  return (
+    <span
+      aria-hidden
+      className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"
+    >
+      <Sparkles className="size-3.5" />
+    </span>
+  );
+}
+
+/** Three dots that say Ask is on it; `label` names who and what. */
+export function AskThinking({ label }: { label: string }) {
+  return (
+    <div className="ask-msg flex items-center gap-3 self-start" role="status" aria-live="polite">
+      <AskAvatar />
+      <span className="flex items-center gap-2 text-sm text-ink-3">
+        <span className="ask-dots" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </span>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function activityLabel({ member, tool }: { member: string; tool: string | null }): string {
+  return tool ? `${member} is using ${tool}…` : `${member} is working on it…`;
+}
+
+/** Copy (and, on your last question, Edit) under a message; shown on hover or
+ *  focus, always on touch screens. */
+function MessageActions({
+  content,
+  align,
+  onEdit,
+}: {
+  content: string;
+  align: 'start' | 'end';
+  onEdit?: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(content).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
+  const button =
+    'inline-flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-hover hover:text-ink focus-visible:opacity-100';
+  return (
+    <div
+      className={cn(
+        'flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+        align === 'end' ? 'self-end' : 'self-start pl-10',
+      )}
+    >
+      <button type="button" className={button} aria-label={copied ? 'Copied' : 'Copy'} title="Copy" onClick={copy}>
+        {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+      </button>
+      {onEdit && (
+        <button type="button" className={button} aria-label="Edit" title="Edit (↑)" onClick={onEdit}>
+          <Pencil className="size-3.5" aria-hidden />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -707,6 +811,9 @@ export function ChatMessageList({
   onSelectNode,
   onRetry,
   retrying,
+  variant = 'panel',
+  onEditLast,
+  thinking = false,
 }: {
   items: ChatItem[];
   /** Makes open-item chips actionable. Absent for every other panel,
@@ -715,6 +822,12 @@ export function ChatMessageList({
   /** Answer delivery: shown on the last item when it is a failed banner. */
   onRetry?: () => void;
   retrying?: boolean;
+  variant?: ChatVariant;
+  /** `ask` only: Edit on the person's last question hands its text back. */
+  onEditLast?: (content: string) => void;
+  /** `ask` only: a turn is running, so show who is working (or that Ask is
+   *  thinking) until the answer starts to stream. */
+  thinking?: boolean;
 }) {
   const [showTrace, setShowTrace] = useState(false);
   const hiddenCount = items.filter(isTraceItem).length;
@@ -726,14 +839,21 @@ export function ChatMessageList({
   const visible = (
     showTrace ? shown : shown.filter((item) => !isTraceItem(item) || item === firstSkipped)
   ).filter((item) => !answerBubbles.has(item.id));
+  const ask = variant === 'ask';
+  const lastUserId = ask ? [...items].reverse().find((item) => item.type === 'user')?.id : undefined;
+  const streamingAnswer = items.some((item) => item.type === 'assistant' && item.streaming);
+  const activity = ask ? memberActivity(items) : openDelegations(items);
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className={cn('flex flex-col', ask ? 'gap-4' : 'gap-2.5')}>
       {hiddenCount > 0 && (
         <button
           type="button"
           onClick={() => setShowTrace((was) => !was)}
-          className="self-start text-xs font-medium text-ink-3 hover:text-ink hover:underline"
+          className={cn(
+            'self-start text-xs font-medium text-ink-3 hover:text-ink hover:underline',
+            ask && 'rounded-full border border-line px-2.5 py-1 hover:no-underline',
+          )}
         >
           {showTrace ? 'Hide trace' : `Show trace (${hiddenCount} step${hiddenCount === 1 ? '' : 's'})`}
         </button>
@@ -741,6 +861,20 @@ export function ChatMessageList({
       {collapseRepeatedChecks(visible).map(({ item, count, detail }) => {
         switch (item.type) {
           case 'user':
+            if (ask) {
+              return (
+                <div key={item.id} className="group flex flex-col gap-1">
+                  <UserBubble content={item.content} variant="ask" />
+                  <MessageActions
+                    content={item.content}
+                    align="end"
+                    onEdit={
+                      item.id === lastUserId && onEditLast ? () => onEditLast(item.content) : undefined
+                    }
+                  />
+                </div>
+              );
+            }
             return <UserBubble key={item.id} content={item.content} />;
           case 'question':
             // While it is open, the live banner under the list asks it.
@@ -759,6 +893,22 @@ export function ChatMessageList({
               />
             );
           case 'assistant':
+            if (ask) {
+              return (
+                <div key={item.id} className="group flex flex-col gap-1">
+                  <div className="flex gap-3">
+                    <AskAvatar />
+                    <AssistantBubble
+                      content={item.content}
+                      streaming={item.streaming}
+                      citations={item.citations}
+                      variant="ask"
+                    />
+                  </div>
+                  {!item.streaming && <MessageActions content={item.content} align="start" />}
+                </div>
+              );
+            }
             return (
               <AssistantBubble
                 key={item.id}
@@ -820,9 +970,17 @@ export function ChatMessageList({
             return null;
         }
       })}
-      {openDelegations(items).map((activity, index) => (
-        <MemberActivityLine key={`${activity.member}-${index}`} {...activity} />
-      ))}
+      {ask
+        ? thinking &&
+          !streamingAnswer &&
+          (activity.length ? (
+            activity.map((line) => <AskThinking key={line.member} label={activityLabel(line)} />)
+          ) : (
+            <AskThinking label="Thinking…" />
+          ))
+        : activity.map((line, index) => (
+            <MemberActivityLine key={`${line.member}-${index}`} {...line} />
+          ))}
     </div>
   );
 }

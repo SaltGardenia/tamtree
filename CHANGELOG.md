@@ -29,6 +29,16 @@ section as the GitHub Release notes (see `RELEASING.md`).
   model is missing, or a budget ran out, Ask shows what happened with a link to
   **Models** or **Budgets** and a **Retry** button. While a turn runs, the send
   button becomes **Stop** (when the box is empty) and cancels the run.
+- **Ask looks and works like a chat app.** Your questions show as soft
+  bubbles and answers as plain text beside Ask's mark, with **Copy** under each
+  message and **Edit** under your last question (or press ↑ in an empty box).
+  The topic list is a menu under the topic's title, with search and topics
+  grouped by day, next to **New chat**. The typing box grows as you write,
+  formats markdown as you type (bold, italics, code, lists; **Aa** shows the
+  buttons), and has Send and Stop inside it. Enter sends, Shift+Enter adds a
+  line. Starter questions send straight away. While Ask works you see who is
+  on it, once per agent. The thread stays where you are when you scroll up, with
+  a button to jump back down. Press ⌘J (Ctrl+J) to open or close Ask.
 - **Crew members can remember their earlier work.** A crew's lead has a new
   setting, **Members remember**: *Nothing* (the default, as before) or
   *Their earlier work in this crew*, which gives each member one ongoing

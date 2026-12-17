@@ -802,6 +802,21 @@ export function AppShell() {
   const [requestedMode, setRequestedMode] = useState<ShellMode | null>(null);
   /* The route decides unless the page on it says otherwise. */
   const shellMode = requestedMode ?? routeShellMode(location.pathname);
+  /* ⌘J / Ctrl-J toggles Ask wherever its bubble shows (⌘K is search). */
+  useEffect(() => {
+    if (shellMode !== 'full') return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'j') {
+        event.preventDefault();
+        setAskOpen((open) => {
+          if (!open) setAskRequest(undefined);
+          return !open;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shellMode]);
   const railCollapsed = shellMode === 'editor';
   const showRail = shellMode !== 'focus';
   const showHeader = shellMode === 'full';

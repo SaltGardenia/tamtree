@@ -37,15 +37,17 @@ test('Ask opens from the corner and keeps its topics', async ({ page }) => {
   const topic = `What can you do? ${Date.now()}`;
   await box.fill(topic);
   await box.press('Enter');
-  await expect(drawer.getByText(topic)).toBeVisible();
-  await expect(drawer.getByRole('combobox', { name: 'Topic' })).toContainText(topic.slice(0, 20), {
+  await expect(drawer.locator('.ask-msg').getByText(topic)).toBeVisible();
+  await expect(drawer.getByRole('button', { name: /^Topic:/ })).toContainText(topic.slice(0, 20), {
     timeout: 30_000,
   });
   await page.screenshot({ path: `${SHOTS}/ask-drawer.png` });
 
   await page.reload();
   await page.getByRole('button', { name: 'Open Ask' }).click();
-  await expect(page.getByRole('dialog', { name: 'Ask about Tamtree' }).getByText(topic)).toBeVisible({
+  await expect(
+    page.getByRole('dialog', { name: 'Ask about Tamtree' }).locator('.ask-msg').getByText(topic),
+  ).toBeVisible({
     timeout: 30_000,
   });
 

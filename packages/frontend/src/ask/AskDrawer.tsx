@@ -84,29 +84,33 @@ export function AskDrawer({ isOpen, onClose, request, page }: AskDrawerProps) {
         role="dialog"
         aria-modal="false"
         aria-label="Ask about Tamtree"
-        className="fixed inset-y-0 right-0 z-[70] flex w-[min(486px,100vw)] flex-col border-l border-line-2 bg-surface shadow-pop animate-[slideInRight_250ms_ease_forwards]"
+        className="fixed inset-y-0 right-0 z-[70] flex w-[min(520px,100vw)] flex-col border-l border-line-2 bg-surface shadow-pop animate-[slideInRight_250ms_ease_forwards]"
       >
-        {/* Decision 0a: glass on floating layers only — here, just the header. */}
-        <div className="glass flex items-start gap-2.5 border-b border-line px-4 py-3.5">
-          <Sparkles className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand" aria-hidden />
-          <div className="min-w-0 flex-1 text-base font-semibold text-ink">Ask</div>
-          <button
-            type="button"
-            aria-label="Close"
-            className="shrink-0 rounded-full p-1.5 text-ink-3 hover:bg-hover hover:text-ink"
-            onClick={onClose}
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
-        {request?.context && (
-          <p className="mx-4 mt-3 inline-flex self-start rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-ink">
-            About: {request.context}
-          </p>
-        )}
-        <Suspense fallback={<div className="flex-1 p-4 text-sm text-ink-3">Opening Ask…</div>}>
+        {/* The chat owns the header (topic, New chat, Close); while its chunk
+            loads, a bare close button keeps the drawer escapable. */}
+        <Suspense
+          fallback={
+            <div className="flex flex-1 flex-col">
+              <div className="flex items-center gap-2.5 border-b border-line px-4 py-3.5">
+                <Sparkles className="size-[18px] text-brand" aria-hidden />
+                <span className="flex-1 text-[15px] font-semibold text-ink">Ask</span>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  className="rounded-lg p-1.5 text-ink-3 hover:bg-hover hover:text-ink"
+                  onClick={onClose}
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+              <p className="p-4 text-sm text-ink-3">Opening Ask…</p>
+            </div>
+          }
+        >
           <AskChat
             question={request?.question}
+            context={request?.context}
+            onClose={onClose}
             page={page ? { path: page.path, title: request?.context ?? page.title } : undefined}
           />
         </Suspense>

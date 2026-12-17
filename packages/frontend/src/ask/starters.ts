@@ -5,8 +5,10 @@ import type { PageHint, RosterAgent } from '../lib/assistant';
 
 export interface Starter {
   label: string;
-  /** What lands in the composer. */
+  /** What is sent when the chip is picked. */
   text: string;
+  /** Which icon the chip shows. */
+  icon: 'run' | 'failed' | 'flow' | 'changes' | 'attention' | 'help';
 }
 
 const RECENT_KEY = 'tamtree.ask.recent-agents';
@@ -19,10 +21,12 @@ function pageStarters(page: PageHint | undefined): Starter[] {
     return [
       {
         label: 'Explain this run',
+        icon: 'run',
         text: `Explain this run${name}: what happened, and why?`,
       },
       {
         label: 'Why did it fail?',
+        icon: 'failed',
         text: `If this run${name} failed, what is the cause and the fix?`,
       },
     ];
@@ -31,10 +35,12 @@ function pageStarters(page: PageHint | undefined): Starter[] {
     return [
       {
         label: 'What does this flow do?',
+        icon: 'flow',
         text: `What does this flow${name} do, step by step?`,
       },
       {
         label: 'What changed lately?',
+        icon: 'changes',
         text: `What changed in this flow${name} recently?`,
       },
     ];
@@ -42,10 +48,12 @@ function pageStarters(page: PageHint | undefined): Starter[] {
   return [
     {
       label: 'What needs my attention?',
+        icon: 'attention',
       text: 'What needs my attention in this workspace right now?',
     },
     {
       label: 'What failed recently?',
+        icon: 'failed',
       text: 'Which runs failed recently, and why?',
     },
   ];
@@ -56,6 +64,7 @@ export function starters(page: PageHint | undefined): Starter[] {
     ...pageStarters(page),
     {
       label: 'What can you do?',
+        icon: 'help',
       text: 'What can you and my agents help me with here?',
     },
   ];

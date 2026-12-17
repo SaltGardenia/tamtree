@@ -10,10 +10,21 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageCirclePlus, Send, Square } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  CircleHelp,
+  GitBranch,
+  History,
+  PlayCircle,
+  SquarePen,
+  Sparkles,
+  X,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, Textarea } from '../components/ui';
 import {
   ApprovalCard,
   AwaitingBanner,
@@ -33,11 +44,9 @@ import {
 import { useRunStream } from '../hooks/useRunStream';
 import { runTriggerErrorMessage } from '../lib/api';
 import {
-  completeMention,
   createAssistantSession,
   getAssistant,
   listAssistantSessions,
-  mentionAtCaret,
   postAssistantMessage,
   stripAskContext,
   type AssistantSession,
@@ -51,15 +60,33 @@ import {
 } from '../lib/conversations';
 import { cancelRun, getConversation } from '../lib/flows';
 import { cn } from '../lib/utils';
+import { AskComposer } from './AskComposer';
 import { AskErrorCard } from './AskErrorCard';
+import { AskTopicMenu } from './AskTopicMenu';
 import { pullErrorCard } from './errors';
-import { recentAgents, rememberMentions, starters } from './starters';
+import { recentAgents, rememberMentions, starters, type Starter } from './starters';
+
+const STARTER_ICONS: Record<Starter['icon'], LucideIcon> = {
+  run: PlayCircle,
+  failed: XCircle,
+  flow: GitBranch,
+  changes: History,
+  attention: AlertTriangle,
+  help: CircleHelp,
+};
+
+/** How close to the bottom (px) still counts as "at the bottom". */
+const STICK_PX = 80;
 
 export interface AskChatProps {
   /** Typed into the composer each time it changes. */
   question?: string;
   /** Where the person is: sent with each message as a hint. */
   page?: PageHint;
+  /** What the opener said Ask is about ("Run 3f2a… (Failed)"), shown as a chip. */
+  context?: string;
+  /** Closes the drawer; the header shows a close button when given. */
+  onClose?: () => void;
 }
 
 const SESSIONS_KEY = ['assistant-sessions'];
@@ -89,7 +116,7 @@ function isDelivered(data: unknown): data is { message_id: string } {
   );
 }
 
-export function AskChat({ question, page }: AskChatProps) {
+export function AskChat({ question, page, context, onClose }: AskChatProps) {
   const queryClient = useQueryClient();
   const assistant = useQuery({ queryKey: ['assistant'], queryFn: getAssistant, staleTime: 30_000 });
   const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: listAssistantSessions });
@@ -103,9 +130,8 @@ export function AskChat({ question, page }: AskChatProps) {
   const [retrying, setRetrying] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [draft, setDraft] = useState(question ?? '');
-  const [caret, setCaret] = useState(0);
-  const [pick, setPick] = useState(0);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [focusSignal, setFocusSignal] = useState(0);
+  const [atBottom, setAtBottom] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const queuedRef = useRef(queued);
   queuedRef.current = queued;
@@ -117,7 +143,7 @@ export function AskChat({ question, page }: AskChatProps) {
 
   useEffect(() => {
     setDraft(question ?? '');
-    setCaret((question ?? '').length);
+    if (question) setFocusSignal((n) => n + 1);
   }, [question]);
 
   useRunStream(activeRunId, {
@@ -150,12 +176,23 @@ export function AskChat({ question, page }: AskChatProps) {
     },
   });
 
-  useEffect(() => {
+  const toBottom = useCallback((smooth = false) => {
     const el = scrollRef.current;
     if (!el) return;
-    if (typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight });
-    else el.scrollTop = el.scrollHeight;
-  }, [progress?.messages.length, progress?.awaitingHuman]);
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    } else el.scrollTop = el.scrollHeight;
+  }, []);
+
+  // Follow new output only while the person is at the bottom: someone
+  // reading back up the thread is not yanked down by each event.
+  const atBottomRef = useRef(atBottom);
+  atBottomRef.current = atBottom;
+  const lastItem = progress?.messages.at(-1);
+  const lastText = lastItem?.type === 'assistant' ? lastItem.content.length : 0;
+  useEffect(() => {
+    if (atBottomRef.current) toBottom();
+  }, [progress?.messages.length, lastText, progress?.awaitingHuman, toBottom]);
 
   const startFresh = useCallback(() => {
     resumed.current = true;
@@ -277,28 +314,10 @@ export function AskChat({ question, page }: AskChatProps) {
   };
 
   const roster = assistant.data?.agents ?? [];
-  const typing = mentionAtCaret(draft, caret);
-  const matches = useMemo(
-    () => (typing === null ? [] : roster.filter((agent) => agent.handle.startsWith(typing)).slice(0, 6)),
-    [roster, typing],
-  );
 
-  const insert = (handle: string) => {
-    const next = completeMention(draft, caret, handle);
-    setDraft(next.text);
-    setCaret(next.caret);
-    setPick(0);
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(next.caret, next.caret);
-    });
-  };
-
-  const submit = () => {
-    const text = draft.trim();
+  const submit = (text = draft.trim()) => {
     if (!text || pending) return;
     setDraft('');
-    setCaret(0);
     if (text === '/new') {
       startFresh();
       return;
@@ -309,27 +328,9 @@ export function AskChat({ question, page }: AskChatProps) {
       else setError('No earlier topic to go back to.');
       return;
     }
+    setAtBottom(true);
+    atBottomRef.current = true;
     void post({ content: text });
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (matches.length > 0) {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        setPick((index) => (index + step + matches.length) % matches.length);
-        return;
-      }
-      if (event.key === 'Enter' || event.key === 'Tab') {
-        event.preventDefault();
-        insert(matches[Math.min(pick, matches.length - 1)].handle);
-        return;
-      }
-    }
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      submit();
-    }
   };
 
   const { items, card } = useMemo(
@@ -348,199 +349,194 @@ export function AskChat({ question, page }: AskChatProps) {
   const starterCards = useMemo(() => starters(page), [page]);
   const awaiting = progress?.awaitingHuman ?? null;
   const topics = sessions.data ?? [];
+  const lastQuestion = [...items].reverse().find((item) => item.type === 'user');
+
+  const editLast = (content: string) => {
+    setDraft(content);
+    setFocusSignal((n) => n + 1);
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-        <label className="sr-only" htmlFor="ask-topic">
-          Topic
-        </label>
-        <select
-          id="ask-topic"
-          className="min-w-0 flex-1 truncate rounded-btn border border-line-2 bg-surface px-2 py-1 text-sm text-ink"
-          value={session?.id ?? ''}
+      <header className="glass flex items-center gap-1 border-b border-line px-3 py-2.5">
+        <Sparkles className="ml-1 size-[18px] shrink-0 text-brand" aria-hidden />
+        <AskTopicMenu
+          topics={topics}
+          current={session}
           disabled={pending}
-          onChange={(event) => {
-            const target = topics.find((item) => item.id === event.target.value);
-            if (target) void open(target);
-            else startFresh();
-          }}
-        >
-          <option value="">{session ? 'New topic' : 'New topic (not started)'}</option>
-          {topics.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.title}
-              {item.status === 'closed' ? ' (closed)' : ''}
-            </option>
-          ))}
-        </select>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label="New topic"
-          title="New topic (or type /new)"
-          onClick={startFresh}
-        >
-          <MessageCirclePlus className="size-4" aria-hidden />
-        </Button>
-      </div>
-
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        {items.length || card ? (
-          <>
-            <ChatMessageList items={items} />
-            <QueuedMessages items={queued} />
-          </>
-        ) : (
-          <div className="flex flex-col gap-3 py-6 text-sm text-ink-3">
-            <p className="font-semibold text-ink">Ask anything about this workspace.</p>
-            <div className="flex flex-col gap-2">
-              {starterCards.map((starter) => (
-                <button
-                  key={starter.label}
-                  type="button"
-                  className="rounded-md border border-line-2 px-3 py-2 text-left text-ink hover:bg-hover"
-                  onClick={() => {
-                    setDraft(starter.text);
-                    setCaret(starter.text.length);
-                    inputRef.current?.focus();
-                  }}
-                >
-                  {starter.label}
-                </button>
-              ))}
-            </div>
-            {recents.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span>Recently:</span>
-                {recents.map((agent) => (
-                  <button
-                    key={agent.id}
-                    type="button"
-                    className="rounded-full bg-brand-soft px-2.5 py-0.5 font-mono text-xs text-brand-ink"
-                    onClick={() => insert(agent.handle)}
-                  >
-                    @{agent.handle}
-                  </button>
-                ))}
-              </div>
-            )}
-            <p>
-              Type <span className="font-mono">@</span> to bring in an agent.{' '}
-              <span className="font-mono">/new</span> starts a new topic,{' '}
-              <span className="font-mono">/resume</span> goes back to the last one.
-            </p>
-          </div>
-        )}
-        {awaiting && (
-          <div className="mt-2.5">
-            <AwaitingBanner
-              state={awaiting}
-              disabled={pending}
-              onChoose={(choice) => void post({ content: choice })}
-            />
-          </div>
-        )}
-        {awaiting?.kind === 'approval' && awaiting.pendingTool && (
-          <div className="mt-2.5">
-            <ApprovalCard
-              pendingTool={awaiting.pendingTool}
-              disabled={pending}
-              onApprove={() => void post({ decision: 'approve' })}
-              onReject={(message) => void post({ decision: 'reject', content: message || 'Rejected.' })}
-              onEdit={(edited_args) => void post({ decision: 'edit', edited_args })}
-            />
-          </div>
-        )}
-        {card && (
-          <AskErrorCard
-            advice={card.advice}
-            message={card.message}
-            retrying={retrying}
-            onRetry={() => void retry()}
-          />
-        )}
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-danger-ink">
-            {error}
-          </p>
-        )}
-      </div>
-
-      <form
-        className="relative border-t border-line p-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        {matches.length > 0 && (
-          <ul
-            role="listbox"
-            aria-label="Agents"
-            className="absolute right-3 bottom-full left-3 mb-1 overflow-hidden rounded-md border border-line-2 bg-surface shadow-pop"
-          >
-            {matches.map((agent, index) => (
-              <li
-                key={agent.id}
-                role="option"
-                aria-selected={index === pick}
-                className={cn(
-                  'flex cursor-pointer flex-col px-3 py-1.5 text-sm',
-                  index === pick ? 'bg-hover' : 'hover:bg-hover',
-                )}
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  insert(agent.handle);
-                }}
-              >
-                <span className="font-semibold text-ink">@{agent.handle}</span>
-                {agent.description && (
-                  <span className="truncate text-xs text-ink-3">{agent.description}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <Textarea
-          ref={inputRef}
-          aria-label="Your question"
-          placeholder={
-            progress?.chatStatus === 'running'
-              ? 'Send a message: it waits until Ask finishes…'
-              : 'Ask anything, or @ an agent'
-          }
-          rows={3}
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setCaret(event.target.selectionStart ?? event.target.value.length);
-            setPick(0);
-          }}
-          onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
-          onKeyDown={onKeyDown}
+          onPick={(topic) => void open(topic)}
         />
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-xs text-ink-3">Enter sends, Shift+Enter adds a line.</span>
-          {running && !draft.trim() ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={stopping}
-              aria-label="Stop"
-              title="Stop this turn"
-              onClick={() => void stop()}
-            >
-              <Square className="h-4 w-4" aria-hidden />
-            </Button>
+        <button
+          type="button"
+          aria-label="New chat"
+          title="New chat (or type /new)"
+          onClick={() => {
+            startFresh();
+            setFocusSignal((n) => n + 1);
+          }}
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-ink-2 transition hover:bg-hover hover:text-ink"
+        >
+          <SquarePen className="size-4" aria-hidden />
+          <span className="max-[400px]:sr-only">New chat</span>
+        </button>
+        {onClose && (
+          <button
+            type="button"
+            aria-label="Close"
+            title="Close (Esc)"
+            onClick={onClose}
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-3 transition hover:bg-hover hover:text-ink"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        )}
+      </header>
+
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={scrollRef}
+          onScroll={(event) => {
+            const el = event.currentTarget;
+            setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX);
+          }}
+          className="h-full overflow-y-auto px-4 py-5"
+        >
+          {items.length || card ? (
+            <>
+              <ChatMessageList
+                items={items}
+                variant="ask"
+                thinking={running}
+                onEditLast={editLast}
+              />
+              <QueuedMessages items={queued} />
+            </>
           ) : (
-            <Button type="submit" size="sm" disabled={pending || !draft.trim()} aria-label="Send">
-              <Send className="h-4 w-4" aria-hidden />
-            </Button>
+            <div className="flex min-h-full flex-col justify-center gap-6 py-4">
+              <div className="flex flex-col items-center gap-3 text-center">
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+                  <Sparkles className="size-6" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-lg font-semibold text-ink">How can I help?</p>
+                  <p className="mt-1 text-sm text-ink-3">
+                    {context || page?.title
+                      ? `Ask about ${context ?? page?.title}, or anything in this workspace.`
+                      : 'Ask about your flows, runs and agents.'}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+                {starterCards.map((starter) => {
+                  const Icon = STARTER_ICONS[starter.icon];
+                  return (
+                    <button
+                      key={starter.label}
+                      type="button"
+                      disabled={pending}
+                      onClick={() => submit(starter.text)}
+                      className="group flex items-start gap-2.5 rounded-xl border min-[420px]:last:odd:col-span-2 border-line bg-surface px-3.5 py-3 text-left text-sm text-ink transition hover:border-line-2 hover:bg-hover disabled:opacity-60"
+                    >
+                      <Icon className="mt-0.5 size-4 shrink-0 text-ink-3 group-hover:text-brand" aria-hidden />
+                      <span>{starter.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {recents.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-ink-3">
+                  <span>Recent agents</span>
+                  {recents.map((agent) => (
+                    <button
+                      key={agent.id}
+                      type="button"
+                      className="rounded-full border border-line px-2.5 py-1 font-medium text-ink-2 transition hover:border-brand/40 hover:text-brand-ink"
+                      onClick={() => {
+                        setDraft(`@${agent.handle} `);
+                        setFocusSignal((n) => n + 1);
+                      }}
+                    >
+                      @{agent.handle}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {awaiting && (
+            <div className="mt-4">
+              <AwaitingBanner
+                state={awaiting}
+                disabled={pending}
+                onChoose={(choice) => void post({ content: choice })}
+              />
+            </div>
+          )}
+          {awaiting?.kind === 'approval' && awaiting.pendingTool && (
+            <div className="mt-4">
+              <ApprovalCard
+                pendingTool={awaiting.pendingTool}
+                disabled={pending}
+                onApprove={() => void post({ decision: 'approve' })}
+                onReject={(message) => void post({ decision: 'reject', content: message || 'Rejected.' })}
+                onEdit={(edited_args) => void post({ decision: 'edit', edited_args })}
+              />
+            </div>
+          )}
+          {card && (
+            <AskErrorCard
+              advice={card.advice}
+              message={card.message}
+              retrying={retrying}
+              onRetry={() => void retry()}
+            />
+          )}
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-danger-ink">
+              {error}
+            </p>
           )}
         </div>
-      </form>
+        {!atBottom && (
+          <button
+            type="button"
+            aria-label="Jump to latest"
+            onClick={() => {
+              setAtBottom(true);
+              toBottom(true);
+            }}
+            className="absolute bottom-3 left-1/2 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-pop transition hover:text-ink"
+          >
+            <ArrowDown className="size-4" aria-hidden />
+          </button>
+        )}
+      </div>
+
+      <div className="px-3 pt-1 pb-3">
+        {context && (
+          <p className="mb-2 inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-ink">
+            About: {context}
+          </p>
+        )}
+        <AskComposer
+          value={draft}
+          onChange={setDraft}
+          onSend={() => submit()}
+          onStop={() => void stop()}
+          onEditLast={
+            lastQuestion?.type === 'user' ? () => editLast(lastQuestion.content) : undefined
+          }
+          roster={roster}
+          placeholder={running ? 'Reply… it waits until Ask finishes' : 'Ask anything, or @ an agent'}
+          running={running}
+          pending={pending}
+          stopping={stopping}
+          focusSignal={focusSignal}
+        />
+        <p className={cn('mt-1.5 px-2 text-center text-[11px] text-ink-3')}>
+          Ask can make mistakes. Check what it does before you rely on it.
+        </p>
+      </div>
     </div>
   );
 }

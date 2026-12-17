@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { Editor } from '@tiptap/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as assistant from '../lib/assistant';
@@ -85,29 +86,36 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const box = () => screen.getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement;
+/** The composer is a TipTap editor; tiptap hangs the instance on its node. */
+const box = () => screen.getByRole('textbox', { name: 'Your question' }) as HTMLElement & { editor: Editor };
+const text = () => box().editor.getText();
+const type = (value: string) =>
+  act(() => {
+    box().editor.chain().focus('end').insertContent(value).run();
+  });
+const enter = (init: KeyboardEventInit = {}) => fireEvent.keyDown(box(), { key: 'Enter', ...init });
 
 describe('AskChat', () => {
   it('starts with the question it was opened with', () => {
     renderChat({ question: 'Go through my policies' });
-    expect(box().value).toBe('Go through my policies');
+    expect(text()).toBe('Go through my policies');
   });
 
   it('offers roster agents after @ and completes the handle', async () => {
     renderChat();
     await waitFor(() => expect(assistant.getAssistant).toHaveBeenCalled());
-    fireEvent.change(box(), { target: { value: 'ask @re', selectionStart: 7 } });
+    type('ask @re');
 
     const option = await screen.findByRole('option', { name: /@research/ });
     expect(screen.queryByRole('option', { name: /@billing/ })).toBeNull();
     fireEvent.mouseDown(option);
-    expect(box().value).toBe('ask @research ');
+    expect(text()).toBe('ask @research ');
   });
 
   it('creates a topic on the first send and sends the page along', async () => {
     renderChat({ page: { path: '/runs/r-1' } });
-    fireEvent.change(box(), { target: { value: 'find the invoice' } });
-    fireEvent.keyDown(box(), { key: 'Enter' });
+    type('find the invoice');
+    enter();
 
     await waitFor(() => expect(assistant.postAssistantMessage).toHaveBeenCalled());
     expect(assistant.createAssistantSession).toHaveBeenCalledTimes(1);
@@ -115,25 +123,28 @@ describe('AskChat', () => {
       'sess-1',
       expect.objectContaining({ content: 'find the invoice', page: { path: '/runs/r-1' } }),
     ]);
-    expect(await screen.findByText('find the invoice')).toBeTruthy();
+    expect(await screen.findByText('find the invoice', { selector: '.ask-msg p' })).toBeTruthy();
   });
 
   it('handles /new itself, without sending anything', async () => {
     renderChat();
-    fireEvent.change(box(), { target: { value: '/new' } });
-    fireEvent.keyDown(box(), { key: 'Enter' });
+    type('/new');
+    enter();
     expect(assistant.postAssistantMessage).not.toHaveBeenCalled();
-    expect(box().value).toBe('');
+    expect(text()).toBe('');
   });
 
-  it('shows starter cards, not the roster, on an empty topic', async () => {
+  it('shows starter chips, not the roster, on an empty topic, and sends one when picked', async () => {
     renderChat({ page: { path: '/runs/r-1', title: 'Run 3f2a' } });
     await waitFor(() => expect(assistant.getAssistant).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: 'Explain this run' })).toBeTruthy();
     expect(screen.queryByText(/@research/)).toBeNull();
     expect(screen.queryByText(/@billing/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Explain this run' }));
-    expect(box().value).toContain('Explain this run');
+    await waitFor(() => expect(assistant.postAssistantMessage).toHaveBeenCalled());
+    expect(vi.mocked(assistant.postAssistantMessage).mock.calls[0][1].content).toContain(
+      'Explain this run',
+    );
   });
 
   it('suggests agents the person used recently', async () => {
@@ -148,10 +159,38 @@ describe('AskChat', () => {
     vi.stubGlobal('EventSource', LiveEventSource as unknown as typeof EventSource);
     vi.mocked(flows.cancelRun).mockResolvedValue({ run_id: 'run-1' });
     renderChat();
-    fireEvent.change(box(), { target: { value: 'long task' } });
-    fireEvent.keyDown(box(), { key: 'Enter' });
+    type('long task');
+    enter();
     const stop = await screen.findByRole('button', { name: 'Stop' });
     fireEvent.click(stop);
     await waitFor(() => expect(flows.cancelRun).toHaveBeenCalledWith('run-1'));
+  });
+  it('adds a line on Shift+Enter instead of sending', async () => {
+    renderChat();
+    type('first line');
+    enter({ shiftKey: true });
+    expect(assistant.postAssistantMessage).not.toHaveBeenCalled();
+  });
+
+  it('brings the last question back with Edit, and with ↑ in an empty field', async () => {
+    renderChat();
+    type('find the invoice');
+    enter();
+    await screen.findByText('find the invoice', { selector: '.ask-msg p' });
+    await waitFor(() => expect(text()).toBe(''));
+
+    fireEvent.keyDown(box(), { key: 'ArrowUp' });
+    await waitFor(() => expect(text()).toBe('find the invoice'));
+  });
+
+  it('copies a message to the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderChat();
+    type('hello');
+    enter();
+    await screen.findByText('hello', { selector: '.ask-msg p' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Copy' })[0]);
+    expect(writeText).toHaveBeenCalledWith('hello');
   });
 });
