@@ -22,3 +22,18 @@ f571fc25eeff5b6deaf07d8efab055515451a77c
 
 # refactor(engine): split activities/pipeline.py into a package (L2, move)
 bb4e983ff9c68e9706ce48319592693a400a169c
+
+# refactor(server): move the template install to templates/install.py
+6fc860e61142ae895f7e429e2a821e56d0d9781d
+
+# refactor(server): move the template export to templates/export.py
+e6891360b3e9b6f429e908758bfb01a934480587
+
+# refactor(server): split cli.py into a cli/ package (L6)
+cd7ebdc8d5e16a4efe0a16c38991c210da721fd7
+
+# refactor(ai): move tamtree_ai modules into seven folders (G2)
+007dd32da795fc10c8f328f591ccf247b5904b3a
+
+# refactor(ai): split crew/harness.py into crew modules (L5, move)
+c0871324f88fe0afb345c59a43915259bb6f8023
