@@ -30,6 +30,7 @@ from tamtree_server.ask_crew import (
     mentioned,
     with_context,
 )
+from tamtree_server.ask_tools import ASK_TOOL_IDS
 from tamtree_server.assistant_api import title_from
 from tamtree_server.auth import AuthDeps
 from temporalio.contrib.pydantic import pydantic_data_converter
@@ -109,11 +110,14 @@ def test_the_generated_crew_names_its_roster_and_remembers_per_member() -> None:
         {"name": "research", "description": "Finds things", "agent_id": "a-1"}
     ]
     assert params["member_threads"] == "persistent"
-    assert params["overrides"] == {"tool_ids": ["t-1"]}
+    # The flow tools, then Ask's own read-only tools.
+    assert params["overrides"] == {"tool_ids": ["t-1", *ASK_TOOL_IDS]}
     assert params["model_tier"] == "fast" and "model_profile" not in params
     assert "Be brief." in params["instructions"]
     assert "- research: Finds things" in params["instructions"]
     assert "- Refund: Refunds" in params["instructions"]
+    assert "ask_needs_attention" in params["instructions"]
+    assert "<follow-ups>" in params["instructions"]
 
 
 # -- the vertical ------------------------------------------------------------------

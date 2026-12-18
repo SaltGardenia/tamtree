@@ -48,6 +48,12 @@ describe('tool names', () => {
     expect(targets).toEqual(['Order Lookup', 'lookup_order', 'web_fetch']);
   });
 
+  it("names Ask's own tools by what they do", () => {
+    const items = play([{ ...madeUp, target: 'ask_needs_attention' }]);
+    const [act] = withToolNames(items, new Map());
+    expect(act.type === 'act' && act.target).toBe('attention check');
+  });
+
   it('fetches the names of the ids it saw, and the activity line shows the name', async () => {
     vi.mocked(tools.listTools).mockResolvedValue({
       items: [{ id: LOOKUP, name: 'lookup_order' } as Tool],

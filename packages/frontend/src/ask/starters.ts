@@ -33,15 +33,17 @@ function pageStarters(page: PageHint | undefined): Starter[] {
   }
   if (/^\/flows\/[^/]+/.test(path)) {
     return [
+      // Ask reads runs, not flow definitions yet, so it offers what it can
+      // answer: how this flow's runs went.
       {
-        label: 'What does this flow do?',
+        label: 'How are its runs going?',
         icon: 'flow',
-        text: `What does this flow${name} do, step by step?`,
+        text: `How have the recent runs of this flow${name} gone?`,
       },
       {
-        label: 'What changed lately?',
-        icon: 'changes',
-        text: `What changed in this flow${name} recently?`,
+        label: 'Did any runs fail?',
+        icon: 'failed',
+        text: `Did any recent runs of this flow${name} fail, and why?`,
       },
     ];
   }

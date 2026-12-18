@@ -167,7 +167,7 @@ from tamtree_ai.structured_answer import (
 )
 from tamtree_ai.tool_arguments import ToolArgumentsMiddleware
 from tamtree_ai.tool_failures import ToolFailureMiddleware
-from tamtree_ai.tool_runtime import SimulatedToolRuntime
+from tamtree_ai.tool_runtime import SimulatedToolRuntime, tool_call_key
 from tamtree_ai.untrusted import (
     UntrustedContentMiddleware,
     UntrustedLedger,
@@ -1203,7 +1203,7 @@ def runtime_tool(
                     spec,
                     input,
                     call_id=tool_call_id,
-                    idempotency_key=f"{run_id}:{key_scope}{clock.turn}:{tool_call_id}",
+                    idempotency_key=tool_call_key(run_id, key_scope, clock.turn, tool_call_id),
                     limits=limits or ToolLimits(),
                 )
             )
@@ -1229,7 +1229,7 @@ def runtime_tool(
             spec,
             input,
             workspace_id=workspace_id,
-            idempotency_key=f"{run_id}:{key_scope}{clock.turn}:{tool_call_id}",
+            idempotency_key=tool_call_key(run_id, key_scope, clock.turn, tool_call_id),
             limits=limits or ToolLimits(),
             **extra,
         )

@@ -29,6 +29,8 @@ from tamtree_plugin_sdk.tools import ToolRuntime, ToolSpec
 
 from tamtree_server.app_runtime import PostgresEndpointResolver, build_channel_credentials
 from tamtree_server.app_runtime_reconciler import build_workspace_runtime_waker
+from tamtree_server.ask_tools import ENTRYPOINTS as ASK_ENTRYPOINTS
+from tamtree_server.ask_tools import AskWorkspaceRuntime
 from tamtree_server.builtin_tools import (
     CURRENT_DATETIME,
     HTTP_REQUEST,
@@ -268,6 +270,9 @@ def build_tool_runtime(
             block_private=Settings().egress_block_private_effective(),
         ),
     }
+    # Ask's read-only workspace tools; each call is checked against its run.
+    ask_runtime = AskWorkspaceRuntime(engine=db_engine, public_url=Settings().public_url)
+    native_runtimes.update(dict.fromkeys(ASK_ENTRYPOINTS, ask_runtime))
     # Dev-only echo tool for the crew-HiL browser verify; never
     # registered in production, and only the dev seed ever attaches it.
     if Settings().env != "prod":

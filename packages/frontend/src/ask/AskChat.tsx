@@ -66,6 +66,7 @@ import { AskErrorCard } from './AskErrorCard';
 import { AskTopicMenu, TOPICS_KEY } from './AskTopicMenu';
 import { SLASH_COMMANDS, exactCommand, type SlashCommandName } from './commands';
 import { pullErrorCard } from './errors';
+import { splitFollowUps } from './follow-ups';
 import { recentAgents, rememberMentions, starters, type Starter } from './starters';
 
 const STARTER_ICONS: Record<Starter['icon'], LucideIcon> = {
@@ -358,15 +359,26 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
   const { items, card } = useMemo(
     () =>
       pullErrorCard(
-        named.map((item) =>
-          item.type === 'user' && typeof item.content === 'string'
-            ? { ...item, content: stripAskContext(item.content) }
-            : item,
-        ),
+        named.map((item) => {
+          if (item.type === 'user' && typeof item.content === 'string') {
+            return { ...item, content: stripAskContext(item.content) };
+          }
+          if (item.type === 'assistant') return { ...item, content: splitFollowUps(item.content).text };
+          return item;
+        }),
       ),
     [named],
   );
   const running = progress?.chatStatus === 'running' && activeRunId !== null;
+  // The last answer's suggested next questions, once it has finished.
+  const followUps = useMemo(() => {
+    // A finished turn ends with a success banner the list hides; look past it.
+    const last = [...named]
+      .reverse()
+      .find((item) => item.type !== 'banner' || item.status !== 'succeeded');
+    if (running || last?.type !== 'assistant' || last.streaming) return [];
+    return splitFollowUps(last.content).followUps;
+  }, [named, running]);
   const commands = useMemo(
     () => SLASH_COMMANDS.filter((command) => command.name !== 'stop' || running),
     [running],
@@ -435,6 +447,21 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
                 onEditLast={editLast}
               />
               <QueuedMessages items={queued} />
+              {followUps.length > 0 && !awaiting && (
+                <div className="mt-3 flex flex-wrap gap-1.5 pl-10" aria-label="Ask next">
+                  {followUps.map((followUp) => (
+                    <button
+                      key={followUp}
+                      type="button"
+                      disabled={pending}
+                      onClick={() => submit(followUp)}
+                      className="rounded-full border border-line bg-surface px-3 py-1.5 text-left text-sm text-ink-2 transition hover:border-brand/40 hover:text-brand-ink disabled:opacity-60"
+                    >
+                      {followUp}
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <div className="flex min-h-full flex-col justify-center gap-6 py-4">

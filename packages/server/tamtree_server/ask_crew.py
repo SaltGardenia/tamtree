@@ -12,10 +12,15 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
 
+from tamtree_server.ask_tools import ASK_TOOL_IDS
+
 __all__ = [
     "BASE_INSTRUCTIONS",
     "CONTEXT_CLOSE",
     "CONTEXT_OPEN",
+    "FOLLOW_UPS_CLOSE",
+    "FOLLOW_UPS_OPEN",
+    "FOLLOW_UPS_RULE",
     "LEAD_NODE_TYPE",
     "PageHint",
     "RosterAgent",
@@ -41,8 +46,26 @@ BASE_INSTRUCTIONS = (
     "Members remember their own earlier work with this person, so a request"
     " like 'continue' goes to the member that did the work.\n"
     "Lines inside <ask-context> come from Studio, not the person: a routing"
-    " line names the member to use, and a page line says what they are looking at."
+    " line names the member to use, and a page line says what they are looking at.\n"
+    "You can read this workspace yourself, so never say you have no access:"
+    " ask_needs_attention for what needs a person now (approvals waiting, recent"
+    " failures), ask_workspace_overview for a snapshot, ask_recent_runs for the"
+    " latest runs, and ask_run_details for one run (on a /runs/<id> page, the id is"
+    " in the page line). Name runs by workflow. For a failed run, give its error code"
+    " and message. Link a run as [Open run](<link>) with its `link` URL exactly as the"
+    " tool gives it; never write a link of your own."
 )
+
+#: Last in the instructions, after the roster, where a small model keeps to it.
+FOLLOW_UPS_RULE = (
+    "Follow-ups: every answer, lists included, ends with one last line, exactly"
+    ' <follow-ups>["question one", "question two"]</follow-ups>, holding two or three'
+    " short questions the person could ask next that you can answer here. Only a"
+    " one-line reply (thanks, a greeting, a yes or no) has no follow-ups."
+)
+
+#: The tail that carries suggested next questions; the drawer turns it into chips.
+FOLLOW_UPS_OPEN, FOLLOW_UPS_CLOSE = "<follow-ups>", "</follow-ups>"
 
 #: The block the server appends and the drawer strips (`stripAskContext`).
 CONTEXT_OPEN, CONTEXT_CLOSE = "<ask-context>", "</ask-context>"
@@ -128,10 +151,15 @@ def build_definition(
         catalog.append("Flow tools:")
         catalog += [f"- {f.name}: {f.description or 'runs this flow'}" for f in flows]
     if not catalog:
-        catalog.append("No members or flow tools yet: answer from what you know.")
+        catalog.append("No members or flow tools yet: answer with your own tools.")
     instructions = "\n\n".join(
         part
-        for part in (BASE_INSTRUCTIONS, (assistant.instructions or "").strip(), "\n".join(catalog))
+        for part in (
+            BASE_INSTRUCTIONS,
+            (assistant.instructions or "").strip(),
+            "\n".join(catalog),
+            FOLLOW_UPS_RULE,
+        )
         if part
     )
     params: dict[str, Any] = {
@@ -147,8 +175,8 @@ def build_definition(
         params["model_profile"] = assistant.model_profile
     if assistant.model_tier:
         params["model_tier"] = assistant.model_tier
-    if flows:
-        params["overrides"] = {"tool_ids": [f.tool_id for f in flows]}
+    # Ask's own read-only tools ride beside the flow tools (`ask_tools`).
+    params["overrides"] = {"tool_ids": [*(f.tool_id for f in flows), *ASK_TOOL_IDS]}
     return {
         "flow_type": "crew",
         "nodes": [{"id": "lead", "type": LEAD_NODE_TYPE, "position": [0.0, 0.0], "params": params}],

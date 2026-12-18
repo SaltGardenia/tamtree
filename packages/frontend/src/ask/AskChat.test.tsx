@@ -269,4 +269,35 @@ describe('AskChat', () => {
       expect(screen.getByRole('button', { name: 'Good answer' }).getAttribute('aria-pressed')).toBe('true'),
     );
   });
+
+  it('shows the suggested next questions as chips, not text, and sends one', async () => {
+    vi.stubGlobal('EventSource', LiveEventSource as unknown as typeof EventSource);
+    renderChat();
+    type('what needs my attention?');
+    enter();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy());
+    act(() => {
+      LiveEventSource.last!.emit({
+        event: 'token',
+        delta: 'Billing sync failed twice.\n<follow-ups>["Why did Billing sync fail?"]</follow-ups>',
+      });
+      LiveEventSource.last!.emit({ event: 'run_complete', status: 'succeeded' });
+    });
+    const chip = await screen.findByRole('button', { name: 'Why did Billing sync fail?' });
+    vi.mocked(assistant.postAssistantMessage).mockResolvedValueOnce({
+      run_id: 'run-2',
+      message_id: 'msg-2',
+      disposition: 'started',
+      session,
+    });
+    expect(screen.queryByText(/<follow-ups>/)).toBeNull();
+    expect(screen.getByText('Billing sync failed twice.')).toBeTruthy();
+    fireEvent.click(chip);
+    await waitFor(() => expect(assistant.postAssistantMessage).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(assistant.postAssistantMessage).mock.calls[1][1].content).toBe(
+      'Why did Billing sync fail?',
+    );
+    // The second turn opens its stream before the test (and its stub) ends.
+    await screen.findByRole('button', { name: 'Stop' });
+  });
 });

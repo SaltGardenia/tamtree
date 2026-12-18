@@ -6,7 +6,7 @@
 
 COMPOSE := docker compose -f deploy/docker/docker-compose.dev.yml
 
-.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check plugins-recycle plugins-requirements-check journey clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
+.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check plugins-recycle plugins-requirements-check journey eval-ask clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
 
 # A bare `make` lists the targets rather than running the first one — nobody
 # wants `make` to mean `make bootstrap` by accident. Every target's `## text`
@@ -180,6 +180,10 @@ clients: ## regenerate the typed client SDKs (Python + TS) from the /v1 OpenAPI 
 
 clients-check: clients ## fail if the committed clients/ are stale (CI determinism gate)
 	git diff --exit-code clients/
+
+eval-ask: ## run the Ask behaviour evals against your own Ask (real model calls; needs make dev + make worker)
+	uv run tamtree seed --dev --ask-evals
+	uv run python scripts/eval_ask.py $(EVAL_ASK_ARGS)
 
 studio-types: ## regenerate the Studio API (/api) schema snapshot and frontend types (lib/studio-api.gen.ts)
 	bash scripts/gen_studio_types.sh

@@ -10,6 +10,7 @@ from tamtree_server.seed_ask_evals import (
     AGENTS,
     ALL_HANDLES,
     ASK_EVALS_SUITE_NAME,
+    DEMO_FLOW_NAME,
     SEND_TOOL_NAME,
     build_cases,
     seed_ask_evals,
@@ -76,3 +77,20 @@ async def test_seed_installs_agents_tools_and_suite_once(admin_engine: AsyncEngi
     assert cases == len(build_cases())
     assert agents == len(AGENTS)
     assert any(str(send_id) in a for a in injected)  # E11 names the send tool's real id
+    # The placeholders are all filled in, and the demo runs are fresh ones.
+    assert not any(p in a for a in injected for p in ("FAILED_RUN_ID", "DEMO_FLOW_ID"))
+    async with admin_engine.begin() as conn:
+        statuses = (
+            (
+                await conn.execute(
+                    text(
+                        "SELECT r.status::text FROM runs r JOIN flows f ON f.id = r.flow_id"
+                        " WHERE f.name = :n ORDER BY r.status::text"
+                    ),
+                    {"n": DEMO_FLOW_NAME},
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert statuses == ["awaiting_human", "failed"]

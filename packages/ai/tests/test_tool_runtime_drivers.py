@@ -6,7 +6,7 @@ app and runs in its own sandbox; only an App goes to the App Runtime.
 
 from typing import Any, Literal
 
-from tamtree_ai.tool_runtime import CompositeToolRuntime
+from tamtree_ai.tool_runtime import CompositeToolRuntime, run_id_from_tool_key, tool_call_key
 from tamtree_plugin_sdk.tools import ToolLimits, ToolResult, ToolSpec
 
 
@@ -14,6 +14,7 @@ class _Driver:
     def __init__(self, name: str) -> None:
         self.name = name
         self.kinds: list[str] = []
+        self.keys: list[str | None] = []
 
     async def execute(
         self,
@@ -26,6 +27,7 @@ class _Driver:
         binary_store: Any | None = None,
     ) -> ToolResult:
         self.kinds.append(tool.kind)
+        self.keys.append(idempotency_key)
         return ToolResult(ok=True, output={"by": self.name}, error=None, duration_ms=0)
 
 
@@ -54,3 +56,17 @@ async def test_without_an_app_runtime_an_app_reaches_the_sandbox() -> None:
     runtime = CompositeToolRuntime(code_runtime=sandbox)
     assert (await _run(runtime, "app")).output == {"by": "sandbox"}
     assert sandbox.kinds == ["app"]
+
+
+async def test_a_native_runtime_hears_which_run_called_it_and_code_does_not() -> None:
+    native, sandbox = _Driver("native"), _Driver("sandbox")
+    runtime = CompositeToolRuntime(code_runtime=sandbox, native_runtimes={"x.read": native})
+    run = "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
+    key = tool_call_key(run, "", 2, "call-1")
+    for spec in (
+        ToolSpec(id="read", kind="native", entrypoint="x.read"),
+        ToolSpec(id="c", kind="code"),
+    ):
+        await runtime.execute(spec, {}, workspace_id="ws", idempotency_key=key, limits=ToolLimits())
+    assert native.keys == [key] and run_id_from_tool_key(native.keys[0]) == run
+    assert sandbox.keys == [None]

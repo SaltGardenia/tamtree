@@ -47,6 +47,17 @@ section as the GitHub Release notes (see `RELEASING.md`).
   Tool calls in Ask and in the editor's chat show the tool's name, not its id.
   `GET /api/assistant/sessions` now takes `q`, `limit` and `cursor`, and
   returns `{items, next_cursor}` instead of a plain list.
+- **Ask can answer "What needs my attention?"** Ask now reads your workspace
+  itself: runs waiting on an approval or a reply, runs that failed in the last
+  24 hours, recent runs, and the details of one run, with a link to each. It
+  sees what any editor sees in Studio, but never anyone's chats with Ask. These
+  tools belong to Ask alone: other agents and workflows cannot use them. On a
+  run's page, "Why did it fail?" now gets a real answer, and a flow's page
+  suggests questions about its recent runs. After a longer answer, Ask suggests
+  two or three questions to ask next, as buttons.
+- **`make eval-ask`** runs the Ask behaviour eval suite three times against your
+  own Ask and prints each case's pass rate. It makes real model calls, so it
+  needs a working model key, plus `make dev` and `make worker`.
 - **Crew members can remember their earlier work.** A crew's lead has a new
   setting, **Members remember**: *Nothing* (the default, as before) or
   *Their earlier work in this crew*, which gives each member one ongoing

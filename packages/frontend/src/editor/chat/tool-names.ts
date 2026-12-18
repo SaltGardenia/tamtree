@@ -24,14 +24,21 @@ export function toolIdsIn(items: readonly ChatItem[]): string[] {
   return [...ids].sort().slice(0, MAX_IDS);
 }
 
+/** Ask's own workspace tools have ids, not catalog rows: say what they do. */
+const ASK_TOOLS: ReadonlyMap<string, string> = new Map([
+  ['ask_workspace_overview', 'workspace overview'],
+  ['ask_needs_attention', 'attention check'],
+  ['ask_recent_runs', 'recent runs'],
+  ['ask_run_details', 'run details'],
+]);
+
 /** `items` with each known tool id replaced by its name. */
 export function withToolNames(items: ChatItem[], names: ReadonlyMap<string, string>): ChatItem[] {
-  if (names.size === 0) return items;
-  return items.map((item) =>
-    item.type === 'act' && item.actType === 'tool' && names.has(item.target)
-      ? { ...item, target: names.get(item.target)! }
-      : item,
-  );
+  return items.map((item) => {
+    if (item.type !== 'act' || item.actType !== 'tool') return item;
+    const name = names.get(item.target) ?? ASK_TOOLS.get(item.target);
+    return name ? { ...item, target: name } : item;
+  });
 }
 
 export function useToolNames(items: ChatItem[]): ChatItem[] {
