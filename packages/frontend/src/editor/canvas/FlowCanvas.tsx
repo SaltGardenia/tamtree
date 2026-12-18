@@ -69,7 +69,7 @@ import { openGlobalSearch } from '../../lib/api/search';
 import { CommandPalette } from '../CommandPalette';
 import { EmptyCanvasState } from './EmptyCanvasState';
 import { AddStepDialog } from '../AddStepDialog';
-import { AddMemberDialog, type CrewPick, type MemberSeed } from '../members/AddMemberDialog';
+import { AddMemberDialog, type CrewPick } from '../members/AddMemberDialog';
 import { NewMemberAgentDialog } from '../members/NewMemberAgentDialog';
 import { CanvasActionsProvider } from './canvas-actions';
 import { DrillInProvider, drillInTarget, type TrailStep } from '../subflow/drill-in';
@@ -105,8 +105,7 @@ import { isEditableTarget, useEscapeChain } from './keyboard';
 import { ReadOnlyCanvasPill, type ReadOnlyPillContent } from './ReadOnlyCanvasPill';
 import { lastRunTelemetry } from '../run/last-run';
 import { runSummary } from '../run/run-progress';
-import { downstreamReaders, stepsRunFirst } from '../run/run-from-preflight';
-import { cannotDryRun, sendingSteps, type SendPlanSteps } from '../run/send-plan';
+import { downstreamReaders } from '../run/run-from-preflight';
 import { runModeBanner } from '../run/run-mode';
 import { RunModeBanner } from '../run/RunModeBanner';
 import { isRunInFlight, shortRunId, useEditorRun } from '../run/use-editor-run';
@@ -126,14 +125,11 @@ import {
   crewMemberGraph,
   edgeId,
   flowToGraph,
-  graphToConnections,
   graphToFlow,
   newNodeInstance,
   type CanvasNode,
-  MEMBER_NODE_TYPE,
-  type MemberCanvasNode,
 } from '../convert';
-import { isEmptyOverlay, overlayChangeCount, proposalOverlay } from '../composer/proposal';
+import { isEmptyOverlay } from '../composer/proposal';
 import { CREW_LEAD_TYPES, type FlowLintIssue } from '../flow-lint';
 import {
   extractionEligibility,
@@ -168,6 +164,9 @@ import { useCrewLayout } from './crew-layout';
 import { useFlowLint } from './use-flow-lint';
 import { usePinnedRun } from './use-pinned-run';
 import { useCanvasCommands } from './use-canvas-commands';
+import { useStepGraph } from './use-step-graph';
+import { useCrewMemberEdits } from './use-crew-member-edits';
+import { useComposerProposal } from './use-composer-proposal';
 import {
   displayEdgesOf,
   displayNodesOf,
@@ -176,13 +175,7 @@ import {
   type SubflowFrame,
 } from './display-graph';
 import { mergeMemberDims, partitionCanvasChanges, type MemberDims } from '../members/member-dims';
-import {
-  addMember,
-  applyMemberEdit,
-  isSyntheticMemberId,
-  removeMember,
-  type MemberRecord,
-} from '../members/members-projection';
+import { isSyntheticMemberId } from '../members/members-projection';
 import { nodeIdProblem, renameRefsInParams } from './node-rename';
 import { AgentDriftContext } from '../members/AgentReferenceControl';
 import type { AgentDrift } from '../../lib/api/flows';
@@ -219,9 +212,7 @@ import { useRunDrawer } from '../rundrawer/useRunDrawer';
 import { useRunList } from '../rundrawer/useRunList';
 import { useRunTree } from '../rundrawer/useRunTree';
 import { TamtreeNode } from './TamtreeNode';
-import { stepOrder } from '../steppanel/step-order';
 import type { CaseScope } from '../test-data/TestWithMenu';
-import { upstreamIds } from '../params/upstream-steps';
 import { isSideEffecting } from '../types';
 import type {
   FlowDefinition,
@@ -956,46 +947,6 @@ function FlowCanvasInner({
      selected falls through to the next layer rather than being swallowed. */
   /* ---- a turn proposes, the canvas draws it, the user decides ----- */
 
-  /* The turn's product, held instead of applied. Only ever one: a second turn
-     supersedes the first (the panel marks the old card discarded), because two
-     proposals drawn over one graph is two futures on one canvas. */
-  const [proposal, setProposal] = useState<FlowDefinition | null>(null);
-  /* The steps the proposal the user *just approved* added — carried for the
-     rest of the turn as a `✦ Added` tag and a green ring, so the thing you
-     approved and the thing that landed can be seen to be the same thing. */
-  const [appliedNodes, setAppliedNodes] = useState<ReadonlySet<string>>(EMPTY_IDS);
-  /* The steps a hovered change row names. Declared up here rather than
-     beside the run-scope dim it shares an effect with, because `displayNodes`
-     reads it and hook order is call order. */
-  const [changeScope, setChangeScope] = useState<ReadonlySet<string> | null>(null);
-
-  const onComposerPropose = useCallback((definition: FlowDefinition) => {
-    // The previous turn's applause stops when the next turn speaks.
-    setAppliedNodes(EMPTY_IDS);
-    setProposal(definition);
-  }, []);
-
-  const onComposerDiscardProposal = useCallback(() => {
-    setProposal(null);
-    setChangeScope(null);
-  }, []);
-
-  /* Apply is the *first* moment the document changes. It goes through the same
-     `onComposerApply` a turn used to reach directly, so the whole proposal is
-     still exactly one history entry and ⌘Z is still the way back. */
-  const onComposerApplyProposal = useCallback(
-    (definition: FlowDefinition) => {
-      const existing = new Set(nodes.map((node) => node.id));
-      setAppliedNodes(
-        new Set(definition.nodes.filter((node) => !existing.has(node.id)).map((node) => node.id)),
-      );
-      setProposal(null);
-      setChangeScope(null);
-      onComposerApply(definition);
-    },
-    [nodes, onComposerApply],
-  );
-
   /* A change row says "HTTP Request", not `tamtree.http_request`. The manifests
      live here, so the name does too — `proposal.ts` stays free of them and
      falls back to a de-slugged type when one has not loaded. */
@@ -1011,104 +962,26 @@ function FlowCanvasInner({
      reader's expand state with it. */
   const manifestOf = useCallback((type: string) => manifests.get(type), [manifests]);
 
-  const onComposerHighlight = useCallback((nodeIds: readonly string[] | null) => {
-    setChangeScope(nodeIds && nodeIds.length > 0 ? new Set(nodeIds) : null);
-  }, []);
-
-  /* A change row was clicked. A row about a step that exists selects it — the
-     inspector is where the user finishes the job, and the before/after card is
-     waiting there. A row about a ghost has no inspector to open (the document
-     has never heard of that step), so it frames it instead: seeing where the
-     new step would sit is the whole of what can be said about it yet. */
-  const onComposerGoToChange = useCallback(
-    (nodeIds: readonly string[], ghost: boolean) => {
-      const frame = () => {
-        if (nodeIds.length === 0) return;
-        void fitView({ nodes: nodeIds.map((id) => ({ id })), ...FOCUS_VIEW_OPTIONS });
-      };
-      if (ghost) {
-        frame();
-        return;
-      }
-      const target = nodeIds.find((id) => nodes.some((node) => node.id === id));
-      if (!target) {
-        frame();
-        return;
-      }
-      selectNodeById(target);
-      void fitView({ nodes: [{ id: target }], ...FOCUS_VIEW_OPTIONS });
-    },
-    [nodes, selectNodeById, fitView],
-  );
-
-  /* What the proposal does to the graph *as it stands now* — recomputed on
-     every edit under it, so a ghost never outlives the step it was about. */
-  const proposalView = useMemo(
-    () =>
-      proposal
-        ? proposalOverlay(
-            nodes.map((node) => node.data.instance),
-            graphToConnections(edges),
-            proposal,
-            /* Flow settings and variables are not on the canvas, so they come
-               from the definition rather than from the graph — but they still
-               count, or the bar and the card disagree. */
-            { settings: definition.settings, variables: definition.variables },
-          )
-        : null,
-    [proposal, nodes, edges, definition.settings, definition.variables],
-  );
-
-  /* The number in the bar, and the number in the card, from one overlay — a
-     canvas claiming "2 changes" beside a list of three is the exact failure
-     `compareGraphs` exists to prevent. */
-  const proposalChangeCount = proposalView ? overlayChangeCount(proposalView) : 0;
-
-  /* The ghosts as React Flow sees them. Built by the same `flowToGraph` the
-     real canvas is built by — a second converter is how the ghost and the tile
-     it becomes on Apply would drift — then locked down: out of `nodes` state
-     entirely, so `graphToFlow` never sees one and a proposal can never be
-     saved by accident, and undraggable/unselectable/undeletable, so none of
-     the canvas's verbs can reach a step that is not there. */
-  const ghostGraph = useMemo(() => {
-    if (!proposalView || proposalView.ghostNodes.length === 0) {
-      return { nodes: [] as CanvasNode[], edges: [] as Edge[] };
-    }
-    const graph = flowToGraph(
-      {
-        ...(proposal as FlowDefinition),
-        nodes: proposalView.ghostNodes,
-        connections: proposalView.ghostEdges,
-      },
-      manifests,
-    );
-    return {
-      nodes: graph.nodes.map((node) => ({
-        ...node,
-        draggable: false,
-        selectable: false,
-        deletable: false,
-        focusable: false,
-        /* React Flow keeps no measurement for a node that is not in its own
-           state — the crew-member projection feeds one back from a
-           ResizeObserver for exactly this reason, and a node with no size
-           renders `visibility: hidden` forever. A tile does not need
-           observing: `TILE_SIZE` is its geometry in every state, by
-           construction (`tiles.ts`). */
-        measured: { width: TILE_SIZE, height: TILE_SIZE },
-        data: { ...node.data, proposed: 'added' as const },
-      })),
-      edges: graph.edges.map((edge) => ({
-        ...edge,
-        selectable: false,
-        deletable: false,
-        // A ghost is a proposal, not a connection. It becomes editable by being
-        // applied.
-        reconnectable: false,
-        data: { ...edge.data, proposed: 'added' as const },
-      })),
-    };
-  }, [proposalView, proposal, manifests]);
+  const {
+    appliedNodes,
+    changeScope,
+    onComposerPropose,
+    onComposerDiscardProposal,
+    onComposerApplyProposal,
+    onComposerHighlight,
+    onComposerGoToChange,
+    proposalView,
+    proposalChangeCount,
+    ghostGraph,
+  } = useComposerProposal({
+    nodes,
+    edges,
+    definition,
+    manifests,
+    onComposerApply,
+    selectNodeById,
+    fitView,
+  });
 
   const clearSelection = useCallback(() => {
     if (!selectedId && selectedIds.length === 0) return false;
@@ -3520,38 +3393,25 @@ function FlowCanvasInner({
       }),
     [edges, nodes, memberGraph, subflowGraph, runGraphState, frozen, proposalView, ghostGraph, selectedId],
   );
-  /* The ghost is in `memberGraph.nodes` too and is `selectable: false`, so it
-     can never be `selectedId` — but the narrowing has to be written down
-     anyway: everything downstream reads `data.member`, which a ghost does not
-     have. Narrowed on the node *type* rather than on the shape, because that is
-     the thing that is actually true. */
-  const selectedMember = useMemo(
-    () =>
-      memberGraph.nodes.find(
-        (node): node is MemberCanvasNode =>
-          node.type === MEMBER_NODE_TYPE && node.id === selectedId,
-      ) ?? null,
-    [memberGraph, selectedId],
-  );
-
-  /* Who the test chat was last opened *for*. The chat itself is not
-     scoped: a crew runs as one conversation, and there is no server route that
-     exercises a single member (deferred #3). So this is exactly what it says —
-     the name the composer's placeholder puts in front of you, so a message
-     typed straight after pressing the button is written to the crew *about*
-     the member you were reading. It clears with the selection, because a name
-     left in the placeholder after you have moved on is a claim about a member
-     nothing on the screen still names. */
-  const [testMember, setTestMember] = useState<string | null>(null);
-  const selectedMemberId = selectedMember?.id ?? null;
-  useEffect(() => {
-    setTestMember(null);
-  }, [selectedMemberId]);
-  const onMemberTest = useCallback(() => {
-    if (!selectedMember) return;
-    setTestMember(selectedMember.data.member.name || 'this member');
-    onTestChat?.();
-  }, [selectedMember, onTestChat]);
+  const {
+    selectedMember,
+    testMember,
+    onMemberTest,
+    onMemberInput,
+    onMemberModelChange,
+    onMemberCommitPatch,
+    onMemberRemove,
+    addCrewMember,
+  } = useCrewMemberEdits({
+    memberGraph,
+    selectedId,
+    setSelectedId,
+    setNodes,
+    pendingCommit,
+    frozen,
+    forgetMemberLayout,
+    onTestChat,
+  });
 
   const showCrewChat = isCrew;
   /* A viewed run is shown as it ran, read-only. The crew chat talks to
@@ -3562,114 +3422,6 @@ function FlowCanvasInner({
      run is a turn of, read-only. Picking a turn there pins its run, so the
      drawer below is about one run and the dock is how you move between them. */
   const runConversationShown = isCrew && !crewChatOffered && Boolean(pinnedRunId);
-
-  /* Commit an edit to the selected member back onto its lead Agent node's
-     `params.members` (the single source of truth). Text edits pass
-     `commit:false` and record one history entry on blur; discrete edits (model
-     pick, called twice by ModelPickerControl) pass `commit:true` and coalesce
-     into one entry after the batched render. */
-  const editSelectedMember = useCallback(
-    (patch: Partial<MemberRecord>, commit: boolean) => {
-      // Soft freeze. A member edit is an edit to the lead's
-      // `params.members`, so a Build turn on a crew canvas would overwrite it —
-      // and its commit would sit between the pre-turn canvas and the turn's,
-      // costing the single-⌘Z guarantee. The three member callbacks below all
-      // funnel through here.
-      if (frozen || !selectedMember) return;
-      const { agentNodeId, id: memberId } = selectedMember.data.member;
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === agentNodeId
-            ? {
-                ...node,
-                data: {
-                  ...node.data,
-                  instance: applyMemberEdit(node.data.instance, memberId, patch),
-                },
-              }
-            : node,
-        ),
-      );
-      if (commit) pendingCommit.current = true;
-    },
-    [selectedMember, setNodes, frozen],
-  );
-
-  const onMemberInput = useCallback(
-    (patch: Partial<MemberRecord>) => editSelectedMember(patch, false),
-    [editSelectedMember],
-  );
-  const onMemberModelChange = useCallback(
-    (name: 'model_profile' | 'model_tier', value: string) =>
-      editSelectedMember({ [name]: value }, true),
-    [editSelectedMember],
-  );
-  /* CW-MC 1.3: a picker toggle (or the legacy-tools switch) is a discrete edit —
-     one history entry each, like the model pick. */
-  const onMemberCommitPatch = useCallback(
-    (patch: Partial<MemberRecord>) => editSelectedMember(patch, true),
-    [editSelectedMember],
-  );
-  const onMemberRemove = useCallback(() => {
-    if (frozen || !selectedMember) return;
-    const { agentNodeId, id: memberId } = selectedMember.data.member;
-    setNodes((current) =>
-      current.map((node) =>
-        node.id === agentNodeId
-          ? {
-              ...node,
-              data: { ...node.data, instance: removeMember(node.data.instance, memberId) },
-            }
-          : node,
-      ),
-    );
-    /* The ids of every member after this one shift down by one, so the layout
-       has to shift with them or a dropped position lands on the wrong member.
-       `withMemberRemoved` does both halves. */
-    forgetMemberLayout(memberId);
-    pendingCommit.current = true;
-    setSelectedId(null); // the member node is gone
-  }, [selectedMember, setNodes, frozen, forgetMemberLayout]);
-
-  /* Append a member to the crew lead — the one place a member is created, from
-     any card in the crew catalogue. The seed is the card's whole contribution:
-     the member's name, its description and the agent reference that makes the
-     rest of it resolve at run time (`addMember`'s own doc explains why seeding
-     the reference is safe where seeding `instructions` would not be). An agent
-     card brings an existing agent; New agent brings the one it just created.
-     Every member is based on an agent. */
-  const addCrewMember = useCallback(
-    (seed: MemberSeed) => {
-      if (frozen) return; // soft freeze, as for the catalogue's steps
-      setNodes((current) => {
-        const lead = current.find((node) => CREW_LEAD_TYPES.has(node.data.instance.type));
-        if (!lead) return current;
-        const existing = Array.isArray(lead.data.instance.params.members)
-          ? (lead.data.instance.params.members as unknown[]).length
-          : 0;
-        return current.map((node) =>
-          node.id === lead.id
-            ? {
-                ...node,
-                data: {
-                  ...node.data,
-                  instance: addMember(
-                    node.data.instance,
-                    /* Minted here rather than in the dialog: the catalogue can
-                       sit open while the Composer adds members, and a number
-                       chosen when the dialog rendered would collide. */
-                    seed.name.trim() || `Member ${existing + 1}`,
-                    { description: seed.description, agentId: seed.agentId },
-                  ),
-                },
-              }
-            : node,
-        );
-      });
-      pendingCommit.current = true;
-    },
-    [setNodes, frozen],
-  );
 
   /* One card, picked. The lead is a real flow node and goes through the same
      `onPaletteAdd` a step does; a member is a projection of the lead's params
@@ -3683,217 +3435,30 @@ function FlowCanvasInner({
     [addCrewMember, onPaletteAdd],
   );
 
-  /* What is wired into each of the selected step's *inputs*, port and all.
-     `upstreamSteps` below cannot answer this — it is every ancestor, flattened,
-     with the port thrown away — and "which branch is on `secondary`" is the
-     first question asked of a Merge that produced half what was expected. */
-  const inboundSources = useMemo(() => {
-    if (!selected) return [];
-    return edges
-      .filter((edge) => edge.target === selected.id)
-      .map((edge) => ({ port: handleName(edge.targetHandle, 'in-'), from: edge.source }));
-  }, [selected, edges]);
-
-  /* Steps feeding the selected node — the "Insert data" source and the
-     expression hints. `upstreamNames` stays derived from it for the code hint.
-     Every ancestor, nearest first, not just the direct input: see
-     `upstream-steps.ts` for why the walk matches the runtime's reach. */
-  // `nodes` gets a new array identity on every keystroke in any param field —
-  // editing the selected step's own code is exactly this, and it does not
-  // touch any ancestor's id, kind, category or display name. `upstreamSteps`
-  // only reads those four fields, so keying its memo on this string rather
-  // than on `nodes` itself keeps its *value* identity stable while typing.
-  // Downstream, `useCodeData` depends on `upstreamSteps` identity to decide
-  // when to rebuild the `@` completion source (`CodeEditor`'s completion
-  // `Compartment`); without this, every keystroke reconfigured that
-  // compartment mid-query and could discard a completion result CodeMirror
-  // was about to show (found live). Later, category/kind/
-  // display_name to the signature alongside id/kind when `upstreamSteps`
-  // grew a `manifest` field (below) for the insert picker's step tiles —
-  // still one string, still stable across a keystroke that touches none of
-  // them. The `outputs` that field also carries now need no entry of their
-  // own: a manifest arrives whole, so a step whose ports could have changed
-  // is a step whose kind/category/display_name changed with them.
-  const upstreamNodeSignature = useMemo(
-    () =>
-      nodes
-        .map(
-          (node) =>
-            `${node.id}:${node.data.manifest?.kind}:${node.data.manifest?.category}:${node.data.manifest?.display_name}`,
-        )
-        .join('|'),
-    [nodes],
-  );
-  const upstreamSteps = useMemo(() => {
-    if (!selected) return [];
-    /* Inside a frame the walk has to happen in the *child's* graph. The parent's
-       edges do not mention a child's steps at all, so walking them would return
-       an empty list and the Insert-data menu would quietly offer nothing — the
-       same silent wrongness as the variables above, one surface along. */
-    if (selectedChild) {
-      const childNodes = selectedChild.definition.nodes ?? [];
-      const byChildId = new Map(childNodes.map((instance) => [instance.id, instance]));
-      const childEdges = (selectedChild.definition.connections ?? []).map((connection) => ({
-        source: connection.from_node,
-        target: connection.to_node,
-      }));
-      return upstreamIds(selectedChild.childNodeId, childEdges).flatMap((id) => {
-        const instance = byChildId.get(id);
-        if (!instance) return [];
-        const manifest = manifests.get(instance.type);
-        return [
-          {
-            id,
-            name: id,
-            isTrigger: manifest?.kind === 'trigger',
-            /* The same three fields the parent branch below hands the insert
-               picker's step tiles. A child's step has to arrive in the picker
-               looking like every other step, or the tile inside a frame is the
-               one that renders blank. */
-            manifest: manifest
-              ? {
-                  category: manifest.category,
-                  kind: manifest.kind,
-                  display_name: manifest.display_name,
-                  // The declared ports, so the picker can offer a branch of an
-                  // upstream If rather than only its (nonexistent) `main`.
-                  outputs: manifest.outputs,
-                }
-              : undefined,
-          },
-        ];
-      });
-    }
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    return upstreamIds(selected.id, edges).flatMap((id) => {
-      const node = byId.get(id);
-      if (!node) return [];
-      return [
-        {
-          id: node.id,
-          // The id, because it is what everything else calls this step: the
-          // tile caption (`TamtreeNode`) and the `$node("id")` a pick writes.
-          // The manifest's display name here made the menu list a step the
-          // canvas doesn't show ("Set Fields" for a tile captioned "refund").
-          name: node.id,
-          // Only the empty-state wording depends on this now: since the
-          // server resolves a trigger's declared schema and last real fire into
-          // the same contract every other step gets.
-          isTrigger: node.data.manifest?.kind === 'trigger',
-          // The insert picker's own step tiles (`code-adapter.ts`'s
-          // `toCatalogStep`) — a documented deviation, fixed now that
-          // this file could be touched. `node.data`
-          // already carries the full manifest; only the three fields the
-          // tile actually reads travel here.
-          manifest: node.data.manifest
-            ? {
-                category: node.data.manifest.category,
-                kind: node.data.manifest.kind,
-                display_name: node.data.manifest.display_name,
-                // As in the child branch above: which outputs this step
-                // declares is what lets the picker offer one of them.
-                outputs: node.data.manifest.outputs,
-              }
-            : undefined,
-        },
-      ];
-    });
-    /* `nodes` is deliberately not a dep here — see `upstreamNodeSignature`
-       above. `selectedChild` and `manifests` are: the child branch walks a
-       different graph entirely, and neither of them is covered by a signature
-       built from the *parent's* nodes. */
-  }, [selected, selectedChild, edges, manifests, upstreamNodeSignature]);
-  const upstreamNames = useMemo(() => upstreamSteps.map((step) => step.name), [upstreamSteps]);
-  /** The names already taken, so the rename box can refuse a clash in the
-   *  panel rather than at save time. */
-  const nodeIdList = useMemo(() => nodes.map((node) => node.id), [nodes]);
-
-  /* The inspector's `◂` / `▸` walk the flow in **execution** order, not
-     the order tiles were dropped on the canvas. `stepOrder` is a topological
-     sort that degrades to the given order on a cycle; see `step-order.ts`. */
-  const stepOrderIds = useMemo(() => stepOrder(nodeIdList, edges), [nodeIdList, edges]);
-
-  /* The same walk, named, for the Composer's context chips.
-
-     **A step's name in this editor is its id.** Renaming rewrites the id and
-     every reference to it (`onRenameNode`), and `params.name` is not declared
-     by most manifests at all — so a chip built from the type's display name
-     would put three chips reading "HTTP Request" on a flow with three of them.
-     The chips therefore say what the `◂ parity` nav and the tile say, with
-     the type underneath in the picker, where it is what tells two steps
-     somebody called `check_1` and `check_2` apart.
-
-     (`proposal.ts` labels a change row by `params.name` falling back to the
-     type instead. That is the right rule *there*: a change row is often about
-     a step the canvas does not have yet, whose id means nothing yet.) */
-  const contextSteps = useMemo(() => {
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    return stepOrderIds.flatMap((id) => {
-      const type = byId.get(id)?.data.instance.type;
-      if (!type) return [];
-      return [{ id, label: id, typeLabel: manifests.get(type)?.display_name ?? type }];
-    });
-  }, [stepOrderIds, nodes, manifests]);
-
-  /* The step a run is executing, when it is *not* the selected one. This
-     is the banner nobody plans for and everybody hits: you select a step, press
-     Run, and nothing happens because something else is already running. */
-  const otherRunningStep = useMemo(() => {
-    if (!run || run.status !== 'running') return null;
-    const running = Object.entries(run.nodes).find(([, state]) => state.status === 'running');
-    if (!running) return null;
-    return running[0] === selectedId ? null : running[0];
-  }, [run, selectedId]);
-
-  /* How many steps a "Run from here" would re-run after this one.
-     `downstreamOf` includes the root, and the count is about what follows, so
-     the root comes back off. Reused rather than re-walked: the splice logic
-     already owns "everything after this node, cycles terminating". */
-  const downstreamCount = useMemo(() => {
-    if (!selectedId) return undefined;
-    return Math.max(0, downstreamOf(selectedId, edges, new Set<string>()).size - 1);
-  }, [selectedId, edges]);
-
-  /* The earlier steps a "Run from here" runs first, because they have no data
-     to give it (`upstream_to_run`). They may send or call something, so the
-     footer names them before the press and the hover dim includes them. */
-  const nodeTypes = useMemo(
-    () => new Map(nodes.map((node) => [node.id, node.data.instance.type])),
-    [nodes],
-  );
-  const nodeParams = useMemo(
-    () => new Map(nodes.map((node) => [node.id, node.data.instance.params])),
-    [nodes],
-  );
-  const runFirst = useMemo(
-    () =>
-      selectedId
-        ? stepsRunFirst(selectedId, nodeTypes, manifests, edges, pinnedData, nodeParams)
-        : [],
-    [selectedId, nodeTypes, manifests, edges, pinnedData, nodeParams],
-  );
-  /* What the step panel's Test step needs from the graph: whether the step can
-     send, and whether it can preview. */
-  const sendPlanSteps = useMemo((): SendPlanSteps => {
-    const instances = nodes.map((node) => node.data.instance);
-    return { sending: sendingSteps(instances, manifests), blocked: cannotDryRun(instances, manifests) };
-  }, [nodes, manifests]);
-
-  /* Hovering Run from here dims everything the run would not touch. The
-     set is computed on hover rather than kept live: it is only ever read while
-     a pointer rests on one button, and recomputing a graph walk on every edge
-     change to serve a hover nobody is performing is work for nothing. */
-  const [runScope, setRunScope] = useState<ReadonlySet<string> | null>(null);
-  const onRunScopeHover = useCallback(
-    (active: boolean) => {
-      if (!active || !selectedId) {
-        setRunScope(null);
-        return;
-      }
-      setRunScope(new Set([...downstreamOf(selectedId, edges, new Set<string>()), ...runFirst]));
-    },
-    [selectedId, edges, runFirst],
-  );
+  const {
+    inboundSources,
+    upstreamSteps,
+    upstreamNames,
+    nodeIdList,
+    stepOrderIds,
+    contextSteps,
+    otherRunningStep,
+    downstreamCount,
+    nodeTypes,
+    nodeParams,
+    sendPlanSteps,
+    runScope,
+    onRunScopeHover,
+  } = useStepGraph({
+    nodes,
+    edges,
+    manifests,
+    selected,
+    selectedChild,
+    selectedId,
+    run,
+    pinnedData,
+  });
 
   /* The dim itself. Its own effect rather than a branch of the run-progress one
      above, because that effect is declared earlier than `runScope` is — hook
