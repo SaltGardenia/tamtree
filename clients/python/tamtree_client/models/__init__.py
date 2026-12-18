@@ -75,6 +75,7 @@ from .assistant_out import AssistantOut
 from .assistant_patch import AssistantPatch
 from .assistant_session_out import AssistantSessionOut
 from .assistant_session_out_status import AssistantSessionOutStatus
+from .assistant_session_page import AssistantSessionPage
 from .assistant_session_patch import AssistantSessionPatch
 from .assistant_session_patch_status_type_0 import AssistantSessionPatchStatusType0
 from .attachment_ref import AttachmentRef
@@ -987,6 +988,7 @@ __all__ = (
     "AssistantPatch",
     "AssistantSessionOut",
     "AssistantSessionOutStatus",
+    "AssistantSessionPage",
     "AssistantSessionPatch",
     "AssistantSessionPatchStatusType0",
     "AttachmentRef",

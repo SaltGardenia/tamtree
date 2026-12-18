@@ -87,20 +87,7 @@ export function AskComposer({
   const [pick, setPick] = useState(0);
   const [showFormat, setShowFormat] = useState(false);
 
-  const matches = useMemo(() => {
-    if (typing === null) return [];
-    const q = typing.toLowerCase();
-    const scored = roster
-      .map((agent) => {
-        const handle = agent.handle.toLowerCase();
-        const name = agent.name.toLowerCase();
-        const rank = handle.startsWith(q) ? 0 : name.startsWith(q) ? 1 : handle.includes(q) || name.includes(q) ? 2 : 3;
-        return { agent, rank };
-      })
-      .filter((row) => row.rank < 3)
-      .sort((a, b) => a.rank - b.rank);
-    return scored.slice(0, 8).map((row) => row.agent);
-  }, [roster, typing]);
+  const matches = useMemo(() => matchAgents(roster, typing), [roster, typing]);
 
   const commandMatches = useMemo(
     () => (slash === null ? [] : matchCommands(slash, commands)),
@@ -240,71 +227,15 @@ export function AskComposer({
   return (
     <div className="relative">
       {commandMatches.length > 0 && (
-        <ul
-          role="listbox"
-          aria-label="Commands"
-          className="absolute right-0 bottom-full left-0 mb-2 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-pop"
-        >
-          {commandMatches.map((command, index) => (
-            <li
-              key={command.name}
-              role="option"
-              aria-selected={index === pick}
-              className={cn(
-                'flex cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-sm',
-                index === pick ? 'bg-hover' : 'hover:bg-hover',
-              )}
-              onMouseEnter={() => setPick(index)}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                runCommand(command.name);
-              }}
-            >
-              <span className="w-16 shrink-0 font-mono font-medium text-ink">/{command.name}</span>
-              <span className="truncate text-ink-3">{command.help}</span>
-            </li>
-          ))}
-        </ul>
+        <CommandList commands={commandMatches} pick={pick} onHover={setPick} onPick={runCommand} />
       )}
       {commandMatches.length === 0 && matches.length > 0 && editor && (
-        <ul
-          role="listbox"
-          aria-label="Agents"
-          className="absolute right-0 bottom-full left-0 mb-2 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-pop"
-        >
-          {matches.map((agent, index) => (
-            <li
-              key={agent.id}
-              role="option"
-              aria-selected={index === pick}
-              className={cn(
-                'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm',
-                index === pick ? 'bg-hover' : 'hover:bg-hover',
-              )}
-              onMouseEnter={() => setPick(index)}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                insertMention(editor, agent.handle);
-              }}
-            >
-              <span
-                aria-hidden
-                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink uppercase"
-              >
-                {(agent.name || agent.handle).slice(0, 1)}
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium text-ink">
-                  {agent.name && agent.name !== agent.handle ? agent.name : `@${agent.handle}`}
-                  {agent.name && agent.name !== agent.handle && (
-                    <span className="ml-1.5 font-mono text-xs font-normal text-ink-3">@{agent.handle}</span>
-                  )}
-                </span>
-                {agent.description && <span className="truncate text-xs text-ink-3">{agent.description}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <AgentList
+          agents={matches}
+          pick={pick}
+          onHover={setPick}
+          onPick={(handle) => insertMention(editor, handle)}
+        />
       )}
 
       <div className="ask-composer rounded-[22px] border border-line-2 bg-surface px-4 pt-3 pb-2 shadow-sm transition-shadow focus-within:border-brand/50 focus-within:shadow-[0_0_0_3px_var(--brand-soft)]">
@@ -328,54 +259,189 @@ export function AskComposer({
               Aa
             </span>
           </ToolButton>
-          {showFormat && editor && (
-            <>
-              <span aria-hidden className="mx-1 h-4 w-px bg-line" />
-              <ToolButton label="Bold" pressed={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
-                <Bold className="size-4" aria-hidden />
-              </ToolButton>
-              <ToolButton label="Italic" pressed={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()}>
-                <Italic className="size-4" aria-hidden />
-              </ToolButton>
-              <ToolButton label="Code" pressed={editor.isActive('code')} onClick={() => editor.chain().focus().toggleCode().run()}>
-                <Code className="size-4" aria-hidden />
-              </ToolButton>
-              <ToolButton
-                label="Bulleted list"
-                pressed={editor.isActive('bulletList')}
-                onClick={() => editor.chain().focus().toggleBulletList().run()}
-              >
-                <List className="size-4" aria-hidden />
-              </ToolButton>
-            </>
-          )}
+          {showFormat && editor && <FormatButtons editor={editor} />}
           <span className="flex-1" />
-          {showStop ? (
-            <button
-              type="button"
-              aria-label="Stop"
-              title="Stop this answer"
-              disabled={stopping}
-              onClick={onStop}
-              className="flex size-9 items-center justify-center rounded-full bg-ink text-surface transition hover:opacity-90 disabled:opacity-50"
-            >
-              <Square className="size-3.5 fill-current" aria-hidden />
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-label="Send"
-              title="Send (Enter)"
-              disabled={pending || empty}
-              onClick={onSend}
-              className="flex size-9 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover disabled:bg-surface-2 disabled:text-ink-3"
-            >
-              <ArrowUp className="size-[18px]" aria-hidden />
-            </button>
-          )}
+          <SendOrStop
+            stop={showStop}
+            disabled={showStop ? stopping : pending || empty}
+            onSend={onSend}
+            onStop={onStop}
+          />
         </div>
       </div>
     </div>
+  );
+}
+
+/** Roster agents for the `@partial` being typed, best first: handle, then
+ *  name, prefix matches before ones that only contain it. */
+function matchAgents(roster: RosterAgent[], typing: string | null): RosterAgent[] {
+  if (typing === null) return [];
+  const q = typing.toLowerCase();
+  const scored = roster
+    .map((agent) => {
+      const handle = agent.handle.toLowerCase();
+      const name = agent.name.toLowerCase();
+      const rank = handle.startsWith(q) ? 0 : name.startsWith(q) ? 1 : handle.includes(q) || name.includes(q) ? 2 : 3;
+      return { agent, rank };
+    })
+    .filter((row) => row.rank < 3)
+    .sort((a, b) => a.rank - b.rank);
+  return scored.slice(0, 8).map((row) => row.agent);
+}
+
+function CommandList({
+  commands,
+  pick,
+  onHover,
+  onPick,
+}: {
+  commands: readonly SlashCommand[];
+  pick: number;
+  onHover: (index: number) => void;
+  onPick: (name: SlashCommandName) => void;
+}) {
+  return (
+    <ul
+      role="listbox"
+      aria-label="Commands"
+      className="absolute right-0 bottom-full left-0 mb-2 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-pop"
+    >
+      {commands.map((command, index) => (
+        <li
+          key={command.name}
+          role="option"
+          aria-selected={index === pick}
+          className={cn(
+            'flex cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-sm',
+            index === pick ? 'bg-hover' : 'hover:bg-hover',
+          )}
+          onMouseEnter={() => onHover(index)}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            onPick(command.name);
+          }}
+        >
+          <span className="w-16 shrink-0 font-mono font-medium text-ink">/{command.name}</span>
+          <span className="truncate text-ink-3">{command.help}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AgentList({
+  agents,
+  pick,
+  onHover,
+  onPick,
+}: {
+  agents: RosterAgent[];
+  pick: number;
+  onHover: (index: number) => void;
+  onPick: (handle: string) => void;
+}) {
+  return (
+    <ul
+      role="listbox"
+      aria-label="Agents"
+      className="absolute right-0 bottom-full left-0 mb-2 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-pop"
+    >
+      {agents.map((agent, index) => (
+        <li
+          key={agent.id}
+          role="option"
+          aria-selected={index === pick}
+          className={cn(
+            'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm',
+            index === pick ? 'bg-hover' : 'hover:bg-hover',
+          )}
+          onMouseEnter={() => onHover(index)}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            onPick(agent.handle);
+          }}
+        >
+          <span
+            aria-hidden
+            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink uppercase"
+          >
+            {(agent.name || agent.handle).slice(0, 1)}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium text-ink">
+              {agent.name && agent.name !== agent.handle ? agent.name : `@${agent.handle}`}
+              {agent.name && agent.name !== agent.handle && (
+                <span className="ml-1.5 font-mono text-xs font-normal text-ink-3">@{agent.handle}</span>
+              )}
+            </span>
+            {agent.description && <span className="truncate text-xs text-ink-3">{agent.description}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Bold, italic, code and a list, shown under **Aa**. */
+function FormatButtons({ editor }: { editor: Editor }) {
+  return (
+    <>
+      <span aria-hidden className="mx-1 h-4 w-px bg-line" />
+      <ToolButton label="Bold" pressed={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
+        <Bold className="size-4" aria-hidden />
+      </ToolButton>
+      <ToolButton label="Italic" pressed={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()}>
+        <Italic className="size-4" aria-hidden />
+      </ToolButton>
+      <ToolButton label="Code" pressed={editor.isActive('code')} onClick={() => editor.chain().focus().toggleCode().run()}>
+        <Code className="size-4" aria-hidden />
+      </ToolButton>
+      <ToolButton
+        label="Bulleted list"
+        pressed={editor.isActive('bulletList')}
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+      >
+        <List className="size-4" aria-hidden />
+      </ToolButton>
+    </>
+  );
+}
+
+/** Send, or Stop while a turn runs and the field is empty. */
+function SendOrStop({
+  stop,
+  disabled,
+  onSend,
+  onStop,
+}: {
+  stop: boolean;
+  disabled: boolean;
+  onSend: () => void;
+  onStop: () => void;
+}) {
+  return stop ? (
+    <button
+      type="button"
+      aria-label="Stop"
+      title="Stop this answer"
+      disabled={disabled}
+      onClick={onStop}
+      className="flex size-9 items-center justify-center rounded-full bg-ink text-surface transition hover:opacity-90 disabled:opacity-50"
+    >
+      <Square className="size-3.5 fill-current" aria-hidden />
+    </button>
+  ) : (
+    <button
+      type="button"
+      aria-label="Send"
+      title="Send (Enter)"
+      disabled={disabled}
+      onClick={onSend}
+      className="flex size-9 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover disabled:bg-surface-2 disabled:text-ink-3"
+    >
+      <ArrowUp className="size-[18px]" aria-hidden />
+    </button>
   );
 }
 

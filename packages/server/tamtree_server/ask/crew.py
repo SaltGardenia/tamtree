@@ -1,6 +1,6 @@
 """Ask's main agent as a crew: the pure parts.
 
-Both the Ask routes (`assistant_api`) and eval runs against an assistant
+Both the Ask routes (`ask.api`) and eval runs against an assistant
 (`evalgateway`) build the crew and the message the main agent reads from
 here, so an eval sees exactly what a person's message would.
 """
@@ -12,7 +12,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
 
-from tamtree_server.ask_tools import ASK_TOOL_IDS
+from tamtree_server.ask.tools import ASK_TOOL_IDS
 
 __all__ = [
     "BASE_INSTRUCTIONS",
@@ -180,7 +180,7 @@ def build_definition(
         params["model_profile"] = assistant.model_profile
     if assistant.model_tier:
         params["model_tier"] = assistant.model_tier
-    # Ask's own read-only tools ride beside the flow tools (`ask_tools`).
+    # Ask's own read-only tools ride beside the flow tools (`ask.tools`).
     params["overrides"] = {"tool_ids": [*(f.tool_id for f in flows), *ASK_TOOL_IDS]}
     return {
         "flow_type": "crew",

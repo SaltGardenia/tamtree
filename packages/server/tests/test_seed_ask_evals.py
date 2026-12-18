@@ -5,8 +5,8 @@ import io
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_evals import case_input, parse_assertions
-from tamtree_server.ask_crew import handle_for
-from tamtree_server.seed_ask_evals import (
+from tamtree_server.ask.crew import handle_for
+from tamtree_server.ask.seed_evals import (
     AGENTS,
     ALL_HANDLES,
     ASK_EVALS_SUITE_NAME,

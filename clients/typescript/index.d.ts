@@ -2577,6 +2577,13 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** AssistantSessionPage */
+        AssistantSessionPage: {
+            /** Items */
+            items: components["schemas"]["AssistantSessionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** AssistantSessionPatch */
         AssistantSessionPatch: {
             /** Status */

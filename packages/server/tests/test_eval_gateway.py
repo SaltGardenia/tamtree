@@ -784,7 +784,7 @@ async def test_a_case_of_several_turns_checks_each_assertion_on_its_turn(
 
 
 def _ask_crew(*handles: str) -> dict[str, Any]:
-    """A crew the way Ask generates one (`ask_crew.build_definition`)."""
+    """A crew the way Ask generates one (`ask.crew.build_definition`)."""
     return {
         "flow_type": "crew",
         "nodes": [
@@ -809,7 +809,7 @@ async def test_an_ask_case_reads_like_a_message_from_the_drawer(
     """Against an assistant, each message carries the context lines Ask's
     routes add (`@handle` routed, page named), and a case that fixes its
     roster runs the crew built for it."""
-    from tamtree_server.ask_crew import case_definition_ref
+    from tamtree_server.ask.crew import case_definition_ref
 
     ws = await _seed_workspace(admin_engine)
     page = {"path": "/runs/r-1", "title": "Run r-1 (Failed)"}

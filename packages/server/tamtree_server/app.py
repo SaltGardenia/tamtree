@@ -44,8 +44,8 @@ from tamtree_server.application import (
     install_extension_authorization,
 )
 from tamtree_server.apps_api import apps_router, apps_v1_router
+from tamtree_server.ask.api import assistant_router
 from tamtree_server.assets_api import assets_router, assets_v1_router
-from tamtree_server.assistant_api import assistant_router
 from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.audit_sweep import audit_sweep_middleware
 from tamtree_server.auth import (
@@ -646,7 +646,7 @@ async def _assistant_message_poster(
     deps: Any,
     ctx: Any,
 ) -> Any:
-    """`assistant_api.MessagePoster`: `/api/conversations/{id}/message`'s handler."""
+    """`ask.api.MessagePoster`: `/api/conversations/{id}/message`'s handler."""
     from tamtree_server.v1 import MessageIn, post_conversation_message
 
     return await post_conversation_message(
@@ -771,7 +771,7 @@ def _include_studio_routers(app: FastAPI) -> None:
     if templates_router is not None:
         studio_routers.append(templates_router)  # template export/import + gallery
     # Ask hands its messages to the conversation routing every chat uses;
-    # wired here, the composition root, so `assistant_api` imports no route module.
+    # wired here, the composition root, so `ask.api` imports no route module.
     app.state.assistant_message_poster = _assistant_message_poster
     for router in studio_routers:
         app.include_router(router, dependencies=[Depends(enforce_studio_authz)])

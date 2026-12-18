@@ -28,12 +28,11 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
-from tamtree_ai.tools.runtime import run_id_from_tool_key
 from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolSpec
 
+from tamtree_server.db.sql_like import like_contains
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.run_views import APPROVAL_SELECT, _approval_out
-from tamtree_server.sql_like import like_contains
 
 __all__ = [
     "ASK_TOOL_IDS",
@@ -328,9 +327,9 @@ async def _recent(
                 "SELECT r.id, f.name AS workflow, r.status::text AS status, r.trigger_type::text"
                 " AS trigger, r.error, r.created_at, r.completed_at, r.total_cost_usd"
                 " FROM runs r JOIN flows f ON f.id = r.flow_id"
-                f" WHERE {' AND '.join(where)} ORDER BY r.created_at DESC LIMIT {limit}"
+                f" WHERE {' AND '.join(where)} ORDER BY r.created_at DESC LIMIT :limit"
             ),
-            params,
+            params | {"limit": limit},
         )
     ).all()
     return {
@@ -440,6 +439,10 @@ class AskWorkspaceRuntime:
 
         if tool_id not in _SPECS:
             return done(False, error=f"unknown Ask tool {tool.entrypoint!r}")
+        # Imported here: this module loads when the API boots, which needs no
+        # AI package (`test_kernel_boundary`).
+        from tamtree_ai.tools.runtime import run_id_from_tool_key
+
         async with self._engine.begin() as conn:
             await set_tenant(conn, workspace_id)
             if not await allowed(conn, workspace_id, run_id_from_tool_key(idempotency_key)):

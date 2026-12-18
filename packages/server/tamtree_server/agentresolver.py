@@ -17,7 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.builtin_tools import BUILTIN_TOOL_IDS
 
-from tamtree_server.ask_tools import ask_tool_specs
+from tamtree_server.ask.tools import ask_tool_specs
 from tamtree_server.db.tenant import set_tenant
 
 __all__ = ["PostgresAgentResolver"]

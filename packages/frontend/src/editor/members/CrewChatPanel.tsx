@@ -325,7 +325,6 @@ export function CrewChatPanel({
   // Always open. Mid-turn a message waits behind the turn (queued) rather
   // than being refused; `pending` alone guards a double send.
   const working = progress?.chatStatus === 'running';
-  const canStart = !progress || progress.messages.length === 0;
   const shownMessages = useToolNames(progress?.messages ?? NO_ITEMS);
 
   return (
@@ -471,7 +470,7 @@ export function CrewChatPanel({
             </p>
             <Button
               size="sm"
-              disabled={pending || !canStart}
+              disabled={pending}
               onClick={() => void postMessage({ content: 'Hello' })}
             >
               Say hello

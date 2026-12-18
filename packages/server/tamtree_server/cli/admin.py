@@ -389,10 +389,10 @@ def _seed(ollama: bool, ask_evals: bool = False) -> int:
 
     from tamtree_kernel import PluginRegistry
 
+    from tamtree_server.ask.seed_evals import seed_ask_evals
     from tamtree_server.db import create_engine
     from tamtree_server.plugin_boot import install_dev_plugins
     from tamtree_server.seed import seed_dev
-    from tamtree_server.seed_ask_evals import seed_ask_evals
 
     # Same dev-plugin install the API and worker do before discovery. Without
     # it, a seed that races a running stack's reinstall (after `uv sync` has

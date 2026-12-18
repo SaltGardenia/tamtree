@@ -959,13 +959,11 @@ async def list_flows(
 
     limit, cursor = _page_query(limit, cursor)
     scope_sql, params = folder_filter(authz, "read:workspace", "f.folder_id")
-    # Ask's generated flows (`owner_kind`) are never listed.
-    where = f" WHERE f.owner_kind IS NULL AND {scope_sql}"
-    where += " AND f.id > :cursor" if cursor else ""
+    where = f" WHERE {scope_sql}" + (" AND f.id > :cursor" if cursor else "")
     async with _tx(deps) as conn:
         rows = (
             await conn.execute(
-                text(f"{_FLOW_SELECT}{where} ORDER BY f.id LIMIT :limit"),
+                text(f"{_FLOW_SELECT}{where} AND f.owner_kind IS NULL ORDER BY f.id LIMIT :limit"),
                 params | {"limit": limit} | ({"cursor": cursor} if cursor else {}),
             )
         ).all()

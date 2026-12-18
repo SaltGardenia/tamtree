@@ -885,11 +885,11 @@ def test_member_thread_id_has_one_builder() -> None:
             for number, line in enumerate(path.read_text().splitlines(), 1):
                 if builders.search(line):
                     found.append(f"{path.name}:{number}")
-    workflows = pathlib.Path(tamtree_engine.__path__[0], "workflows.py").read_text()
-    helper = workflows[workflows.index("def member_thread_id(") :]
+    source = pathlib.Path(tamtree_engine.__path__[0], "crew_members.py").read_text()
+    helper = source[source.index("def member_thread_id(") :]
     helper = helper[: helper.index("\n\n\n")]
     assert len(found) == 3, found  # per call, persistent, persistent in an eval case
-    assert all(name.startswith("workflows.py:") for name in found), found
+    assert all(name.startswith("crew_members.py:") for name in found), found
     assert helper.count("/agent/{") == 2 and helper.count("/m/{") == 1
 
 
@@ -897,7 +897,7 @@ def test_an_eval_case_keeps_its_own_persistent_member_threads() -> None:
     """An eval case run never reads or writes a person's member threads, nor
     another case's; outside evals, nothing changes."""
     from tamtree_engine import CrewSpec
-    from tamtree_engine.workflows import member_thread_id
+    from tamtree_engine.crew_members import member_thread_id
 
     crew = CrewSpec.model_construct(member_threads="persistent")
     scoped = _run("run-e").model_copy(update={"member_thread_scope": "eval-1:case-1"})

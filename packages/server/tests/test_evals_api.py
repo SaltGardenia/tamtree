@@ -927,7 +927,7 @@ async def test_an_ask_case_with_its_own_roster_gets_its_own_crew(
 ) -> None:
     """A case's `ask.agents` picks from every published agent, whatever the
     person's own picks; a handle not published here refuses the run."""
-    from tamtree_server.ask_crew import case_definition_ref
+    from tamtree_server.ask.crew import case_definition_ref
 
     from .test_assistant_api import _publish_agent
 

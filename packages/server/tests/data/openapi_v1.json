@@ -3252,6 +3252,33 @@
         "title": "AssistantSessionOut",
         "type": "object"
       },
+      "AssistantSessionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantSessionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AssistantSessionPage",
+        "type": "object"
+      },
       "AssistantSessionPatch": {
         "properties": {
           "status": {

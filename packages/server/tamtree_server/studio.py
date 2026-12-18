@@ -128,6 +128,7 @@ from tamtree_server.code_run import (
     variable_defaults,
 )
 from tamtree_server.crew_member_agents import materialize_blank_members
+from tamtree_server.db.sql_like import like_contains
 from tamtree_server.declarative_extensions import declarative_trigger_specs_on
 from tamtree_server.deps import workspace_tx
 from tamtree_server.digests import (
@@ -184,7 +185,6 @@ from tamtree_server.schema_gen import (
     parse_schema_reply,
 )
 from tamtree_server.settings import Settings
-from tamtree_server.sql_like import like_contains
 from tamtree_server.step_contract import (
     StepContractOut,
     observed_items,
@@ -1300,8 +1300,7 @@ async def list_flows(
     hierarchy need the whole catalog. With it, a keyset page over
     `(updated_at, id)`; `next_cursor` continues it."""
     scope, params = folder_filter(authz, "read:workspace", "f.folder_id")
-    # Ask's own flows (`owner_kind`) are generated, not authored: never listed.
-    where = f" WHERE f.workspace_id = :ws AND f.owner_kind IS NULL AND {scope}"
+    where = f" WHERE f.workspace_id = :ws AND f.owner_kind IS NULL AND {scope}"  # not Ask's
     params["ws"] = ctx.workspace_id
     if folder_id is not None:
         where += " AND f.folder_id = :folder_id"

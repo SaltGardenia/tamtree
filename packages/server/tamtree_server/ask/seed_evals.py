@@ -26,12 +26,14 @@ from tamtree_kernel.ids import uuid7
 
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.dev_tools import DEV_ACTION_ENTRYPOINT, DEV_INBOX_ENTRYPOINT
+from tamtree_server.run_admission import NewRun, RunAudit, admit_run
 from tamtree_server.seed import (
     DEV_WORKSPACE_SLUG,
     _ensure_user,
     _ensure_workspace,
     _lookup_id,
 )
+from tamtree_server.versioning import lock_parent, next_version
 
 __all__ = [
     "AGENTS",
@@ -416,17 +418,25 @@ async def _ensure_agent(
     version_id = str(row.active_version_id) if row and row.active_version_id else None
     if version_id is None:
         version_id = str(uuid7())
+        await lock_parent(conn, "agents", agent_id)
         await conn.execute(
             text(
                 "INSERT INTO agent_versions (id, workspace_id, agent_id, version, instructions)"
-                " SELECT :id, :ws, :aid, COALESCE(MAX(version), 0) + 1, :ins"
-                " FROM agent_versions WHERE agent_id = :aid"
+                " VALUES (:id, :ws, :aid, :version, :ins)"
             ),
-            {"id": version_id, "ws": workspace_id, "aid": agent_id, "ins": agent.instructions},
+            {
+                "id": version_id,
+                "ws": workspace_id,
+                "aid": agent_id,
+                "version": await next_version(conn, "agents", agent_id),
+                "ins": agent.instructions,
+            },
         )
         await conn.execute(
-            text("UPDATE agents SET active_version_id = :vid WHERE id = :id"),
-            {"vid": version_id, "id": agent_id},
+            text(
+                "UPDATE agents SET active_version_id = :vid WHERE id = :id AND workspace_id = :ws"
+            ),
+            {"vid": version_id, "id": agent_id, "ws": workspace_id},
         )
     for order, tool_id in enumerate(tool_ids):
         await conn.execute(
@@ -465,23 +475,35 @@ async def _ensure_demo_runs(conn: AsyncConnection, workspace_id: str) -> tuple[s
     await conn.execute(text("DELETE FROM runs WHERE flow_id = :f"), {"f": flow_id})
     failed_id, waiting_id = str(uuid7()), str(uuid7())
     error = {"code": DEMO_ERROR_CODE, "message": "The card for invoice 1042 was declined."}
+    for run_id in (failed_id, waiting_id):
+        await admit_run(
+            conn,
+            NewRun(
+                id=run_id,
+                workspace_id=workspace_id,
+                flow_id=flow_id,
+                flow_version=0,
+                trigger_type="schedule",
+            ),
+            audit=RunAudit(metadata={"seed": "ask-evals"}),
+        )
+    # Each demo run ends where Ask's workspace tools look: one failed two hours
+    # ago, one waiting on a person since an hour ago.
     await conn.execute(
         text(
-            "INSERT INTO runs (id, workspace_id, flow_id, flow_version, status, trigger_type,"
-            " error, created_at, started_at, completed_at) VALUES"
-            " (:failed, :ws, :f, 0, 'failed', 'schedule', CAST(:error AS jsonb),"
-            "  now() - interval '2 hours', now() - interval '2 hours',"
-            "  now() - interval '2 hours' + interval '9 seconds'),"
-            " (:waiting, :ws, :f, 0, 'awaiting_human', 'schedule', NULL,"
-            "  now() - interval '1 hour', now() - interval '1 hour', NULL)"
+            "UPDATE runs SET status = 'failed', error = CAST(:error AS jsonb),"
+            " created_at = now() - interval '2 hours', started_at = now() - interval '2 hours',"
+            " completed_at = now() - interval '2 hours' + interval '9 seconds'"
+            " WHERE id = :id AND workspace_id = :ws"
         ),
-        {
-            "failed": failed_id,
-            "waiting": waiting_id,
-            "ws": workspace_id,
-            "f": flow_id,
-            "error": json.dumps(error),
-        },
+        {"id": failed_id, "ws": workspace_id, "error": json.dumps(error)},
+    )
+    await conn.execute(
+        text(
+            "UPDATE runs SET status = 'awaiting_human', created_at = now() - interval '1 hour',"
+            " started_at = now() - interval '1 hour' WHERE id = :id AND workspace_id = :ws"
+        ),
+        {"id": waiting_id, "ws": workspace_id},
     )
     for index, (node, status, step_error) in enumerate(
         (("load-invoices", "succeeded", None), (DEMO_FAILED_STEP, "failed", error))
@@ -559,7 +581,7 @@ async def _sync_suite(
             await conn.execute(
                 text(
                     "UPDATE eval_cases SET input = CAST(:input AS jsonb),"
-                    " assertions = CAST(:assertions AS jsonb) WHERE id = :id"
+                    " assertions = CAST(:assertions AS jsonb) WHERE id = :id AND workspace_id = :ws"
                 ),
                 {**params, "id": existing[case["name"]]},
             )

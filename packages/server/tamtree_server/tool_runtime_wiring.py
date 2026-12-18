@@ -29,8 +29,8 @@ from tamtree_plugin_sdk.tools import ToolRuntime, ToolSpec
 
 from tamtree_server.app_runtime import PostgresEndpointResolver, build_channel_credentials
 from tamtree_server.app_runtime_reconciler import build_workspace_runtime_waker
-from tamtree_server.ask_tools import ENTRYPOINTS as ASK_ENTRYPOINTS
-from tamtree_server.ask_tools import AskWorkspaceRuntime
+from tamtree_server.ask.tools import ENTRYPOINTS as ASK_ENTRYPOINTS
+from tamtree_server.ask.tools import AskWorkspaceRuntime
 from tamtree_server.builtin_tools import (
     CURRENT_DATETIME,
     HTTP_REQUEST,
