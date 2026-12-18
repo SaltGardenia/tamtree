@@ -9,7 +9,6 @@
  */
 
 import {
-  addEdge,
   Background,
   BackgroundVariant,
   ConnectionLineType,
@@ -21,9 +20,7 @@ import {
   useNodesState,
   useReactFlow,
   useStore,
-  type Connection as RFConnection,
   type Edge,
-  type IsValidConnection,
   type OnMoveStart,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -56,7 +53,6 @@ import {
   publishFlow,
   type StudioFlow,
 } from '../../lib/api/flows';
-import { reconnectEdges } from './edge-reconnect';
 import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
 import { RunPlanPanel } from '../run/RunPlanPanel';
 import { DEFAULT_CANVAS_TOOL, gesturesFor, toolForKeyCode } from './canvas-tool';
@@ -86,15 +82,11 @@ import { useNavigate } from 'react-router';
 import { EDGE_TYPES } from './DataEdge';
 import {
   EdgeInsertContext,
-  downstreamOf,
   insertEligibility,
-  insertLayout,
-  insertPorts,
-  spliceEdges,
   type EdgeInsertTarget,
 } from './edge-insert';
 import { bridgeEdges } from '../delete-heal';
-import { dropEdge, dropEligibility, portDrop, type ConnectEndState, type PortDrop } from './drop-connect';
+import { dropEligibility, type PortDrop } from './drop-connect';
 import { replaceEligibility } from '../replace-node';
 import { useDockOpen } from '../editor-prefs';
 import { isEditableTarget, useEscapeChain } from './keyboard';
@@ -118,9 +110,7 @@ import { NODE_SLOT_W, TILE_SIZE } from './tiles';
 import {
   crewLeadCanvasNode,
   crewMemberGraph,
-  edgeId,
   flowToGraph,
-  newNodeInstance,
   type CanvasNode,
 } from '../convert';
 import { isEmptyOverlay } from '../composer/proposal';
@@ -135,7 +125,6 @@ import {
 import {
   buildRegistry,
   dirtyDocs,
-  docsSnapshot,
   markSaved,
   selectedChildContext,
   withDocEdit,
@@ -148,7 +137,6 @@ import {
   applyChildChanges,
   connectInChild,
   deleteEdgesInChild,
-  reconnectInChild,
 } from '../subflow/subflow-edit';
 import { canRedo, canUndo } from '../history/history';
 import { StepSettingsHistory } from '../history/StepSettingsHistory';
@@ -163,12 +151,13 @@ import { useDraftHistory } from './use-draft-history';
 import { useParamEdits } from './use-param-edits';
 import { useStepActions } from './use-step-actions';
 import { useEditorRunFeed } from './use-editor-run-feed';
+import { useConnections } from './use-connections';
+import { useStepInserts } from './use-step-inserts';
 import { useStepPins } from './use-step-pins';
 import { useTileStatus } from './use-tile-status';
 import {
   displayEdgesOf,
   displayNodesOf,
-  handleName,
   type DisplayNode,
   type SubflowFrame,
 } from './display-graph';
@@ -191,7 +180,6 @@ import { changedSince, runChangeFor, staleDownstream } from '../publish/stalenes
 import { type BuildProgress, buildProgress } from '../build-progress';
 import { attemptsFor, useAttemptsRevision } from '../steppanel/attempts';
 import { railFor } from '../steppanel/step-rail';
-import { arePortsCompatible } from './ports';
 import type { RunProgress } from '../run/run';
 import { SaveRunAsCase } from '../publish/SaveRunAsCase';
 import { RunBody } from '../rundrawer/RunBody';
@@ -214,7 +202,6 @@ import type {
   PinnedData,
   PinnedItem,
   TestDataSource,
-  PortType,
   VariableSpec,
 } from '../types';
 import { cn } from '../../lib/ui/utils';
@@ -1632,400 +1619,67 @@ function FlowCanvasInner({
   /* Crew and pipeline lint, mirrored from the server rules (`use-flow-lint`). */
   const lintByNode = useFlowLint({ definition, nodes, edges, flowId, setNodes, onLintChange });
 
-  const portType = useCallback(
-    (nodeId: string, handle: string | null | undefined, side: 'inputs' | 'outputs') => {
-      /* A step inside an open frame is not in the parent's array, so it
-         has to be looked up in the projection. Without this every connection
-         inside a child was refused as *incompatible* — `portType` returned
-         undefined, `isValidConnection` read that as "no such port", and the
-         drag snapped back with no reason given. Found in a browser; the flags
-         were on and the handles were live, which is what made it look like a
-         gesture problem rather than a lookup one. */
-      const node =
-        nodes.find((candidate) => candidate.id === nodeId) ??
-        subflowNodesRef.current.find((candidate) => candidate.id === nodeId);
-      const name = handleName(handle, side === 'inputs' ? 'in-' : 'out-');
-      const spec = node?.data.manifest?.[side].find((port) => port.name === name);
-      return spec?.type as PortType | undefined;
-    },
-    [nodes],
-  );
+  /* The expand-time reflow's two halves (`subflow-reflow.ts`), both refs for the
+     same reason `frameOrigins` is one: they are inputs to a derivation, never
+     something the UI reads directly, and making either state would re-render the
+     canvas on the very render that filled it in.
 
-  const isValidConnection: IsValidConnection = useCallback(
-    (connection) => {
-      if (!connection.source || !connection.target) return false;
-      /* Both ends must belong to the same document. One comparison covers
-         all three illegal cases — parent→child, child→parent and child A→child
-         B — because `undefined === undefined` is the parent-to-parent case and
-         two different step ids are two different children.
+     `frameMembers` is which nodes each open frame pushes aside, pinned when the
+     frame expands. `reflowOffsets` is the shift that falls out of it, republished
+     every render so the change handler below can invert it without taking the
+     offsets as a dependency — it must not be rebuilt on every frame of a drag. */
+  const frameMembers = useRef(new Map<string, ReflowMembership>());
+  const reflowOffsets = useRef<ReadonlyMap<string, ReflowPoint>>(new Map());
 
-         Armed now, ahead of phase 6 turning `connectable` on: a cross-document
-         edge cannot be *drawn* today, and a rule that arrives in the same
-         change as the ability to break it is a rule nobody can test in
-         isolation. An edge between two flows has nowhere to be stored — the
-         parent's definition cannot name a step it does not contain — so
-         the way across is the sub-workflow step's own ports, which is exactly
-         what they are for. */
-      const sourceDoc = parseSubflowNodeId(connection.source)?.stepId;
-      const targetDoc = parseSubflowNodeId(connection.target)?.stepId;
-      if (sourceDoc !== targetDoc) return false;
-      const fromType = portType(connection.source, connection.sourceHandle, 'outputs');
-      const toType = portType(connection.target, connection.targetHandle, 'inputs');
-      if (!fromType || !toType) return false;
-      return arePortsCompatible(fromType, toType);
-    },
-    [portType],
-  );
+  /* The child coordinate pinned to each open frame's top-left, for as long as
+     that frame is open (`subflow-projection.ts` explains why it cannot be
+     derived per render once the contents are draggable). Captured lazily rather
+     than in `toggleExpanded`, because at the moment a step expands its child has
+     not been fetched yet — there is nothing to take a minimum of. The first
+     projection captures it; every projection after that is handed it back.
 
-  /**
-   * Apply an edit to the child whose frame `stepId` names, and commit it.
-   *
-   * The front door every structural handler goes through: it resolves the step
-   * to its document, hands the editor the child's current draft, and stores
-   * whatever comes back. Returning the same definition means "nothing to do"
-   * and costs neither a dirty flag nor a history entry.
-   *
-   * The soft freeze is enforced here rather than at each caller. A
-   * composer turn hands back a whole parent definition, and a child edit landing
-   * mid-turn would sit between the pre-turn canvas and the turn's commit — which
-   * is exactly the single-⌘Z guarantee the freeze exists to protect. One gate
-   * means a seventh mutation path cannot forget it.
-   */
-  const editChildDoc = useCallback(
-    (stepId: string, edit: (child: FlowDefinition) => FlowDefinition): boolean => {
-      if (frozen) return false;
-      const held = frameOrigins.current.get(stepId);
-      if (!held) return false;
-      const doc = docRegistryRef.current.get(held.childId);
-      if (!doc) return false;
-      const next = edit(doc.definition);
-      if (next === doc.definition) return false;
-      setDocRegistry((registry) => withDocEdit(registry, held.childId, next));
-      /* Committed against the parent's last emitted draft: the snapshot is the
-         whole canvas, so a child's structural edit is one entry in the same
-         stack, in the order it happened. */
-      dispatchHistory({
-        type: 'commit',
-        snapshot: { ...docsSnapshot(docRegistryRef.current), [flowId]: latestDraft.current, [held.childId]: next },
-      });
-      return true;
-    },
-    [frozen, flowId],
-  );
+     A ref, not state: it is an input to the projection, never something the UI
+     reads, and making it state would re-render the canvas on the very render
+     that filled it in. The child id rides along so that repointing a step at a
+     different flow while it is open recaptures instead of framing the new child
+     against the old one's origin. */
+  const frameOrigins = useRef(new Map<string, { childId: string; origin: FrameOrigin }>());
 
-  /**
-   * The reason, delivered.
-   *
-   * React Flow has no "this connection was rejected" callback — `isValidConnection`
-   * returns a boolean and the drag simply snaps back — so the *why* has to ride
-   * on connect-end, where the handle the drag finished over is still known.
-   *
-   * The wording teaches the model rather than denying the action. An edge
-   * between two workflows has nowhere to live: the parent's definition cannot
-   * name a step it does not contain, and the child's cannot name one
-   * outside itself. The way across is the sub-workflow step's own input and
-   * output ports, which is exactly what they are for — and a user told that has
-   * a next move, where one told "not allowed" has none.
-   */
-  const onConnectEnd = useCallback(
-    (event: MouseEvent | TouchEvent, state: ConnectEndState) => {
-      if (state.isValid) return;
-      const from = state.fromHandle?.nodeId;
-      const to = state.toHandle?.nodeId;
-      if (from && !to) {
-        /* Let go over blank canvas: offer the picker, wired from that port
-           (canvas-replace-step item 4). Not on a crew canvas, whose tiles are
-           members, and not inside a frame, whose steps live in the child. */
-        if (frozen || isCrew || parseSubflowNodeId(from)) return;
-        const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
-        if (!pointer) return;
-        const point = screenToFlowPosition({ x: pointer.clientX, y: pointer.clientY });
-        const sourceManifest = nodes.find((node) => node.id === from)?.data.manifest;
-        const drop = portDrop(state, point, sourceManifest);
-        if (drop) setPortDropTarget(drop);
-        return;
-      }
-      if (!from || !to) return;
-      if (parseSubflowNodeId(from)?.stepId === parseSubflowNodeId(to)?.stepId) return;
-      toast(
-        'Steps in different workflows connect through the sub-workflow step’s own inputs and outputs.',
-        'error',
-      );
-    },
-    [toast, frozen, isCrew, nodes, screenToFlowPosition],
-  );
+  /* The projected child nodes, mirrored for the callbacks defined above the
+     projection itself — `portType` (in `useConnections`) is the one that needs
+     them, and threading the memo up there would mean moving half this
+     component. */
+  const subflowNodesRef = useRef<CanvasNode[]>([]);
 
-  const onConnect = useCallback(
-    (connection: RFConnection) => {
-      if (frozen) return; // soft freeze
-      /* Inside a frame the edge belongs to the child, not to this canvas.
-         `isValidConnection` has already refused anything crossing documents, so
-         by here both endpoints are in the same one. */
-      const source = parseSubflowNodeId(connection.source);
-      const target = parseSubflowNodeId(connection.target);
-      if (source && target) {
-        editChildDoc(source.stepId, (child) =>
-          connectInChild(child, {
-            fromNode: source.childNodeId,
-            fromHandle: connection.sourceHandle,
-            toNode: target.childNodeId,
-            toHandle: connection.targetHandle,
-          }),
-        );
-        return;
-      }
-      const id = edgeId({
-        from_node: connection.source,
-        from_port: handleName(connection.sourceHandle, 'out-'),
-        to_node: connection.target,
-        to_port: handleName(connection.targetHandle, 'in-'),
-      });
-      // `type: 'data'` — same renderer as every edge from `flowToGraph`.
-      setEdges((current) => addEdge({ ...connection, id, type: 'data' }, current));
-      pendingCommit.current = true;
-    },
-    [setEdges, frozen, editChildDoc],
-  );
+  const { isValidConnection, editChildDoc, onConnectEnd, onConnect, onReconnect } = useConnections({
+    flowId,
+    nodes,
+    setEdges,
+    subflowNodesRef,
+    frameOrigins,
+    docRegistryRef,
+    setDocRegistry,
+    isCrew,
+    screenToFlowPosition,
+    setPortDropTarget,
+    toast,
+    frozen,
+    dispatchHistory,
+    latestDraft,
+    pendingCommit,
+  });
 
-  /**
-   * Re-aiming a connection you already drew.
-   *
-   * Until now an edge was final once released: `onConnect` existed and nothing
-   * answered for either of its ends, so React Flow drew no reconnect anchors at
-   * all and grabbing an arrow did nothing. Rewiring a step meant deleting the
-   * connection and drawing it again — two gestures and a moment where the graph
-   * says something nobody meant, on what is the single most common structural
-   * edit anyone makes to a workflow.
-   *
-   * Both ends move: drag the head onto another step's input, or the tail onto
-   * another output port. `isValidConnection` gates it exactly as it gates a
-   * fresh connection, so a reconnect cannot make a link the port types refuse.
-   * Dropped on empty canvas the edge snaps back — a connection is not deleted
-   * by letting go in the wrong place.
-   *
-   * The rule itself is in `edge-reconnect.ts` — pure over the edge array, so
-   * what the graph becomes can be tested without a canvas to drag on.
-   */
-  const onReconnect = useCallback(
-    (oldEdge: Edge, connection: RFConnection) => {
-      if (frozen) return; // soft freeze
-      const projected = parseSubflowEdgeId(oldEdge.id);
-      const source = parseSubflowNodeId(connection.source);
-      const target = parseSubflowNodeId(connection.target);
-      if (projected) {
-        /* Re-aiming an edge *out* of its own document is the same refusal a
-           fresh cross-document connection gets, and `isValidConnection`
-           gates a reconnect exactly as it gates a connect — so both endpoints
-           are already known to be in this child. The guard stays because the
-           edit would otherwise write a dangling node id into the child. */
-        if (source?.stepId !== projected.stepId || target?.stepId !== projected.stepId) return;
-        editChildDoc(projected.stepId, (child) =>
-          reconnectInChild(child, projected.childEdgeId, {
-            fromNode: source.childNodeId,
-            fromHandle: connection.sourceHandle,
-            toNode: target.childNodeId,
-            toHandle: connection.targetHandle,
-          }),
-        );
-        return;
-      }
-      setEdges((current) => reconnectEdges(current, oldEdge.id, connection));
-      pendingCommit.current = true;
-    },
-    [setEdges, frozen, editChildDoc],
-  );
-
-  const addNode = useCallback(
-    (manifest: NodeManifest, position: { x: number; y: number }) => {
-      if (frozen) return; // soft freeze
-      setNodes((current) => {
-        const existing = new Set(current.map((node) => node.id));
-        const instance = newNodeInstance(manifest, position, existing);
-        return [
-          // The new step takes the selection: it is the one you are about to
-          // configure, and a drop that left the previous selection intact sent
-          // your next inspector edit to the wrong node.
-          ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
-          {
-            id: instance.id,
-            type: 'tamtree' as const,
-            position,
-            selected: true,
-            data: { instance, manifest, runStatus: 'idle' as const },
-          },
-        ];
-      });
-      pendingCommit.current = true;
-    },
-    [setNodes, frozen],
-  );
-
-  /* Add a step immediately after `anchor` and wire it up, as one undo entry.
-     Only `main`→`main` is connected: those are the ports that mean "and then",
-     and guessing at an If's `true`/`false` or an error output would wire the
-     flow wrongly while looking like it had helped. If either side has no main
-     port, the step still lands — unconnected and lint-flagged, which is the
-     honest outcome and exactly what a drag-drop produces.
-
-     The node id is minted here, before either updater runs — same shape as
-     `insertIntoEdge` below, for the same reason. Minting it *inside* the
-     `setNodes` updater (the previous shape) works fine standalone, but a
-     nested `setEdges` call inside that updater does not: under StrictMode's
-     double-invoked updaters, the second pass mints a fresh id off the same
-     `existingIds` while the first pass's edge — already queued — still points
-     at the id the first pass minted. Both `setEdges` calls are honoured, only
-     the second `setNodes` result is kept, so the edge is left pointing at a
-     node that no longer exists. One mint, two pure updaters, one commit. */
-  const appendAfter = useCallback(
-    (anchor: CanvasNode, manifest: NodeManifest) => {
-      const position = { x: anchor.position.x + NODE_SLOT_W, y: anchor.position.y };
-      const canChain =
-        (anchor.data.manifest?.outputs ?? []).some((port) => port.name === 'main') &&
-        manifest.inputs.some((port) => port.name === 'main');
-      const instance = newNodeInstance(manifest, position, new Set(nodes.map((node) => node.id)));
-      /* Laid out beside the anchor in *stored* space, so it has to be pushed
-         aside by whatever pushes the anchor aside — otherwise a `+` pressed
-         while a frame is open puts the new step beside where the anchor is
-         kept rather than beside where it is seen, which on a wide frame means
-         inside the frame. */
-      inheritMembership(frameMembers.current, anchor.id, instance.id);
-      setNodes((current) => [
-        ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
-        {
-          id: instance.id,
-          type: 'tamtree' as const,
-          position,
-          // The new step is what you want to configure next.
-          selected: true,
-          data: { instance, manifest, runStatus: 'idle' as const },
-        },
-      ]);
-      if (canChain) {
-        const connection = {
-          from_node: anchor.id,
-          from_port: 'main',
-          to_node: instance.id,
-          to_port: 'main',
-        };
-        setEdges((current) => [
-          ...current,
-          {
-            id: edgeId(connection),
-            type: 'data' as const,
-            source: anchor.id,
-            sourceHandle: 'out-main',
-            target: instance.id,
-            targetHandle: 'in-main',
-          },
-        ]);
-      }
-      pendingCommit.current = true;
-    },
-    [nodes, setNodes, setEdges],
-  );
-
-  /* The picked step for a port dropped on empty canvas: placed where the drag
-     ended, connected from that port, one undo entry (`drop-connect.ts`). */
-  const dropStep = useCallback(
-    (drop: PortDrop, manifest: NodeManifest) => {
-      setPortDropTarget(null);
-      if (frozen) return; // soft freeze
-      const instance = newNodeInstance(manifest, drop.position, new Set(nodes.map((node) => node.id)));
-      inheritMembership(frameMembers.current, drop.source, instance.id);
-      setNodes((current) => [
-        ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
-        {
-          id: instance.id,
-          type: 'tamtree' as const,
-          position: drop.position,
-          selected: true,
-          data: { instance, manifest, runStatus: 'idle' as const },
-        },
-      ]);
-      if (!dropEligibility(manifest)) {
-        const edge = dropEdge(drop, instance.id);
-        setEdges((current) => [
-          ...current,
-          {
-            ...edge,
-            id: edgeId({
-              from_node: drop.source,
-              from_port: drop.sourcePort,
-              to_node: instance.id,
-              to_port: 'main',
-            }),
-            type: 'data' as const,
-          },
-        ]);
-      }
-      pendingCommit.current = true;
-    },
-    [frozen, nodes, setNodes, setEdges],
-  );
-
-  /* Splice a step into an existing connection, as **one** undo entry.
-     `edge-insert.ts` owns every decision; this owns the state.
-
-     The node id is minted here, before either updater runs, and passed to
-     both. `addNode` mints its id *inside* a `setNodes` updater and never gives
-     it back, which is fine when nothing else needs it — but the edges cannot
-     be built without it, and reading it back out of a state update is exactly
-     the race that would split the splice into two history entries (or wire the
-     second half to a stale id). One mint, two pure updaters, one commit.
-
-     Both `setNodes` and `setEdges` fire in the same event handler, so React
-     batches them into a single render and the effect that emits the draft sees
-     the finished graph — which is what makes the coalesced `pendingCommit`
-     produce exactly one snapshot. */
-  const insertIntoEdge = useCallback(
-    (target: EdgeInsertTarget, manifest: NodeManifest) => {
-      if (frozen) return; // soft freeze
-      const from = nodes.find((node) => node.id === target.source);
-      const to = nodes.find((node) => node.id === target.target);
-      if (!from || !to) return;
-      const ports = insertPorts(manifest);
-      if (!ports.in) return; // the picker disables these; belt and braces
-
-      const { position, shift } = insertLayout(from.position, to.position);
-      const instance = newNodeInstance(manifest, position, new Set(nodes.map((node) => node.id)));
-      /* A tight pair has no room for a third tile, so the downstream half of
-         the flow slides right. `stopAt` the source so a loop back to it moves
-         nothing. */
-      const moving =
-        shift > 0 ? downstreamOf(target.target, edges, new Set([target.source])) : new Set<string>();
-
-      setNodes((current) => [
-        ...current.map((node) => ({
-          ...node,
-          ...(node.selected ? { selected: false } : {}),
-          ...(moving.has(node.id)
-            ? { position: { x: node.position.x + shift, y: node.position.y } }
-            : {}),
-        })),
-        {
-          id: instance.id,
-          type: 'tamtree' as const,
-          position,
-          // The step you just inserted is the one you configure next.
-          selected: true,
-          data: { instance, manifest, runStatus: 'idle' as const, entering: true },
-        },
-      ]);
-      setEdges((current) => spliceEdges(current, target, instance.id, ports));
-      pendingCommit.current = true;
-
-      /* No `main` output — an If, a Switch, an Approval. The old connection is
-         gone and we refuse to guess which branch replaces it, so say so:
-         a silently orphaned step is the failure mode this prompt exists to
-         prevent. */
-      setInsertHint(
-        ports.out
-          ? null
-          : { nodeId: instance.id, targetId: target.target, name: manifest.display_name },
-      );
-    },
-    [frozen, nodes, edges, setNodes, setEdges],
-  );
+  const { addNode, appendAfter, dropStep, insertIntoEdge } = useStepInserts({
+    nodes,
+    setNodes,
+    edges,
+    setEdges,
+    frameMembers,
+    setPortDropTarget,
+    setInsertHint,
+    frozen,
+    pendingCommit,
+  });
 
   /* Pan to a step and select it — ⌘K's "go to step". The framing is the Focus
      control's, so the button, the command and the framing the panel does on
@@ -2190,18 +1844,6 @@ function FlowCanvasInner({
   /* The tile's trailing `+`: append after the step it belongs to, whatever is
      selected. `appendAfter` already does the placement and the main→main wire;
      this only supplies a different anchor. */
-
-  /* The expand-time reflow's two halves (`subflow-reflow.ts`), both refs for the
-     same reason `frameOrigins` is one: they are inputs to a derivation, never
-     something the UI reads directly, and making either state would re-render the
-     canvas on the very render that filled it in.
-
-     `frameMembers` is which nodes each open frame pushes aside, pinned when the
-     frame expands. `reflowOffsets` is the shift that falls out of it, republished
-     every render so the change handler below can invert it without taking the
-     offsets as a dependency — it must not be rebuilt on every frame of a drag. */
-  const frameMembers = useRef(new Map<string, ReflowMembership>());
-  const reflowOffsets = useRef<ReadonlyMap<string, ReflowPoint>>(new Map());
 
   /* Divert React Flow node changes: real-node changes flow to `useNodesState`,
      while a synthetic member node's measured dimensions are captured into the
@@ -2384,20 +2026,6 @@ function FlowCanvasInner({
      framed. */
   const pendingFit = useRef<string | null>(null);
 
-  /* The child coordinate pinned to each open frame's top-left, for as long as
-     that frame is open (`subflow-projection.ts` explains why it cannot be
-     derived per render once the contents are draggable). Captured lazily rather
-     than in `toggleExpanded`, because at the moment a step expands its child has
-     not been fetched yet — there is nothing to take a minimum of. The first
-     projection captures it; every projection after that is handed it back.
-
-     A ref, not state: it is an input to the projection, never something the UI
-     reads, and making it state would re-render the canvas on the very render
-     that filled it in. The child id rides along so that repointing a step at a
-     different flow while it is open recaptures instead of framing the new child
-     against the old one's origin. */
-  const frameOrigins = useRef(new Map<string, { childId: string; origin: FrameOrigin }>());
-
   /* A frame opening or closing moves a lot of canvas at once: the step becomes
      a box several hundred pixels across, and every neighbour after it steps
      aside (`subflow-reflow.ts`). Done as a jump cut it is genuinely hard to
@@ -2534,11 +2162,6 @@ function FlowCanvasInner({
     })),
     combine: (results) => results.map((result) => result.data),
   });
-
-  /* The projected child nodes, mirrored for the callbacks defined above the
-     projection itself — `portType` is the one that needs them, and threading
-     the memo up there would mean moving half this component. */
-  const subflowNodesRef = useRef<CanvasNode[]>([]);
 
   /* Where a child's step is *right now*, while it is being dragged. The
      document is the source of truth and this is a lens over it for the length
