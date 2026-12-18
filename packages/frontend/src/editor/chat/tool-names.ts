@@ -1,0 +1,52 @@
+/**
+ * A tool call's `act` event names the tool by id. People read names, so the
+ * chat swaps each known id for the tool's name before rendering, and leaves
+ * anything it can't resolve (a name the model made up, a flow) as it is.
+ * Only the ids the chat has seen are fetched, in one call.
+ */
+
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+
+import { listTools } from '../../lib/tools';
+import type { ChatItem } from '../run';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The tools route hydrates at most this many ids at once. */
+const MAX_IDS = 200;
+
+/** The tool ids among the chat's tool calls, sorted, so the query key is stable. */
+export function toolIdsIn(items: readonly ChatItem[]): string[] {
+  const ids = new Set<string>();
+  for (const item of items) {
+    if (item.type === 'act' && item.actType === 'tool' && UUID.test(item.target)) ids.add(item.target);
+  }
+  return [...ids].sort().slice(0, MAX_IDS);
+}
+
+/** `items` with each known tool id replaced by its name. */
+export function withToolNames(items: ChatItem[], names: ReadonlyMap<string, string>): ChatItem[] {
+  if (names.size === 0) return items;
+  return items.map((item) =>
+    item.type === 'act' && item.actType === 'tool' && names.has(item.target)
+      ? { ...item, target: names.get(item.target)! }
+      : item,
+  );
+}
+
+export function useToolNames(items: ChatItem[]): ChatItem[] {
+  const ids = toolIdsIn(items);
+  const key = ids.join(',');
+  const tools = useQuery({
+    queryKey: ['tools', 'names', key],
+    queryFn: () => listTools(undefined, { ids }),
+    enabled: ids.length > 0,
+    staleTime: 5 * 60_000,
+    placeholderData: (previous) => previous,
+  });
+  const names = useMemo(
+    () => new Map((tools.data?.items ?? []).map((tool) => [tool.id, tool.name])),
+    [tools.data],
+  );
+  return useMemo(() => withToolNames(items, names), [items, names]);
+}

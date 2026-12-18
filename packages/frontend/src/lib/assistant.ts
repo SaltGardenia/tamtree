@@ -62,7 +62,21 @@ export const patchAssistant = (
   > & { all_agents?: boolean; all_flows?: boolean },
 ) => api<Assistant>('/api/assistant', { method: 'PATCH', body });
 
-export const listAssistantSessions = () => api<AssistantSession[]>('/api/assistant/sessions');
+export interface AssistantSessionPage {
+  items: AssistantSession[];
+  next_cursor: string | null;
+}
+
+/** The caller's topics, most recent first: `q` searches titles on the server,
+ *  `cursor` is the previous page's `next_cursor`. */
+export const listAssistantSessions = (params: { q?: string; cursor?: string; limit?: number } = {}) => {
+  const query = new URLSearchParams();
+  if (params.q) query.set('q', params.q);
+  if (params.cursor) query.set('cursor', params.cursor);
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return api<AssistantSessionPage>(`/api/assistant/sessions${qs ? `?${qs}` : ''}`);
+};
 
 export const createAssistantSession = () =>
   api<AssistantSession>('/api/assistant/sessions', { method: 'POST' });

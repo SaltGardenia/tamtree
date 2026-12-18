@@ -4,6 +4,7 @@ import type { Editor } from '@tiptap/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as assistant from '../lib/assistant';
+import * as feedback from '../lib/feedback';
 import * as flows from '../lib/flows';
 import { AskChat } from './AskChat';
 
@@ -13,6 +14,12 @@ vi.mock('../lib/assistant', async (importActual) => ({
   listAssistantSessions: vi.fn(),
   createAssistantSession: vi.fn(),
   postAssistantMessage: vi.fn(),
+}));
+
+vi.mock('../lib/feedback', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/feedback')>()),
+  listRunFeedback: vi.fn(),
+  leaveRunFeedback: vi.fn(),
 }));
 
 vi.mock('../lib/flows', async (importActual) => ({
@@ -25,6 +32,9 @@ class LiveEventSource {
   listeners: Record<string, (event: MessageEvent) => void> = {};
   constructor() {
     LiveEventSource.last = this;
+  }
+  emit(data: { event: string } & Record<string, unknown>) {
+    this.listeners[data.event]?.({ data: JSON.stringify(data) } as MessageEvent);
   }
   addEventListener(name: string, fn: (event: MessageEvent) => void) {
     this.listeners[name] = fn;
@@ -71,7 +81,8 @@ beforeEach(() => {
     ],
     flows: [],
   });
-  vi.mocked(assistant.listAssistantSessions).mockResolvedValue([]);
+  vi.mocked(assistant.listAssistantSessions).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(feedback.listRunFeedback).mockResolvedValue({ items: [] });
   vi.mocked(assistant.createAssistantSession).mockResolvedValue(session);
   vi.mocked(assistant.postAssistantMessage).mockResolvedValue({
     run_id: 'run-1',
@@ -192,5 +203,70 @@ describe('AskChat', () => {
     await screen.findByText('hello', { selector: '.ask-msg p' });
     fireEvent.click(screen.getAllByRole('button', { name: 'Copy' })[0]);
     expect(writeText).toHaveBeenCalledWith('hello');
+  });
+
+  it('opens the / menu, hides Stop while idle, and /topics opens the topic menu', async () => {
+    renderChat();
+    type('/');
+    const menu = await screen.findByRole('listbox', { name: 'Commands' });
+    expect(menu.textContent).toContain('/new');
+    expect(menu.textContent).not.toContain('/stop');
+    type('to');
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(await screen.findByRole('menu', { name: 'Topics' })).toBeTruthy();
+    expect(text()).toBe('');
+    expect(assistant.postAssistantMessage).not.toHaveBeenCalled();
+  });
+
+  it('searches topics on the server and pages with the cursor', async () => {
+    const older = { ...session, id: 'sess-2', title: 'March invoice' };
+    vi.mocked(assistant.listAssistantSessions).mockImplementation(async (params = {}) => {
+      if (params.q) return { items: [older], next_cursor: null };
+      if (params.cursor) return { items: [older], next_cursor: null };
+      return { items: [session], next_cursor: params.limit === 30 ? 'c-1' : null };
+    });
+    renderChat();
+    fireEvent.click(await screen.findByRole('button', { name: /^Topic:/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+    await waitFor(() =>
+      expect(assistant.listAssistantSessions).toHaveBeenCalledWith({ cursor: 'c-1', limit: 30 }),
+    );
+    expect(await screen.findByRole('menuitem', { name: /March invoice/ })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search topics' }), {
+      target: { value: 'invoice' },
+    });
+    await waitFor(() =>
+      expect(assistant.listAssistantSessions).toHaveBeenCalledWith(
+        expect.objectContaining({ q: 'invoice', limit: 30 }),
+      ),
+    );
+  });
+
+  it('rates a finished answer with a thumb', async () => {
+    vi.stubGlobal('EventSource', LiveEventSource as unknown as typeof EventSource);
+    vi.mocked(feedback.leaveRunFeedback).mockResolvedValue({
+      id: 'fb-1',
+      run_id: 'run-1',
+      flow_id: 'f-1',
+      rating: 5,
+      comment: '',
+      seeded_case_id: null,
+      created_at: '2026-12-18T10:00:00Z',
+    });
+    renderChat();
+    type('find the invoice');
+    enter();
+    await waitFor(() => expect(LiveEventSource.last).not.toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy());
+    act(() => {
+      LiveEventSource.last!.emit({ event: 'token', delta: 'It is in March.' });
+      LiveEventSource.last!.emit({ event: 'run_complete', status: 'succeeded' });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Good answer' }));
+    await waitFor(() => expect(feedback.leaveRunFeedback).toHaveBeenCalledWith('run-1', { rating: 5 }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Good answer' }).getAttribute('aria-pressed')).toBe('true'),
+    );
   });
 });

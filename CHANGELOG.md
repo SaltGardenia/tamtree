@@ -39,6 +39,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
   line. Starter questions send straight away. While Ask works you see who is
   on it, once per agent. The thread stays where you are when you scroll up, with
   a button to jump back down. Press ⌘J (Ctrl+J) to open or close Ask.
+- **Ask finds old topics, takes commands, and lets you rate answers.** Topic
+  search now looks through all your topics, not just the latest ones, and
+  **Show more** goes further back. Type `/` for a list of commands: `/new`,
+  `/resume`, `/topics` and, while Ask is answering, `/stop`. Thumbs up or down
+  under an answer rate that turn, and the rating shows on the Feedback page.
+  Tool calls in Ask and in the editor's chat show the tool's name, not its id.
+  `GET /api/assistant/sessions` now takes `q`, `limit` and `cursor`, and
+  returns `{items, next_cursor}` instead of a plain list.
 - **Crew members can remember their earlier work.** A crew's lead has a new
   setting, **Members remember**: *Nothing* (the default, as before) or
   *Their earlier work in this crew*, which gives each member one ongoing

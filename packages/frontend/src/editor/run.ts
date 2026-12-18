@@ -147,6 +147,8 @@ export type ChatItem =
       type: 'assistant';
       content: string;
       streaming?: boolean;
+      /** The turn (run) that wrote it, so a reply can be rated. */
+      runId?: string;
       /** The passages the answer cites as `[n]`. */
       citations?: AnswerCitation[];
     })
@@ -585,7 +587,7 @@ function choicesFromPayload(payload: AwaitingHumanPayload['payload']): string[] 
   return choices.length > 0 ? choices : undefined;
 }
 
-function appendToken(messages: ChatItem[], delta: string): ChatItem[] {
+function appendToken(messages: ChatItem[], delta: string, runId?: string): ChatItem[] {
   const last = messages[messages.length - 1];
   if (last?.type === 'assistant' && last.streaming) {
     return [
@@ -601,6 +603,7 @@ function appendToken(messages: ChatItem[], delta: string): ChatItem[] {
       type: 'assistant',
       content: delta,
       streaming: true,
+      ...(runId ? { runId } : {}),
     },
   ];
 }
@@ -897,7 +900,7 @@ function applyRunEventUnsorted(
         ...progress,
         chatStatus: 'running',
         awaitingHuman: null,
-        messages: appendToken(progress.messages, data.delta),
+        messages: appendToken(progress.messages, data.delta, progress.runId || undefined),
       };
     case 'think':
       // The lead's own text, stored so the trace can show it. It reached

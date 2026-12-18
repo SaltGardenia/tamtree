@@ -33,7 +33,7 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal, Protocol
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -63,6 +63,8 @@ from tamtree_server.eval_runs import (
     start_eval_run,
     store_definition,
 )
+from tamtree_server.keyset import keyset
+from tamtree_server.sql_like import like_contains
 
 #: The session's workspace is applied per call (`_scoped`), as the studio
 #: routes do.
@@ -126,6 +128,12 @@ class AssistantSessionOut(BaseModel):
     status: Literal["open", "closed"]
     created_at: datetime
     last_active_at: datetime
+
+
+class AssistantSessionPage(BaseModel):
+    items: list[AssistantSessionOut]
+    #: Pass back as `cursor` for the next page; `None` at the end.
+    next_cursor: str | None = None
 
 
 class AssistantSessionPatch(BaseModel):
@@ -431,21 +439,37 @@ def _checked_uuids(ids: list[str], field: str) -> list[str]:
 
 
 @assistant_router.get("/sessions")
-async def list_sessions(ctx: WorkspaceDep, deps: DepsDep) -> list[AssistantSessionOut]:
-    """The caller's topics, most recent first."""
+async def list_sessions(
+    ctx: WorkspaceDep,
+    deps: DepsDep,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    cursor: str | None = None,
+) -> AssistantSessionPage:
+    """The caller's topics, most recent first. `q` finds topics whose title
+    contains it (any case); `cursor` is the last page's `next_cursor`."""
     user_id = _user_id(ctx)
+    ks = keyset(cursor, limit, key="last_active_at", row_id="id", descending=True)
+    params: dict[str, Any] = dict(ks.params)
+    where = "assistant_id = :a"
+    needle = (q or "").strip()
+    if needle:
+        where += " AND title ILIKE :q"
+        params["q"] = like_contains(needle)
     async with _tx(deps, ctx.workspace_id) as conn:
         assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        params["a"] = assistant.id
         rows = (
             await conn.execute(
                 text(
                     f"SELECT {_SESSION_COLUMNS} FROM assistant_sessions"
-                    " WHERE assistant_id = :a ORDER BY last_active_at DESC LIMIT 50"
+                    f" WHERE {where}{ks.where}{ks.order}"
                 ),
-                {"a": assistant.id},
+                params,
             )
         ).all()
-    return [_session_out(r) for r in rows]
+    rows, next_cursor = ks.page(rows, "last_active_at")
+    return AssistantSessionPage(items=[_session_out(r) for r in rows], next_cursor=next_cursor)
 
 
 @assistant_router.post("/sessions", status_code=201)

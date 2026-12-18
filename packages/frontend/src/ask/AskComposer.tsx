@@ -9,7 +9,8 @@
  *
  * Keys: Enter sends (in a list or code block it starts a new line, and
  * ⌘/Ctrl+Enter sends from anywhere); Shift+Enter breaks the line; ↑ in an
- * empty field edits the last question; `@` opens the agent list.
+ * empty field edits the last question; `@` opens the agent list, and `/` at
+ * the start of an empty field opens the command menu.
  */
 
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
@@ -21,6 +22,7 @@ import { Markdown } from 'tiptap-markdown';
 import { markdownFromEditor, normalizeMarkdown } from '../components/editor/instructions-markdown';
 import { mentionAtCaret, type RosterAgent } from '../lib/assistant';
 import { cn } from '../lib/utils';
+import { matchCommands, typedCommand, type SlashCommand, type SlashCommandName } from './commands';
 
 export interface AskComposerProps {
   value: string;
@@ -30,6 +32,9 @@ export interface AskComposerProps {
   /** ↑ in an empty field: bring back the last question. */
   onEditLast?: () => void;
   roster: RosterAgent[];
+  /** What the `/` menu offers right now. */
+  commands: readonly SlashCommand[];
+  onCommand: (name: SlashCommandName) => void;
   placeholder: string;
   /** A turn is running: an empty field offers Stop instead of Send. */
   running: boolean;
@@ -69,6 +74,8 @@ export function AskComposer({
   onStop,
   onEditLast,
   roster,
+  commands,
+  onCommand,
   placeholder,
   running,
   pending,
@@ -76,6 +83,7 @@ export function AskComposer({
   focusSignal,
 }: AskComposerProps) {
   const [typing, setTyping] = useState<string | null>(null);
+  const [slash, setSlash] = useState<string | null>(null);
   const [pick, setPick] = useState(0);
   const [showFormat, setShowFormat] = useState(false);
 
@@ -94,9 +102,21 @@ export function AskComposer({
     return scored.slice(0, 8).map((row) => row.agent);
   }, [roster, typing]);
 
+  const commandMatches = useMemo(
+    () => (slash === null ? [] : matchCommands(slash, commands)),
+    [commands, slash],
+  );
+
   // Handlers registered once with the editor read the live state through refs.
-  const live = useRef({ matches, pick, onSend, onEditLast, onChange, value });
-  live.current = { matches, pick, onSend, onEditLast, onChange, value };
+  const live = useRef({ matches, commandMatches, pick, onSend, onEditLast, onChange, onCommand, value });
+  live.current = { matches, commandMatches, pick, onSend, onEditLast, onChange, onCommand, value };
+
+  const runCommand = (name: SlashCommandName) => {
+    setSlash(null);
+    setPick(0);
+    live.current.onChange('');
+    live.current.onCommand(name);
+  };
 
   const insertMention = (editor: Editor, handle: string) => {
     const partial = typingMention(editor) ?? '';
@@ -124,7 +144,25 @@ export function AskComposer({
       handleKeyDown: (_view, event) => {
         const ed = editorRef.current;
         if (!ed) return false;
-        const { matches: list, pick: at } = live.current;
+        const { matches: list, commandMatches: offered, pick: at } = live.current;
+        if (offered.length > 0) {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            setPick((index) => (index + step + offered.length) % offered.length);
+            return true;
+          }
+          if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
+            event.preventDefault();
+            runCommand(offered[Math.min(at, offered.length - 1)].name);
+            return true;
+          }
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            setSlash(null);
+            return true;
+          }
+        }
         if (list.length > 0) {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
@@ -165,6 +203,7 @@ export function AskComposer({
       const markdown = markdownFromEditor(ed);
       if (markdown !== normalizeMarkdown(live.current.value)) live.current.onChange(markdown);
       setTyping(typingMention(ed));
+      setSlash(typedCommand(ed.getText()));
       setPick(0);
     },
     onSelectionUpdate: ({ editor: ed }) => setTyping(typingMention(ed)),
@@ -200,7 +239,34 @@ export function AskComposer({
 
   return (
     <div className="relative">
-      {matches.length > 0 && editor && (
+      {commandMatches.length > 0 && (
+        <ul
+          role="listbox"
+          aria-label="Commands"
+          className="absolute right-0 bottom-full left-0 mb-2 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-pop"
+        >
+          {commandMatches.map((command, index) => (
+            <li
+              key={command.name}
+              role="option"
+              aria-selected={index === pick}
+              className={cn(
+                'flex cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-sm',
+                index === pick ? 'bg-hover' : 'hover:bg-hover',
+              )}
+              onMouseEnter={() => setPick(index)}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                runCommand(command.name);
+              }}
+            >
+              <span className="w-16 shrink-0 font-mono font-medium text-ink">/{command.name}</span>
+              <span className="truncate text-ink-3">{command.help}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {commandMatches.length === 0 && matches.length > 0 && editor && (
         <ul
           role="listbox"
           aria-label="Agents"

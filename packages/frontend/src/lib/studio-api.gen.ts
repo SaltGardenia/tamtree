@@ -714,7 +714,8 @@ export interface paths {
         };
         /**
          * List Sessions
-         * @description The caller's topics, most recent first.
+         * @description The caller's topics, most recent first. `q` finds topics whose title
+         *     contains it (any case); `cursor` is the last page's `next_cursor`.
          */
         get: operations["list_sessions_api_assistant_sessions_get"];
         put?: never;
@@ -7598,6 +7599,13 @@ export interface components {
             status: "open" | "closed";
             /** Title */
             title: string;
+        };
+        /** AssistantSessionPage */
+        AssistantSessionPage: {
+            /** Items */
+            items: components["schemas"]["AssistantSessionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /** AssistantSessionPatch */
         AssistantSessionPatch: {
@@ -18484,7 +18492,11 @@ export interface operations {
     };
     list_sessions_api_assistant_sessions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -18497,7 +18509,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AssistantSessionOut"][];
+                    "application/json": components["schemas"]["AssistantSessionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

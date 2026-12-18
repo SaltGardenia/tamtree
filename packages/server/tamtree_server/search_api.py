@@ -47,6 +47,7 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, ListScope
 from tamtree_server.db.tenant import tenant_tx as _tx
 from tamtree_server.search_index import SEARCH_KINDS
+from tamtree_server.sql_like import like_escape
 from tamtree_server.v1 import ApiError, DepsDep
 
 __all__ = [
@@ -137,10 +138,6 @@ def _prefix_tsquery(q: str) -> str | None:
 def _run_prefix(q: str) -> str | None:
     compact = q.strip().lower().replace("-", "")
     return compact if _RUN_PREFIX.match(compact) else None
-
-
-def _like_escape(value: str) -> str:
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _snippet(raw: str | None) -> str | None:
@@ -253,7 +250,7 @@ async def _documents(
             "ws": authz.ctx.workspace_id,
             "q": q,
             "prefix": _prefix_tsquery(q),
-            "starts": _like_escape(q) + "%",
+            "starts": like_escape(q) + "%",
             "kinds": kinds,
             "limit": limit,
             "offset": offset,

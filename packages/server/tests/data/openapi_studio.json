@@ -3252,6 +3252,33 @@
         "title": "AssistantSessionOut",
         "type": "object"
       },
+      "AssistantSessionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantSessionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AssistantSessionPage",
+        "type": "object"
+      },
       "AssistantSessionPatch": {
         "properties": {
           "status": {
@@ -29464,22 +29491,75 @@
     },
     "/api/assistant/sessions": {
       "get": {
-        "description": "The caller's topics, most recent first.",
+        "description": "The caller's topics, most recent first. `q` finds topics whose title\ncontains it (any case); `cursor` is the last page's `next_cursor`.",
         "operationId": "list_sessions_api_assistant_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AssistantSessionOut"
-                  },
-                  "title": "Response List Sessions Api Assistant Sessions Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/AssistantSessionPage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Sessions"

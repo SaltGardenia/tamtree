@@ -184,6 +184,7 @@ from tamtree_server.schema_gen import (
     parse_schema_reply,
 )
 from tamtree_server.settings import Settings
+from tamtree_server.sql_like import like_contains
 from tamtree_server.step_contract import (
     StepContractOut,
     observed_items,
@@ -5375,8 +5376,7 @@ async def list_runs_grouped(
         conversation_where.append("c.flow_id = :flow_id")
     needle = (q or "").strip()
     if needle:
-        escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        params["q"] = f"%{escaped}%"
+        params["q"] = like_contains(needle)
         run_where.append("false")
         conversation_where.append(
             "(EXISTS (SELECT 1 FROM conversation_messages m WHERE m.conversation_id = c.id"

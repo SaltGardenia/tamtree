@@ -4,8 +4,8 @@
  * A topic is a session on the server (`/api/assistant/sessions`), each one a
  * conversation on the assistant's crew, so the run stream, transcript, member
  * steps, approvals and queued messages are the same machinery as the editor's
- * Try-it chat (`CrewChatPanel`). What is Ask's own: the topic switcher, `/new`
- * and `/resume`, `@` completion from the roster, and the page the person is on
+ * Try-it chat (`CrewChatPanel`). What is Ask's own: the topic switcher, the
+ * `/` commands (`commands.ts`), `@` completion from the roster, and the page the person is on
  * riding along with each message.
  */
 
@@ -32,6 +32,7 @@ import {
   QueuedMessages,
 } from '../editor/chat/ChatBubbles';
 import { loadTurnTraces, reopenConversation } from '../editor/chat/history';
+import { useToolNames } from '../editor/chat/tool-names';
 import {
   applyRunEventWith,
   continueRunProgress,
@@ -62,7 +63,8 @@ import { cancelRun, getConversation } from '../lib/flows';
 import { cn } from '../lib/utils';
 import { AskComposer } from './AskComposer';
 import { AskErrorCard } from './AskErrorCard';
-import { AskTopicMenu } from './AskTopicMenu';
+import { AskTopicMenu, TOPICS_KEY } from './AskTopicMenu';
+import { SLASH_COMMANDS, exactCommand, type SlashCommandName } from './commands';
 import { pullErrorCard } from './errors';
 import { recentAgents, rememberMentions, starters, type Starter } from './starters';
 
@@ -89,11 +91,12 @@ export interface AskChatProps {
   onClose?: () => void;
 }
 
-const SESSIONS_KEY = ['assistant-sessions'];
-
 /** The server adds its context lines to each message; the echo is matched
  *  with what the person typed, so they go before the match. */
 const askRunOptions = { normalizeEcho: stripAskContext };
+
+/** A stable empty list, so the tool-name lookup does not rerun each render. */
+const NO_ITEMS: ChatItem[] = [];
 
 function userItem(content: string, seq: number): ChatItem {
   return { id: `optimistic-${Date.now()}`, seq, type: 'user', content };
@@ -119,7 +122,13 @@ function isDelivered(data: unknown): data is { message_id: string } {
 export function AskChat({ question, page, context, onClose }: AskChatProps) {
   const queryClient = useQueryClient();
   const assistant = useQuery({ queryKey: ['assistant'], queryFn: getAssistant, staleTime: 30_000 });
-  const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: listAssistantSessions });
+  // The latest topics, for picking the last one back up and `/resume`; the
+  // topic menu pages and searches on its own.
+  const sessions = useQuery({
+    queryKey: [...TOPICS_KEY, 'latest'],
+    queryFn: () => listAssistantSessions({ limit: 10 }),
+    select: (page) => page.items,
+  });
 
   const [session, setSession] = useState<AssistantSession | null>(null);
   const [progress, setProgress] = useState<RunProgress | null>(null);
@@ -131,6 +140,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
   const [stopping, setStopping] = useState(false);
   const [draft, setDraft] = useState(question ?? '');
   const [focusSignal, setFocusSignal] = useState(0);
+  const [topicsSignal, setTopicsSignal] = useState(0);
   const [atBottom, setAtBottom] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const queuedRef = useRef(queued);
@@ -259,7 +269,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
           page,
         });
         setSession(accepted.session);
-        void queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
+        void queryClient.invalidateQueries({ queryKey: TOPICS_KEY });
         const disposition = accepted.disposition ?? 'started';
         if (disposition !== 'started' && disposition !== 'resumed') {
           setQueued((items) => [
@@ -315,40 +325,55 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
 
   const roster = assistant.data?.agents ?? [];
 
-  const submit = (text = draft.trim()) => {
-    if (!text || pending) return;
+  const runCommand = (name: SlashCommandName) => {
     setDraft('');
-    if (text === '/new') {
+    if (name === 'new') {
       startFresh();
-      return;
-    }
-    if (text === '/resume') {
+      setFocusSignal((n) => n + 1);
+    } else if (name === 'resume') {
       const previous = (sessions.data ?? []).find((item) => item.id !== session?.id);
       if (previous) void open(previous);
       else setError('No earlier topic to go back to.');
+    } else if (name === 'topics') {
+      setTopicsSignal((n) => n + 1);
+    } else if (name === 'stop') {
+      void stop();
+    }
+  };
+
+  const submit = (text = draft.trim()) => {
+    if (!text || pending) return;
+    const command = exactCommand(text);
+    if (command) {
+      runCommand(command);
       return;
     }
+    setDraft('');
     setAtBottom(true);
     atBottomRef.current = true;
     void post({ content: text });
   };
 
+  const named = useToolNames(progress?.messages ?? NO_ITEMS);
   const { items, card } = useMemo(
     () =>
       pullErrorCard(
-        (progress?.messages ?? []).map((item) =>
+        named.map((item) =>
           item.type === 'user' && typeof item.content === 'string'
             ? { ...item, content: stripAskContext(item.content) }
             : item,
         ),
       ),
-    [progress?.messages],
+    [named],
   );
   const running = progress?.chatStatus === 'running' && activeRunId !== null;
+  const commands = useMemo(
+    () => SLASH_COMMANDS.filter((command) => command.name !== 'stop' || running),
+    [running],
+  );
   const recents = useMemo(() => recentAgents(roster), [roster]);
   const starterCards = useMemo(() => starters(page), [page]);
   const awaiting = progress?.awaitingHuman ?? null;
-  const topics = sessions.data ?? [];
   const lastQuestion = [...items].reverse().find((item) => item.type === 'user');
 
   const editLast = (content: string) => {
@@ -361,10 +386,10 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
       <header className="glass flex items-center gap-1 border-b border-line px-3 py-2.5">
         <Sparkles className="ml-1 size-[18px] shrink-0 text-brand" aria-hidden />
         <AskTopicMenu
-          topics={topics}
           current={session}
           disabled={pending}
           onPick={(topic) => void open(topic)}
+          openSignal={topicsSignal}
         />
         <button
           type="button"
@@ -527,6 +552,8 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
             lastQuestion?.type === 'user' ? () => editLast(lastQuestion.content) : undefined
           }
           roster={roster}
+          commands={commands}
+          onCommand={runCommand}
           placeholder={running ? 'Reply… it waits until Ask finishes' : 'Ask anything, or @ an agent'}
           running={running}
           pending={pending}

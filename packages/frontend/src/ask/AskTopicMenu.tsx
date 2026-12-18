@@ -1,22 +1,29 @@
 /**
  * The topic switcher in Ask's header: the current topic's title, opening a
  * menu with search and the topics grouped by when they were last active.
- * Search is over the loaded list; server-side search and paging come with the
- * topics drawer (see the Ask plan, UX2.1).
+ * While open, the menu asks the server itself: search runs on titles there,
+ * and "Show more" pages back past the first screenful.
  */
 
-import { Check, ChevronDown, MessageSquare, Search } from 'lucide-react';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Check, ChevronDown, Loader2, MessageSquare, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import type { AssistantSession } from '../lib/assistant';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { listAssistantSessions, type AssistantSession } from '../lib/assistant';
 import { daysAgo, formatDayMonth, formatTime } from '../lib/format';
 import { cn } from '../lib/utils';
 
+/** Every topics query starts with this, so one invalidation refreshes all. */
+export const TOPICS_KEY = ['assistant-sessions'] as const;
+const PAGE_SIZE = 30;
+
 export interface AskTopicMenuProps {
-  topics: AssistantSession[];
   current: AssistantSession | null;
   disabled?: boolean;
   onPick: (topic: AssistantSession) => void;
+  /** Bumped to open the menu from outside (`/topics`). */
+  openSignal?: number;
 }
 
 type Group = { label: string; items: AssistantSession[] };
@@ -42,11 +49,15 @@ function timeLabel(iso: string): string {
   return daysAgo(iso) <= 0 ? formatTime(iso) : formatDayMonth(iso);
 }
 
-export function AskTopicMenu({ topics, current, disabled, onPick }: AskTopicMenuProps) {
+export function AskTopicMenu({ current, disabled, onPick, openSignal }: AskTopicMenuProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (openSignal) setOpen(true);
+  }, [openSignal]);
 
   useEffect(() => {
     if (!open) return;
@@ -58,10 +69,20 @@ export function AskTopicMenu({ topics, current, disabled, onPick }: AskTopicMenu
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
 
-  const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return groupTopics(q ? topics.filter((topic) => topic.title.toLowerCase().includes(q)) : topics);
-  }, [topics, query]);
+  const search = useDebouncedValue(query.trim(), 250);
+  const pages = useInfiniteQuery({
+    queryKey: [...TOPICS_KEY, 'menu', search],
+    queryFn: ({ pageParam }) =>
+      listAssistantSessions({ q: search || undefined, cursor: pageParam, limit: PAGE_SIZE }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    enabled: open,
+  });
+  const groups = useMemo(
+    () => groupTopics(pages.data?.pages.flatMap((page) => page.items) ?? []),
+    [pages.data],
+  );
+  const loading = pages.isPending && open;
 
   const title = current?.title || 'New chat';
 
@@ -105,9 +126,19 @@ export function AskTopicMenu({ topics, current, disabled, onPick }: AskTopicMenu
             />
           </div>
           <div className="overflow-y-auto p-1">
-            {groups.length === 0 && (
+            {loading && (
+              <p className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-ink-3">
+                <Loader2 className="size-4 animate-spin" aria-hidden /> Loading topics…
+              </p>
+            )}
+            {!loading && pages.isError && (
+              <p role="alert" className="px-3 py-6 text-center text-sm text-danger-ink">
+                Couldn't load topics.
+              </p>
+            )}
+            {!loading && !pages.isError && groups.length === 0 && (
               <p className="px-3 py-6 text-center text-sm text-ink-3">
-                {query ? 'No topics match.' : 'No topics yet.'}
+                {search ? 'No topics match.' : 'No topics yet.'}
               </p>
             )}
             {groups.map((group) => (
@@ -144,6 +175,16 @@ export function AskTopicMenu({ topics, current, disabled, onPick }: AskTopicMenu
                 })}
               </div>
             ))}
+            {pages.hasNextPage && (
+              <button
+                type="button"
+                onClick={() => void pages.fetchNextPage()}
+                disabled={pages.isFetchingNextPage}
+                className="w-full rounded-lg px-2.5 py-2 text-center text-sm font-medium text-ink-2 hover:bg-hover disabled:opacity-60"
+              >
+                {pages.isFetchingNextPage ? 'Loading…' : 'Show more'}
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -11,6 +11,7 @@ import { Badge, Button, Input } from '../../components/ui';
 import type { QueuedMessage } from '../../lib/conversations';
 import { cn } from '../../lib/utils';
 import { CodeEditor } from '../CodeEditor';
+import { AnswerRating } from './AnswerRating';
 import type {
   AnswerCitation,
   AwaitingHumanState,
@@ -325,16 +326,18 @@ function activityLabel({ member, tool }: { member: string; tool: string | null }
   return tool ? `${member} is using ${tool}…` : `${member} is working on it…`;
 }
 
-/** Copy (and, on your last question, Edit) under a message; shown on hover or
- *  focus, always on touch screens. */
+/** Copy (and, on your last question, Edit; on a turn's last answer, thumbs)
+ *  under a message; shown on hover or focus, always on touch screens. */
 function MessageActions({
   content,
   align,
   onEdit,
+  rateRunId,
 }: {
   content: string;
   align: 'start' | 'end';
   onEdit?: () => void;
+  rateRunId?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -360,6 +363,7 @@ function MessageActions({
           <Pencil className="size-3.5" aria-hidden />
         </button>
       )}
+      {rateRunId && <AnswerRating runId={rateRunId} buttonClass={button} />}
     </div>
   );
 }
@@ -806,6 +810,15 @@ function collapseRepeatedChecks(items: readonly ChatItem[]): ChatRow[] {
   return rows;
 }
 
+/** The last answer of each turn: a thumb rates the turn, so it goes there once. */
+function lastAnswerPerRun(items: ChatItem[]): Set<string> {
+  const last = new Map<string, string>();
+  for (const item of items) {
+    if (item.type === 'assistant' && item.runId) last.set(item.runId, item.id);
+  }
+  return new Set(last.values());
+}
+
 export function ChatMessageList({
   items,
   onSelectNode,
@@ -841,6 +854,7 @@ export function ChatMessageList({
   ).filter((item) => !answerBubbles.has(item.id));
   const ask = variant === 'ask';
   const lastUserId = ask ? [...items].reverse().find((item) => item.type === 'user')?.id : undefined;
+  const ratedAnswers = ask ? lastAnswerPerRun(items) : new Set<string>();
   const streamingAnswer = items.some((item) => item.type === 'assistant' && item.streaming);
   const activity = ask ? memberActivity(items) : openDelegations(items);
 
@@ -905,7 +919,13 @@ export function ChatMessageList({
                       variant="ask"
                     />
                   </div>
-                  {!item.streaming && <MessageActions content={item.content} align="start" />}
+                  {!item.streaming && (
+                    <MessageActions
+                      content={item.content}
+                      align="start"
+                      rateRunId={ratedAnswers.has(item.id) ? item.runId : undefined}
+                    />
+                  )}
                 </div>
               );
             }

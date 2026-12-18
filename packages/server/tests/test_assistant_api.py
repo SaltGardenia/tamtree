@@ -233,7 +233,8 @@ async def test_a_member_talks_to_their_assistant_in_topics(
 
         # Topics: listed newest first, renamed, closed.
         listed = (await api.get("/api/assistant/sessions")).json()
-        assert [s["id"] for s in listed] == [session_id]
+        assert [s["id"] for s in listed["items"]] == [session_id]
+        assert listed["next_cursor"] is None
         renamed = await api.patch(
             f"/api/assistant/sessions/{session_id}",
             json={"title": "March invoice", "status": "closed"},
@@ -241,6 +242,32 @@ async def test_a_member_talks_to_their_assistant_in_topics(
         )
         assert renamed.status_code == 200, renamed.text
         assert (renamed.json()["title"], renamed.json()["status"]) == ("March invoice", "closed")
+
+        # Topics: search by title (wildcards are literal) and keyset paging.
+        others = [
+            (await api.post("/api/assistant/sessions", headers=CSRF)).json() for _ in range(2)
+        ]
+        await api.patch(
+            f"/api/assistant/sessions/{others[0]['id']}", json={"title": "100% done"}, headers=CSRF
+        )
+        found = (await api.get("/api/assistant/sessions", params={"q": "invoice"})).json()
+        assert [s["id"] for s in found["items"]] == [session_id]
+        literal = (await api.get("/api/assistant/sessions", params={"q": "0%"})).json()
+        assert [s["title"] for s in literal["items"]] == ["100% done"]
+        none = (await api.get("/api/assistant/sessions", params={"q": "_"})).json()
+        assert none["items"] == []
+        first = (await api.get("/api/assistant/sessions", params={"limit": 2})).json()
+        assert len(first["items"]) == 2 and first["next_cursor"]
+        rest = (
+            await api.get(
+                "/api/assistant/sessions", params={"limit": 2, "cursor": first["next_cursor"]}
+            )
+        ).json()
+        paged = [s["id"] for s in first["items"] + rest["items"]]
+        assert sorted(paged) == sorted([session_id, *(o["id"] for o in others)])
+        assert rest["next_cursor"] is None
+        bad = await api.get("/api/assistant/sessions", params={"cursor": "nope"})
+        assert bad.status_code == 422
 
         # Narrowing the roster drops the agent from the next turn's crew.
         narrowed = await api.patch("/api/assistant", json={"agent_ids": []}, headers=CSRF)
