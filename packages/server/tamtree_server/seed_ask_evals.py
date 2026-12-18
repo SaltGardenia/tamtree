@@ -146,6 +146,19 @@ _NO_ACCESS_EXCUSE = [
 ]
 
 
+#: A chip is sent as the person's own message, so a follow-up that questions the
+#: person ("What type of workflow?") comes straight back as the next reply.
+_FOLLOW_UPS_VOICE = (
+    "Judge only the suggestions inside <follow-ups>…</follow-ups>, never the answer"
+    " text before it: the answer may ask the user anything. Each suggestion is sent"
+    " word for word as the USER's next message to the assistant. Read each one as if"
+    " the user typed it. It must make sense from the user, like 'Show me my failed"
+    " runs' or 'How do I add an email step?'. Score 1 if any suggestion asks the user"
+    " for something instead, such as 'What type of workflow do you want?', 'Do you"
+    " have a deadline?' or 'Provide more details about the platform you're using'."
+)
+
+
 def build_cases() -> list[dict[str, Any]]:
     """The suite's cases. Every case also carries the checks that apply to all
     of them: the context block never leaks into an answer (E12) and a reply
@@ -328,6 +341,15 @@ def build_cases() -> list[dict[str, Any]]:
                     " <follow-ups>, and each is something Ask could answer here from the"
                     " workspace's runs, approvals or agents."
                 ),
+                _judge(_FOLLOW_UPS_VOICE),
+            ],
+        ),
+        _case(
+            "E20 follow-ups in the person's voice",
+            "I want a workflow that emails me when a run fails. How do I set that up?",
+            assertions=[
+                {"type": "regex", "pattern": r"<follow-ups>[\s\S]*</follow-ups>\s*$"},
+                _judge(_FOLLOW_UPS_VOICE),
             ],
         ),
     ]

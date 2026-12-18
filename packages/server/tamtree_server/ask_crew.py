@@ -58,10 +58,15 @@ BASE_INSTRUCTIONS = (
 
 #: Last in the instructions, after the roster, where a small model keeps to it.
 FOLLOW_UPS_RULE = (
-    "Follow-ups: every answer, lists included, ends with one last line, exactly"
-    ' <follow-ups>["question one", "question two"]</follow-ups>, holding two or three'
-    " short questions the person could ask next that you can answer here. Only a"
-    " one-line reply (thanks, a greeting, a yes or no) has no follow-ups."
+    "Follow-ups: every answer, lists and how-tos included, ends with one last line,"
+    " even after an answer that ends with an offer or a question, exactly"
+    ' <follow-ups>["…", "…"]</follow-ups>, holding two or three short messages the'
+    " person might send you next, in their own voice, that you can answer here, such"
+    ' as "Show me today\'s failed runs" or "Which approvals are waiting on me?". A'
+    " follow-up is sent word for word as the person's own message, so it never asks"
+    ' them for anything ("What do you want to set up?", "Provide more details about'
+    ' your platform"): ask for missing details in the answer itself.'
+    " Only a one-line reply (thanks, a greeting, a yes or no) has no follow-ups."
 )
 
 #: The tail that carries suggested next questions; the drawer turns it into chips.

@@ -54,7 +54,7 @@ section as the GitHub Release notes (see `RELEASING.md`).
   tools belong to Ask alone: other agents and workflows cannot use them. On a
   run's page, "Why did it fail?" now gets a real answer, and a flow's page
   suggests questions about its recent runs. After a longer answer, Ask suggests
-  two or three questions to ask next, as buttons.
+  two or three things you might ask next, as buttons that send in your words.
 - **`make eval-ask`** runs the Ask behaviour eval suite three times against your
   own Ask and prints each case's pass rate. It makes real model calls, so it
   needs a working model key, plus `make dev` and `make worker`.
