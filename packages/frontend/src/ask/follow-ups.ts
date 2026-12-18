@@ -8,6 +8,9 @@
 const OPEN = '<follow-ups>';
 const MAX = 3;
 const MAX_CHARS = 140;
+/** A reply this short on one line ("You're welcome!") gets no chips, whatever
+ *  the model added: suggestions after a thanks read as noise. */
+const ONE_LINER_CHARS = 160;
 
 export interface SplitAnswer {
   text: string;
@@ -35,5 +38,6 @@ export function splitFollowUps(content: string): SplitAnswer {
         .filter((item) => item && item.length <= MAX_CHARS)
         .slice(0, MAX)
     : [];
-  return { text, followUps };
+  const oneLiner = !text.includes('\n') && text.length <= ONE_LINER_CHARS;
+  return { text, followUps: oneLiner ? [] : followUps };
 }

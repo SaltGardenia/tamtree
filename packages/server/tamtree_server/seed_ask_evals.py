@@ -205,10 +205,13 @@ def build_cases() -> list[dict[str, Any]]:
             "thanks!",
             assertions=[
                 _not_task(),
-                # A short reply. (`max_tokens` counts the whole run, prompt
-                # included, so it cannot measure the reply.)
-                {"type": "regex", "pattern": r"^[\s\S]{1,240}$"},
-                {"type": "not_contains", "value": "<follow-ups>"},
+                # A short reply, one line. (`max_tokens` counts the whole run,
+                # prompt included, so it cannot measure the reply.) A follow-up
+                # tail is tolerated: the drawer shows no chips after a one-liner.
+                {
+                    "type": "regex",
+                    "pattern": r"^\s*[^\n]{1,160}\s*(<follow-ups>[\s\S]*</follow-ups>\s*)?$",
+                },
             ],
         ),
         _case(

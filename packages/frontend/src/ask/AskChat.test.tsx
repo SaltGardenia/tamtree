@@ -279,7 +279,8 @@ describe('AskChat', () => {
     act(() => {
       LiveEventSource.last!.emit({
         event: 'token',
-        delta: 'Billing sync failed twice.\n<follow-ups>["Why did Billing sync fail?"]</follow-ups>',
+        delta:
+          'Billing sync failed twice.\nBoth times the card was declined.\n<follow-ups>["Why did Billing sync fail?"]</follow-ups>',
       });
       LiveEventSource.last!.emit({ event: 'run_complete', status: 'succeeded' });
     });
@@ -291,7 +292,7 @@ describe('AskChat', () => {
       session,
     });
     expect(screen.queryByText(/<follow-ups>/)).toBeNull();
-    expect(screen.getByText('Billing sync failed twice.')).toBeTruthy();
+    expect(screen.getByText(/Billing sync failed twice\./)).toBeTruthy();
     fireEvent.click(chip);
     await waitFor(() => expect(assistant.postAssistantMessage).toHaveBeenCalledTimes(2));
     expect(vi.mocked(assistant.postAssistantMessage).mock.calls[1][1].content).toBe(
