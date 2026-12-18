@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.builtin_tools import BUILTIN_TOOL_IDS
 
+from tamtree_server.ask.tools import ask_tool_specs
 from tamtree_server.db.tenant import set_tenant
 
 __all__ = ["PostgresAgentResolver"]
@@ -316,15 +317,19 @@ class PostgresAgentResolver:
         first occurrence — the agent path can't produce them (unique attach
         rows), but a hand-written list can, and binding one tool twice makes
         tool-call routing ambiguous."""
+        # Ask's own tools are synthetic, like `knowledge_search`: no catalog
+        # row, so they are matched by id before the uuid filter drops them.
+        # Listing them grants nothing: their runtime checks every call's run.
+        synthetic = ask_tool_specs(tool_ids)
         wanted = _canonical_ids(tool_ids)
         if not wanted:
-            return []
+            return synthetic
         async with self._db.begin() as conn:
             await set_tenant(conn, workspace_id)
             rows = (
                 await conn.execute(_TOOLS_BY_ID_SQL, {"tool_ids": wanted, "ws": workspace_id})
             ).all()
-        return [_tool_spec(row) for row in rows]
+        return [_tool_spec(row) for row in rows] + synthetic
 
     async def resolve_prompt_parts(
         self, workspace_id: str, persona_ids: list[str], policy_ids: list[str]

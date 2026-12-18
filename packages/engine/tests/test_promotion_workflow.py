@@ -149,7 +149,14 @@ class FakeEvalGateway:
         )
 
     async def create_case_run(
-        self, workspace_id: str, *, eval_run_id: str, case_id: str, flow_id: str, flow_version: int
+        self,
+        workspace_id: str,
+        *,
+        eval_run_id: str,
+        case_id: str,
+        flow_id: str,
+        flow_version: int,
+        turn: int = 0,
     ) -> str:
         raise NotImplementedError  # no cases fan out in these tests
 
@@ -163,6 +170,7 @@ class FakeEvalGateway:
         run_status: str,
         run_error: str | None = None,
         answer: str | None = None,
+        turns: Any = None,
     ) -> EvalCaseOutcome:
         raise NotImplementedError  # no cases fan out in these tests
 

@@ -66,6 +66,18 @@ from .asset_patch_metadata_type_0 import AssetPatchMetadataType0
 from .asset_retention_in import AssetRetentionIn
 from .asset_retention_out import AssetRetentionOut
 from .asset_trash_page import AssetTrashPage
+from .assistant_eval_run_in import AssistantEvalRunIn
+from .assistant_message_accepted import AssistantMessageAccepted
+from .assistant_message_in import AssistantMessageIn
+from .assistant_message_in_decision_type_0 import AssistantMessageInDecisionType0
+from .assistant_message_in_edited_args_type_0 import AssistantMessageInEditedArgsType0
+from .assistant_out import AssistantOut
+from .assistant_patch import AssistantPatch
+from .assistant_session_out import AssistantSessionOut
+from .assistant_session_out_status import AssistantSessionOutStatus
+from .assistant_session_page import AssistantSessionPage
+from .assistant_session_patch import AssistantSessionPatch
+from .assistant_session_patch_status_type_0 import AssistantSessionPatchStatusType0
 from .attachment_ref import AttachmentRef
 from .audit_entry_out import AuditEntryOut
 from .audit_entry_out_metadata import AuditEntryOutMetadata
@@ -514,6 +526,7 @@ from .package_out import PackageOut
 from .package_set_out import PackageSetOut
 from .package_set_out_status import PackageSetOutStatus
 from .package_set_page import PackageSetPage
+from .page_hint import PageHint
 from .param_field import ParamField
 from .param_field_display_options_type_0 import ParamFieldDisplayOptionsType0
 from .param_field_display_options_type_0_additional_property import ParamFieldDisplayOptionsType0AdditionalProperty
@@ -631,6 +644,8 @@ from .retention_preview import RetentionPreview
 from .role_permission_out import RolePermissionOut
 from .roles_out import RolesOut
 from .rollout_out import RolloutOut
+from .roster_agent import RosterAgent
+from .roster_flow import RosterFlow
 from .run_asset_out import RunAssetOut
 from .run_asset_page import RunAssetPage
 from .run_decision_in import RunDecisionIn
@@ -964,6 +979,18 @@ __all__ = (
     "AssetRetentionIn",
     "AssetRetentionOut",
     "AssetTrashPage",
+    "AssistantEvalRunIn",
+    "AssistantMessageAccepted",
+    "AssistantMessageIn",
+    "AssistantMessageInDecisionType0",
+    "AssistantMessageInEditedArgsType0",
+    "AssistantOut",
+    "AssistantPatch",
+    "AssistantSessionOut",
+    "AssistantSessionOutStatus",
+    "AssistantSessionPage",
+    "AssistantSessionPatch",
+    "AssistantSessionPatchStatusType0",
     "AttachmentRef",
     "AuditEntryOut",
     "AuditEntryOutMetadata",
@@ -1412,6 +1439,7 @@ __all__ = (
     "PackageSetOut",
     "PackageSetOutStatus",
     "PackageSetPage",
+    "PageHint",
     "ParamField",
     "ParamFieldDisplayOptionsType0",
     "ParamFieldDisplayOptionsType0AdditionalProperty",
@@ -1527,6 +1555,8 @@ __all__ = (
     "RolePermissionOut",
     "RolesOut",
     "RolloutOut",
+    "RosterAgent",
+    "RosterFlow",
     "RunAssetOut",
     "RunAssetPage",
     "RunDecisionIn",

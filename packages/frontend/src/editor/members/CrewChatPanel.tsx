@@ -53,6 +53,7 @@ import {
   matchesChat,
   reopenConversation,
 } from '../chat/history';
+import { useToolNames } from '../chat/tool-names';
 import {
   applyRunEvent,
   continueRunProgress,
@@ -109,6 +110,9 @@ function isDelivered(data: unknown): data is { message_id: string } {
     typeof event.message_id === 'string'
   );
 }
+
+/** A stable empty list, so the tool-name lookup does not rerun each render. */
+const NO_ITEMS: ChatItem[] = [];
 
 export function CrewChatPanel({
   flowId,
@@ -321,7 +325,7 @@ export function CrewChatPanel({
   // Always open. Mid-turn a message waits behind the turn (queued) rather
   // than being refused; `pending` alone guards a double send.
   const working = progress?.chatStatus === 'running';
-  const canStart = !progress || progress.messages.length === 0;
+  const shownMessages = useToolNames(progress?.messages ?? NO_ITEMS);
 
   return (
     /* `h-full` for the same reason the Composer carries it: a block child of
@@ -448,7 +452,7 @@ export function CrewChatPanel({
         {progress?.messages.length ? (
           <>
             <ChatMessageList
-              items={progress.messages}
+              items={shownMessages}
               onRetry={
                 progress.status === 'failed' && conversationId && queued.length === 0
                   ? () => void retryFailedTurn()
@@ -466,7 +470,7 @@ export function CrewChatPanel({
             </p>
             <Button
               size="sm"
-              disabled={pending || !canStart}
+              disabled={pending}
               onClick={() => void postMessage({ content: 'Hello' })}
             >
               Say hello

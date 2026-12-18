@@ -371,7 +371,7 @@ def _search_reindex(kind: str | None) -> int:
     return 0
 
 
-def _seed(ollama: bool) -> int:
+def _seed(ollama: bool, ask_evals: bool = False) -> int:
     """Dev fixtures. The prod refusal runs before anything connects
     (boot-refusal pattern) — the acceptance is a non-zero exit."""
     import asyncio
@@ -389,6 +389,7 @@ def _seed(ollama: bool) -> int:
 
     from tamtree_kernel import PluginRegistry
 
+    from tamtree_server.ask.seed_evals import seed_ask_evals
     from tamtree_server.db import create_engine
     from tamtree_server.plugin_boot import install_dev_plugins
     from tamtree_server.seed import seed_dev
@@ -405,6 +406,8 @@ def _seed(ollama: bool) -> int:
         engine = create_engine(settings.database_url)
         try:
             await seed_dev(engine, registry, ollama=ollama)
+            if ask_evals:
+                await seed_ask_evals(engine)
         finally:
             await engine.dispose()
 
@@ -417,6 +420,11 @@ def add_parsers(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]
     seed = subparsers.add_parser("seed", help="install idempotent dev fixtures")
     seed.add_argument("--dev", action="store_true", required=True, help="confirm dev seeding")
     seed.add_argument("--ollama", action="store_true", help="also add a local Ollama profile")
+    seed.add_argument(
+        "--ask-evals",
+        action="store_true",
+        help="also add the Ask behaviour eval suite and the agents and tools it uses",
+    )
 
     search = subparsers.add_parser("search", help="the global search index (search-box)")
     search_sub = search.add_subparsers(dest="search_command", required=True)

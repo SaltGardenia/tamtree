@@ -843,6 +843,13 @@ async def test_load_crew_reads_root_node_params() -> None:
     assert (spec.max_iterations, spec.segment_max_turns) == (25, 5)
     assert spec.timeout_default == "carry on"
     assert spec.human_input_timeout_s == 86_400.0  # default kept
+    assert spec.member_threads == "per_call"  # default kept
+
+
+async def test_load_crew_reads_member_threads() -> None:
+    ctx, _ = _runtime(ScriptedRunner([]), crew_flow(member_threads="persistent"))
+    spec = await CrewActivities(ctx).load_crew(RUN)
+    assert spec.member_threads == "persistent"
 
 
 async def test_privacy_erase_workflow_erases_the_threads(client: Client) -> None:

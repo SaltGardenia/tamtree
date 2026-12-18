@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912
     elif args.command == "run":
         return _run(args)
     elif args.command == "seed":
-        return _seed(args.ollama)
+        return _seed(args.ollama, args.ask_evals)
     elif args.command == "search" and args.search_command == "reindex":
         return _search_reindex(args.kind)
     elif args.command == "keys":

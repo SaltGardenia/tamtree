@@ -14,7 +14,9 @@ INSERT on `runs` (they already create scheduled runs), and UPDATE on
 
 import json
 import logging
+import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
@@ -23,6 +25,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from tamtree_engine import (
     CaseRunRefused,
+    CaseTurnResult,
+    CaseTurnRun,
     EvalCaseOutcome,
     EvalPlan,
     ObjectStore,
@@ -39,7 +43,9 @@ from tamtree_engine import (
 )
 from tamtree_evals import (
     AnyAssertion,
+    CasePage,
     CaseResult,
+    CaseTurn,
     EvalContext,
     FlowFixture,
     RetrievedPassage,
@@ -47,16 +53,24 @@ from tamtree_evals import (
     StepResult,
     ToolCall,
     applied_overrides,
+    case_turns,
     mentioned_steps,
     replayed_mocks,
     suite_score,
 )
+from tamtree_evals import case_input as case_input_model
 from tamtree_evals import evaluate_case as evals_evaluate_case
 from tamtree_evals import parse_assertions as evals_parse_assertions
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.extensions import DetectorVerdict, GuardrailContext
 
+from tamtree_server.ask.crew import (
+    case_definition_ref,
+    member_handles,
+    mentioned,
+    with_context,
+)
 from tamtree_server.case_issues import case_issues, incompatible_message
 from tamtree_server.case_seeding import replayed_in_evals
 from tamtree_server.concurrency import concurrency_exceeded
@@ -114,10 +128,37 @@ def _case_input_text(case_input: dict[str, Any]) -> str:
     return json.dumps(case_input, ensure_ascii=False) if case_input else ""
 
 
+def _turn_conversation(eval_run_id: str, case_id: str, turns: list[CaseTurn], turn: int) -> str:
+    """The thread a conversation case's turn runs on: one per topic, a new
+    one at each `new_topic`. A fixed uuid, so a retried turn finds it, and
+    not a `conversations` row, so finishing a turn touches no real thread."""
+    topic = sum(1 for t in turns[1 : turn + 1] if t.new_topic)
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"tamtree:eval:{eval_run_id}:{case_id}:{topic}"))
+
+
 def _as_json(value: Any, default: Any) -> Any:
     if isinstance(value, str):
         return json.loads(value)
     return value if value is not None else default
+
+
+@dataclass(frozen=True)
+class _AskCase:
+    definition: Any
+    handles: set[str]
+    page: CasePage | None
+
+    def message(self, content: str) -> str:
+        """`content` with the context lines Ask's routes add (`@handles`
+        routed, the page named), from the same code."""
+        return with_context(content, handles=mentioned(content, self.handles), page=self.page)
+
+
+@dataclass(frozen=True)
+class _CaseSetup:
+    turns: list[CaseTurn]
+    definition_ref: Any
+    ask: _AskCase | None
 
 
 class _OverConcurrencyCap(Exception):
@@ -199,45 +240,68 @@ class PgEvalGateway:
 
     # -- child runs ---------------------------------------------------------
 
-    async def create_case_run(
-        self, workspace_id: str, *, eval_run_id: str, case_id: str, flow_id: str, flow_version: int
-    ) -> str | CaseRunRefused | None:
-        """One queued child run per (eval_run, case), idempotent via the runs
-        table's (workspace_id, idempotency_key) uniqueness — an activity
-        retry replays the original run. The case input is staged as the
-        run's trigger doc before the row lands, so a run that starts
-        immediately always finds its input. Returns None when the
-        concurrent-run quota refuses the admit (skip + audit, budget-style);
-        the activity then fails the case closed. `CaseRunRefused`, and no run,
-        when a workflow case no longer fits the flow it runs against."""
-        idempotency_key = f"eval:{eval_run_id}:{case_id}"
-        async with self._engine.begin() as conn:
-            await self._begin(conn, workspace_id)
-            existing = (
-                await conn.execute(
-                    text("SELECT id FROM runs WHERE idempotency_key = :key"),
-                    {"key": idempotency_key},
+    async def _case_setup(
+        self,
+        conn: AsyncConnection,
+        case_input: Any,
+        *,
+        flow_id: str,
+        case_id: str,
+        eval_run_id: str,
+        turn: int,
+    ) -> "_CaseSetup | CaseRunRefused":
+        """A case's turns (none for a one-message case), its eval run's draft
+        snapshot and, against an Ask flow, its page and roster. `CaseRunRefused`
+        when the turns are invalid or need a crew, or the Ask case cannot run."""
+        try:
+            turns = case_turns(case_input) if isinstance(case_input, dict) else []
+        except ValidationError as exc:
+            reason = exc.errors()[0]["msg"]
+            return CaseRunRefused(detail=f"the case's turns are not valid: {reason}")
+        flow = (
+            await conn.execute(
+                text("SELECT flow_type, owner_kind FROM flows WHERE id = :id"),
+                {"id": flow_id},
+            )
+        ).first()
+        if turns:
+            if flow is None or flow.flow_type != "crew":
+                return CaseRunRefused(
+                    detail="a conversation case of several turns runs against a crew"
                 )
-            ).first()
-            if existing is not None:
-                return str(existing.id)
-            case = (
-                await conn.execute(
-                    text("SELECT input, fixture FROM eval_cases WHERE id = :id"), {"id": case_id}
-                )
-            ).first()
-            if case is None:
-                raise ValueError(f"eval case {case_id} not found")
-            definition_ref = (
-                await conn.execute(
-                    text("SELECT definition_ref FROM eval_runs WHERE id = :id"),
-                    {"id": eval_run_id},
-                )
-            ).scalar_one_or_none()
-        case_input = _as_json(case.input, {})
-        run_id = str(uuid7())
+            if not 0 <= turn < len(turns):
+                raise ValueError(f"eval case {case_id} has no turn {turn}")
+        definition_ref = (
+            await conn.execute(
+                text("SELECT definition_ref FROM eval_runs WHERE id = :id"),
+                {"id": eval_run_id},
+            )
+        ).scalar_one_or_none()
+        ask: _AskCase | None = None
+        if flow is not None and flow.owner_kind == "assistant":
+            try:
+                ask = await self._ask_case(case_input, definition_ref, case_id)
+            except ValueError as exc:
+                return CaseRunRefused(detail=str(exc))
+        return _CaseSetup(turns, definition_ref, ask)
+
+    async def _stage_case_input(
+        self,
+        workspace_id: str,
+        run_id: str,
+        flow_id: str,
+        flow_version: int,
+        definition_ref: Any,
+        *,
+        raw_fixture: Any,
+        case_input: Any,
+        message: str | None,
+        ask: _AskCase | None,
+    ) -> CaseRunRefused | None:
+        """Stage a case run's trigger doc (and a workflow case's run options)
+        before its row lands. `message`: the turn a conversation case opens
+        on. `CaseRunRefused` when a workflow case no longer fits the flow."""
         input_ref = trigger_input_key(workspace_id, run_id)
-        raw_fixture = _as_json(case.fixture, None)
         if isinstance(raw_fixture, dict):
             # A workflow case. Its trigger items are the
             # run's input, and its scope, mocks, variables, step overrides (the
@@ -280,12 +344,105 @@ class PgEvalGateway:
                 run_options_key(workspace_id, run_id),
                 options.model_dump(mode="json", exclude_defaults=True),
             )
+        elif message is not None:
+            # The crew opens on the message itself; the doc is what Runs shows.
+            await self._store.put_json(input_ref, {"main": [{"json": {"message": message}}]})
+        elif ask is not None and isinstance(case_input, dict):
+            # The main agent reads the message as Ask's drawer would send it.
+            doc = {k: v for k, v in case_input.items() if k != "ask"}
+            doc["message"] = ask.message(str(doc.get("message", "")))
+            await self._store.put_json(input_ref, {"main": [{"json": doc}]})
         else:
             await self._store.put_json(input_ref, {"main": [{"json": case_input}]})
+        return None
+
+    async def create_case_run(
+        self,
+        workspace_id: str,
+        *,
+        eval_run_id: str,
+        case_id: str,
+        flow_id: str,
+        flow_version: int,
+        turn: int = 0,
+    ) -> str | CaseTurnRun | CaseRunRefused | None:
+        """One queued child run per (eval_run, case), idempotent via the runs
+        table's (workspace_id, idempotency_key) uniqueness — an activity
+        retry replays the original run. The case input is staged as the
+        run's trigger doc before the row lands, so a run that starts
+        immediately always finds its input. Returns None when the
+        concurrent-run quota refuses the admit (skip + audit, budget-style);
+        the activity then fails the case closed. `CaseRunRefused`, and no run,
+        when a workflow case no longer fits the flow it runs against.
+
+        A conversation case of several turns (`turns` in its input) answers
+        `CaseTurnRun` for `turn`, each turn its own run and idempotency key."""
+        idempotency_key = f"eval:{eval_run_id}:{case_id}" + (f":t{turn}" if turn else "")
+        async with self._engine.begin() as conn:
+            await self._begin(conn, workspace_id)
+            case = (
+                await conn.execute(
+                    text("SELECT input, fixture FROM eval_cases WHERE id = :id"), {"id": case_id}
+                )
+            ).first()
+            if case is None:
+                raise ValueError(f"eval case {case_id} not found")
+            case_input = _as_json(case.input, {})
+            setup = await self._case_setup(
+                conn,
+                case_input,
+                flow_id=flow_id,
+                case_id=case_id,
+                eval_run_id=eval_run_id,
+                turn=turn,
+            )
+            if isinstance(setup, CaseRunRefused):
+                return setup
+            turns, definition_ref, ask = setup.turns, setup.definition_ref, setup.ask
+
+            def answer(run_id: str) -> str | CaseTurnRun:
+                if not turns:
+                    return run_id
+                message = turns[turn].message
+                return CaseTurnRun(
+                    run_id=run_id,
+                    message=ask.message(message) if ask else message,
+                    conversation_id=_turn_conversation(eval_run_id, case_id, turns, turn),
+                    turns=len(turns),
+                )
+
+            existing = (
+                await conn.execute(
+                    text("SELECT id FROM runs WHERE idempotency_key = :key"),
+                    {"key": idempotency_key},
+                )
+            ).first()
+            if existing is not None:
+                return answer(str(existing.id))
+        run_id = str(uuid7())
+        input_ref = trigger_input_key(workspace_id, run_id)
+        refused = await self._stage_case_input(
+            workspace_id,
+            run_id,
+            flow_id,
+            flow_version,
+            definition_ref,
+            raw_fixture=_as_json(case.fixture, None),
+            case_input=case_input,
+            message=turns[turn].message if turns else None,
+            ask=ask,
+        )
+        if refused is not None:
+            return refused
         if flow_version == 0 and definition_ref:
             # 2.4: a draft eval run. Every case runs the snapshot taken when the
-            # eval run started, staged where a draft run's definition lives.
-            snapshot = await self._store.get_json(str(definition_ref))
+            # eval run started, staged where a draft run's definition lives;
+            # an Ask case with its own roster runs the crew built for it.
+            snapshot = (
+                ask.definition
+                if ask is not None
+                else await self._store.get_json(str(definition_ref))
+            )
             if snapshot is None:
                 raise ValueError(f"eval run {eval_run_id}: draft snapshot is missing")
             await self._store.put_json(draft_definition_key(workspace_id, run_id), snapshot)
@@ -312,7 +469,10 @@ class PgEvalGateway:
                         idempotency_key=idempotency_key,
                         input_ref=input_ref,
                     ),
-                    audit=RunAudit(metadata={"eval_run_id": eval_run_id, "case_id": case_id}),
+                    audit=RunAudit(
+                        metadata={"eval_run_id": eval_run_id, "case_id": case_id}
+                        | ({"turn": turn + 1} if turns else {})
+                    ),
                 )
         except _OverConcurrencyCap:
             # The unwind rolled the admission transaction back (releasing
@@ -332,8 +492,30 @@ class PgEvalGateway:
                 ).first()
             if existing is None:
                 raise
-            return str(existing.id)
-        return run_id
+            return answer(str(existing.id))
+        return answer(run_id)
+
+    async def _ask_case(self, case_input: Any, definition_ref: Any, case_id: str) -> "_AskCase":
+        """A case run against an Ask assistant: the crew it runs (its own
+        roster's, or the eval run's) and the page it is asked from. Raises
+        ValueError, worded for the case's result, when either is missing."""
+        try:
+            ask = case_input_model(case_input).ask if isinstance(case_input, dict) else None
+        except ValidationError as exc:
+            raise ValueError(f"the case's input is not valid: {exc.errors()[0]['msg']}") from exc
+        if not definition_ref:
+            raise ValueError("an Ask eval run needs its crew snapshot")
+        ref = str(definition_ref)
+        if ask is not None and ask.agents is not None:
+            ref = case_definition_ref(ref, case_id)
+        definition = await self._store.get_json(ref)
+        if definition is None:
+            raise ValueError("this case's crew was not prepared; start the eval run again")
+        return _AskCase(
+            definition=definition,
+            handles=member_handles(definition),
+            page=ask.page if ask is not None else None,
+        )
 
     async def _case_definition(
         self,
@@ -635,6 +817,7 @@ class PgEvalGateway:
         run_status: str,
         run_error: str | None = None,
         answer: str | None = None,
+        turns: list[CaseTurnResult] | None = None,
     ) -> EvalCaseOutcome:
         async with self._engine.begin() as conn:
             await self._begin(conn, workspace_id)
@@ -685,19 +868,31 @@ class PgEvalGateway:
                 weight=weight,
                 detail=f"stored assertions failed to parse: {exc}",
             )
-        run_result = await self._run_result(workspace_id, run_id, answer, assertions)
+        case_input = _as_json(case.input, {})
+        input_text = _case_input_text(case_input if isinstance(case_input, dict) else {})
+        ran: list[tuple[RunResult, str]] = []
+        if turns:
+            # A conversation case: each turn's run, with its own message.
+            try:
+                messages = [t.message for t in case_turns(case_input)]
+            except (ValidationError, AttributeError):
+                messages = []
+            for index, done in enumerate(turns):
+                turn_result = await self._run_result(
+                    workspace_id, done.run_id, done.answer, assertions
+                )
+                ran.append((turn_result, messages[index] if index < len(messages) else ""))
+            run_result, input_text = ran[-1]
+        else:
+            run_result = await self._run_result(workspace_id, run_id, answer, assertions)
         chat = await self._judge_chat(workspace_id, judge_profile_name, scope=f"case:{case_id}")
         ctx = EvalContext(
             judges=self._registry.judges(),
             judge_context={"chat": chat} if chat is not None else {},
             pii_check=self._pii_check(workspace_id),
         )
-        case_input = _as_json(case.input, {})
         result = await evals_evaluate_case(
-            assertions,
-            run_result,
-            ctx,
-            case_input=_case_input_text(case_input if isinstance(case_input, dict) else {}),
+            assertions, run_result, ctx, case_input=input_text, turns=ran
         )
         return EvalCaseOutcome(
             case_id=case_id,

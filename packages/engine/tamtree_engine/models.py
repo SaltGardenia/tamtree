@@ -14,6 +14,18 @@ from pydantic import BaseModel, Field
 from tamtree_kernel.errors import RunError
 from tamtree_plugin_sdk.items import BinaryRef
 
+from tamtree_engine.eval_models import (
+    CaseRunRefused,
+    CaseTurnResult,
+    CaseTurnRun,
+    EvalCaseOutcome,
+    EvalCaseRunInput,
+    EvalPlan,
+    EvalRunInput,
+    EvalRunOutput,
+    FinalizeEvalRunInput,
+)
+
 __all__ = [
     "MAX_NESTING_DEPTH",
     "MAX_VARIABLES_BYTES",
@@ -24,6 +36,8 @@ __all__ = [
     "AttachmentRef",
     "CallbackEvent",
     "CaseRunRefused",
+    "CaseTurnResult",
+    "CaseTurnRun",
     "CodePackageResolveFail",
     "CodePackageResolveInput",
     "CodePackageResolveResult",
@@ -492,6 +506,11 @@ class CrewRunInput(RunInput):
     # A Crew step's own `output_schema`, which wins over the crew's Agent
     # root. Carried across Continue-As-New like the cap.
     output_schema: dict[str, Any] | None = None
+    # An eval case run: where a crew's persistent member threads live for it
+    # (`member_thread_id`), so a case's members remember across its own
+    # turns and topics, never another case's, and never a real person's.
+    # None outside evals.
+    member_thread_scope: str | None = None
     # (`step_mode` was removed 2026-11-09,: every crew run steps. An open
     # run's stored input may still carry it; the model ignores extra fields.)
 
@@ -610,6 +629,11 @@ class CrewSpec(BaseModel):
     # the member step limit holds (no such field), so it replays to the old limit. Set by
     # `load_crew` for every run it loads.
     member_max_turns: int | None = Field(default=None, ge=1)
+    # Whether a member keeps one thread across delegations, turns and
+    # conversations (`persistent`), or starts fresh on each one (`per_call`).
+    # A history recorded before this field reads `per_call`, the old rule, so
+    # it replays unchanged. See `member_thread_id`.
+    member_threads: Literal["per_call", "persistent"] = "per_call"
 
 
 class UsageTotals(BaseModel):
@@ -2111,90 +2135,6 @@ class PrivacyEraseInput(BaseModel):
 
     workspace_id: str
     conversation_ids: list[str]
-
-
-# -- Eval runs (tamtree-system) --------------------------------------------
-
-
-class EvalRunInput(BaseModel):
-    """`EvalRunWorkflow` argument (tamtree-system): which `eval_runs`
-    row to execute. Everything else (suite, cases, flow coordinates) is read
-    activity-side through the `EvalGateway` seam — refs-not-payloads."""
-
-    workspace_id: str
-    eval_run_id: str
-
-
-class EvalPlan(BaseModel):
-    """What `load_eval_plan` hands the workflow: the pinned target flow and
-    the case ids to fan out. Case payloads (input/assertions) stay
-    activity-side — each `run_eval_case` re-reads its case row."""
-
-    workspace_id: str
-    eval_run_id: str
-    flow_id: str
-    flow_version: int
-    flow_type: str  # "pipeline" | "crew" — picks the child workflow class
-    task_queue: str
-    judge_profile_name: str | None = None  # suite override; workspace fallback
-    case_ids: list[str] = Field(default_factory=list)
-
-
-class EvalCaseRunInput(BaseModel):
-    """One `run_eval_case` activity invocation: run this case against the
-    plan's flow as a fresh child run in simulate mode, then evaluate its
-    assertions against the finished run."""
-
-    workspace_id: str
-    eval_run_id: str
-    case_id: str
-    flow_id: str
-    flow_version: int
-    flow_type: str
-    task_queue: str
-    judge_profile_name: str | None = None
-
-
-class CaseRunRefused(BaseModel):
-    """`EvalGateway.create_case_run`'s answer when a case can't run at all —
-    its test case no longer fits the flow it runs against.
-    The case fails closed with `detail`, the
-    same as a refused or failed child run."""
-
-    detail: str
-
-
-class EvalCaseOutcome(BaseModel):
-    """One case's verdict through history: pass/fail plus the per-assertion
-    results (small dicts — details are clipped by the evals package). `detail`
-    carries a case-level failure reason when the child run itself failed,
-    timed out, or could not be evaluated (fail-closed)."""
-
-    case_id: str
-    run_id: str | None = None
-    name: str = ""
-    passed: bool = False
-    weight: float = 1.0
-    detail: str | None = None
-    results: list[dict[str, Any]] = Field(default_factory=list)
-
-
-class FinalizeEvalRunInput(BaseModel):
-    """`finalize_eval_run` payload: the collected outcomes (the gateway
-    computes the weighted suite score and records everything on the
-    `eval_runs` row), or the load/dispatch error that failed the eval run."""
-
-    workspace_id: str
-    eval_run_id: str
-    outcomes: list[EvalCaseOutcome] = Field(default_factory=list)
-    error: str | None = None
-
-
-class EvalRunOutput(BaseModel):
-    eval_run_id: str
-    status: Literal["succeeded", "failed"]
-    score: float = 0.0
-    cases: int = 0
 
 
 # -- Promotion gates (tamtree-system) --------------------------------------

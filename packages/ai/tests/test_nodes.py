@@ -87,6 +87,7 @@ def test_agent_manifest_matches_crew_config_and_spec() -> None:
         "on_max_iterations",
         "max_cost_usd",
         "output_schema",
+        "member_threads",
         "segment_max_turns",
         "human_input_timeout_s",
         "on_human_timeout",
@@ -96,6 +97,7 @@ def test_agent_manifest_matches_crew_config_and_spec() -> None:
     assert defaults["members"] == []
     assert defaults["max_iterations"] == 40
     assert defaults["segment_max_turns"] == 10
+    assert defaults["member_threads"] == "per_call"  # `CrewSpec`'s default too
     assert defaults["human_input_timeout_s"] == 86_400.0
     # The same defaults `CrewSpec` falls back to when a flow stores neither.
     assert defaults["on_max_iterations"] == "fail"

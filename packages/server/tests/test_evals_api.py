@@ -269,6 +269,34 @@ async def test_invalid_assertions_rejected(
     assert zero_weight.status_code == 422
 
 
+async def test_a_case_of_several_turns_is_checked_on_save(
+    api: httpx.AsyncClient, admin_engine: AsyncEngine
+) -> None:
+    await _workspace_id(api, admin_engine)
+    suite = await api.post("/api/eval-suites", json={"name": "turns"}, headers=CSRF)
+    cases = f"/api/eval-suites/{suite.json()['id']}/cases"
+
+    turns = {"turns": [{"message": "hi"}, {"message": "and?", "new_topic": True}]}
+    created = await api.post(
+        cases,
+        json={"input": turns, "assertions": [{"type": "contains", "value": "x", "turn": 1}]},
+        headers=CSRF,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["input"] == turns
+    assert created.json()["assertions"] == [{"type": "contains", "value": "x", "turn": 1}]
+
+    bad: dict[str, Any]
+    for bad in ({"turns": []}, {"turns": [{"message": "a"}], "message": "b"}):
+        refused = await api.post(cases, json={"input": bad}, headers=CSRF)
+        assert refused.status_code == 422
+        assert refused.json()["error"]["code"] == "invalid_input"
+    patched = await api.patch(
+        f"{cases}/{created.json()['id']}", json={"input": {"turns": [{}]}}, headers=CSRF
+    )
+    assert patched.status_code == 422
+
+
 async def test_judge_profile_setting(api: httpx.AsyncClient, admin_engine: AsyncEngine) -> None:
     ws = await _workspace_id(api, admin_engine)
 
@@ -794,3 +822,169 @@ async def test_case_and_run_lists_page_in_their_order(
     stamps = [item["created_at"] for item in runs]
     assert stamps == sorted(stamps, reverse=True)
     assert await walk_pages(api, runs_url) == [item["id"] for item in runs]
+
+
+async def test_a_member_runs_a_suite_against_their_own_assistant(
+    api_sys: httpx.AsyncClient,
+    admin_engine: AsyncEngine,
+    object_store: InMemoryObjectStore,
+    spy_temporal: _SpyTemporal,
+) -> None:
+    """`POST /api/assistant/evals/run`: a shared suite runs against the
+    caller's assistant as it is now (roster refreshed, draft snapshotted),
+    and only through this route: the generic one treats the flow as unknown."""
+    from .test_assistant_api import _publish_agent
+
+    ws = await _workspace_id(api_sys, admin_engine)
+    suite = await api_sys.post("/api/eval-suites", json={"name": "Ask behaviour"}, headers=CSRF)
+    suite_id = suite.json()["id"]
+
+    empty = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF
+    )
+    assert empty.status_code == 422
+    assert empty.json()["error"]["code"] == "suite_has_no_cases"
+
+    await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={
+            "input": {"message": "@research hi"},
+            "assertions": [{"type": "contains", "value": "x"}],
+        },
+        headers=CSRF,
+    )
+    # Published after the assistant exists: the run still sees it.
+    assistant = (await api_sys.get("/api/assistant")).json()
+    assert assistant["agents"] == []
+    agent_id = await _publish_agent(admin_engine, ws, "Research")
+
+    accepted = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF
+    )
+    assert accepted.status_code == 202, accepted.text
+    run = accepted.json()
+    assert (run["flow_id"], run["flow_version"], run["status"]) == (
+        assistant["flow_id"],
+        0,
+        "queued",
+    )
+    assert [s["arg"].eval_run_id for s in spy_temporal.started] == [run["id"]]
+    async with admin_engine.begin() as conn:
+        ref = (
+            await conn.execute(
+                text("SELECT definition_ref FROM eval_runs WHERE id = :id"), {"id": run["id"]}
+            )
+        ).scalar_one()
+    snapshot = await object_store.get_json(ref)
+    assert snapshot is not None
+    members = snapshot["nodes"][0]["params"]["members"]
+    assert [(m["name"], m["agent_id"]) for m in members] == [("research", agent_id)]
+
+    # The run reads back through the suite like any other.
+    detail = await api_sys.get(f"/api/eval-suites/{suite_id}/runs/{run['id']}")
+    assert detail.status_code == 200
+
+    # The generic route will not run somebody's assistant.
+    generic = await api_sys.post(
+        f"/api/eval-suites/{suite_id}/run",
+        json={"flow_id": assistant["flow_id"], "draft": True},
+        headers=CSRF,
+    )
+    assert generic.status_code == 404
+
+    # Another flow's own tests are not the assistant's to run.
+    other = await _seed_published_flow(admin_engine, ws)
+    async with admin_engine.begin() as conn:
+        tests_id = str(uuid7())
+        await conn.execute(
+            text(
+                "INSERT INTO eval_suites (id, workspace_id, name, description, kind, flow_id)"
+                " VALUES (:id, :ws, 'own tests', '', 'flow_tests', :flow)"
+            ),
+            {"id": tests_id, "ws": ws, "flow": other},
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO eval_cases (id, workspace_id, suite_id, input, assertions)"
+                ' VALUES (:id, :ws, :suite, CAST(\'{"message": "hi"}\' AS jsonb),'
+                " CAST('[]' AS jsonb))"
+            ),
+            {"id": str(uuid7()), "ws": ws, "suite": tests_id},
+        )
+    refused = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": tests_id}, headers=CSRF
+    )
+    assert refused.status_code == 422, refused.text
+    bad = await api_sys.post("/api/assistant/evals/run", json={"suite_id": "nope"}, headers=CSRF)
+    assert bad.status_code == 422
+    assert len(spy_temporal.started) == 1
+
+
+async def test_an_ask_case_with_its_own_roster_gets_its_own_crew(
+    api_sys: httpx.AsyncClient,
+    admin_engine: AsyncEngine,
+    object_store: InMemoryObjectStore,
+) -> None:
+    """A case's `ask.agents` picks from every published agent, whatever the
+    person's own picks; a handle not published here refuses the run."""
+    from tamtree_server.ask.crew import case_definition_ref
+
+    from .test_assistant_api import _publish_agent
+
+    ws = await _workspace_id(api_sys, admin_engine)
+    research = await _publish_agent(admin_engine, ws, "Research")
+    billing = await _publish_agent(admin_engine, ws, "Billing")
+    # The person narrowed their assistant to research alone.
+    narrowed = await api_sys.patch("/api/assistant", json={"agent_ids": [research]}, headers=CSRF)
+    assert [a["handle"] for a in narrowed.json()["agents"]] == ["research"]
+
+    suite_id = (
+        await api_sys.post("/api/eval-suites", json={"name": "Ask roster"}, headers=CSRF)
+    ).json()["id"]
+    bad = await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={"input": {"message": "hi", "ask": {"agents": ["Bad Handle"]}}, "assertions": []},
+        headers=CSRF,
+    )
+    assert bad.status_code == 422
+    assert bad.json()["error"]["code"] == "invalid_input"
+    case = await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={
+            "input": {"message": "refund 1042", "ask": {"agents": ["billing"]}},
+            "assertions": [{"type": "contains", "value": "x"}],
+        },
+        headers=CSRF,
+    )
+    assert case.status_code == 201, case.text
+    case_id = case.json()["id"]
+
+    run = await api_sys.post("/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF)
+    assert run.status_code == 202, run.text
+    async with admin_engine.begin() as conn:
+        ref = (
+            await conn.execute(
+                text("SELECT definition_ref FROM eval_runs WHERE id = :id"),
+                {"id": run.json()["id"]},
+            )
+        ).scalar_one()
+    own = await object_store.get_json(case_definition_ref(ref, case_id))
+    assert own is not None
+    assert [m["agent_id"] for m in own["nodes"][0]["params"]["members"]] == [billing]
+    shared = await object_store.get_json(ref)
+    assert shared is not None
+    assert [m["agent_id"] for m in shared["nodes"][0]["params"]["members"]] == [research]
+
+    await api_sys.post(
+        f"/api/eval-suites/{suite_id}/cases",
+        json={
+            "input": {"message": "hi", "ask": {"agents": ["nobody"]}},
+            "assertions": [{"type": "contains", "value": "x"}],
+        },
+        headers=CSRF,
+    )
+    unknown = await api_sys.post(
+        "/api/assistant/evals/run", json={"suite_id": suite_id}, headers=CSRF
+    )
+    assert unknown.status_code == 422
+    assert "@nobody" in unknown.json()["error"]["message"]

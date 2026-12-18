@@ -98,6 +98,7 @@ function isGenerated(summary: GuardrailSummary | undefined): summary is Generate
 
 export function AiSummary({ days, windowLabel }: AiSummaryProps) {
   const openAsk = useAskDrawer();
+  const askContext = `Trust summary, last ${windowLabel}`;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   // "Show the counted summary instead" — a manual override, always reset by
@@ -222,7 +223,7 @@ export function AiSummary({ days, windowLabel }: AiSummaryProps) {
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={openAsk}
+            onClick={() => openAsk({ context: askContext })}
             className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-ink"
           >
             <Sparkles className="h-3 w-3" aria-hidden />
@@ -232,7 +233,7 @@ export function AiSummary({ days, windowLabel }: AiSummaryProps) {
             <button
               key={label}
               type="button"
-              onClick={openAsk}
+              onClick={() => openAsk({ question: label, context: askContext })}
               className="rounded-full border border-line-2 bg-surface px-3 py-1 text-sm font-medium text-ink-2 transition-colors hover:border-transparent hover:bg-brand-soft hover:text-brand-ink"
             >
               {label}

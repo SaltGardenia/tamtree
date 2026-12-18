@@ -153,7 +153,14 @@ def _as_text(value: Any) -> str:
 ItemsSelector = Literal["first", "all", "any"] | int
 
 
-class _PathTarget(BaseModel):
+class _Assertion(BaseModel):
+    """What every assertion shares. `turn`: in a conversation case of several
+    turns, the one it checks (1-based); unset, the last."""
+
+    turn: int | None = Field(default=None, ge=1)
+
+
+class _PathTarget(_Assertion):
     """Shared targeting. With no `step` (every case written before 2.3):
     `path` absent -> the output text; present -> the value at that dot-path
     inside `output_json`, the flow's final output — exactly as before.
@@ -385,7 +392,7 @@ class JsonSchemaAssertion(_PathTarget):
         return AssertionResult(type=self.type, passed=True)
 
 
-class _ToolMatcher(BaseModel):
+class _ToolMatcher(_Assertion):
     tool: str
     args: dict[str, Any] | None = None  # subset match on the call's arguments
 
@@ -424,7 +431,7 @@ class ToolNotCalledAssertion(_ToolMatcher):
         )
 
 
-class _BudgetAssertion(BaseModel):
+class _BudgetAssertion(_Assertion):
     type: str
     limit: float = Field(gt=0)
 
@@ -475,7 +482,7 @@ class MaxTokensAssertion(_BudgetAssertion):
         return float(result.tokens) if result.tokens is not None else None
 
 
-class NoPiiAssertion(BaseModel):
+class NoPiiAssertion(_Assertion):
     type: Literal["no_pii"] = "no_pii"
 
     async def check(self, result: RunResult, ctx: EvalContext, case_input: str) -> AssertionResult:
@@ -491,7 +498,7 @@ class NoPiiAssertion(BaseModel):
         )
 
 
-class JudgeAssertion(BaseModel):
+class JudgeAssertion(_Assertion):
     """Rubric-scored by an `EvalJudge` (1-5); passes at `score >= threshold`.
     `judge` names the registered implementation — the built-in LLM-as-judge
     (`"llm"`, via the workspace eval judge model profile) is the default."""
@@ -552,7 +559,7 @@ def _step_passages(step: StepResult) -> list[RetrievedPassage]:
     return out
 
 
-class _RetrievalAssertion(BaseModel):
+class _RetrievalAssertion(_Assertion):
     """What a run retrieved, against the passages it should have.
 
     `expected_chunks` and `expected_documents` name what is relevant — a chunk
@@ -664,7 +671,7 @@ def _passages_text(passages: Sequence[RetrievedPassage]) -> str:
     )
 
 
-class _RetrievalJudgeAssertion(BaseModel):
+class _RetrievalJudgeAssertion(_Assertion):
     """An LLM-judged retrieval check, through the same `EvalJudge` the
     `judge` assertion uses (1-5, passes at `score >= threshold`)."""
 
@@ -730,7 +737,7 @@ class FaithfulnessAssertion(_RetrievalJudgeAssertion):
         return f"Retrieved passages:\n{passages}\n\nAnswer:\n{result.output_text}"
 
 
-class _StepAssertion(BaseModel):
+class _StepAssertion(_Assertion):
     """2.3: an assertion about one step of a workflow run."""
 
     step: str
@@ -929,14 +936,32 @@ async def evaluate_case(
     ctx: EvalContext,
     *,
     case_input: str = "",
+    turns: Sequence[tuple[RunResult, str]] = (),
 ) -> CaseResult:
     """Run every assertion against the run result: the case passes iff all
     pass. An assertion that raises fails with the error as its detail — one
-    broken judge never crashes the eval run."""
+    broken judge never crashes the eval run.
+
+    `turns`: a conversation case of several turns, each turn's run and
+    message in order; `result` and `case_input` are the last. An assertion
+    with a `turn` checks that one."""
     results: list[AssertionResult] = []
     for assertion in assertions:
+        target, message = result, case_input
+        if assertion.turn is not None:
+            ran = list(turns) or [(result, case_input)]
+            if assertion.turn > len(ran):
+                results.append(
+                    AssertionResult(
+                        type=assertion.type,
+                        passed=False,
+                        detail=f"the case has no turn {assertion.turn} (it has {len(ran)})",
+                    )
+                )
+                continue
+            target, message = ran[assertion.turn - 1]
         try:
-            results.append(await assertion.check(result, ctx, case_input))
+            results.append(await assertion.check(target, ctx, message))
         except Exception as exc:
             results.append(
                 AssertionResult(

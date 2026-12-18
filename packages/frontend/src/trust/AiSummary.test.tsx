@@ -445,6 +445,14 @@ describe('AiSummary ask chips', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Why was personal data hiding switched off?' }));
 
     expect(openAsk).toHaveBeenCalledTimes(4);
+    // Each chip hands Ask its own words and what they are about.
+    const context = 'Trust summary, last 7 days';
+    expect(openAsk.mock.calls.map((call) => call[0])).toEqual([
+      { context },
+      { question: 'Go through my policies', context },
+      { question: 'Which 4 went out unchecked?', context },
+      { question: 'Why was personal data hiding switched off?', context },
+    ]);
   });
 
   // The chip used to be a hardcoded "Which 4 went out unchecked?"

@@ -52,6 +52,7 @@ from tamtree_kernel.application import ExtensionAuthorization
 from tamtree_kernel.hooks import AuthorizationPolicy, Grants, WorkspaceContext
 
 from tamtree_server.auth import ApiKeyAuth, require_workspace
+from tamtree_server.authz_tables.path_params import PATH_PARAMS as PATH_PARAMS
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.deps import base_deps
 from tamtree_server.permissions import (
@@ -194,6 +195,21 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("GET", "/api/admin/plugin-set"): Rule("write:settings"),
     ("POST", "/api/admin/plugin-set"): Rule("declare:plugins"),
     ("GET", "/api/admin/plugin-set/rollout"): Rule("write:settings"),
+    # -- Ask: the member's own assistant -------------------------------------
+    # Each route acts only on the caller's own assistant and its topics (the
+    # handler joins on `assistants.user_id`). Talking to it starts runs, so
+    # every route needs `run:flow`, as a Try-it chat does. The roster leaves
+    # out flows the caller may not run, so a project member gets their
+    # projects' flow tools only.
+    ("GET", "/api/assistant"): Rule("run:flow"),
+    ("PATCH", "/api/assistant"): Rule("run:flow"),
+    ("GET", "/api/assistant/sessions"): Rule("run:flow"),
+    ("POST", "/api/assistant/sessions"): Rule("run:flow"),
+    ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow"),
+    ("POST", "/api/assistant/sessions/{session_id}/message"): Rule("run:flow"),
+    # Runs a suite against the caller's own assistant; eval runs spend tokens
+    # the same way, so it needs what `POST /api/eval-suites/{id}/run` does.
+    ("POST", "/api/assistant/evals/run"): Rule("run:flow"),
     # -- agents (P-AGENTS) ----------------------------------------------------
     ("GET", "/api/agents"): Rule("read:workspace"),
     ("POST", "/api/agents"): Rule("write:agents"),
@@ -849,6 +865,15 @@ HANDLER_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/triggers/attention"),
         ("POST", "/api/conversations"),
         ("GET", "/api/tools"),
+        # Ask: only the caller's own assistant and topics, and a roster
+        # narrowed to the flows they may run.
+        ("GET", "/api/assistant"),
+        ("PATCH", "/api/assistant"),
+        ("GET", "/api/assistant/sessions"),
+        ("POST", "/api/assistant/sessions"),
+        ("PATCH", "/api/assistant/sessions/{session_id}"),
+        ("POST", "/api/assistant/sessions/{session_id}/message"),
+        ("POST", "/api/assistant/evals/run"),
     }
 )
 # Not classified, so refused for a partial holder until a later task opens
@@ -983,74 +1008,6 @@ def _swap_extension_authorization(name: str | None, spec: ExtensionAuthorization
         return
     with _unfrozen():
         install_extension_authorization(name, spec)
-
-
-#: Path parameter -> resource type (a `RESOURCE_TYPES` key) or `None` (not a
-#: resource: a child looked up under its parent, or a name). Every parameter
-#: of every mounted `/api` and `/v1` route is a key (the bijection test in
-#: `test_authz_resources.py`); a parameter missing here is denied by the gate.
-#: Content resources.
-PATH_PARAMS: dict[str, str | None] = {
-    # project-bearing and inheriting (their project comes from a flow)
-    "flow_id": "flow",
-    "folder_id": "folder",
-    "project_id": "project",
-    "run_id": "run",
-    "conversation_id": "conversation",
-    "proposal_id": "change_proposal",
-    "widget_id": "widget",
-    "trigger_id": "trigger",
-    "suite_id": "eval_suite",
-    "event_id": "guardrail_event",
-    "tool_id": "tool",
-    "asset_id": "asset",
-    # shared: no project
-    "agent_id": "agent",
-    "persona_id": "persona",
-    "skill_id": "skill",
-    "kb_id": "knowledge_base",
-    "credential_id": "credential",
-    "profile_id": "profile",
-    "collection_id": "model_collection",
-    "pricing_id": "model_pricing",
-    "connection_id": "connection",
-    "server_id": "mcp_server",
-    "policy_id": "policy",
-    "tag_id": "tag",
-    "template_id": "template",
-    "install_id": "template_install",
-    "app_id": "app",
-    "key_id": "api_key",
-    "end_user_id": "end_user",
-    "memory_id": "memory",
-    # children of the root parameter, looked up under it by the handler
-    "revision_id": None,
-    "version": None,
-    "node_id": None,
-    "turn_id": None,
-    "seq": None,
-    "binary_id": None,
-    "case_id": None,
-    "eval_run_id": None,
-    "document_id": None,
-    "step_id": None,
-    "param": None,
-    # workspace-level, or a name
-    "user_id": None,
-    "invite_id": None,
-    "detector": None,
-    "family": None,
-    "name": None,
-    "source": None,
-    "kind": None,
-    "resource_id": None,
-    "plugin_name": None,
-    "node_type": None,
-    # The caller's own sign-in: a configured provider's id, and one of the
-    # caller's linked identities (checked against the session user in-handler).
-    "provider_id": None,
-    "identity_id": None,
-}
 
 
 def _deny(request: Request, permission: str, message: str | None = None) -> ApiError:

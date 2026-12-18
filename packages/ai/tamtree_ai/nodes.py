@@ -468,6 +468,22 @@ class AgentNode:
                 ),
             },
             {
+                # Read by `load_crew` into `CrewSpec.member_threads`.
+                "name": "member_threads",
+                "label": "Members remember",
+                "type": "options",
+                "default": "per_call",
+                "options": [
+                    {"value": "per_call", "label": "Nothing: each task starts fresh"},
+                    {"value": "persistent", "label": "Their earlier work in this crew"},
+                ],
+                "description": (
+                    "Fresh keeps each hand-off on its own. Remember gives each member one"
+                    " ongoing thread across turns and chats, so it can pick up where it"
+                    " stopped. A member then takes one task at a time."
+                ),
+            },
+            {
                 # How many turns one engine activity runs before it checkpoints
                 # — an engine knob, so the editor does not show it.
                 "name": "segment_max_turns",

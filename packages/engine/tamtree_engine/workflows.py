@@ -53,6 +53,7 @@ with workflow.unsafe.imports_passed_through():
     from tamtree_engine.activities.runtimes import WorkspaceRuntimeActivities
     from tamtree_engine.activities.skillscan import SkillScanActivities
     from tamtree_engine.activities.stranded_runs import StrandedRunActivities
+    from tamtree_engine.crew_members import member_run, member_task_gate, member_thread_id
     from tamtree_engine.digest import release_due_at
     from tamtree_engine.models import (
         CONVERSATION_BUSY,
@@ -2199,20 +2200,6 @@ class CrewMemberWorkflow:
         return await _run_code_call(inp.run, call, ordinal, member)
 
 
-def _member_run(inp: CrewRunInput) -> CrewRunInput:
-    """The lead's run as a member's child sees it. Nothing to claim or
-    retry, no resume of the lead's, and the turn count is the member's own."""
-    return inp.model_copy(
-        update={
-            "input_message_id": None,
-            "retry_message_id": None,
-            "resume_value": None,
-            "start_turns": 0,
-            "carried_binary": {},
-        }
-    )
-
-
 def _may_roll_over(turns: int, crew: CrewSpec) -> bool:
     """Continue-As-New, but only while turns remain: a run rolled over
     with its turns spent would leave the loop at once, without what this one
@@ -2272,6 +2259,7 @@ class CrewWorkflow:
         self._member_binary: dict[str, BinaryRef] = {}
         # S4b-3: members ask a person one at a time (one inbox).
         self._human_gate = asyncio.Lock()
+        self._member_locks: dict[str, asyncio.Lock] = {}  # `member_task_gate`
 
     @workflow.signal
     def human_input(self, msg: HumanMessage) -> None:
@@ -2845,15 +2833,15 @@ class CrewWorkflow:
         )
         child_id = f"{workflow.info().workflow_id}:m:{turns}:{call_id}"
         start_turns, resume, generation = 0, None, 0
-        async with gate:
+        async with member_task_gate(self._member_locks, crew, name), gate:
             while True:
                 try:
                     reply: dict[str, Any] = await workflow.execute_child_workflow(
                         CrewMemberWorkflow.run,
                         CrewMemberInput(
-                            run=_member_run(inp),
+                            run=member_run(inp),
                             member=step,
-                            thread_id=f"{inp.conversation_id}/m/{inp.run_id}/{turns}/{call_id}",
+                            thread_id=member_thread_id(inp, crew, name, turns, call_id),
                             # The delegation's own limit; None in a
                             # history from before it, so the crew's.
                             max_turns=crew.member_max_turns or crew.max_iterations,

@@ -17,7 +17,6 @@ for a default `judge` assertion.
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Response
@@ -31,6 +30,7 @@ from tamtree_evals import (
     FixtureScope,
     FixtureTrigger,
     FlowFixture,
+    case_input,
     parse_assertions,
 )
 from tamtree_kernel import FlowDefinition
@@ -58,8 +58,21 @@ from tamtree_server.case_seeding import (
 from tamtree_server.case_template import case_template, template_filename
 from tamtree_server.crew_turns import crew_turn_input
 from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.evals.runs import (
+    EVAL_RUN_COLUMNS as _EVAL_RUN_COLUMNS,
+)
+from tamtree_server.evals.runs import (
+    EvalRunOut,
+    insert_eval_run,
+    require_runnable_cases,
+    start_eval_run,
+    store_definition,
+)
+from tamtree_server.evals.runs import (
+    eval_run_out as _eval_run_out,
+)
 from tamtree_server.keyset import PageLimit, keyset
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps, check_budget
+from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 
 __all__ = ["ensure_flow_suite", "evals_router", "flow_tests_router"]
 
@@ -225,18 +238,6 @@ def require_one_target(body: EvalRunCreate) -> None:
     """`draft` and `flow_version` name two different definitions."""
     if body.draft and body.flow_version is not None:
         raise ApiError(422, "validation_error", "pass either `draft` or `flow_version`, not both")
-
-
-class EvalRunOut(BaseModel):
-    id: str
-    suite_id: str
-    flow_id: str
-    flow_version: int
-    status: str
-    score: float | None
-    error: str | None
-    created_at: datetime
-    completed_at: datetime | None
 
 
 class EvalRunDetail(EvalRunOut):
@@ -421,6 +422,15 @@ def _normalize_fixture(raw: dict[str, Any] | None) -> str | None:
     except ValidationError as exc:
         raise ApiError(422, "invalid_fixture", str(exc.errors()[0].get("msg", exc))) from exc
     return fixture.model_dump_json()
+
+
+def _checked_input(raw: dict[str, Any]) -> str:
+    """A case's input as jsonb text, its `turns` and `ask` checked."""
+    try:
+        case_input(raw)
+    except ValidationError as exc:
+        raise ApiError(422, "invalid_input", str(exc.errors()[0].get("msg", exc))) from exc
+    return json.dumps(raw)
 
 
 def _normalize_assertions(raw: Any) -> str:
@@ -738,7 +748,7 @@ async def create_case(
                     "ws": ctx.workspace_id,
                     "suite_id": suite_id,
                     "name": body.name,
-                    "input": json.dumps(body.input),
+                    "input": _checked_input(body.input),
                     "assertions": assertions_json,
                     "weight": body.weight,
                     "source": body.source,
@@ -763,7 +773,7 @@ async def update_case(
         params["name"] = body.name
     if "input" in fields:
         sets.append("input = CAST(:input AS jsonb)")
-        params["input"] = json.dumps(body.input)
+        params["input"] = _checked_input(body.input) if body.input is not None else json.dumps(None)
     if "assertions" in fields:
         sets.append("assertions = CAST(:assertions AS jsonb)")
         params["assertions"] = _normalize_assertions(body.assertions)
@@ -1153,25 +1163,6 @@ async def _seed_workflow_case_from_run(
 # -- eval runs ---------------------------------------------------------
 
 
-_EVAL_RUN_COLUMNS = (
-    "id, suite_id, flow_id, flow_version, status, score, error, created_at, completed_at"
-)
-
-
-def _eval_run_out(row: Any) -> EvalRunOut:
-    return EvalRunOut(
-        id=str(row.id),
-        suite_id=str(row.suite_id),
-        flow_id=str(row.flow_id),
-        flow_version=int(row.flow_version),
-        status=str(row.status),
-        score=float(row.score) if row.score is not None else None,
-        error=str(row.error) if row.error else None,
-        created_at=row.created_at,
-        completed_at=row.completed_at,
-    )
-
-
 # -- Export / import ------------------------------
 
 
@@ -1352,29 +1343,20 @@ async def trigger_eval_run(
         raise ApiError(500, "internal", "temporal is unavailable")
     eval_run_id = str(uuid7())
     async with _tx(deps, ctx.workspace_id) as conn:
-        await _require_suite(conn, suite_id)
-        cases = (
-            await conn.execute(
-                text(
-                    "SELECT COUNT(*) AS n FROM eval_cases WHERE suite_id = :id"
-                    " AND (CAST(:ids AS uuid[]) IS NULL OR id = ANY(CAST(:ids AS uuid[])))"
-                ),
-                {"id": suite_id, "ids": body.case_ids},
-            )
-        ).scalar_one()
-        if not int(cases):
-            raise ApiError(422, "suite_has_no_cases", "add at least one case before running")
+        await require_runnable_cases(conn, suite_id, body.case_ids)
         flow = (
             await conn.execute(
                 text(
-                    "SELECT f.id, f.draft_definition, v.version FROM flows f"
+                    "SELECT f.id, f.draft_definition, f.owner_kind, v.version FROM flows f"
                     " LEFT JOIN flow_versions v ON v.id = f.active_version_id"
                     " WHERE f.id = :id"
                 ),
                 {"id": body.flow_id},
             )
         ).first()
-        if flow is None:
+        if flow is None or flow.owner_kind == "assistant":
+            # An assistant's flow is run only by its owner, through
+            # `/api/assistant/evals/run`.
             raise ApiError(404, "not_found", f"flow {body.flow_id} not found")
         # The suite was checked at the gate; the flow it runs is in the body.
         require_on(authz, "run:flow", await resolve_ref(conn, "flow", str(body.flow_id)))
@@ -1390,48 +1372,30 @@ async def trigger_eval_run(
                     )
                 except ValidationError as error:
                     raise ApiError(422, "validation_error", str(error)) from error
-            definition_ref = f"ws/{ctx.workspace_id}/eval-runs/{eval_run_id}/definition.json"
-            await deps.object_store.put_json(definition_ref, snapshot)
+            definition_ref = await store_definition(deps, ctx.workspace_id, eval_run_id, snapshot)
         elif body.flow_version is not None:
             await eval_target_version(conn, body.flow_id, body.flow_version)
         elif flow.version is None:
             raise ApiError(409, "conflict", f"flow {body.flow_id} has no published version")
-        await check_budget(conn, ctx.workspace_id)  # Eval runs spend real tokens
-        row = (
-            await conn.execute(
-                text(
-                    "INSERT INTO eval_runs (id, workspace_id, suite_id, flow_id, flow_version,"
-                    " definition_ref, case_ids)"
-                    " VALUES (:id, :ws, :suite_id, :flow_id, :version, :definition_ref,"
-                    " CAST(:case_ids AS uuid[]))"
-                    f" RETURNING {_EVAL_RUN_COLUMNS}"
-                ),
-                {
-                    "id": eval_run_id,
-                    "ws": ctx.workspace_id,
-                    "suite_id": suite_id,
-                    "flow_id": body.flow_id,
-                    "version": 0
-                    if body.draft
-                    else body.flow_version
-                    if body.flow_version is not None
-                    else int(flow.version),
-                    "definition_ref": definition_ref,
-                    "case_ids": body.case_ids,
-                },
-            )
-        ).first()
-    assert row is not None
-    from tamtree_engine import TQ_DEFAULT, EvalRunInput
-    from tamtree_engine.workflows import EvalRunWorkflow
-
-    await deps.temporal_system.start_workflow(
-        EvalRunWorkflow.run,
-        EvalRunInput(workspace_id=ctx.workspace_id, eval_run_id=eval_run_id),
-        id=f"eval-run-{eval_run_id}",
-        task_queue=TQ_DEFAULT,
-    )
-    return _eval_run_out(row)
+        version = (
+            0
+            if body.draft
+            else body.flow_version
+            if body.flow_version is not None
+            else int(flow.version)
+        )
+        row = await insert_eval_run(
+            conn,
+            ctx.workspace_id,
+            eval_run_id,
+            suite_id=suite_id,
+            flow_id=body.flow_id,
+            version=version,
+            definition_ref=definition_ref,
+            case_ids=body.case_ids,
+        )
+    await start_eval_run(deps, ctx.workspace_id, eval_run_id)
+    return row
 
 
 @evals_router.get("/{suite_id}/runs")

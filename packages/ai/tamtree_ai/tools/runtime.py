@@ -1,6 +1,7 @@
 """Production `ToolRuntime` wiring: routes by `ToolSpec.kind` — plus
 the simulate-mode wrapper."""
 
+import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -9,7 +10,33 @@ from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolR
 
 from tamtree_ai.tools.mcp_client import AuthResolver, McpHttpToolRuntime
 
-__all__ = ["CompositeToolRuntime", "RecordedToolCall", "SimulatedToolRuntime"]
+__all__ = [
+    "CompositeToolRuntime",
+    "RecordedToolCall",
+    "SimulatedToolRuntime",
+    "run_id_from_tool_key",
+    "tool_call_key",
+]
+
+
+def tool_call_key(run_id: str, scope: str, turn: int, call_id: str) -> str:
+    """The idempotency key of one crew tool call. It starts with the run, so
+    a native runtime can tell which run called it (`run_id_from_tool_key`):
+    the harness builds it from the run itself, never from the model or the
+    flow, so it is not something a caller can choose."""
+    return f"{run_id}:{scope}{turn}:{call_id}"
+
+
+def run_id_from_tool_key(key: str | None) -> str | None:
+    """The run a `tool_call_key` names, or None for any other key."""
+    if not key:
+        return None
+    head = key.split(":", 1)[0]
+    try:
+        return str(uuid.UUID(head))
+    except ValueError:
+        return None
+
 
 _IDEMPOTENCY_TTL_S = 24 * 3600
 IdempotencyFactory = Callable[[str], Any]
@@ -151,11 +178,14 @@ class CompositeToolRuntime:
                 binary_store=binary_store,
             )
         elif tool.kind == "native" and tool.entrypoint in self._native:
+            # Native runtimes are first-party, and some need to know which run
+            # called them (`run_id_from_tool_key`); the cache above stays the
+            # only place a key dedupes.
             result = await self._native[tool.entrypoint].execute(
                 tool,
                 input,
                 workspace_id=workspace_id,
-                idempotency_key=None,
+                idempotency_key=idempotency_key,
                 limits=limits,
                 binary_store=binary_store,
             )
@@ -205,6 +235,15 @@ class SimulatedToolRuntime:
     def __init__(self, inner: ToolRuntime | None = None) -> None:
         self._inner = inner
         self.calls: list[RecordedToolCall] = []
+
+    def record_delegation(self, *, member: str, brief: str, key: str) -> None:
+        """A lead's hand-off to a member, recorded as the `task` call it is
+        (`{member, brief}`), so `tool_called {tool: "task", args: {member}}`
+        can check who the work went to. Never a tool execution: the member
+        runs as usual, and its own tool calls are recorded as they happen."""
+        self.calls.append(
+            RecordedToolCall(name="task", args={"member": member, "brief": brief}, key=key)
+        )
 
     async def unavailable_natives(self, workspace_id: str) -> dict[str, str]:
         """The wrapped runtime's answer: simulate mode binds the same tools."""

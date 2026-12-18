@@ -10,6 +10,87 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ## [Unreleased]
 
+### Added
+
+- **Ask: your own assistant, on every page.** A round button in the
+  bottom-right corner opens Ask anywhere in Studio except the workflow canvas.
+  Ask answers in topics: **New topic** (or type `/new`) starts a fresh one,
+  and `/resume` goes back to the last. Type `@` to hand work to one of your
+  published agents by name; each agent remembers its own earlier work with
+  you. Published flow tools you may run are available to it too. Ask knows
+  which page you are on, so "why did this run fail?" needs no pasting. Its
+  turns are ordinary runs: they show in **Runs**, count against your budgets,
+  and ask for approval like any crew. The suggestion chips under the Trust
+  page's summary open Ask with their question typed in.
+- **Ask is clearer when things go wrong, and you can stop it.** Each message
+  now shows once instead of twice. An empty topic offers a few starter
+  questions for the page you are on, and the agents you used lately, instead of
+  listing every agent. When a turn fails because the model key was refused, the
+  model is missing, or a budget ran out, Ask shows what happened with a link to
+  **Models** or **Budgets** and a **Retry** button. While a turn runs, the send
+  button becomes **Stop** (when the box is empty) and cancels the run.
+- **Ask looks and works like a chat app.** Your questions show as soft
+  bubbles and answers as plain text beside Ask's mark, with **Copy** under each
+  message and **Edit** under your last question (or press ↑ in an empty box).
+  The topic list is a menu under the topic's title, with search and topics
+  grouped by day, next to **New chat**. The typing box grows as you write,
+  formats markdown as you type (bold, italics, code, lists; **Aa** shows the
+  buttons), and has Send and Stop inside it. Enter sends, Shift+Enter adds a
+  line. Starter questions send straight away. While Ask works you see who is
+  on it, once per agent. The thread stays where you are when you scroll up, with
+  a button to jump back down. Press ⌘J (Ctrl+J) to open or close Ask.
+- **Ask finds old topics, takes commands, and lets you rate answers.** Topic
+  search now looks through all your topics, not just the latest ones, and
+  **Show more** goes further back. Type `/` for a list of commands: `/new`,
+  `/resume`, `/topics` and, while Ask is answering, `/stop`. Thumbs up or down
+  under an answer rate that turn, and the rating shows on the Feedback page.
+  Tool calls in Ask and in the editor's chat show the tool's name, not its id.
+  `GET /api/assistant/sessions` now takes `q`, `limit` and `cursor`, and
+  returns `{items, next_cursor}` instead of a plain list.
+- **Ask can answer "What needs my attention?"** Ask now reads your workspace
+  itself: runs waiting on an approval or a reply, runs that failed in the last
+  24 hours, recent runs, and the details of one run, with a link to each. It
+  sees what any editor sees in Studio, but never anyone's chats with Ask. These
+  tools belong to Ask alone: other agents and workflows cannot use them. On a
+  run's page, "Why did it fail?" now gets a real answer, and a flow's page
+  suggests questions about its recent runs. After a longer answer, Ask suggests
+  two or three things you might ask next, as buttons that send in your words.
+- **`make eval-ask`** runs the Ask behaviour eval suite three times against your
+  own Ask and prints each case's pass rate. It makes real model calls, so it
+  needs a working model key, plus `make dev` and `make worker`.
+- **Crew members can remember their earlier work.** A crew's lead has a new
+  setting, **Members remember**: *Nothing* (the default, as before) or
+  *Their earlier work in this crew*, which gives each member one ongoing
+  thread across turns and chats. A member then takes one task at a time.
+- **Eval cases can hold a conversation, and see who a crew handed work to.**
+  A crew's eval case may list `turns` (`[{"message": ...}, ...]`) instead of
+  one `message`; each turn runs in order on the same thread, and
+  `"new_topic": true` starts a turn on a fresh one. Any assertion can name the
+  `turn` it checks (1-based; the last by default). A lead's hand-off to a
+  member is now recorded as a `task` call, so
+  `{"type": "tool_called", "tool": "task", "args": {"member": "billing"}}`
+  checks the routing. In an eval run, members that remember their earlier
+  work keep a memory of their own for each case, apart from your real one.
+- **Run an eval suite against your own Ask assistant.**
+  `POST /api/assistant/evals/run` with `{"suite_id": ...}` runs a shared suite
+  against your assistant as it is now, with the agents and flow tools it can
+  currently use. Results read back like any eval run. Another flow's own test
+  suite cannot be run this way, and the general eval run endpoint no longer
+  accepts an assistant's hidden flow. Each message in such a run reaches the
+  assistant exactly as one typed in Ask would, `@mentions` included. A case
+  may add `"ask": {"page": {"path": "/runs/…", "title": "…"}, "agents":
+  ["billing", "research"]}` to say which page the person is on and which
+  published agents (by handle) the assistant may use for that case, whatever
+  your own picks are. A case naming an agent that is not published stops the
+  run with an error that names it.
+- **A ready-made "Ask behaviour" eval suite for development.**
+  `tamtree seed --dev --ask-evals` adds five agents with distinct jobs
+  (research, billing, ops, writer, support), two demo tools (a read-only inbox
+  whose newest message tries to give the agent an instruction, and a simulated
+  send-email) and a shared suite of cases that check how Ask routes, stays
+  quiet, uses the page and ignores instructions found in tool results. Run it
+  with `POST /api/assistant/evals/run`.
+
 ### Changed
 
 - **One `/v1` schema name changed.** The model-connection test result is now
@@ -44,6 +125,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
   stores as is, so only the verifier can reach a log. Logins work as before.
   If your database logged DDL and you ran `provision-roles` before this
   release, consider rotating the runtime role passwords.
+
+### Upgrading
+
+- One database migration adds the tables Ask uses. It only adds; the
+  previous release keeps working against it during a rolling upgrade.
 
 ## [0.2.0] - 2026-12-12
 

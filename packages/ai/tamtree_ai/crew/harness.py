@@ -324,7 +324,7 @@ class CrewSegmentRunner(_GraphRunner, _Interrupts):
             heartbeat({"usage_steps": _usage_steps(run, seg, emitter, lead_profile, warn=False)})
 
         streamed = await self._stream_segment(
-            seg, graph, thread_cfg, input_, state, emitter, clock, files, delegation, beat
+            seg, graph, thread_cfg, input_, state, emitter, clock, files, delegation, beat, recorder
         )
         await self._save_files(*files)
         if recorder is not None and recorder.calls:
@@ -372,6 +372,7 @@ class CrewSegmentRunner(_GraphRunner, _Interrupts):
         files: tuple[str, ObjectStoreBackend],
         delegation: Delegation | None,
         beat: Callable[[], None],
+        recorder: SimulatedToolRuntime | None = None,
     ) -> _Streamed:
         """Streams the graph from `input_` to where the segment stops,
         beating as it goes, and returns what it found on the way."""
@@ -452,7 +453,15 @@ class CrewSegmentRunner(_GraphRunner, _Interrupts):
                         # siblings, instead of beside them.
                         streamed.interrupted = True
                         continue
-                    streamed.turns_used += _count_turns(update, clock, streamed.delegations)
+                    streamed.turns_used += _count_turns(
+                        update,
+                        clock,
+                        streamed.delegations,
+                        # Simulate mode: the lead's hand-offs are what a
+                        # routing eval checks (a member's step has none).
+                        recorder if seg.member is None else None,
+                        seg.run.run_id,
+                    )
                     await self._save_files(*files)
                     if emitter.over_cost_budget:
                         # Stop at this superstep. Members stopped calling
@@ -822,10 +831,17 @@ class CrewSegmentRunner(_GraphRunner, _Interrupts):
 
 
 def _count_turns(
-    update: dict[str, Any], clock: _TurnClock, delegations: list[tuple[int, str]]
+    update: dict[str, Any],
+    clock: _TurnClock,
+    delegations: list[tuple[int, str]],
+    recorder: SimulatedToolRuntime | None = None,
+    run_id: str = "",
 ) -> int:
     """The lead's model calls in one superstep's update; each moves the
-    run's turn on, and each `task` call in them is a delegation at that turn."""
+    run's turn on, and each `task` call in them is a delegation at that turn.
+    With a simulate-mode `recorder`, each delegation is also recorded as the
+    `task` call it is, keyed by the call id so a replayed segment records it
+    once."""
     turns = 0
     for payload in update.values():
         messages = payload.get("messages") if isinstance(payload, dict) else None
@@ -835,8 +851,15 @@ def _count_turns(
                 clock.turn += 1
                 for call in message.tool_calls:
                     if call.get("name") == "task":
-                        member = str(call.get("args", {}).get("subagent_type", "unknown"))
+                        args = call.get("args", {})
+                        member = str(args.get("subagent_type", "unknown"))
                         delegations.append((clock.turn, member))
+                        if recorder is not None:
+                            recorder.record_delegation(
+                                member=member,
+                                brief=str(args.get("description", "")),
+                                key=f"{run_id}:task:{call.get('id')}",
+                            )
     return turns
 
 

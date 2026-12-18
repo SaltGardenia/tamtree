@@ -26,6 +26,7 @@ import { Button, Modal, StatusDot, type StatusTone } from '../ui';
 import { AttachmentBadgeChip } from './AttachmentRow';
 import type { AttachmentBadge } from './attachment-items';
 import { cn } from '../../lib/ui/utils';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 
 export interface PickerOption {
   id: string;
@@ -116,20 +117,6 @@ export interface PickerAdapter {
 }
 
 const DEFAULT_DEBOUNCE_MS = 250;
-
-/** Wait for typing to settle before asking the server. */
-export function useDebouncedValue<T>(value: T, delayMs: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    if (delayMs <= 0) {
-      setSettled(value);
-      return;
-    }
-    const timer = window.setTimeout(() => setSettled(value), delayMs);
-    return () => window.clearTimeout(timer);
-  }, [value, delayMs]);
-  return settled;
-}
 
 export interface PickerDialogProps {
   isOpen: boolean;

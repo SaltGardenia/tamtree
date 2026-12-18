@@ -113,7 +113,7 @@ function entryItems(entries: readonly TranscriptEntry[], firstSeq = 1): ChatItem
         return;
       }
       case 'answer':
-        items.push({ id, seq, type: 'assistant', content: entry.text });
+        items.push({ id, seq, type: 'assistant', content: entry.text, runId: entry.run_id });
         return;
       case 'error':
         items.push({ id, seq, type: 'banner', status: 'failed', message: entry.text });

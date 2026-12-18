@@ -10,7 +10,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 
-import { useDebouncedValue } from '../../components/attachments/PickerDialog';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { ApiError } from '../../lib/api/api';
 import { previewSchedule } from '../../lib/api/flows';
 import { CompactEmpty, StepCard } from './StepCard';

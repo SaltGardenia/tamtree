@@ -17,17 +17,29 @@
  */
 
 import { Sparkles, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+
+import type { PageHint } from '../lib/api/assistant';
 
 import { useFocusTrap } from '../lib/ui/focus-trap';
 import { useBodyScrollLock } from '../lib/ui/scroll-lock';
+import type { AskRequest } from './request';
+
+// The chat brings the run stream and the transcript renderer with it: loaded
+// when the drawer first opens, so it stays off every page's first load
+// (`check-size`).
+const AskChat = lazy(() => import('./AskChat').then((m) => ({ default: m.AskChat })));
 
 export interface AskDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  /** What the opener asked for; a new object each time Ask is opened. */
+  request?: AskRequest;
+  /** The page behind the drawer, sent with each message as a hint. */
+  page?: PageHint;
 }
 
-export function AskDrawer({ isOpen, onClose }: AskDrawerProps) {
+export function AskDrawer({ isOpen, onClose, request, page }: AskDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   useBodyScrollLock(isOpen);
@@ -72,22 +84,36 @@ export function AskDrawer({ isOpen, onClose }: AskDrawerProps) {
         role="dialog"
         aria-modal="false"
         aria-label="Ask about Tamtree"
-        className="fixed inset-y-0 right-0 z-[70] flex w-[min(486px,100vw)] flex-col border-l border-line-2 bg-surface shadow-pop animate-[slideInRight_250ms_ease_forwards]"
+        className="fixed inset-y-0 right-0 z-[70] flex w-[min(520px,100vw)] flex-col border-l border-line-2 bg-surface shadow-pop animate-[slideInRight_250ms_ease_forwards]"
       >
-        {/* Decision 0a: glass on floating layers only — here, just the header. */}
-        <div className="glass flex items-start gap-2.5 border-b border-line px-4 py-3.5">
-          <Sparkles className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand" aria-hidden />
-          <div className="min-w-0 flex-1 text-base font-semibold text-ink">Ask</div>
-          <button
-            type="button"
-            aria-label="Close"
-            className="shrink-0 rounded-full p-1.5 text-ink-3 hover:bg-hover hover:text-ink"
-            onClick={onClose}
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-4 text-sm text-ink-3">Ask is coming soon.</div>
+        {/* The chat owns the header (topic, New chat, Close); while its chunk
+            loads, a bare close button keeps the drawer escapable. */}
+        <Suspense
+          fallback={
+            <div className="flex flex-1 flex-col">
+              <div className="flex items-center gap-2.5 border-b border-line px-4 py-3.5">
+                <Sparkles className="size-[18px] text-brand" aria-hidden />
+                <span className="flex-1 text-[15px] font-semibold text-ink">Ask</span>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  className="rounded-lg p-1.5 text-ink-3 hover:bg-hover hover:text-ink"
+                  onClick={onClose}
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+              <p className="p-4 text-sm text-ink-3">Opening Ask…</p>
+            </div>
+          }
+        >
+          <AskChat
+            question={request?.question}
+            context={request?.context}
+            onClose={onClose}
+            page={page ? { path: page.path, title: request?.context ?? page.title } : undefined}
+          />
+        </Suspense>
       </div>
     </>
   );

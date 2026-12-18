@@ -3,22 +3,35 @@
  * styled to match demo/v2.0 crew-editor.html.
  */
 
+import { Check, Copy, Pencil, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Markdown } from '../../components/templates/ReadmeMarkdown';
-import { Badge, Button, Input } from '../../components/ui';
+import { Badge, Button } from '../../components/ui';
 import type { QueuedMessage } from '../../lib/api/conversations';
 import { cn } from '../../lib/ui/utils';
-import { CodeEditor } from '../code/CodeEditor';
+import { AnswerRating } from './AnswerRating';
+import { AwaitingBanner, answerBubbleIds } from './HumanCards';
 import type {
   AnswerCitation,
-  AwaitingHumanState,
   ChatItem,
-  PendingTool,
   UsageState,
 } from '../run/run';
 
-export function UserBubble({ content }: { content: string }) {
+/** `panel`: the editor's Try-it chat. `ask`: the Ask drawer, styled as a
+ *  chat app (soft question bubble, unboxed answer, message actions). */
+export type ChatVariant = 'panel' | 'ask';
+
+export { ApprovalCard, AwaitingBanner, answerBubbleIds, type ApprovalCardProps } from './HumanCards';
+
+export function UserBubble({ content, variant = 'panel' }: { content: string; variant?: ChatVariant }) {
+  if (variant === 'ask') {
+    return (
+      <div className="ask-msg max-w-[85%] self-end break-words rounded-lg rounded-br-md bg-brand-soft px-4 py-2.5 text-base leading-relaxed text-ink">
+        <Markdown source={content} />
+      </div>
+    );
+  }
   return (
     <div className="max-w-[78%] self-end rounded rounded-br-[4px] bg-brand px-3.5 py-2.5 text-sm leading-[1.55] text-white">
       {content}
@@ -47,17 +60,26 @@ export function AssistantBubble({
   content,
   streaming,
   citations,
+  variant = 'panel',
 }: {
   content: string;
   streaming?: boolean;
   citations?: AnswerCitation[];
+  variant?: ChatVariant;
 }) {
   // A crew's answer is usually a markdown report (headings, tables, lists).
   // `Markdown` builds elements from a closed AST, never an HTML string, so a
   // model's output can't put markup on the page.: cited
   // `[n]` markers in its text become superscripts naming their source.
   const bubble = (
-    <div className="min-w-0 max-w-[78%] self-start rounded rounded-bl-[4px] border border-line bg-surface px-3.5 py-2.5 text-sm leading-[1.55] text-ink">
+    <div
+      className={cn(
+        'min-w-0 self-start text-ink',
+        variant === 'ask'
+          ? 'ask-msg w-full text-base leading-relaxed'
+          : 'max-w-[78%] rounded rounded-bl-[4px] border border-line bg-surface px-3.5 py-2.5 text-sm leading-[1.55]',
+      )}
+    >
       <Markdown
         source={content}
         renderText={
@@ -69,7 +91,7 @@ export function AssistantBubble({
   );
   if (!citations?.length) return bubble;
   return (
-    <div className="flex max-w-[78%] flex-col gap-1 self-start">
+    <div className={cn('flex flex-col gap-1 self-start', variant === 'ask' ? 'w-full' : 'max-w-[78%]')}>
       {bubble}
       <details className="px-1 text-xs text-ink-2">
         <summary className="cursor-pointer">
@@ -260,6 +282,92 @@ export function MemberActivityLine({ member, tool }: { member: string; tool: str
   );
 }
 
+/** One line per member: two open delegations to the same member (a lead that
+ *  delegated twice in one step) read as one, and the most specific state wins
+ *  ("is calling X" over "is working…"). */
+export function memberActivity(items: ChatItem[]): { member: string; tool: string | null }[] {
+  const byMember = new Map<string, string | null>();
+  for (const { member, tool } of openDelegations(items)) {
+    byMember.set(member, byMember.get(member) ?? tool);
+  }
+  return [...byMember].map(([member, tool]) => ({ member, tool }));
+}
+
+/** Ask's mark beside each answer. */
+export function AskAvatar() {
+  return (
+    <span
+      aria-hidden
+      className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"
+    >
+      <Sparkles className="size-3.5" />
+    </span>
+  );
+}
+
+/** Three dots that say Ask is on it; `label` names who and what. */
+export function AskThinking({ label }: { label: string }) {
+  return (
+    <div className="ask-msg flex items-center gap-3 self-start" role="status" aria-live="polite">
+      <AskAvatar />
+      <span className="flex items-center gap-2 text-sm text-ink-3">
+        <span className="ask-dots" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </span>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function activityLabel({ member, tool }: { member: string; tool: string | null }): string {
+  return tool ? `${member} is using ${tool}…` : `${member} is working on it…`;
+}
+
+/** Copy (and, on your last question, Edit; on a turn's last answer, thumbs)
+ *  under a message; shown on hover or focus, always on touch screens. */
+function MessageActions({
+  content,
+  align,
+  onEdit,
+  rateRunId,
+}: {
+  content: string;
+  align: 'start' | 'end';
+  onEdit?: () => void;
+  rateRunId?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(content).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
+  const button =
+    'inline-flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-hover hover:text-ink focus-visible:opacity-100';
+  return (
+    <div
+      className={cn(
+        'flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+        align === 'end' ? 'self-end' : 'self-start pl-10',
+      )}
+    >
+      <button type="button" className={button} aria-label={copied ? 'Copied' : 'Copy'} title="Copy" onClick={copy}>
+        {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+      </button>
+      {onEdit && (
+        <button type="button" className={button} aria-label="Edit" title="Edit (↑)" onClick={onEdit}>
+          <Pencil className="size-3.5" aria-hidden />
+        </button>
+      )}
+      {rateRunId && <AnswerRating runId={rateRunId} buttonClass={button} />}
+    </div>
+  );
+}
+
 export function RetractedBubble() {
   // Shown in place of an answer an async guardrail retracted.
   return (
@@ -317,121 +425,6 @@ export function FlowEditChip({ op, summary }: { op: string; summary: string }) {
   );
 }
 
-export function AwaitingBanner({
-  state,
-  disabled = false,
-  onChoose,
-  answered,
-}: {
-  state: AwaitingHumanState;
-  disabled?: boolean;
-  /** Reply with one of the offered answers. Without it (a transcript read
-   *  back later) the choices aren't shown: there is nothing left to answer. */
-  onChoose?: (choice: string) => void;
-  /** The question was answered: shown in place, quietly, so the person can
-   *  see what their reply answered. `answer` ticks the choice it matches. */
-  answered?: { answer?: string };
-}) {
-  if (answered) return <AnsweredQuestion state={state} answer={answered.answer} />;
-  const title =
-    state.kind === 'approval' && state.pendingTool
-      ? `Waiting for approval: ${state.pendingTool.name}`
-      : 'Waiting for you';
-  const choices = onChoose ? (state.choices ?? []) : [];
-  return (
-    <div className="rounded-md border-[1.5px] border-warn bg-warn-soft px-4 py-3 text-sm text-warn-ink">
-      <b className="mb-0.5 block">✋ {title}</b>
-      {/* A model writes its question in markdown (bold, a numbered list of
-          things to answer). As plain text that ran into one unreadable block. */}
-      <Markdown source={state.prompt} />
-      {choices.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {choices.map((choice) => (
-            <Button
-              key={choice}
-              variant="secondary"
-              size="sm"
-              disabled={disabled}
-              onClick={() => onChoose?.(choice)}
-              /* A choice can be a whole sentence ("Enterprise - large orgs,
-                 regulated industries, long sales cycles"): let it wrap inside
-                 the bubble instead of running past it. */
-              className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left"
-            >
-              {choice}
-            </Button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AnsweredQuestion({ state, answer }: { state: AwaitingHumanState; answer?: string }) {
-  const choices = state.choices ?? [];
-  /* The card is where the reply is read: the transcript drops the reply's own
-     bubble (see `answerBubbleIds`). A picked choice is ticked in the list; a
-     reply of the person's own words is quoted under it. */
-  const ownWords = answer !== undefined && answer !== '' && !choices.includes(answer);
-  return (
-    <div className="rounded-md border border-line bg-surface-2 px-4 py-3 text-sm text-ink-2">
-      <b className="mb-0.5 block text-ink">
-        {state.kind === 'approval' ? 'Approval' : 'Question'}{' '}
-        <span className="font-normal text-ink-3">· Answered</span>
-      </b>
-      <Markdown source={state.prompt} />
-      {choices.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-1">
-          {choices.map((choice) => {
-            const picked = choice === answer;
-            return (
-              <li
-                key={choice}
-                className={cn(
-                  'flex items-baseline gap-2 rounded-btn px-2 py-1',
-                  picked ? 'bg-surface font-medium text-ink' : 'text-ink-3',
-                )}
-              >
-                <span aria-hidden className={cn('shrink-0', picked ? 'text-good-ink' : 'invisible')}>
-                  ✓
-                </span>
-                <span className="min-w-0">{choice}</span>
-                {picked && <span className="sr-only">(your answer)</span>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {ownWords && (
-        <p className="mt-2 rounded-btn bg-surface px-2 py-1 font-medium whitespace-pre-wrap text-ink">
-          <span className="mr-1.5 text-good-ink" aria-hidden>
-            ✓
-          </span>
-          <span className="sr-only">Your answer: </span>
-          {answer}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/**
- * The user items that only repeat an answered question's reply. The question
- * card already shows the reply — ticked among its choices, or quoted — so
- * printing it again as a bubble right under the card said everything twice.
- * A reply is the first user item after its question; only that one is
- * dropped, and only when its text is the recorded answer.
- */
-export function answerBubbleIds(items: readonly ChatItem[]): Set<string> {
-  const ids = new Set<string>();
-  items.forEach((item, index) => {
-    if (item.type !== 'question' || item.answer === undefined) return;
-    const reply = items.slice(index + 1).find((later) => later.type === 'user');
-    if (reply?.type === 'user' && reply.content === item.answer) ids.add(reply.id);
-  });
-  return ids;
-}
-
 export function RunBanner({
   status,
   message,
@@ -480,102 +473,6 @@ export function UsageFooter({ usage }: { usage: UsageState | null }) {
       <span>
         Cost: <b className="text-ink-2">${usage.costUsd.toFixed(4)}</b>
       </span>
-    </div>
-  );
-}
-
-function formatToolArgs(tool: PendingTool): string {
-  try {
-    return JSON.stringify(tool.args, null, 2);
-  } catch {
-    return '{}';
-  }
-}
-
-export interface ApprovalCardProps {
-  pendingTool: PendingTool;
-  onApprove: () => void;
-  onReject: (message: string) => void;
-  onEdit: (editedArgs: Record<string, unknown>) => void;
-  disabled?: boolean;
-}
-
-export function ApprovalCard({
-  pendingTool,
-  onApprove,
-  onReject,
-  onEdit,
-  disabled,
-}: ApprovalCardProps) {
-  const [argsText, setArgsText] = useState(formatToolArgs(pendingTool));
-  const [rejectNote, setRejectNote] = useState('');
-  // `code_run` is approved by reading the program, not a JSON string of it.
-  const code =
-    pendingTool.name === 'code_run' && typeof pendingTool.args?.code === 'string'
-      ? pendingTool.args.code
-      : null;
-
-  return (
-    <div className="rounded-md border border-line bg-surface-2 p-3 text-sm">
-      <p className="font-semibold text-ink">
-        Approve <span className="font-mono text-sm">{pendingTool.name}</span>?
-      </p>
-      {code !== null ? (
-        <CodeEditor
-          className="mt-2 h-48"
-          language="python"
-          value={code}
-          onChange={() => {}}
-          readOnly
-          wrap
-        />
-      ) : (
-        <pre className="mt-2 max-h-28 overflow-auto rounded bg-surface p-2 font-mono text-xs text-ink-2">
-          {argsText}
-        </pre>
-      )}
-      <label className="mt-2 block text-sm font-medium text-ink-3">Edit arguments</label>
-      <textarea
-        className="mt-1 w-full rounded-btn border border-line-2 bg-surface px-2 py-1.5 font-mono text-xs text-ink"
-        rows={4}
-        value={argsText}
-        onChange={(event) => setArgsText(event.target.value)}
-        disabled={disabled}
-      />
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" onClick={onApprove} disabled={disabled}>
-          Approve
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            try {
-              onEdit(JSON.parse(argsText) as Record<string, unknown>);
-            } catch {
-              /* keep editing */
-            }
-          }}
-          disabled={disabled}
-        >
-          Approve with edits
-        </Button>
-        <Button
-          size="sm"
-          variant="danger"
-          onClick={() => onReject(rejectNote)}
-          disabled={disabled}
-        >
-          Reject
-        </Button>
-      </div>
-      <Input
-        className="mt-2"
-        placeholder="Optional note when rejecting…"
-        value={rejectNote}
-        onChange={(event) => setRejectNote(event.target.value)}
-        disabled={disabled}
-      />
     </div>
   );
 }
@@ -702,11 +599,23 @@ function collapseRepeatedChecks(items: readonly ChatItem[]): ChatRow[] {
   return rows;
 }
 
+/** The last answer of each turn: a thumb rates the turn, so it goes there once. */
+function lastAnswerPerRun(items: ChatItem[]): Set<string> {
+  const last = new Map<string, string>();
+  for (const item of items) {
+    if (item.type === 'assistant' && item.runId) last.set(item.runId, item.id);
+  }
+  return new Set(last.values());
+}
+
 export function ChatMessageList({
   items,
   onSelectNode,
   onRetry,
   retrying,
+  variant = 'panel',
+  onEditLast,
+  thinking = false,
 }: {
   items: ChatItem[];
   /** Makes open-item chips actionable. Absent for every other panel,
@@ -715,6 +624,12 @@ export function ChatMessageList({
   /** Answer delivery: shown on the last item when it is a failed banner. */
   onRetry?: () => void;
   retrying?: boolean;
+  variant?: ChatVariant;
+  /** `ask` only: Edit on the person's last question hands its text back. */
+  onEditLast?: (content: string) => void;
+  /** `ask` only: a turn is running, so show who is working (or that Ask is
+   *  thinking) until the answer starts to stream. */
+  thinking?: boolean;
 }) {
   const [showTrace, setShowTrace] = useState(false);
   const hiddenCount = items.filter(isTraceItem).length;
@@ -726,14 +641,22 @@ export function ChatMessageList({
   const visible = (
     showTrace ? shown : shown.filter((item) => !isTraceItem(item) || item === firstSkipped)
   ).filter((item) => !answerBubbles.has(item.id));
+  const ask = variant === 'ask';
+  const lastUserId = ask ? [...items].reverse().find((item) => item.type === 'user')?.id : undefined;
+  const ratedAnswers = ask ? lastAnswerPerRun(items) : new Set<string>();
+  const streamingAnswer = items.some((item) => item.type === 'assistant' && item.streaming);
+  const activity = ask ? memberActivity(items) : openDelegations(items);
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className={cn('flex flex-col', ask ? 'gap-4' : 'gap-2.5')}>
       {hiddenCount > 0 && (
         <button
           type="button"
           onClick={() => setShowTrace((was) => !was)}
-          className="self-start text-xs font-medium text-ink-3 hover:text-ink hover:underline"
+          className={cn(
+            'self-start text-xs font-medium text-ink-3 hover:text-ink hover:underline',
+            ask && 'rounded-full border border-line px-2.5 py-1 hover:no-underline',
+          )}
         >
           {showTrace ? 'Hide trace' : `Show trace (${hiddenCount} step${hiddenCount === 1 ? '' : 's'})`}
         </button>
@@ -741,6 +664,20 @@ export function ChatMessageList({
       {collapseRepeatedChecks(visible).map(({ item, count, detail }) => {
         switch (item.type) {
           case 'user':
+            if (ask) {
+              return (
+                <div key={item.id} className="group flex flex-col gap-1">
+                  <UserBubble content={item.content} variant="ask" />
+                  <MessageActions
+                    content={item.content}
+                    align="end"
+                    onEdit={
+                      item.id === lastUserId && onEditLast ? () => onEditLast(item.content) : undefined
+                    }
+                  />
+                </div>
+              );
+            }
             return <UserBubble key={item.id} content={item.content} />;
           case 'question':
             // While it is open, the live banner under the list asks it.
@@ -759,6 +696,28 @@ export function ChatMessageList({
               />
             );
           case 'assistant':
+            if (ask) {
+              return (
+                <div key={item.id} className="group flex flex-col gap-1">
+                  <div className="flex gap-3">
+                    <AskAvatar />
+                    <AssistantBubble
+                      content={item.content}
+                      streaming={item.streaming}
+                      citations={item.citations}
+                      variant="ask"
+                    />
+                  </div>
+                  {!item.streaming && (
+                    <MessageActions
+                      content={item.content}
+                      align="start"
+                      rateRunId={ratedAnswers.has(item.id) ? item.runId : undefined}
+                    />
+                  )}
+                </div>
+              );
+            }
             return (
               <AssistantBubble
                 key={item.id}
@@ -820,9 +779,17 @@ export function ChatMessageList({
             return null;
         }
       })}
-      {openDelegations(items).map((activity, index) => (
-        <MemberActivityLine key={`${activity.member}-${index}`} {...activity} />
-      ))}
+      {ask
+        ? thinking &&
+          !streamingAnswer &&
+          (activity.length ? (
+            activity.map((line) => <AskThinking key={line.member} label={activityLabel(line)} />)
+          ) : (
+            <AskThinking label="Thinking…" />
+          ))
+        : activity.map((line, index) => (
+            <MemberActivityLine key={`${line.member}-${index}`} {...line} />
+          ))}
     </div>
   );
 }

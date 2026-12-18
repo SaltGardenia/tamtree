@@ -3968,6 +3968,62 @@ async def test_simulate_mode_replay_never_double_records() -> None:
     assert [c["key"] for c in recorded] == ["run-1:1:call-deploy"]  # deduped
 
 
+def _researcher_delegation() -> FakeModel:
+    return FakeModel(
+        responses=[
+            AIMessage(
+                content="Delegating.",
+                tool_calls=[
+                    {
+                        "name": "task",
+                        "args": {"description": "Find it.", "subagent_type": "researcher"},
+                        "id": "call-task",
+                    }
+                ],
+            ),
+            AIMessage(content="Research notes."),
+            AIMessage(content="The launch was in May."),
+        ]
+    )
+
+
+_RESEARCHER = [{"name": "researcher", "description": "Looks things up.", "instructions": "x"}]
+
+
+async def test_simulate_mode_records_a_delegation_as_a_task_call() -> None:
+    """A routing eval asserts `tool_called {tool: "task", args: {member}}`, so
+    the lead's hand-off lands in `toolcalls.json` with the member and brief,
+    once, even when the segment is replayed."""
+    runner, store = _runner(_researcher_delegation(), crew_flow(members=_RESEARCHER))
+    await runner.run_segment(_segment(simulate=True), heartbeat=_noop_heartbeat)
+    retry_runner = CrewSegmentRunner(
+        registry=_registry(),
+        flows=StaticFlows(crew_flow(members=_RESEARCHER)),
+        models=FixedProfiles(),
+        object_store=store,
+        threads=MemoryThreads(),
+        tool_runtime=RecordingToolRuntime(),
+        model_factory=lambda profile: _researcher_delegation(),
+    )
+    await retry_runner.run_segment(_segment(simulate=True), heartbeat=_noop_heartbeat)
+
+    recorded = store.docs.get("ws/ws-1/runs/run-1/toolcalls.json")
+    assert recorded == [
+        {
+            "name": "task",
+            "args": {"member": "researcher", "brief": "Find it."},
+            "key": "run-1:task:call-task",
+            "mocked": False,
+        }
+    ]
+
+
+async def test_a_delegation_is_not_recorded_outside_simulate_mode() -> None:
+    runner, store = _runner(_researcher_delegation(), crew_flow(members=_RESEARCHER))
+    await runner.run_segment(_segment(), heartbeat=_noop_heartbeat)
+    assert "ws/ws-1/runs/run-1/toolcalls.json" not in store.docs
+
+
 async def test_without_simulate_side_effecting_tool_executes_for_real() -> None:
     """The trusted-channel non-simulate path is unchanged: the tool executes
     through the real runtime and nothing is recorded."""

@@ -256,6 +256,7 @@ class CrewActivities:
                 "max_cost_usd",
                 "on_max_iterations",
                 "on_human_timeout",
+                "member_threads",
             )
             if root.params.get(key) not in (None, "")
         }

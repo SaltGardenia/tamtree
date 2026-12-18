@@ -34,7 +34,8 @@ import {
 } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 
-import { AskDrawer } from '../ask/AskDrawer';
+import type { AskRequest } from '../ask/request';
+import { useAskLayer } from '../ask/useAskLayer';
 import { extensionSettingsSections } from '../ext/registry';
 import { TamtreeMark } from '../components/brand/TamtreeMark';
 import { UserAvatar } from '../components/UserAvatar';
@@ -306,7 +307,7 @@ export function usePageHeader(state: PageHeaderState) {
  * are the first caller, not the only one; the Ask sidebar adds
  * more entry points on top of this same context.
  */
-export const AskDrawerContext = createContext<() => void>(() => {});
+export const AskDrawerContext = createContext<(request?: AskRequest) => void>(() => {});
 
 export function useAskDrawer() {
   return useContext(AskDrawerContext);
@@ -753,7 +754,6 @@ export function AppShell() {
   }, [accountTheme]);
   const ThemeIcon = theme === 'dark' ? Sun : Moon;
   const [pageHeader, setPageHeader] = useState<PageHeaderState | null>(null);
-  const [askOpen, setAskOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   /* ⌘K / Ctrl-K opens global search everywhere but the canvas, which keeps
      the key for its own command palette. */
@@ -786,7 +786,6 @@ export function AppShell() {
     location.pathname,
   );
   const shownGroups = visibleGroups(user?.permissions);
-  const openAsk = useCallback(() => setAskOpen(true), []);
   const leaveGuardRef = useRef<((e: React.MouseEvent) => void) | null>(null);
   const setLeaveGuard = useCallback((guard: ((e: React.MouseEvent) => void) | null) => {
     leaveGuardRef.current = guard;
@@ -794,6 +793,7 @@ export function AppShell() {
   const [requestedMode, setRequestedMode] = useState<ShellMode | null>(null);
   /* The route decides unless the page on it says otherwise. */
   const shellMode = requestedMode ?? routeShellMode(location.pathname);
+  const { openAsk, askLayer } = useAskLayer(shellMode === 'full', location.pathname);
   const railCollapsed = shellMode === 'editor';
   const showRail = shellMode !== 'focus';
   const showHeader = shellMode === 'full';
@@ -1042,7 +1042,7 @@ export function AppShell() {
           <div className="flex min-h-full flex-col px-2.5 pt-3.5 pb-5">{renderRail(false)}</div>
         </SlidePanel>
       )}
-      <AskDrawer isOpen={askOpen} onClose={() => setAskOpen(false)} />
+      {askLayer}
       <GlobalSearch
         open={searchOpen}
         onClose={() => {

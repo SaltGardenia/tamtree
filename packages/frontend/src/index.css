@@ -1512,3 +1512,73 @@ button[role='combobox']:focus-visible,
   background-color: var(--brand);
   color: #fff;
 }
+
+/* Ask drawer (chat-app styling). Messages rise in; the dots pulse while Ask
+   works. Both stand still under reduced motion. */
+.ask-msg {
+  animation: askRise 220ms ease-out both;
+}
+@keyframes askRise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ask-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.ask-dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: askDot 1.2s ease-in-out infinite;
+}
+.ask-dots > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.ask-dots > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes askDot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+.ask-msg p + p,
+.ask-msg p + ul,
+.ask-msg p + ol,
+.ask-msg ul + p,
+.ask-msg ol + p {
+  margin-top: 0.6em;
+}
+/* The composer: a TipTap document in a growing pill. */
+.ask-composer .ProseMirror {
+  max-height: 12rem;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.ask-composer .ProseMirror code {
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-msg,
+  .ask-dots > span {
+    animation: none;
+  }
+}

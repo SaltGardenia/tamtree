@@ -15,8 +15,12 @@ from typing import Any, ClassVar
 import pytest
 from tamtree_engine import (
     TQ_DEFAULT,
+    CaseTurnResult,
+    CaseTurnRun,
+    CrewRunInput,
     EngineSettings,
     EvalCaseOutcome,
+    EvalCaseRunInput,
     EvalPlan,
     EvalRunInput,
     EvalRunOutput,
@@ -27,10 +31,12 @@ from tamtree_engine import (
     OnlineJudgeOutcome,
     OnlineRollupResult,
     OnlineSampleRun,
+    RunOutput,
     RuntimeContext,
     StepRecord,
     UsageTotals,
 )
+from tamtree_engine.activities.evals import EvalActivities
 from tamtree_engine.lifecycle import RunLifecycleStatus
 from tamtree_engine.temporal import create_worker
 from tamtree_engine.workflows import EvalRunWorkflow, OnlineEvalWorkflow
@@ -40,7 +46,7 @@ from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.groups import GROUP_NODES
 from temporalio.client import Client, WorkflowFailureError
 from temporalio.contrib.pydantic import pydantic_data_converter
-from temporalio.testing import WorkflowEnvironment
+from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
 
 from .poll_store_stubs import PollStoreStubs
 
@@ -179,6 +185,8 @@ class FakeEvalGateway:
         self.case_ids = case_ids
         self.broken_cases = broken_cases or set()
         self.created: dict[str, str] = {}  # case_id -> run_id
+        # case_id -> [(message, conversation_id)]: a case of several turns.
+        self.conversations: dict[str, list[tuple[str, str]]] = {}
         self.evaluated: list[dict[str, Any]] = []
         self.recorded: list[dict[str, Any]] = []
         self.fail_plan: str | None = None
@@ -206,8 +214,25 @@ class FakeEvalGateway:
         )
 
     async def create_case_run(
-        self, workspace_id: str, *, eval_run_id: str, case_id: str, flow_id: str, flow_version: int
-    ) -> str:
+        self,
+        workspace_id: str,
+        *,
+        eval_run_id: str,
+        case_id: str,
+        flow_id: str,
+        flow_version: int,
+        turn: int = 0,
+    ) -> str | CaseTurnRun:
+        if case_id in self.conversations:
+            key = f"{case_id}:t{turn}"
+            self.created.setdefault(key, str(uuid.uuid4()))
+            message, conversation = self.conversations[case_id][turn]
+            return CaseTurnRun(
+                run_id=self.created[key],
+                message=message,
+                conversation_id=conversation,
+                turns=len(self.conversations[case_id]),
+            )
         if case_id not in self.created:  # idempotent per (eval_run, case)
             # Fresh uuid per case (memoized): unique across the module's
             # shared Temporal env, stable across activity retries.
@@ -224,6 +249,7 @@ class FakeEvalGateway:
         run_status: str,
         run_error: str | None = None,
         answer: str | None = None,
+        turns: list[CaseTurnResult] | None = None,
     ) -> EvalCaseOutcome:
         if case_id in self.broken_cases:
             raise RuntimeError(f"evaluation exploded for {case_id}")
@@ -234,6 +260,7 @@ class FakeEvalGateway:
                 "judge_profile_name": judge_profile_name,
                 "run_status": run_status,
                 "answer": answer,
+                "turns": [t.run_id for t in turns or []],
             }
         )
         return EvalCaseOutcome(
@@ -422,6 +449,100 @@ async def test_case_run_creation_is_idempotent_across_retries(client: Client) ->
     assert len(gateway.created) == 1
     assert len(runner.calls) == 1
     assert runner.calls[0]["run"]["run_id"] == gateway.created["case-1"]
+
+
+class _Handle:
+    def __init__(self, output: RunOutput) -> None:
+        self._output = output
+
+    async def result(self) -> RunOutput:
+        return self._output
+
+
+class _TurnClient:
+    """A runs-namespace client double: records each started run's input and
+    answers it at once, failing the turn whose message is `fail_on`."""
+
+    def __init__(self, fail_on: str | None = None) -> None:
+        self.started: list[CrewRunInput] = []
+        self.fail_on = fail_on
+
+    async def start_workflow(self, _run: Any, inp: CrewRunInput, **_kw: Any) -> _Handle:
+        self.started.append(inp)
+        if inp.resume_value == self.fail_on:
+            return _Handle(RunOutput(run_id=inp.run_id, status="failed", error="over the limit"))
+        return _Handle(RunOutput(run_id=inp.run_id, status="succeeded", answer="done"))
+
+
+async def _run_case(gateway: FakeEvalGateway, client: _TurnClient, case_id: str) -> EvalCaseOutcome:
+    """`run_eval_case` alone, in an activity environment: the turn loop is
+    tested without a time-skipping server jumping the clock between turns."""
+
+    async def factory() -> Any:
+        return client
+
+    activities = EvalActivities(_runtime(gateway, AnswerRunner()), runs_client_factory=factory)
+    return await ActivityEnvironment().run(
+        activities.run_eval_case,
+        EvalCaseRunInput(
+            workspace_id=WS,
+            eval_run_id="eval-turns",
+            case_id=case_id,
+            flow_id="flow-crew",
+            flow_version=1,
+            flow_type="crew",
+            task_queue=TQ_DEFAULT,
+            judge_profile_name="suite-judge",
+        ),
+    )
+
+
+async def test_a_case_of_several_turns_runs_each_turn_in_order() -> None:
+    """Each turn is its own simulate-mode run opening on its message; turns
+    of one topic share a thread, and members keep threads scoped to the
+    case. The case is evaluated once, over every turn."""
+    gateway = FakeEvalGateway(["case-t"])
+    topic_1, topic_2 = str(uuid.uuid4()), str(uuid.uuid4())
+    gateway.conversations["case-t"] = [
+        ("the vendor is Acme", topic_1),
+        ("thanks", topic_1),
+        ("which vendor?", topic_2),
+    ]
+    client = _TurnClient()
+    outcome = await _run_case(gateway, client, "case-t")
+
+    assert outcome.passed
+    runs = [gateway.created[f"case-t:t{i}"] for i in range(3)]
+    assert [inp.run_id for inp in client.started] == runs
+    assert [inp.resume_value for inp in client.started] == [
+        "the vendor is Acme",
+        "thanks",
+        "which vendor?",
+    ]
+    assert [inp.conversation_id for inp in client.started] == [topic_1, topic_1, topic_2]
+    assert {inp.member_thread_scope for inp in client.started} == {"eval-turns:case-t"}
+    assert all(inp.simulate for inp in client.started)
+    (evaluated,) = gateway.evaluated
+    assert evaluated["run_id"] == runs[-1]
+    assert evaluated["turns"] == runs
+
+
+async def test_a_failed_turn_fails_the_case_and_stops_it() -> None:
+    gateway = FakeEvalGateway(["case-f"])
+    conversation = str(uuid.uuid4())
+    gateway.conversations["case-f"] = [
+        ("hi", conversation),
+        ("boom", conversation),
+        ("never", conversation),
+    ]
+    client = _TurnClient(fail_on="boom")
+    outcome = await _run_case(gateway, client, "case-f")
+
+    assert not outcome.passed
+    assert outcome.detail == "turn 2: case run failed: over the limit"
+    assert outcome.run_id == gateway.created["case-f:t1"]
+    assert [inp.resume_value for inp in client.started] == ["hi", "boom"]
+    assert gateway.evaluated == []
 
 
 # -- OnlineEvalWorkflow ---------------------------------------------------

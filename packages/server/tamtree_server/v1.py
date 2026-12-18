@@ -963,7 +963,7 @@ async def list_flows(
     async with _tx(deps) as conn:
         rows = (
             await conn.execute(
-                text(f"{_FLOW_SELECT}{where} ORDER BY f.id LIMIT :limit"),
+                text(f"{_FLOW_SELECT}{where} AND f.owner_kind IS NULL ORDER BY f.id LIMIT :limit"),
                 params | {"limit": limit} | ({"cursor": cursor} if cursor else {}),
             )
         ).all()

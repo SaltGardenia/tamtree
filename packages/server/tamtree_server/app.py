@@ -44,6 +44,7 @@ from tamtree_server.application import (
     install_extension_authorization,
 )
 from tamtree_server.apps_api import apps_router, apps_v1_router
+from tamtree_server.ask.api import assistant_router
 from tamtree_server.assets_api import assets_router, assets_v1_router
 from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.audit_sweep import audit_sweep_middleware
@@ -635,6 +636,32 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await owner_engine.dispose()
 
 
+async def _assistant_message_poster(
+    conversation_id: str,
+    *,
+    content: str,
+    decision: Any,
+    edited_args: Any,
+    client_message_id: str | None,
+    deps: Any,
+    ctx: Any,
+) -> Any:
+    """`ask.api.MessagePoster`: `/api/conversations/{id}/message`'s handler."""
+    from tamtree_server.v1 import MessageIn, post_conversation_message
+
+    return await post_conversation_message(
+        conversation_id,
+        MessageIn(
+            content=content,
+            decision=decision,
+            edited_args=edited_args,
+            client_message_id=client_message_id,
+        ),
+        deps,
+        ctx,
+    )
+
+
 def _add_ops_routes(app: FastAPI, deps: V1Deps | None) -> None:
     @app.get("/api/health")
     async def health() -> dict[str, str | int]:
@@ -696,6 +723,7 @@ def _include_studio_routers(app: FastAPI) -> None:
         app_runtime_router,  # per-workspace App Runtime status + provisioning
         apps_router,  # the deployable unit: Apps and their immutable versions (batch 6)
         composer_router,  # workflow-composer chat turns
+        assistant_router,  # Ask: the member's own main agent and its topics
         budgets_router,  # budgets + usage summary
         credentials_router,  # credentials store
         functions_router,  # Cloud Function step: function picker + AWS setup
@@ -742,6 +770,9 @@ def _include_studio_routers(app: FastAPI) -> None:
     studio_routers.append(turn_try_router)  # try a crew turn on the draft
     if templates_router is not None:
         studio_routers.append(templates_router)  # template export/import + gallery
+    # Ask hands its messages to the conversation routing every chat uses;
+    # wired here, the composition root, so `ask.api` imports no route module.
+    app.state.assistant_message_poster = _assistant_message_poster
     for router in studio_routers:
         app.include_router(router, dependencies=[Depends(enforce_studio_authz)])
     # Which edition is running: any signed-in member may ask, so it sits outside

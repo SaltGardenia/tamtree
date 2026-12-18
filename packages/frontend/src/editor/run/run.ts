@@ -6,6 +6,20 @@
 
 import type { ProposedChange } from '../composer/proposal';
 import type { FlowDefinition, RunStatus } from '../types';
+import {
+  answerQuestion,
+  appendToken,
+  attachCitations,
+  chatId,
+  echoContent,
+  finalizeAssistantStream,
+  nextChatSeq,
+  openQuestionIndex,
+  reconcileHumanMessage,
+  retractLastAssistant,
+} from './chat-items';
+
+export { nextChatSeq } from './chat-items';
 
 export interface NodeRunState {
   status: RunStatus;
@@ -147,6 +161,8 @@ export type ChatItem =
       type: 'assistant';
       content: string;
       streaming?: boolean;
+      /** The turn (run) that wrote it, so a reply can be rated. */
+      runId?: string;
       /** The passages the answer cites as `[n]`. */
       citations?: AnswerCitation[];
     })
@@ -161,7 +177,13 @@ export type ChatItem =
       detail: string | null;
       iteration: number;
     })
-  | (ChatItemBase & { type: 'banner'; status: 'succeeded' | 'failed' | 'cancelled'; message?: string })
+  | (ChatItemBase & {
+      type: 'banner';
+      status: 'succeeded' | 'failed' | 'cancelled';
+      message?: string;
+      /** The failed run's taxonomy code, so a panel can offer the next step. */
+      errorCode?: string;
+    })
   // A question the crew asked (`request_human_input`), kept in the transcript
   // so the person can see what each reply answered. While it is open the live
   // banner under the list asks it; once answered, the list shows it, with the
@@ -455,27 +477,6 @@ type KnownEvent =
   | FlowEditPayload
   | ComposerDonePayload;
 
-let chatSeq = 0;
-function chatId(prefix: string): string {
-  chatSeq += 1;
-  return `${prefix}-${chatSeq}`;
-}
-
-/**
- * The sort key for a new chat item. A real wire `seq` (`token` excepted —
- * always `0`, per `WirePayloadBase`) is authoritative and used as-is; anything
- * else (a token's first bubble, an optimistic user echo, the composer's
- * synthetic summary/open-items chips) gets appended after whatever is already
- * in the transcript, matching today's append-time behaviour for exactly the
- * events that carry no reliable ordering of their own.
- */
-export function nextChatSeq(messages: ChatItem[], wireSeq = 0): number {
-  if (wireSeq > 0) return wireSeq;
-  let max = 0;
-  for (const item of messages) max = Math.max(max, item.seq);
-  return max + 1;
-}
-
 /** Stable sort into true wire order (issues-manual #5) — an SSE
  *  reconnect/retry/replay can deliver events out of arrival order, and plain
  *  array-append has no way to correct for that afterwards. */
@@ -579,82 +580,6 @@ function choicesFromPayload(payload: AwaitingHumanPayload['payload']): string[] 
   return choices.length > 0 ? choices : undefined;
 }
 
-function appendToken(messages: ChatItem[], delta: string): ChatItem[] {
-  const last = messages[messages.length - 1];
-  if (last?.type === 'assistant' && last.streaming) {
-    return [
-      ...messages.slice(0, -1),
-      { ...last, content: last.content + delta },
-    ];
-  }
-  return [
-    ...messages,
-    {
-      id: chatId('assistant'),
-      seq: nextChatSeq(messages),
-      type: 'assistant',
-      content: delta,
-      streaming: true,
-    },
-  ];
-}
-
-/** Citations follow the answer they belong to — the latest one. */
-function attachCitations(messages: ChatItem[], citations: AnswerCitation[]): ChatItem[] {
-  if (!citations.length) return messages;
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const item = messages[i];
-    if (item.type === 'assistant') {
-      const next = messages.slice();
-      next[i] = { ...item, citations };
-      return next;
-    }
-  }
-  return messages;
-}
-
-/** Close every still-streaming answer, not just a trailing one: a `guardrail`
- *  badge lands after the answer and before `run_complete`, so the answer is no
- *  longer last when the turn ends and its caret would otherwise blink forever. */
-function finalizeAssistantStream(messages: ChatItem[]): ChatItem[] {
-  if (!messages.some((item) => item.type === 'assistant' && item.streaming)) return messages;
-  return messages.map((item) =>
-    item.type === 'assistant' && item.streaming ? { ...item, streaming: false } : item,
-  );
-}
-
-/** Replace the most recent assistant answer with a retracted placeholder
- * (the crew streams all answers under one `crew` step, so the flagged content
- * is the latest assistant bubble). No-op when there is no assistant bubble. */
-function retractLastAssistant(messages: ChatItem[]): ChatItem[] {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (messages[i].type === 'assistant') {
-      const next = [...messages];
-      // Same slot, same seq — a retraction replaces the bubble in place, it
-      // does not move it.
-      next[i] = { id: messages[i].id, seq: messages[i].seq, type: 'retracted' };
-      return next;
-    }
-  }
-  return messages;
-}
-
-function parseHumanContent(content: string): string {
-  try {
-    const parsed = JSON.parse(content) as { message?: string; decision?: string };
-    if (parsed.decision) return parsed.message?.trim() || parsed.decision;
-  } catch {
-    /* plain text */
-  }
-  return content;
-}
-
-/** Both chat panels append an optimistic `optimistic-…` user item
- *  the moment a message is sent, before the server has echoed it back over
- *  SSE. Nothing reconciled the two, so every user turn printed twice. Replace
- *  the trailing optimistic item when this `human_message` matches what it
- *  held; otherwise (no optimistic item, or the content genuinely differs —
- *  e.g. a decision posted with no local echo) append as before. */
 /** Keep an `input` question in the transcript. A re-delivered event for the
  *  question still open adds nothing. */
 function askQuestion(
@@ -675,31 +600,6 @@ function askQuestion(
       ...(choices ? { choices } : {}),
     },
   ];
-}
-
-/** The reply answers the question still open, if there is one. */
-function answerQuestion(messages: ChatItem[], content: string): ChatItem[] {
-  const open = openQuestionIndex(messages);
-  if (open === -1) return messages;
-  return messages.map((item, index) =>
-    index === open && item.type === 'question' ? { ...item, answer: content } : item,
-  );
-}
-
-function openQuestionIndex(messages: ChatItem[]): number {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const item = messages[index];
-    if (item?.type === 'question' && item.answer === undefined) return index;
-  }
-  return -1;
-}
-
-function reconcileHumanMessage(messages: ChatItem[], content: string, wireSeq: number): ChatItem[] {
-  const last = messages.at(-1);
-  if (last?.type === 'user' && last.id.startsWith('optimistic-') && last.content === content) {
-    return [...messages.slice(0, -1), { id: chatId('user'), seq: wireSeq, type: 'user', content }];
-  }
-  return [...messages, { id: chatId('user'), seq: wireSeq, type: 'user', content }];
 }
 
 /** Injectable clock, so the reducer stays deterministic under test. */
@@ -738,12 +638,28 @@ function blameNode(
   };
 }
 
+export interface ApplyRunEventOptions {
+  /** Rewrites a `human_message` echo before it is matched with the optimistic
+   *  copy. Ask passes one that drops the lines its server adds to each message,
+   *  so the echo equals what the person typed and the two bubbles become one. */
+  normalizeEcho?: (content: string) => string;
+}
+
 /** Fold one SSE `data:` payload (already JSON-parsed) into the progress —
  *  issues-manual #5: sorted back into true wire order before returning, since
  *  an SSE reconnect/retry/replay can hand this one event's payload to the
  *  reducer out of the order the worker actually produced it in. */
 export function applyRunEvent(progress: RunProgress, data: unknown): RunProgress {
-  const next = applyRunEventUnsorted(progress, shiftWireSeq(data, progress.seqBase ?? 0));
+  return applyRunEventWith(progress, data, {});
+}
+
+/** `applyRunEvent` with the caller's own echo handling. */
+export function applyRunEventWith(
+  progress: RunProgress,
+  data: unknown,
+  options: ApplyRunEventOptions,
+): RunProgress {
+  const next = applyRunEventUnsorted(progress, shiftWireSeq(data, progress.seqBase ?? 0), options);
   return next.messages === progress.messages
     ? next
     : { ...next, messages: sortChatItems(next.messages) };
@@ -757,7 +673,7 @@ function shiftWireSeq(data: unknown, base: number): unknown {
   return typeof seq === 'number' && seq > 0 ? { ...data, seq: seq + base } : data;
 }
 
-function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgress {
+function applyRunEventUnsorted(progress: RunProgress, data: unknown, options: ApplyRunEventOptions): RunProgress {
   if (!isKnownEvent(data)) return progress;
   switch (data.event) {
     case 'step_start':
@@ -861,7 +777,7 @@ function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgres
             seq: nextChatSeq(progress.messages, data.seq),
             type: 'banner',
             status: 'failed',
-            message: data.message,
+            message: data.message, errorCode: data.error_code,
           },
         ],
       };
@@ -870,7 +786,7 @@ function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgres
         ...progress,
         chatStatus: 'running',
         awaitingHuman: null,
-        messages: appendToken(progress.messages, data.delta),
+        messages: appendToken(progress.messages, data.delta, progress.runId || undefined),
       };
     case 'think':
       // The lead's own text, stored so the trace can show it. It reached
@@ -948,7 +864,7 @@ function applyRunEventUnsorted(progress: RunProgress, data: unknown): RunProgres
       };
     }
     case 'human_message': {
-      const content = parseHumanContent(data.content);
+      const content = echoContent(data.content, options.normalizeEcho);
       return {
         ...progress,
         status: 'running',

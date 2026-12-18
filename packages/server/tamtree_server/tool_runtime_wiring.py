@@ -29,6 +29,8 @@ from tamtree_plugin_sdk.tools import ToolRuntime, ToolSpec
 
 from tamtree_server.app_runtime import PostgresEndpointResolver, build_channel_credentials
 from tamtree_server.app_runtime_reconciler import build_workspace_runtime_waker
+from tamtree_server.ask.tools import ENTRYPOINTS as ASK_ENTRYPOINTS
+from tamtree_server.ask.tools import AskWorkspaceRuntime
 from tamtree_server.builtin_tools import (
     CURRENT_DATETIME,
     HTTP_REQUEST,
@@ -46,7 +48,12 @@ from tamtree_server.credential_types import merged_credential_types
 from tamtree_server.credentials import credential_auth_headers
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.dev_tools import DEV_ACTION_ENTRYPOINT, DevActionRuntime
+from tamtree_server.dev_tools import (
+    DEV_ACTION_ENTRYPOINT,
+    DEV_INBOX_ENTRYPOINT,
+    DevActionRuntime,
+    DevInboxRuntime,
+)
 from tamtree_server.idempotency import PostgresIdempotencyStore
 from tamtree_server.knowledge_search import ENTRYPOINT as KNOWLEDGE_SEARCH
 from tamtree_server.knowledge_search import KnowledgeSearchRuntime
@@ -263,10 +270,14 @@ def build_tool_runtime(
             block_private=Settings().egress_block_private_effective(),
         ),
     }
+    # Ask's read-only workspace tools; each call is checked against its run.
+    ask_runtime = AskWorkspaceRuntime(engine=db_engine, public_url=Settings().public_url)
+    native_runtimes.update(dict.fromkeys(ASK_ENTRYPOINTS, ask_runtime))
     # Dev-only echo tool for the crew-HiL browser verify; never
     # registered in production, and only the dev seed ever attaches it.
     if Settings().env != "prod":
         native_runtimes[DEV_ACTION_ENTRYPOINT] = DevActionRuntime()
+        native_runtimes[DEV_INBOX_ENTRYPOINT] = DevInboxRuntime()
     return CompositeToolRuntime(
         code_runtime=subprocess_runtime,
         app_runtime=app_runtime,

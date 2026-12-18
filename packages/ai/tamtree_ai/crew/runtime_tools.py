@@ -34,6 +34,7 @@ from tamtree_ai.tools.builtin import (
 from tamtree_ai.tools.code_run import (
     CODE_RUN_ENTRYPOINT,
 )
+from tamtree_ai.tools.runtime import tool_call_key
 
 _log = logging.getLogger(__name__)
 
@@ -220,7 +221,7 @@ def runtime_tool(
                     spec,
                     input,
                     call_id=tool_call_id,
-                    idempotency_key=f"{run_id}:{key_scope}{clock.turn}:{tool_call_id}",
+                    idempotency_key=tool_call_key(run_id, key_scope, clock.turn, tool_call_id),
                     limits=limits or ToolLimits(),
                 )
             )
@@ -246,7 +247,7 @@ def runtime_tool(
             spec,
             input,
             workspace_id=workspace_id,
-            idempotency_key=f"{run_id}:{key_scope}{clock.turn}:{tool_call_id}",
+            idempotency_key=tool_call_key(run_id, key_scope, clock.turn, tool_call_id),
             limits=limits or ToolLimits(),
             **extra,
         )

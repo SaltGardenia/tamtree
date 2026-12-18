@@ -45,6 +45,7 @@ from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, ListScope
+from tamtree_server.db.sql_like import like_escape
 from tamtree_server.db.tenant import tenant_tx as _tx
 from tamtree_server.search_index import SEARCH_KINDS
 from tamtree_server.v1 import ApiError, DepsDep
@@ -139,10 +140,6 @@ def _run_prefix(q: str) -> str | None:
     return compact if _RUN_PREFIX.match(compact) else None
 
 
-def _like_escape(value: str) -> str:
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
 def _snippet(raw: str | None) -> str | None:
     if not raw or _START not in raw:
         return None
@@ -182,6 +179,8 @@ WITH p AS (
           OR (p.prefix_q IS NOT NULL AND d.tsv @@ p.prefix_q)
           OR :q <% d.title)
      AND (d.kind <> 'flow' OR {flow_scope})
+     AND (d.kind <> 'flow' OR NOT EXISTS (
+          SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT NULL))
 ), ranked AS (
   SELECT h.*,
          row_number() OVER (PARTITION BY kind ORDER BY score DESC, updated_at DESC, entity_id)
@@ -251,7 +250,7 @@ async def _documents(
             "ws": authz.ctx.workspace_id,
             "q": q,
             "prefix": _prefix_tsquery(q),
-            "starts": _like_escape(q) + "%",
+            "starts": like_escape(q) + "%",
             "kinds": kinds,
             "limit": limit,
             "offset": offset,
@@ -533,6 +532,8 @@ SELECT ri.kind, ri.entity_id, ri.opened_at, d.title, d.subtitle, d.url, d.meta
  WHERE ri.workspace_id = CAST(:ws AS uuid) AND ri.user_id = CAST(:user AS uuid)
    AND ri.kind = ANY(CAST(:kinds AS text[]))
    AND (d.kind <> 'flow' OR {flow_scope})
+   AND (d.kind <> 'flow' OR NOT EXISTS (
+        SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT NULL))
  ORDER BY ri.opened_at DESC
  LIMIT :limit
 """

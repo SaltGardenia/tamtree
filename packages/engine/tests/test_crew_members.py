@@ -804,3 +804,104 @@ async def test_a_member_step_whose_worker_dies_is_run_again_and_nothing_else_is(
         "run:m:1:a:1:tool-a",
         "run:m:1:b:1:tool-b",
     ]  # each tool once
+
+
+# -- member_threads: persistent ------------------------------------------------
+
+
+async def test_a_persistent_member_keeps_one_thread_and_takes_one_task_at_a_time(
+    env: WorkflowEnvironment,
+) -> None:
+    """`member_threads: persistent`: every delegation to a member runs on the
+    member's one thread for this crew flow, so it sees its own earlier work.
+    Two delegations to it in one step run one after the other, never at once:
+    two writers on one thread would fork its history."""
+    runner = CrewRunner(
+        [_parked(_delegate("call-a"), _delegate("call-b")), _FINAL],
+        {
+            "call-a": [_parked(_tool("call-a")), _answer("A.")],
+            "call-b": [_parked(_tool("call-b")), _answer("B.")],
+        },
+    )
+    tools = SlowTools()
+    flow = crew_flow(member_threads="persistent")
+    output = await _execute(env.client, _ctx(runner, tools, flow=flow), "run-persist")
+
+    assert output.status == "succeeded"
+    threads = {call["thread_id"] for call in runner.calls if call.get("member") is not None}
+    assert threads == {"flow-crew/agent/researcher"}
+    assert tools.most == 1  # One task at a time, though the bound allows four
+
+
+async def test_a_persistent_member_s_thread_carries_across_runs(
+    env: WorkflowEnvironment,
+) -> None:
+    """A later turn (another run, another conversation) delegates to the same
+    thread: what makes `@research continue` work."""
+    flow = crew_flow(member_threads="persistent")
+    seen: list[str] = []
+    for run_id in ("run-persist-1", "run-persist-2"):
+        runner = CrewRunner([_parked(_delegate("call-a")), _FINAL], {"call-a": [_answer("A.")]})
+        await _execute(env.client, _ctx(runner, flow=flow), run_id)
+        seen += [call["thread_id"] for call in runner.calls if call.get("member") is not None]
+    assert seen == ["flow-crew/agent/researcher", "flow-crew/agent/researcher"]
+
+
+async def test_different_persistent_members_still_run_side_by_side(
+    env: WorkflowEnvironment,
+) -> None:
+    """The lock is per member: two members still work at once."""
+    runner = CrewRunner(
+        [_parked(_delegate("call-a", "researcher"), _delegate("call-b", "writer")), _FINAL],
+        {
+            "call-a": [_parked(_tool("call-a")), _answer("A.")],
+            "call-b": [_parked(_tool("call-b")), _answer("B.")],
+        },
+    )
+    tools = SlowTools()
+    flow = crew_flow(member_threads="persistent")
+    await _execute(env.client, _ctx(runner, tools, flow=flow), "run-persist-two")
+
+    threads = {call["thread_id"] for call in runner.calls if call.get("member") is not None}
+    assert threads == {"flow-crew/agent/researcher", "flow-crew/agent/writer"}
+    assert tools.most == 2
+
+
+def test_member_thread_id_has_one_builder() -> None:
+    """Every member thread id is built by `member_thread_id`. A second
+    builder would let one path forget `member_threads`, or put a thread
+    where a privacy erase cannot find it."""
+    import pathlib
+    import re
+
+    import tamtree_engine
+
+    builders = re.compile(r"""f["'][^"']*\}/(m|agent)/\{""")
+    found = []
+    engine = pathlib.Path(tamtree_engine.__path__[0])
+    for root in (engine, engine.parents[1] / "ai" / "tamtree_ai"):
+        assert root.is_dir(), root
+        for path in root.rglob("*.py"):
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                if builders.search(line):
+                    found.append(f"{path.name}:{number}")
+    source = pathlib.Path(tamtree_engine.__path__[0], "crew_members.py").read_text()
+    helper = source[source.index("def member_thread_id(") :]
+    helper = helper[: helper.index("\n\n\n")]
+    assert len(found) == 3, found  # per call, persistent, persistent in an eval case
+    assert all(name.startswith("crew_members.py:") for name in found), found
+    assert helper.count("/agent/{") == 2 and helper.count("/m/{") == 1
+
+
+def test_an_eval_case_keeps_its_own_persistent_member_threads() -> None:
+    """An eval case run never reads or writes a person's member threads, nor
+    another case's; outside evals, nothing changes."""
+    from tamtree_engine import CrewSpec
+    from tamtree_engine.crew_members import member_thread_id
+
+    crew = CrewSpec.model_construct(member_threads="persistent")
+    scoped = _run("run-e").model_copy(update={"member_thread_scope": "eval-1:case-1"})
+    assert member_thread_id(scoped, crew, "research", 1, "c") == (
+        "flow-crew/eval/eval-1:case-1/agent/research"
+    )
+    assert member_thread_id(_run("run-e"), crew, "research", 1, "c") == "flow-crew/agent/research"

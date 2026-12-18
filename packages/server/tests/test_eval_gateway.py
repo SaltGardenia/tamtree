@@ -12,6 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import (
     CaseRunRefused,
+    CaseTurnResult,
+    CaseTurnRun,
     EvalCaseOutcome,
     InMemoryObjectStore,
     draft_definition_key,
@@ -86,15 +88,17 @@ async def _seed_suite(
     return suite_id, case_ids
 
 
-async def _seed_flow(admin_engine: AsyncEngine, workspace_id: str) -> str:
+async def _seed_flow(
+    admin_engine: AsyncEngine, workspace_id: str, flow_type: str = "pipeline"
+) -> str:
     flow_id = str(uuid7())
     async with admin_engine.begin() as conn:
         await conn.execute(
             text(
                 "INSERT INTO flows (id, workspace_id, name, flow_type)"
-                " VALUES (:id, :ws, :name, 'pipeline')"
+                " VALUES (:id, :ws, :name, :type)"
             ),
-            {"id": flow_id, "ws": workspace_id, "name": f"flow-{flow_id[-8:]}"},
+            {"id": flow_id, "ws": workspace_id, "name": f"flow-{flow_id[-8:]}", "type": flow_type},
         )
     return flow_id
 
@@ -633,3 +637,260 @@ async def test_step_checks_read_only_the_mentioned_steps_and_a_failed_run_is_eva
         run_error="card declined",
     )
     assert outcome.passed, outcome.results
+
+
+# -- Conversation cases of several turns ---------------------------------------
+
+_TURNS = {
+    "turns": [
+        {"message": "@research the vendor is Acme"},
+        {"message": "thanks"},
+        {"message": "@research which vendor?", "new_topic": True},
+    ]
+}
+
+
+async def test_a_case_of_several_turns_gets_one_run_per_turn(
+    admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
+) -> None:
+    ws = await _seed_workspace(admin_engine)
+    suite_id, (case_id,) = await _seed_suite(admin_engine, ws, cases=[{"input": _TURNS}])
+    flow_id = await _seed_flow(admin_engine, ws, "crew")
+    eval_run_id = await _seed_eval_run(admin_engine, ws, suite_id, flow_id)
+    store = InMemoryObjectStore()
+    gateway = _gateway(engine_role_engine, registry, store)
+
+    turns = []
+    for turn in range(3):
+        created = await gateway.create_case_run(
+            ws,
+            eval_run_id=eval_run_id,
+            case_id=case_id,
+            flow_id=flow_id,
+            flow_version=1,
+            turn=turn,
+        )
+        assert isinstance(created, CaseTurnRun)
+        turns.append(created)
+    assert [t.message for t in turns] == [
+        "@research the vendor is Acme",
+        "thanks",
+        "@research which vendor?",
+    ]
+    assert {t.turns for t in turns} == {3}
+    # One thread per topic: the new topic starts a fresh one.
+    assert turns[0].conversation_id == turns[1].conversation_id != turns[2].conversation_id
+    assert len({t.run_id for t in turns}) == 3
+    # A retried turn finds its run, on the same thread.
+    again = await gateway.create_case_run(
+        ws, eval_run_id=eval_run_id, case_id=case_id, flow_id=flow_id, flow_version=1, turn=1
+    )
+    assert again == turns[1]
+
+    async with admin_engine.begin() as conn:
+        keys = (
+            await conn.execute(
+                text("SELECT idempotency_key FROM runs WHERE id = ANY(CAST(:ids AS uuid[]))"),
+                {"ids": [t.run_id for t in turns]},
+            )
+        ).scalars()
+        conversations = await conn.execute(
+            text("SELECT count(*) FROM conversations WHERE id = CAST(:id AS uuid)"),
+            {"id": turns[0].conversation_id},
+        )
+        assert conversations.scalar_one() == 0  # never a real thread
+    base = f"eval:{eval_run_id}:{case_id}"
+    assert set(keys) == {base, f"{base}:t1", f"{base}:t2"}
+    assert await store.get_json(trigger_input_key(ws, turns[2].run_id)) == {
+        "main": [{"json": {"message": "@research which vendor?"}}]
+    }
+
+
+async def test_a_case_of_several_turns_is_refused_without_a_crew_or_with_bad_turns(
+    admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
+) -> None:
+    ws = await _seed_workspace(admin_engine)
+    suite_id, (good, bad) = await _seed_suite(
+        admin_engine, ws, cases=[{"input": _TURNS}, {"input": {"turns": [{"message": ""}]}}]
+    )
+    pipeline = await _seed_flow(admin_engine, ws)
+    crew = await _seed_flow(admin_engine, ws, "crew")
+    gateway = _gateway(engine_role_engine, registry, InMemoryObjectStore())
+
+    on_pipeline = await gateway.create_case_run(
+        ws,
+        eval_run_id=await _seed_eval_run(admin_engine, ws, suite_id, pipeline),
+        case_id=good,
+        flow_id=pipeline,
+        flow_version=1,
+    )
+    assert on_pipeline == CaseRunRefused(
+        detail="a conversation case of several turns runs against a crew"
+    )
+    malformed = await gateway.create_case_run(
+        ws,
+        eval_run_id=await _seed_eval_run(admin_engine, ws, suite_id, crew),
+        case_id=bad,
+        flow_id=crew,
+        flow_version=1,
+    )
+    assert isinstance(malformed, CaseRunRefused)
+    assert malformed.detail.startswith("the case's turns are not valid")
+
+
+async def test_a_case_of_several_turns_checks_each_assertion_on_its_turn(
+    admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
+) -> None:
+    ws = await _seed_workspace(admin_engine)
+    flow_id = await _seed_flow(admin_engine, ws, "crew")
+    _suite, (case_id,) = await _seed_suite(
+        admin_engine,
+        ws,
+        cases=[
+            {
+                "input": _TURNS,
+                "assertions": [
+                    {"type": "tool_called", "tool": "task", "args": {"member": "research"}},
+                    {"type": "tool_not_called", "tool": "task", "turn": 2},
+                    {"type": "contains", "value": "Acme"},
+                ],
+            }
+        ],
+    )
+    store = InMemoryObjectStore()
+    delegated = [{"name": "task", "args": {"member": "research", "brief": "x"}, "key": "k"}]
+    runs = [
+        await _seed_terminal_run(admin_engine, store, ws, flow_id, tool_calls=delegated),
+        await _seed_terminal_run(admin_engine, store, ws, flow_id, tool_calls=[]),
+        await _seed_terminal_run(admin_engine, store, ws, flow_id, tool_calls=delegated),
+    ]
+    gateway = _gateway(engine_role_engine, registry, store)
+
+    outcome = await gateway.evaluate_case_run(
+        ws,
+        case_id=case_id,
+        run_id=runs[-1],
+        judge_profile_name=None,
+        run_status="succeeded",
+        answer="The vendor is Acme.",
+        turns=[
+            CaseTurnResult(run_id=runs[0], answer="Noted."),
+            CaseTurnResult(run_id=runs[1], answer="You're welcome."),
+            CaseTurnResult(run_id=runs[2], answer="The vendor is Acme."),
+        ],
+    )
+    assert outcome.passed, outcome.results
+    assert outcome.run_id == runs[-1]
+
+
+def _ask_crew(*handles: str) -> dict[str, Any]:
+    """A crew the way Ask generates one (`ask.crew.build_definition`)."""
+    return {
+        "flow_type": "crew",
+        "nodes": [
+            {
+                "id": "lead",
+                "type": "tamtree.agent",
+                "position": [0.0, 0.0],
+                "params": {
+                    "instructions": "Ask",
+                    "members": [{"name": h, "description": h, "agent_id": h} for h in handles],
+                },
+            }
+        ],
+        "connections": [],
+        "nodes_in_order": ["lead"],
+    }
+
+
+async def test_an_ask_case_reads_like_a_message_from_the_drawer(
+    admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
+) -> None:
+    """Against an assistant, each message carries the context lines Ask's
+    routes add (`@handle` routed, page named), and a case that fixes its
+    roster runs the crew built for it."""
+    from tamtree_server.ask.crew import case_definition_ref
+
+    ws = await _seed_workspace(admin_engine)
+    page = {"path": "/runs/r-1", "title": "Run r-1 (Failed)"}
+    suite_id, (paged, fixed, unprepared) = await _seed_suite(
+        admin_engine,
+        ws,
+        cases=[
+            {"input": {"turns": [{"message": "@research why?"}], "ask": {"page": page}}},
+            {
+                "input": {
+                    "message": "@research or @billing: refund 1042",
+                    "ask": {"agents": ["billing"]},
+                }
+            },
+            {"input": {"message": "hi", "ask": {"agents": ["ops"]}}},
+        ],
+    )
+    flow_id = await _seed_flow(admin_engine, ws, "crew")
+    eval_run_id = str(uuid7())
+    ref = f"ws/{ws}/eval-runs/{eval_run_id}/definition.json"
+    async with admin_engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE flows SET owner_kind = 'assistant' WHERE id = :id"), {"id": flow_id}
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO eval_runs (id, workspace_id, suite_id, flow_id, flow_version,"
+                " definition_ref) VALUES (:id, :ws, :suite, :flow, 0, :ref)"
+            ),
+            {"id": eval_run_id, "ws": ws, "suite": suite_id, "flow": flow_id, "ref": ref},
+        )
+    store = InMemoryObjectStore()
+    await store.put_json(ref, _ask_crew("research", "billing"))
+    await store.put_json(case_definition_ref(ref, fixed), _ask_crew("billing"))
+    gateway = _gateway(engine_role_engine, registry, store)
+
+    turn = await gateway.create_case_run(
+        ws, eval_run_id=eval_run_id, case_id=paged, flow_id=flow_id, flow_version=0
+    )
+    assert isinstance(turn, CaseTurnRun)
+    assert turn.message == (
+        "@research why?\n\n<ask-context>\n"
+        "Routing: hand this to member `research`.\n"
+        "Page: the person is looking at Run r-1 (Failed) (/runs/r-1).\n"
+        "</ask-context>"
+    )
+    assert await store.get_json(draft_definition_key(ws, turn.run_id)) == _ask_crew(
+        "research", "billing"
+    )
+
+    run_id = await gateway.create_case_run(
+        ws, eval_run_id=eval_run_id, case_id=fixed, flow_id=flow_id, flow_version=0
+    )
+    assert isinstance(run_id, str)
+    # Only the case's own member is routed; `ask` stays out of the trigger doc.
+    assert await store.get_json(trigger_input_key(ws, run_id)) == {
+        "main": [
+            {
+                "json": {
+                    "message": "@research or @billing: refund 1042\n\n<ask-context>\n"
+                    "Routing: hand this to member `billing`.\n</ask-context>"
+                }
+            }
+        ]
+    }
+    assert await store.get_json(draft_definition_key(ws, run_id)) == _ask_crew("billing")
+
+    refused = await gateway.create_case_run(
+        ws, eval_run_id=eval_run_id, case_id=unprepared, flow_id=flow_id, flow_version=0
+    )
+    assert refused == CaseRunRefused(
+        detail="this case's crew was not prepared; start the eval run again"
+    )
+
+    # Any other crew ignores `ask`: the message runs as written.
+    plain = await _seed_flow(admin_engine, ws, "crew")
+    other = await gateway.create_case_run(
+        ws,
+        eval_run_id=await _seed_eval_run(admin_engine, ws, suite_id, plain),
+        case_id=paged,
+        flow_id=plain,
+        flow_version=1,
+    )
+    assert isinstance(other, CaseTurnRun) and other.message == "@research why?"
