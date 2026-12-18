@@ -13,7 +13,7 @@
   "src/editor/members/CrewChatPanel.tsx": 374,
   "src/editor/params/ExpressionModeField.tsx": 440,
   "src/editor/canvas/EditorSidePanel.tsx": 373,
-  "src/editor/canvas/FlowCanvas.tsx": 2367,
+  "src/editor/canvas/FlowCanvas.tsx": 2236,
   "src/editor/members/MemberInspector.tsx": 205,
   "src/editor/params/ParamPanel.tsx": 1165,
   "src/editor/params/PillInput.tsx": 296,
