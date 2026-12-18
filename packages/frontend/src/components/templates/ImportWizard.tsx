@@ -16,11 +16,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button, Checkbox, Choice, Field, Input, Modal, fieldClass } from '../ui';
-import { ApiError } from '../../lib/api';
-import { publishFlow } from '../../lib/flows';
-import { listCredentials } from '../../lib/credentials';
+import { ApiError } from '../../lib/api/api';
+import { publishFlow } from '../../lib/api/flows';
+import { listCredentials } from '../../lib/api/credentials';
 import { buildModelChoices } from '../../lib/model-choices';
-import { listModelProfiles } from '../../lib/models';
+import { listModelProfiles } from '../../lib/api/models';
 import {
   collisionKey,
   grantsAreEmpty,
@@ -35,7 +35,7 @@ import {
   type TemplateImportResult,
   type TemplateInspection,
   type TemplateSource,
-} from '../../lib/templates';
+} from '../../lib/api/templates';
 
 function errorMessage(cause: unknown, fallback: string): string {
   if (cause instanceof ApiError && cause.status !== 500) {

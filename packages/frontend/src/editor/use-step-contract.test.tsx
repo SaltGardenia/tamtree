@@ -3,10 +3,10 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { hasFields, stepContractKey, useStepContract, useStepContracts } from './use-step-contract';
-import type { StepContract } from '../lib/flows';
+import type { StepContract } from '../lib/api/flows';
 
 const getStepContract = vi.hoisted(() => vi.fn());
-vi.mock('../lib/flows', () => ({ getStepContract }));
+vi.mock('../lib/api/flows', () => ({ getStepContract }));
 
 function contract(nodeId: string): StepContract {
   return {

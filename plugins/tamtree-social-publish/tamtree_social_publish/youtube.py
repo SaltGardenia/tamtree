@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Any, ClassVar, Final
+from typing import Any, ClassVar, Final, override
 
 import httpx
 from tamtree_plugin_sdk import (
@@ -462,6 +462,7 @@ class YouTubeUploadVideoNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         bearer = await Bearer(ctx, CREDENTIAL_TYPE, platform="YouTube").load()
         http = ctx.http()

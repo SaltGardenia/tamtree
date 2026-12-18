@@ -24,11 +24,12 @@ whole step rather than per item — each read is a decrypt-audit row.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from tamtree_plugin_sdk import (
     ExecutionContext,
     Item,
+    Node,
     NodeConfigurationError,
     NodeManifest,
     ProgrammaticNode,
@@ -187,6 +188,7 @@ class MinioListObjectsNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         credential, endpoint_url = await _connect(ctx)
         outputs: list[Item] = []
@@ -309,6 +311,7 @@ class MinioReadObjectNode(ProgrammaticNode):
         }
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         credential, endpoint_url = await _connect(ctx)
         outputs: list[Item] = []
@@ -383,4 +386,4 @@ class MinioReadObjectNode(ProgrammaticNode):
 
 # `tamtree.nodes` entry-point target. Instances, matching how the first-party
 # node package exports its own; the registry accepts a class or a list of either.
-NODES: list[object] = [MinioListObjectsNode(), MinioReadObjectNode()]
+NODES: list[Node] = [MinioListObjectsNode(), MinioReadObjectNode()]

@@ -10,7 +10,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { listRuns, type StudioRun } from './flows';
+import { listRuns, type StudioRun } from './api/flows';
 import { runPollInterval } from './run-poll';
 
 const GROUP_KEY = 'tamtree.runs.groupChats';

@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '../ui';
 import { FIX_LABEL } from '../../lib/case-issues';
-import type { CaseIssue } from '../../lib/evals';
+import type { CaseIssue } from '../../lib/api/evals';
 
 /** A message with its `step` / `setting` names set in code. */
 export function issueText(message: string): ReactNode[] {

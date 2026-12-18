@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { CatalogEntry } from '../lib/templates';
+import type { CatalogEntry } from '../lib/api/templates';
 import { withPermissions } from '../test/permissions';
 import { TemplatesPage } from './TemplatesPage';
 

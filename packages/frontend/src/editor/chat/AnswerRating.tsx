@@ -8,8 +8,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 
-import { leaveRunFeedback, listRunFeedback, runFeedbackKey } from '../../lib/feedback';
-import { cn } from '../../lib/utils';
+import { leaveRunFeedback, listRunFeedback, runFeedbackKey } from '../../lib/api/feedback';
+import { cn } from '../../lib/ui/utils';
 
 const UP = 5;
 const DOWN = 1;

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* Meridian's timeline: 9px disks straddling a 1px rule.
 

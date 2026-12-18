@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ChangeProposal } from '../lib/proposals';
+import type { ChangeProposal } from '../lib/api/proposals';
 import { ProposalsPage } from './ProposalsPage';
 
 const PROPOSAL: ChangeProposal = {

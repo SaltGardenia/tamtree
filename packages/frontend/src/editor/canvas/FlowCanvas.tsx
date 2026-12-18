@@ -1,0 +1,4733 @@
+/**
+ * The editor surface: node palette beside the React Flow canvas,
+ * mirroring the demo's `.canvas-wrap` (240px left panel + canvas). Owns the
+ * nodes/edges state for an in-memory draft (persistence lands with),
+ * rejects port-incompatible connections via `arePortsCompatible` before an
+ * edge can be drawn, and keeps the demo canvas look (dot grid on `--page`,
+ * hairline edges, brand accent when selected). Steps land by dragging from
+ * the palette to the pointer position, or by click (staggered placement).
+ */
+
+import {
+  addEdge,
+  Background,
+  BackgroundVariant,
+  ConnectionLineType,
+  getNodesBounds,
+  getViewportForBounds,
+  ReactFlow,
+  ReactFlowProvider,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
+  useStore,
+  type Connection as RFConnection,
+  type Edge,
+  type IsValidConnection,
+  type OnMoveStart,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { ChevronLeft, Plus, Redo2, Repeat2, Undo2 } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
+
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { ApprovalBanner } from '../../components/runs/ApprovalBanner';
+import { ConversationPanel } from '../../components/runs/CrewTranscript';
+import { RunFailureBanner } from '../../components/runs/RunFailureBanner';
+import { runUsage } from '../../components/runs/run-usage';
+import { RunDetailsFold } from '../../components/runs/RunDetailsFold';
+import { RunSwitcher } from '../../components/runs/RunSwitcher';
+import { runProgress } from '../../components/runs/run-hero';
+import { runTraceLinks } from '../../lib/api/observability';
+import type { RunOverallStatus } from '../../components/runs/runtree/run-detail';
+import { Button, useToast } from '../../components/ui';
+import {
+  createFlow,
+  getFlow,
+  getRunDefinition,
+  getRunSteps,
+  publishFlow,
+  type StudioFlow,
+} from '../../lib/api/flows';
+import { reconnectEdges } from './edge-reconnect';
+import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
+import { RunPlanPanel } from '../run/RunPlanPanel';
+import { DEFAULT_CANVAS_TOOL, gesturesFor, toolForKeyCode } from './canvas-tool';
+import type { CanvasTool } from './canvas-tool';
+import { openGlobalSearch } from '../../lib/api/search';
+import { CommandPalette } from '../CommandPalette';
+import { EmptyCanvasState } from './EmptyCanvasState';
+import { AddStepDialog } from '../AddStepDialog';
+import { AddMemberDialog, type CrewPick } from '../members/AddMemberDialog';
+import { NewMemberAgentDialog } from '../members/NewMemberAgentDialog';
+import { CanvasActionsProvider } from './canvas-actions';
+import { DrillInProvider, drillInTarget, type TrailStep } from '../subflow/drill-in';
+import { SubflowGroupNode } from './SubflowGroupNode';
+import { childFlowId, isChildFlowStep } from '../subflow/subflow-nodes';
+import {
+  childPositionFor,
+  frameOriginFor,
+  parseSubflowEdgeId,
+  parseSubflowNodeId,
+  projectSubflow,
+  subflowNodeId,
+  type FrameOrigin,
+} from '../subflow/subflow-projection';
+import { readExpandedSteps, writeExpandedSteps } from '../subflow/subflow-expansion';
+import { useNavigate } from 'react-router';
+
+import { EDGE_TYPES } from './DataEdge';
+import {
+  EdgeInsertContext,
+  downstreamOf,
+  insertEligibility,
+  insertLayout,
+  insertPorts,
+  spliceEdges,
+  type EdgeInsertTarget,
+} from './edge-insert';
+import { bridgeEdges } from '../delete-heal';
+import { dropEdge, dropEligibility, portDrop, type ConnectEndState, type PortDrop } from './drop-connect';
+import { replaceEligibility } from '../replace-node';
+import { useDockOpen } from '../editor-prefs';
+import { isEditableTarget, useEscapeChain } from './keyboard';
+import { ReadOnlyCanvasPill, type ReadOnlyPillContent } from './ReadOnlyCanvasPill';
+import { lastRunTelemetry } from '../run/last-run';
+import { runSummary } from '../run/run-progress';
+import { downstreamReaders } from '../run/run-from-preflight';
+import { runModeBanner } from '../run/run-mode';
+import { RunModeBanner } from '../run/RunModeBanner';
+import { isRunInFlight, shortRunId, useEditorRun } from '../run/use-editor-run';
+import {
+  frameMembership,
+  inheritMembership,
+  offsetOf,
+  reflowOffsets as computeReflowOffsets,
+  toDisplay,
+  toStored,
+  type Point as ReflowPoint,
+  type ReflowMembership,
+} from '../subflow/subflow-reflow';
+import { NODE_SLOT_W, TILE_SIZE } from './tiles';
+import {
+  crewLeadCanvasNode,
+  crewMemberGraph,
+  edgeId,
+  flowToGraph,
+  newNodeInstance,
+  type CanvasNode,
+} from '../convert';
+import { isEmptyOverlay } from '../composer/proposal';
+import { CREW_LEAD_TYPES, type FlowLintIssue } from '../flow-lint';
+import {
+  extractionEligibility,
+  loopBodyDefinition,
+  loopStepInstance,
+  replaceChainWithLoop,
+  LOOP_TYPE,
+} from '../subflow/extract-loop';
+import {
+  buildRegistry,
+  dirtyDocs,
+  docsSnapshot,
+  markSaved,
+  selectedChildContext,
+  withDocEdit,
+  EMPTY_REGISTRY,
+  type DocRegistry,
+} from './canvas-docs';
+import { isCrewMemberNodeId, isProjectedId } from '../projection-ids';
+import {
+  addStepToChild,
+  applyChildChanges,
+  connectInChild,
+  deleteEdgesInChild,
+  reconnectInChild,
+} from '../subflow/subflow-edit';
+import { canRedo, canUndo } from '../history/history';
+import { StepSettingsHistory } from '../history/StepSettingsHistory';
+import { useCrewLayout } from './crew-layout';
+import { useFlowLint } from './use-flow-lint';
+import { usePinnedRun } from './use-pinned-run';
+import { useCanvasCommands } from './use-canvas-commands';
+import { useStepGraph } from './use-step-graph';
+import { useCrewMemberEdits } from './use-crew-member-edits';
+import { useComposerProposal } from './use-composer-proposal';
+import { useDraftHistory } from './use-draft-history';
+import { useParamEdits } from './use-param-edits';
+import { useStepActions } from './use-step-actions';
+import { useStepPins } from './use-step-pins';
+import { useTileStatus } from './use-tile-status';
+import {
+  displayEdgesOf,
+  displayNodesOf,
+  handleName,
+  type DisplayNode,
+  type SubflowFrame,
+} from './display-graph';
+import { mergeMemberDims, partitionCanvasChanges, type MemberDims } from '../members/member-dims';
+import { isSyntheticMemberId } from '../members/members-projection';
+import { nodeIdProblem } from './node-rename';
+import { AgentDriftContext } from '../members/AgentReferenceControl';
+import type { AgentDrift } from '../../lib/api/flows';
+
+const NO_DRIFT: readonly AgentDrift[] = [];
+import { type CrewChatLive } from '../members/CrewChatPanel';
+import {
+  FLOAT_INSET_PX,
+  FLOAT_TOP_CLASS,
+  editorGridColumns,
+  editorLeftTrackPx,
+} from '../steppanel/inspector-layout';
+import { MemberGhostNode, MemberNode } from './MemberNode';
+import { stripViewport } from '../steppanel/workbench-layout';
+import { changedSince, runChangeFor, staleDownstream } from '../publish/staleness';
+import { type BuildProgress, buildProgress } from '../build-progress';
+import { attemptsFor, useAttemptsRevision } from '../steppanel/attempts';
+import { railFor } from '../steppanel/step-rail';
+import { arePortsCompatible } from './ports';
+import type { RunProgress } from '../run/run';
+import { SaveRunAsCase } from '../publish/SaveRunAsCase';
+import { RunBody } from '../rundrawer/RunBody';
+import { RunDrawer } from '../rundrawer/RunDrawer';
+import { RunHeadline } from '../rundrawer/RunHeadline';
+import { RunsSummary } from '../rundrawer/RunsSummary';
+import { RunListView } from '../rundrawer/RunListView';
+import { crewDefinitionStates, crewTileId } from '../../components/runs/crew-node-state';
+import type { CrewFocus } from '../../components/runs/CrewRunBody';
+import { type RunDrawerMode, drawerRightInset, isOverlayMode } from '../rundrawer/drawer-layout';
+import { RUN_HISTORY_ENABLED, runListPageSize } from '../rundrawer/run-list';
+import { useRunDrawer } from '../rundrawer/useRunDrawer';
+import { useRunList } from '../rundrawer/useRunList';
+import { useRunTree } from '../rundrawer/useRunTree';
+import { TamtreeNode } from './TamtreeNode';
+import type { CaseScope } from '../test-data/TestWithMenu';
+import { isSideEffecting } from '../types';
+import type {
+  FlowDefinition,
+  NodeManifest,
+  PinnedData,
+  PinnedItem,
+  TestDataSource,
+  PortType,
+  VariableSpec,
+} from '../types';
+import { cn } from '../../lib/ui/utils';
+import { CaseScopeBand } from '../test-data/CaseScopeBand';
+import { RunDataBand } from '../run/RunDataBand';
+import { caseEditHref } from '../test-data/CaseUnfitDialog';
+import { useCaseStepConfig } from '../test-data/use-case-step-config';
+import { pinDrift, pinNote } from '../test-data/case-pins';
+import { CasePinNote } from '../steppanel/CasePinEdit';
+import { CanvasRunProgress, RunProgressBar } from './RunProgressBar';
+import { DRAWER_PAN, WORKBENCH_RIGHT } from './editor-dock';
+import { EditorChatDock } from './EditorChatDock';
+import { EditorSidePanel, RunPlanDock, type ChildDraft } from './EditorSidePanel';
+/* Part of this component's props (`onChildDraftsChange`), so callers import it from here. */
+export type { ChildDraft } from './EditorSidePanel';
+
+/** The crew canvas renders two node variants: real flow nodes and the synthetic
+ *  member projection (the latter never enters the serialized graph). */
+
+/** How long the canvas animates an expand or a collapse for. A shade past the
+ *  `moderate` token the transition itself runs on, so the class outlives the
+ *  motion rather than cutting it off at the last frame. */
+const REFLOW_SETTLE_MS = 420;
+
+/** How long a frame stays mounted while it shrinks. A shade under the settle
+ *  window, so the swap to a tile lands while the transition is still in force
+ *  rather than a frame after it has been switched off. */
+const COLLAPSE_HOLD_MS = 340;
+
+const NODE_TYPES = {
+  tamtree: TamtreeNode,
+  member: MemberNode,
+  memberGhost: MemberGhostNode,
+  subflowGroup: SubflowGroupNode,
+};
+
+/** A stable identity for "no trail", so the drill-in context's memo does not
+ *  see a new array on every render. */
+const EMPTY_TRAIL: readonly TrailStep[] = [];
+
+/** The step panel's line while a past run is viewed (run view modes). */
+const VIEWING_RUN_NOTE = 'A past run, shown as it ran. Edit the flow with this run’s data to change anything.';
+
+/** The resting value of the two node-id sets this file keeps — a shared
+ *  empty rather than a fresh `new Set()` per render, which would make every
+ *  memo that depends on one re-run forever. */
+const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
+
+/** How many nodes the display graph has to hold before React Flow starts
+ *  culling off-screen ones. Above a parent's own tiles plus one full-size
+ *  expanded frame (100), so the ordinary case — and the single-frame case the
+ *  auto-fit has to measure — never pays for it. */
+const CULL_THRESHOLD = 150;
+
+/** How a newly expanded sub-workflow frame is framed. `maxZoom: 1` so a small
+ *  child does not come at you — 100% is as close as this canvas ever gets by
+ *  itself — and a generous padding because the frame's neighbours are what say
+ *  where in the parent you are. */
+const FRAME_FIT = { maxZoom: 1, padding: 0.3 } as const;
+
+/** Half a tile, so a click or drop lands the step *centred* on the pointer.
+ *  Was `{95, 24}` — half the old 190px card. */
+const DROP_OFFSET = { x: TILE_SIZE / 2, y: TILE_SIZE / 2 };
+
+/* Moved `isEditableTarget` to `keyboard.ts`, beside the Escape chain that
+   needs it: "did this keystroke land in a text field" is a rule about the
+   editor's keyboard, not about the canvas, and the canvas is simply its
+   loudest caller. Re-exported so the four call sites below and everything that
+   already imported it from here keep one name for it. */
+export { isEditableTarget };
+/** The stable "nothing changed" answer. */
+const NO_CHANGES: ReadonlySet<string> = new Set<string>();
+
+export interface FlowCanvasProps {
+  /** The agents the live version pinned that have a newer version. */
+  agentDrift?: readonly AgentDrift[];
+  /** The run panel, while it is open. */
+  runPlan?: RunPlanDock | null;
+  /** The run drawer's mode to open in, when the page remounts the canvas
+   *  (run view modes: view ⇄ draft) and the drawer should stay as it was.
+   *  Absent: docked on a pinned run, else collapsed. */
+  initialDrawerMode?: RunDrawerMode;
+  /** Told each time the run drawer's mode changes, so the page can hand it
+   *  back as `initialDrawerMode` across a remount. */
+  onDrawerModeChange?: (mode: RunDrawerMode) => void;
+  definition: FlowDefinition;
+  manifests: Map<string, NodeManifest>;
+  /** Persisted flow id — crew chat threads are keyed on this. */
+  flowId: string;
+  /** This workflow's name, used to name the flow "Move into a loop" creates.
+   *  Optional so non-page callers (tests, storyboards) can skip it. */
+  flowName?: string;
+  /** Bumped by the header's "Try your crew" control to focus the crew chat input. */
+  chatFocusSignal?: number;
+  /** Passed to `EditorChatDock` — see there. */
+  chatHideSignal?: number;
+  onTestChatShownChange?: (shown: boolean) => void;
+  /** Ask for that same bump from inside the canvas (the **Test this
+   *  member**). The counter is the page's — it owns the header control that
+   *  also bumps it — so the canvas asks rather than keeping a second one and
+   *  summing the two, which is how a signal starts arriving twice. */
+  onTestChat?: () => void;
+  /** Called with the serialized draft after every graph edit (save). */
+  onDefinitionChange?: (definition: FlowDefinition) => void;
+  /** The drafts of every **child** flow edited in this canvas that the
+   *  server does not have yet. Reported whenever that set changes, so one Save
+   *  press can persist the parent and each of these through its own
+   *  `PUT /flows/{id}`. Empty on a canvas where no frame has been edited, which
+   *  is the ordinary case. */
+  onChildDraftsChange?: (drafts: readonly ChildDraft[]) => void;
+  /** Which child flows just saved. Bumping `nonce` clears their dirty flags —
+   *  the same shape `reopenSignal` uses, and for the same reason: the page owns
+   *  the request, the canvas owns the state, and neither should hold the
+   *  other's. Only the ids that *actually* saved, so a partial failure leaves
+   *  the rest still marked. */
+  savedChildren?: { ids: readonly string[]; nonce: number };
+  /** Draft history: a draft the server just restored. Bumping `nonce` applies
+   *  it to the canvas as one undo entry (the composer's apply path), so ⌘Z
+   *  takes the restore back. */
+  restoredDraft?: { definition: FlowDefinition; nonce: number };
+  /** Draft history: restore one step from a saved draft. The page owns the
+   *  request (it flushes pending saves first) and answers with `restoredDraft`. */
+  onRestoreStep?: (revisionId: string, nodeId: string) => Promise<void>;
+  /** Open the version a pinned run ran on, read-only — the
+   *  run headline's "View vN" beside "ran on vN". */
+  onViewVersion?: (version: number) => void;
+  /** Crew lint issues, emitted only when the issue *set* changes (not
+   *  per drag) — the page uses it to block Publish and list flow-level issues. */
+  onLintChange?: (issues: FlowLintIssue[]) => void;
+  /** Live test-run progress: drives the node rings + the output drawer. */
+  run?: RunProgress | null;
+  /** The draft's variables, for the step panel's "This run" group,
+   *  and the way to Flow settings from its empty state. */
+  variables?: readonly VariableSpec[];
+  onEditVariables?: () => void;
+  /** Declare a variable from the step that writes it — passed straight through
+   *  to the step panel's undeclared-write notice. */
+  onDeclareVariable?: (spec: VariableSpec) => void;
+  /** Partial execution: start a test run from the given step. */
+  /** The draft as edited, for Test step. */
+  getDefinition?: () => unknown;
+  /** Continue from here — a real `scope=from` run. */
+  /** Re-run one upstream step (`scope=step`) on the open
+   *  run's data, so a stale input is refreshed and nothing downstream runs. */
+  /** Move an old draft's pins (a trigger's too) into
+   *  its test case named "Default" — an ordinary case since evals-only test
+   *  data. Resolves once stored; the canvas then drops them from the draft. */
+  /** Told whenever build progress changes, for the
+   *  publish preflight. */
+  onBuildProgress?: (progress: BuildProgress) => void;
+  onMigratePins?: (body: {
+    pins: Record<string, PinnedItem[]>;
+    ports: Record<string, string>;
+    /** Which pinned steps are triggers: their pin is the case's trigger items. */
+    triggers: string[];
+  }) => Promise<unknown>;
+  onRefreshInput?: (sourceNodeId: string, runId: string) => void;
+  onContinueFrom?: (nodeId: string) => void;
+  /** A step that failed in the pinned run — the run panel
+   *  again, started on that step, with the run as its data. */
+  onResumeFrom?: (nodeId: string) => void;
+  onRunFrom?: (nodeId: string) => void;
+  /** Disables "Run from here" while a run is already in flight. */
+  runPending?: boolean;
+  /** Stop the run in flight and run from this step instead — the way out of
+   *  the "another run is in progress" banner. Needs the page, which owns the
+   *  cancel mutation; omit and the banner still explains, it just cannot act. */
+  onStopAndRun?: (nodeId: string) => void;
+  /** Fires the whole draft — the header's "Run", reachable from ⌘K so a
+   *  build/run loop never needs the mouse. Undefined for a crew, which has no
+   *  test run at all (the backend 409s); the command is then absent, not
+   *  disabled, because it is not a thing a crew can do. */
+  onTestRun?: () => void;
+  /** A step to select on arrival — a failed run's banner links here with
+   *  the node its failure names, and the point of the link is landing on that
+   *  node's params rather than on the graph in general. */
+  focusNodeId?: string | null;
+  /** The crew Test panel's badge reads this rather than hardcoding
+   *  "Draft" — 0 or undefined means never published. */
+  publishedVersion?: number;
+  /** Whether the editor is in focus mode, and how to leave it. Owned by
+   *  the page (it also drives the app shell), handled here because the canvas
+   *  owns the keyboard and the command palette. */
+  focusMode?: boolean;
+  onToggleFocusMode?: () => void;
+  /** The flows walked through to get here, innermost last. Handed to the
+   *  drill-in context so a link into a child can extend it. */
+  trail?: readonly TrailStep[];
+  /** A viewport to restore instead of the mount-time `fitView` — set by
+   *  a breadcrumb going back, so returning to a parent shows the canvas you
+   *  left rather than a re-fitted one. */
+  restoreViewport?: { x: number; y: number; zoom: number } | null;
+  /** Chrome the page floats over the canvas — the refusal/gate banners, and in
+   *  focus mode the toolbar pills. It is rendered *inside* the canvas column
+   *  rather than over the whole editor because the step panel is a column of
+   *  its own now: a full-width overlay would centre its banners across the
+   *  panel as well and drop the right-hand pill cluster (Publish, the run
+   *  control, the way out of focus mode) straight on the panel's header. The
+   *  page still owns what these are; the canvas owns where they may reach. */
+  canvasOverlay?: React.ReactNode;
+  /** Run view modes: the canvas is showing a past run on the definition
+   *  that ran, which is immutable. Every edit is refused at the same guards as
+   *  the composer's soft freeze, the step panel is inert, and the Composer is
+   *  not offered. The page withholds `onDefinitionChange` alongside this, so the
+   *  run's graph can never reach the draft. */
+  readOnly?: boolean;
+  /** On a read-only *view* (a run as it ran, a
+   *  published version), the pill that stands where the edit cluster was. Not
+   *  given when the canvas is read-only for another reason (an edit lock, which
+   *  has its own band). */
+  readOnlyPill?: ReadOnlyPillContent;
+  /** The run drawer offers **Save as test case** for
+   *  a finished pinned run. The page turns it off where its header carries the
+   *  button instead (viewing a run) and for a crew. Not tied to `readOnly`:
+   *  a case is saved from the run, not the draft, so a draft someone else is
+   *  editing doesn't take it away. */
+  saveRunAsCase?: boolean;
+}
+
+function FlowCanvasInner({
+  agentDrift = NO_DRIFT,
+  initialDrawerMode,
+  onDrawerModeChange,
+  definition,
+  manifests,
+  flowId,
+  flowName,
+  chatFocusSignal,
+  chatHideSignal,
+  onTestChatShownChange,
+  onTestChat,
+  onDefinitionChange,
+  onChildDraftsChange,
+  savedChildren,
+  restoredDraft,
+  onRestoreStep,
+  onViewVersion,
+  onLintChange,
+  run,
+  variables,
+  onEditVariables,
+  onDeclareVariable,
+  onRunFrom,
+  getDefinition,
+  onContinueFrom,
+  onResumeFrom,
+  onRefreshInput,
+  onMigratePins,
+  onBuildProgress,
+  runPending,
+  onStopAndRun,
+  onTestRun,
+  runPlan,
+  focusNodeId,
+  publishedVersion,
+  focusMode,
+  onToggleFocusMode,
+  trail,
+  restoreViewport,
+  canvasOverlay,
+  readOnly = false,
+  readOnlyPill,
+  saveRunAsCase = false,
+}: FlowCanvasProps) {
+  const initial = useMemo(() => flowToGraph(definition, manifests), [definition, manifests]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(initial.nodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initial.edges);
+  const [pinnedData, setPinnedData] = useState<PinnedData>(definition.pinned_data ?? {});
+  /* Where each trigger's fixture came from. Canvas state rather than a param,
+     because it moves with the pin: the two are written in one gesture, undone
+     in one entry, and a source that outlived its fixture would be a chip about
+     nothing. It rides out in `settings.test_data_sources` (draft-only,
+     stripped wherever pins are). */
+  const [testDataSources, setTestDataSources] = useState<Record<string, TestDataSource>>(
+    definition.settings?.test_data_sources ?? {},
+  );
+  const { screenToFlowPosition, fitView, getNode, getViewport, setViewport } = useReactFlow();
+  /* The canvas's own zoom floor, read from the store rather than repeated as a
+     literal: the framing below must not zoom past what a user could reach with
+     the controls. */
+  const minZoom = useStore((state) => state.minZoom);
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const wrapper = useRef<HTMLDivElement>(null);
+  /* The grid root. Measured (rather than the canvas column) whenever the canvas
+     has to reason about the width it is *about* to have: the grid's box does
+     not change when the panel opens, so it is the one stable reference while
+     the drawer is mid-slide. */
+  const editorGrid = useRef<HTMLDivElement>(null);
+  const clickDrops = useRef(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  /* The whole selection, not just the inspector's node — "Move into a
+     loop" turns a run of selected steps into a Loop + body flow. */
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  /* The right-click menu's anchor, in wrapper-relative pixels (null = closed). */
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  /* True while the body flow is being created and published — the action is two
+     server round trips, and a second click mid-flight would make two bodies. */
+  const [extracting, setExtracting] = useState(false);
+  /* Measured dimensions of the synthetic member nodes, captured from React Flow's
+     ResizeObserver and fed back as `measured` (member-dims.ts). Without this the
+     member nodes — merged into the display graph but never into `nodes` state —
+     stay `visibility:hidden` forever (v12 can't retain measured dims for our
+     re-projected, unmeasured node objects). Real-node changes never land here. */
+  const [memberDims, setMemberDims] = useState<MemberDims>({});
+  /* Where this crew's members have been dragged, per user per flow. Not in
+     the document — `crew-layout.ts` explains why a member's position cannot be —
+     so it lives beside `memberDims` rather than in `nodes` state, and it is
+     applied to the projection at display time exactly as the measured dims are. */
+  const { layout: crewLayout, place: placeMember, forget: forgetMemberLayout } =
+    useCrewLayout(flowId);
+  /* The crew lead, mirrored for `handleNodesChange`. A drop is stored as an
+     offset from the lead, and that callback is React Flow's own — rebuilding it
+     on every node edit would re-register the canvas's change handler on every
+     keystroke, which is the churn `docRegistryRef` exists to avoid. */
+  const crewLeadRef = useRef<CanvasNode | null>(null);
+  crewLeadRef.current = crewLeadCanvasNode(nodes);
+  /* Soft freeze: true while a composer turn is in flight. The agent works
+     on the snapshot it was sent, so letting the user edit underneath it would
+     silently lose one side of the change (rebase-on-conflict is a named wave-2
+     follow-up). `composerStop` is the turn's own abort, surfaced on the canvas
+     overlay so the user does not have to find the panel footer. */
+  const [composerBusy, setComposerBusy] = useState(false);
+  /* Every edit guard asks this, not `composerBusy`: a composer turn freezes the
+     canvas for a while, a viewed run for as long as it is on screen. */
+  const frozen = composerBusy || readOnly;
+  const composerStop = useRef<(() => void) | null>(null);
+  const onComposerTurnActive = useCallback((active: boolean, stop?: () => void) => {
+    composerStop.current = stop ?? null;
+    setComposerBusy(active);
+  }, []);
+
+  /* Every document the canvas is editing: the parent, plus each open child.
+     Derived from the same queries the projection reads, so there is one fetch
+     per child and one place that decides which documents exist.
+
+     For now it is built and stops there — projected nodes are still inert, so
+     nothing routes into it yet and nothing reads a child's draft back out. It
+     is here now because a registry that appears at the same moment editing does
+     is a registry whose reference-stability bugs are indistinguishable from
+     drag bugs. `canvas-docs.ts` explains why that stability is load-bearing.
+
+     A ref rather than state for the same reason: in this phase nothing renders
+     from it, so making it state would re-render the canvas for a value nobody
+     is reading. It gets promoted when the panel and the projection start
+     reading child drafts out of it. */
+  const [docRegistry, setDocRegistry] = useState<DocRegistry>(EMPTY_REGISTRY);
+  /* A mirror for the callbacks that need the *current* registry without being
+     re-created every time a child is edited. `historySnapshot` is the reason:
+     it is a dependency of half a dozen commit sites, and rebuilding those on
+     every keystroke inside a child would churn the whole canvas. */
+  const docRegistryRef = useRef(docRegistry);
+  docRegistryRef.current = docRegistry;
+
+  const {
+    history,
+    dispatchHistory,
+    historySnapshot,
+    commitNotice,
+    latestDraft,
+    pendingCommit,
+    dragging,
+    setDragEnded,
+    onComposerApply,
+    undo,
+    redo,
+    stepHistory,
+  } = useDraftHistory({
+    flowId,
+    definition,
+    manifests,
+    nodes,
+    setNodes,
+    edges,
+    setEdges,
+    pinnedData,
+    setPinnedData,
+    testDataSources,
+    setTestDataSources,
+    setSelectedId,
+    setSelectedIds,
+    docRegistryRef,
+    setDocRegistry,
+    frozen,
+    onDefinitionChange,
+    restoredDraft,
+    toast,
+  });
+  const [settingsHistoryFor, setSettingsHistoryFor] = useState<string | null>(null);
+
+  /* An open item names a step; clicking it lands the user on that
+     step's params, which is where the credential or the missing value actually
+     gets filled in. React Flow owns `selected` for real nodes, so the flag and
+     `selectedId` are set together — `onSelectionChange` reconciles them as
+     usual. One membership test decides both, so a node that is no longer on
+     the canvas (the user deleted it after the turn) selects nothing rather
+     than half-selecting. */
+  const selectNodeById = useCallback(
+    (nodeId: string) => {
+      if (!nodes.some((node) => node.id === nodeId)) return;
+      setNodes((current) => current.map((node) => ({ ...node, selected: node.id === nodeId })));
+      setSelectedId(nodeId);
+      /* **And `selectedIds`, or a projected step stays lit.** This canvas keeps
+         selection in two places, because two kinds of node need it kept
+         differently: React Flow owns the flag on a real node, while a step
+         inside a frame is re-made every render with `selected` stamped from
+         `selectedIds`/`selectedId`. Setting only the flags left a child's step
+         listed here, so it went on drawing itself selected next to the parent
+         step that had just replaced it. */
+      setSelectedIds([nodeId]);
+    },
+    [nodes, setNodes],
+  );
+
+  /**
+   * The step the panel shows, and the step every panel action writes to: the
+   * canvas selection.
+   *
+   * Named rather than spelled `selectedId` at each site because *which* step the
+   * panel acts on is a decision, and it has been made three ways in one day —
+   * follow the selection, hold the step it was opened for, follow the selection
+   * again. It follows. Opening the panel with a step selected, then clicking a
+   * neighbour, gives you the neighbour's panel.
+   *
+   * What does **not** follow is opening: a click on a step whose panel is shut
+   * leaves it shut (`inspectorOpen`), which is the part that was actually wrong
+   * and is unaffected by this. The two questions are separate — *which* step,
+   * and *whether* the drawer is open — and conflating them is what made the
+   * first version of this feel like the canvas had a mode.
+   */
+  const panelId = selectedId;
+
+  /* Opening the panel is a *prop change the panel can notice*, and selecting a
+     step is not one when that step is already selected. So the open is carried
+     by a counter the panel watches, not by the selection. */
+  const [inspectorReopen, setInspectorReopen] = useState(0);
+
+  const [inspectorClose, setInspectorClose] = useState(0);
+  /* Leave the panel: shut the drawer and let go of the step it was bound to.
+     Both halves, always — a drawer that closes while still holding a step would
+     reopen onto whatever the canvas had moved on from.
+
+     There was briefly a *deferred* version of this, fired by a click on another
+     step, with a grace period so the first click of a double-click did not
+     blink the drawer shut before the second click reopened it. It is gone with
+     the behaviour that needed it: clicking another step no longer closes the
+     panel at all, because the panel belongs to the step it was opened for. */
+  const closePanelNow = useCallback(() => {
+    setInspectorClose((n) => n + 1);
+  }, []);
+
+  /* **The only way into a step's panel.** Select the step, then say so again in
+     case it was already selected and the panel had been closed. Both halves
+     matter, and having them in one place is what stops the canvas growing a
+     second panel-open path that behaves subtly differently.
+
+     Selecting a step no longer opens its panel by itself — a single click lights
+     the tile and nothing more, so the canvas can be picked over, box-selected
+     and rearranged without a drawer opening under every click. Everything that
+     *means* "configure this step" comes through here: the double-click, the
+     tile's pencil, ⌘K's "go to step", and the failed run banner landing on the
+     step that failed.
+
+     It sits this high — above `jumpToNode` and the focus effect rather than down
+     with the other tile callbacks — precisely because those two are callers. A
+     `useCallback` deps array is read at render time, so a panel opener declared
+     below them could not be one. */
+  /* Selects any tile, a projected one (a child step, a crew member) as well as
+     a real one, and opens nothing: `openNodePanel` below is this plus the
+     panel, and the crew focus is this alone. */
+  const selectAnyNode = useCallback(
+    (nodeId: string) => {
+      /* A projected child step selects differently, and used to be refused
+         outright here — "its own panel arrives with the multi-document work".
+         That work landed in phases 5 and 6: a child's steps are selected and
+         configured in the parent's canvas, and the panel resolves a `sub:` id
+         through `selectedChild`. The refusal outlived its reason, and what it
+         left behind was a pencil and a double-click that did nothing at all on
+         every step inside an open frame.
+
+         It cannot go through `selectNodeById`, which tests membership of the
+         parent's `nodes` and would find no such id. The flags are set directly,
+         which is what `handleNodesChange` does for these nodes too — a
+         projected node's `selected` is stamped from `selectedIds`/`selectedId`
+         every render, so those two *are* its selection. */
+      /* Projected ids (`sub:…` child steps, `member:…` crew members) are not
+         in `nodes` state, so `selectNodeById` would return without selecting
+         them — which is how a double-click on a crew member used to do
+         nothing at all. Same branch as a child step: stamp the two selection
+         flags the display graph reads, and drop any real tile that was lit. */
+      if (parseSubflowNodeId(nodeId) || isCrewMemberNodeId(nodeId)) {
+        /* The mirror of the note in `selectNodeById`: this branch owns the two
+           ids a projected node reads, and the parent's own tiles carry a flag
+           it cannot reach. Without clearing them the step you came *from* stays
+           lit beside the child step you just opened.
+
+           A plain click has never had this problem — React Flow emits the
+           `select:false` for the old node in the same batch as the new one's
+           `select:true`, and `handleNodesChange` routes each half where it
+           belongs. It is only the openers that go around that batch: the
+           pencil, and the double-click. */
+        setNodes((current) =>
+          current.some((node) => node.selected)
+            ? current.map((node) => (node.selected ? { ...node, selected: false } : node))
+            : current,
+        );
+        setSelectedId(nodeId);
+        setSelectedIds([nodeId]);
+      } else {
+        selectNodeById(nodeId);
+      }
+    },
+    [selectNodeById, setNodes],
+  );
+  const openNodePanel = useCallback(
+    (nodeId: string) => {
+      selectAnyNode(nodeId);
+      setInspectorReopen((n) => n + 1);
+    },
+    [selectAnyNode],
+  );
+
+  /* The panel's "go to this step". A crew member lives only in the display
+     graph, and selecting it is not enough: its panel opens on the
+     reopen signal, the way the tile's pencil and double-click open it. */
+  const selectFromPanel = useCallback(
+    (nodeId: string) => {
+      if (isSyntheticMemberId(nodeId)) openNodePanel(nodeId);
+      else selectNodeById(nodeId);
+    },
+    [openNodePanel, selectNodeById],
+  );
+
+  /* The `selection` escape layer: deselect, which closes the inspector with
+     it. Both halves are cleared here rather than left to `onSelectionChange`,
+     because a member node's selection never reaches React Flow at all
+     (`handleNodesChange` owns it) — clearing only the flags would leave the
+     inspector open on a member nothing on the canvas still calls selected.
+
+     Returns whether there was a selection to clear, so a press with nothing
+     selected falls through to the next layer rather than being swallowed. */
+  /* ---- a turn proposes, the canvas draws it, the user decides ----- */
+
+  /* A change row says "HTTP Request", not `tamtree.http_request`. The manifests
+     live here, so the name does too — `proposal.ts` stays free of them and
+     falls back to a de-slugged type when one has not loaded. */
+  const typeName = useCallback(
+    (type: string) => manifests.get(type)?.display_name,
+    [manifests],
+  );
+
+  /* The same map, as the lookup the run surfaces take (`RunNodeTile`'s
+     `ManifestLookup`). Memoised on `manifests` and not written inline at the
+     call site: the drawer's tree memoises on the props it is given, and a fresh
+     lambda every render would rebuild the tree every render and take the
+     reader's expand state with it. */
+  const manifestOf = useCallback((type: string) => manifests.get(type), [manifests]);
+
+  const {
+    appliedNodes,
+    changeScope,
+    onComposerPropose,
+    onComposerDiscardProposal,
+    onComposerApplyProposal,
+    onComposerHighlight,
+    onComposerGoToChange,
+    proposalView,
+    proposalChangeCount,
+    ghostGraph,
+  } = useComposerProposal({
+    nodes,
+    edges,
+    definition,
+    manifests,
+    onComposerApply,
+    selectNodeById,
+    fitView,
+  });
+
+  const clearSelection = useCallback(() => {
+    if (!selectedId && selectedIds.length === 0) return false;
+    setNodes((current) =>
+      current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+    );
+    setSelectedId(null);
+    setSelectedIds([]);
+    return true;
+  }, [selectedId, selectedIds.length, setNodes]);
+
+  /* ---- the canvas moves with the drawer -------------------------------- */
+
+  /* The panel is a column, so opening it takes ~40% of the canvas's width away
+     from its right edge. Left alone, React Flow keeps its transform and the
+     workflow simply loses whatever was under the panel: the graph does not
+     move, it gets cropped — and the step you clicked in order to configure is
+     as likely as any other to be the part that went under it.
+
+     So the panel opening *focuses* the step: it lands in the middle of the
+     column that remains, at the Focus control's own capped zoom and padding,
+     with its neighbours still visible. "Put this step in the middle" already
+     exists on this canvas as a button and as a ⌘K command, and a third framing
+     that was nearly but not quite those would make the canvas feel like it had
+     moods.
+
+     The framing is `getViewportForBounds` — React Flow's own fit arithmetic —
+     rather than `fitView`, because `fitView` insists on measuring the canvas
+     itself, and the number it would read is wrong for the whole length of the
+     drawer: its ResizeObserver walks the width down as the panel slides, so a
+     call on the first frame centres the step against the width the canvas is
+     *leaving*. Waiting the drawer out and then calling `fitView` was correct
+     and slow — a drawer, then a pan, with the canvas sitting still in between.
+     Handing the fit the width the column is *about* to have (`inspectorWidthPx`
+     — a pure function of the viewport, so it is true before the motion starts)
+     removes the wait: the panel slides in while the canvas pans, over the same
+     duration and, via `EASE_STANDARD`, the same curve.
+
+     Closing puts the canvas back exactly where it was. Configuring a step is a
+     detour, not a navigation: you were looking at some part of the workflow
+     when you clicked, and that is what should be there when you are done. The
+     viewport is captured once per visit — the *first* focus after the panel
+     opens — so stepping from one step to the next reframes each of them but
+     still returns you to where you started, not to the step before. */
+  const [panelOpen, setPanelOpen] = useState(false);
+  /** The width the panel has been dragged to, or `null` for "never
+   *  dragged" — the viewport clamp in `tokens.css`, which is the default and
+   *  is deliberately not copied here. Reported up by the panel because the
+   *  grid is what publishes it (see `--inspector-w` below) and what frames the
+   *  step against it. A ref alongside the state so the framing effect can read
+   *  the current width without re-running every time the grip moves a pixel:
+   *  a drag is not a reason to re-frame the canvas, and the fit only ever asks
+   *  on a selection change. */
+  const [inspectorWidth, setInspectorWidth] = useState<number | null>(null);
+  const lastMove = useRef<{ id: string | null; open: boolean }>({ id: null, open: false });
+  /** Where the canvas was before the panel took it over, or null while no panel
+   *  visit is in progress. */
+  const beforePanel = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  useEffect(() => {
+    const previous = lastMove.current;
+    if (previous.id === selectedId && previous.open === panelOpen) return;
+    if (!wrapper.current) return; // the canvas is not on screen yet
+    /* From React Flow's **store**, not from `nodes`. Three things follow, and
+       all three were bugs:
+
+       - `nodes` holds the *saved* layout. With a sub-workflow frame open those
+         differ — the reflow shifts everything after the frame — so this framed
+         a point a few hundred pixels from the step the panel had just opened on.
+       - A projected child step is not in `nodes` at all, so opening a panel on
+         one framed nothing.
+       - The store carries *measured* dimensions, which is what the zero-size
+         guard below is waiting for.
+
+       It is also the same place the Focus control reads, which is the point:
+       "open this step" and "centre this step" should land the viewport in the
+       same spot, and they could not while they were reading two sources. */
+    const node = selectedId ? getNode(selectedId) : null;
+    /* A selection whose node is not on the canvas yet is a graph still loading,
+       not a decision — leave the marker alone so the next render retries. */
+    if (selectedId && !node) return;
+    lastMove.current = { id: selectedId, open: panelOpen };
+
+    if (node && panelOpen) {
+      const bounds = getNodesBounds([node]);
+      if (bounds.width === 0 || bounds.height === 0) return; // not measured yet
+      /* Captured before the first framing of this visit, and only then: a
+         second capture would make "back" mean the last step you looked at
+         rather than the workflow you left. */
+      beforePanel.current ??= getViewport();
+      /* **The Focus control's own call, not an imitation of it.**
+
+         This used to frame the step into the canvas *column* that is left once
+         the drawer has taken its width — `canvasFitWidthPx` and
+         `getViewportForBounds` — while Focus framed it into the whole canvas
+         with `fitView`. Both are defensible and they are not the same place, so
+         opening a step's panel and pressing Focus on that same step put the
+         viewport in two different spots. Asked for directly: the two should
+         match, and matching them means one of the two calls has to go.
+
+         Focus is the one that stays, because it is the one a reader can invoke
+         deliberately and compare against. The panel floats over the canvas
+         rather than pushing it, so a step centred in the full canvas is still
+         visible beside it. */
+      if (wrapper.current) {
+        /* The drawer covers 88 % of the editor, so
+           the tile is framed into the strip it leaves, at the current zoom,
+           on the drawer's own curve. */
+        const box = wrapper.current.getBoundingClientRect();
+        void setViewport(
+          stripViewport(
+            bounds,
+            { width: box.width, height: box.height },
+            getViewport().zoom,
+          ),
+          DRAWER_PAN,
+        );
+        return;
+      }
+      void fitView({ nodes: [{ id: node.id }], ...FOCUS_VIEW_OPTIONS });
+      return;
+    }
+
+    /* The panel is gone — closed, or the step deselected. Give the canvas back,
+       on the drawer's own duration and curve so the width returning and the
+       workflow returning are one movement. */
+    const restore = beforePanel.current;
+    beforePanel.current = null;
+    if (restore) void setViewport(restore, DRAWER_PAN);
+  }, [selectedId, panelOpen, nodes, fitView, getNode, getViewport, setViewport]);
+
+  /* Arriving from a failed run's banner, land on the step that failed.
+     The ref makes it a once-per-id move rather than a standing instruction —
+     the graph re-renders constantly, and re-asserting the selection on every
+     one of those would fight whatever the user clicked next. */
+  const focused = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusNodeId || focused.current === focusNodeId) return;
+    if (!nodes.some((node) => node.id === focusNodeId)) return; // graph still loading
+    focused.current = focusNodeId;
+    /* Opened, not merely selected: the banner sends you here to see why the step
+       failed, and its params are the answer. Explicit now that a selection on
+       its own leaves the panel as it found it. */
+    openNodePanel(focusNodeId);
+  }, [focusNodeId, nodes, openNodePanel]);
+
+  /* The composer/inspector dock, remembered per user. Open on a first
+     visit so the composer is discoverable, then it obeys you. Declared here
+     rather than beside the other canvas-furniture toggles below because the
+     keyboard effect that follows binds ⌘\ to it. */
+  const [dockOpen, setDockOpen] = useDockOpen();
+  const toggleDock = useCallback(() => setDockOpen(!dockOpen), [dockOpen, setDockOpen]);
+  /* A breadcrumb going back hands us the viewport the parent's canvas was
+     sitting at. `<ReactFlow fitView>` runs unconditionally on mount, so this
+     has to land *after* it — once the graph has nodes, which is also the first
+     moment the coordinates mean anything. Keyed on the value so returning to
+     the same parent twice restores twice, and skipped entirely on a normal
+     open, where fitting the whole flow is still the right welcome. */
+  const restored = useRef<string | null>(null);
+  useEffect(() => {
+    if (!restoreViewport) {
+      restored.current = null;
+      return;
+    }
+    const key = `${restoreViewport.x},${restoreViewport.y},${restoreViewport.zoom}`;
+    if (restored.current === key) return;
+    if (nodes.length === 0) return; // graph still loading
+    restored.current = key;
+    void setViewport(restoreViewport);
+  }, [restoreViewport, nodes.length, setViewport]);
+
+  /* The run this editor is showing — `?run=`, and nothing else.
+     `drawerRunId = run?.runId ?? latestRunId` used to decide this further down,
+     and that one line is what let a schedule firing (or a teammate pressing
+     Run) repaint the whole canvas from a different execution between two
+     refetches. There is no fallback now: no `?run=` is *build mode*, which
+     paints nothing.
+
+     `live` is this session's stream only while it *is* the pinned run — pin an
+     older run mid-flight and the stream stops describing what is on screen, so
+     it is withheld rather than blended in.
+
+     Declared ahead of `useRunDrawer` (moved up from its neighbours below)
+     because the drawer's opening mode needs the answer at mount. */
+  const editorRun = useEditorRun(run);
+  const pinnedRunId = editorRun.runId;
+  /* Which steps were edited since the run on screen.
+     From the run's own definition snapshot, so a draft that has moved on is
+     compared with what actually ran. Set as a tile flag only when it changes,
+     the same guard the run-scope effect uses. */
+  const ranDefinition = useQuery({
+    queryKey: ['run-definition', pinnedRunId],
+    queryFn: () => getRunDefinition(pinnedRunId!),
+    enabled: Boolean(pinnedRunId),
+    staleTime: Infinity,
+  });
+  const changedSinceRun = useMemo(() => {
+    const ran = ranDefinition.data?.definition;
+    if (!pinnedRunId || !ran) return NO_CHANGES;
+    return changedSince(ran, {
+      ...ran,
+      nodes: nodes.map((node) => node.data.instance).filter(Boolean),
+    } as FlowDefinition);
+  }, [ranDefinition.data, pinnedRunId, nodes]);
+  const staleInputs = useMemo(
+    () =>
+      staleDownstream(
+        changedSinceRun,
+        edges.map((edge) => ({ from_node: edge.source, to_node: edge.target })),
+      ),
+    [changedSinceRun, edges],
+  );
+  /* The step whose panel row is under the pointer, ringed on
+     the canvas. Cleared when the panel closes, so no ring outlives it. */
+  const [planHoverId, setPlanHoverId] = useState<string | null>(null);
+  const planHoverShown = runPlan ? planHoverId : null;
+  /* The panel is open on a plan that hasn't run. */
+  const planning = Boolean(runPlan) && (runPlan?.phase ?? 'plan') === 'plan';
+  useEffect(() => {
+    setNodes((current) =>
+      current.map((node) => {
+        const planHover = node.id === planHoverShown ? true : undefined;
+        return node.data.planHover === planHover ? node : { ...node, data: { ...node.data, planHover } };
+      }),
+    );
+  }, [planHoverShown, setNodes]);
+  /* A row selects and frames its step; clicking a step
+     selects its row (the panel follows `selectedId`). Back closes the panel
+     onto the step's own drawer. */
+  const runPlanPanel = runPlan ? (
+    <RunPlanPanel
+      {...runPlan}
+      manifests={manifests}
+      onHoverRow={(nodeId) => {
+        setPlanHoverId(nodeId);
+        runPlan.onHoverRow?.(nodeId);
+      }}
+      selectedNodeId={selectedId}
+      onSelectRow={(nodeId) => {
+        selectNodeById(nodeId);
+        void fitView({ nodes: [{ id: nodeId }], ...FOCUS_VIEW_OPTIONS });
+      }}
+      backLabel={runPlan.backTo ? `${runPlan.backTo}’s settings` : undefined}
+      onBack={
+        runPlan.backTo
+          ? () => {
+              const backTo = runPlan.backTo!;
+              runPlan.onClose();
+              selectNodeById(backTo);
+              setInspectorReopen((signal) => signal + 1);
+            }
+          : undefined
+      }
+    />
+  ) : null;
+  /* The selected step's changed fields, and the changed steps
+     feeding it, so the Output pane says exactly what is out of date. */
+  const selectedRunChange = useMemo(() => {
+    const ran = ranDefinition.data?.definition;
+    if (!pinnedRunId || !ran || !selectedId) return null;
+    if (!changedSinceRun.has(selectedId) && !staleInputs.has(selectedId)) return null;
+    return runChangeFor(
+      selectedId,
+      pinnedRunId,
+      ran,
+      nodes.map((node) => node.data.instance).filter(Boolean),
+      changedSinceRun,
+      edges.map((edge) => ({ from_node: edge.source, to_node: edge.target })),
+    );
+  }, [ranDefinition.data, pinnedRunId, selectedId, changedSinceRun, staleInputs, nodes, edges]);
+  useEffect(() => {
+    setNodes((current) => {
+      // The same array when no flag moves: a new one would re-run the memo
+      // above, which reads `nodes`, and loop.
+      if (current.every((node) => node.data.changedSinceRun === (changedSinceRun.has(node.id) || undefined))) {
+        return current;
+      }
+      return current.map((node) => {
+        const flag = changedSinceRun.has(node.id) || undefined;
+        if (node.data.changedSinceRun === flag) return node;
+        return { ...node, data: { ...node.data, changedSinceRun: flag } };
+      });
+    });
+  }, [changedSinceRun, setNodes]);
+  const live = editorRun.live;
+
+  /* The run drawer's mode and height. Owned here, not by the drawer, because
+     the drawer has two mount points — a row of the canvas column when docked,
+     an overlay of the whole editor grid when expanded — and a component that
+     moves between them unmounts on the way. See `useRunDrawer`. Declared above
+     the key handlers because the escape chain below reads it. Opens docked when
+     the URL already pins a run — a deep link or "reveal the failed step" landed
+     here to show that run, not to hide it — and collapsed otherwise, for both
+     flow types, so a plain visit to the editor starts on the canvas rather than
+     the run history. */
+  const runDrawer = useRunDrawer(initialDrawerMode ?? (pinnedRunId ? 'docked' : 'collapsed'), {
+    // A crew's runs are conversations, read whole beside an inspector.
+    conversation: definition.flow_type === 'crew',
+  });
+  useEffect(() => {
+    onDrawerModeChange?.(runDrawer.mode);
+  }, [runDrawer.mode, onDrawerModeChange]);
+
+  /* Pinning a run after mount — pressing Run, stepping Newer/Older, picking a
+     row once the list is open — opens a folded drawer the same way
+     `jumpToFailure`/`showApproval` already do for a failure or a parked gate:
+     a fresh `?run=` is the reader asking to see that run, and a drawer that
+     stayed collapsed under it would answer with silence. Only the empty→set
+     edge fires, so stepping between two already-pinned runs (Newer/Older)
+     leaves a manually-collapsed drawer alone. */
+  const wasPinned = useRef(Boolean(pinnedRunId));
+  useEffect(() => {
+    if (pinnedRunId && !wasPinned.current && runDrawer.mode === 'collapsed') {
+      runDrawer.setMode('docked');
+    }
+    wasPinned.current = Boolean(pinnedRunId);
+  }, [pinnedRunId, runDrawer]);
+
+  /* The mount point full-editor overlays portal into — see
+     `EditorSidePanelProps.overlayHost`. State rather than a ref, because the
+     host has to be a *rendered* value and a ref's `.current` is still null on
+     the render that would pass it down. */
+  const [overlayHost, setOverlayHost] = useState<HTMLElement | null>(null);
+  /* Decision 7: the canvas pane, the box above the run drawer, as a rendered
+     value for the same reason — the Configure pills portal into it. */
+  const [canvasPane, setCanvasPane] = useState<HTMLDivElement | null>(null);
+  const wrapperRef = useCallback((element: HTMLDivElement | null) => {
+    wrapper.current = element;
+    setCanvasPane(element);
+  }, []);
+
+  /* Undo/redo keys are bound at the document while the canvas is mounted, not on
+     the wrapper div: a wrapper listener only fires once focus already sits on a
+     focusable descendant, so a palette-click-only session (focus stays on the
+     palette button, a sibling subtree) never reached it. `isEditableTarget`
+     still excludes text-input contexts (PillInput / CodeMirror own their undo). */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (isEditableTarget(event.target)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+      } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+        event.preventDefault();
+        redo();
+      } else if (key === '\\') {
+        /* The dock, the editor's other "give me the canvas back" key.
+           Deliberately the same chord VS Code and Slack use for their side
+           panels, so it is a keystroke people already have. */
+        event.preventDefault();
+        toggleDock();
+      } else if (key === '.') {
+        /* Focus mode. `.` rather than a letter because every letter with
+           a claim on "focus" is already taken by the browser. */
+        event.preventDefault();
+        onToggleFocusMode?.();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [undo, redo, toggleDock, onToggleFocusMode]);
+
+  /* The one Esc rule, and the canvas's three layers of it. The order itself
+     lives in `keyboard.ts` — this is only the list of what the canvas can
+     dismiss, which is the half a component is entitled to know.
+
+     Each handler is its own liveness test, so a press falls through a layer
+     that has nothing to show. That fall-through is the fix: `collapseOverlay`
+     has always reported whether it did anything, and the handler this replaces
+     threw the answer away and returned regardless — so `Esc` on a docked drawer
+     dismissed nothing at all, and the selection had no keyboard route out. */
+  useEscapeChain({
+    menu: () => {
+      if (!menuAt) return false;
+      setMenuAt(null);
+      return true;
+    },
+    'expanded-drawer': runDrawer.collapseOverlay,
+    /* With a run open, Escape goes back to the list — the same thing
+       `← Runs` does, and for the same reason it clears `?run=` rather than
+       navigating. Its own liveness test, like every layer here: a collapsed
+       drawer is showing no run detail, so the press falls through to the
+       selection instead of silently unpinning a run nobody can see. */
+    'run-detail': () => {
+      if (!RUN_HISTORY_ENABLED || !pinnedRunId || runDrawer.mode === 'collapsed') return false;
+      editorRun.clear();
+      return true;
+    },
+    selection: clearSelection,
+  });
+
+  /* Space arms panning — mirrored onto the wrapper as `data-pan-armed` purely
+     so CSS can show the `grab` cursor (index.css). React Flow does the panning
+     itself off `panActivationKeyCode`, but it exposes no "the key is down" state
+     to style from, and a pointer that never changes shape gives no hint the
+     mode exists. Cursor sequence: default → grab (space held) → grabbing
+     (dragging). `isEditableTarget` keeps a space typed into the inspector from
+     arming the canvas; the blur/visibility reset stops the class sticking when
+     the tab is switched away mid-hold. */
+  const [pickerOpen, setPickerOpen] = useState(false);
+  /* The crew's own catalogue. A separate flag rather than a mode on
+     `pickerOpen`, because the two dialogs answer different questions and only
+     one of them is ever reachable on a given canvas — `addPickerOpen` below is
+     the single "some catalogue is open" predicate every guard reads, so no
+     shortcut has to know which flow type it is on. */
+  const [memberPickerOpen, setMemberPickerOpen] = useState(false);
+  // The Add member dialog's New agent card asks for the agent's name and
+  // job in a dialog of its own, then adds the member based on it.
+  const [newMemberAgentOpen, setNewMemberAgentOpen] = useState(false);
+  /* What `flow_type` is allowed to decide (DoD 1): the *vocabulary* — which
+     catalogue the one add gesture opens. Never where a control sits. */
+  const isCrew = definition.flow_type === 'crew';
+  /* The step a `+` on a tile was pressed on, so the dialog appends after *that*
+     step rather than after whatever happened to be selected. Null for every
+     other route into the dialog, which keeps their behaviour unchanged. */
+  const [addAfterId, setAddAfterId] = useState<string | null>(null);
+  /* "Replace step…": the step the picker is choosing a stand-in for. Same
+     dialog as every other add, titled for the question it is asking. */
+  const [replaceId, setReplaceId] = useState<string | null>(null);
+  /* An output port's drag let go over empty canvas: the picker opens to
+     choose what it connects to (`drop-connect.ts`). */
+  const [portDropTarget, setPortDropTarget] = useState<PortDrop | null>(null);
+  /* Search text the picker opens with — ⌘K hands over a query that matched no
+     command rather than dead-ending on it. Cleared with the picker. */
+  const [pickerQuery, setPickerQuery] = useState<string | undefined>(undefined);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  /* Two pieces of canvas furniture ⌘K can toggle. Both live here rather than
+     inside their components so a command and a click are the same edit. */
+  const [showMiniMap, setShowMiniMap] = useState(true);
+  /* The connection a "+" was clicked on. Non-null puts the one picker into
+     insert mode rather than opening a second one — same surface, different
+     question. */
+  const [insertTarget, setInsertTarget] = useState<EdgeInsertTarget | null>(null);
+  /* One gesture, two vocabularies. Every standing route into "add
+     something" — the floating pill, `/`, ⌘K, the empty state — calls this and
+     the flow type decides which catalogue opens. Before it, the crew had no
+     standing route at all: `flow_type === 'pipeline'` gated the pill, commented
+     "a crew builds from its palette column, not from the catalogue", which was
+     the divergence written down. There is no palette column any more.
+     `pickerQuery` is shared because it is the same handover from ⌘K either way:
+     a word that matched no command. */
+  const openAddCatalogue = useCallback(
+    (query?: string) => {
+      setPickerQuery(query);
+      if (isCrew) setMemberPickerOpen(true);
+      else setPickerOpen(true);
+    },
+    [isCrew],
+  );
+  /* "Some catalogue is open", for the shortcut guards. They stand aside for one
+     rather than stacking a second search on top of the first, and none of them
+     needs to know which flow type it is on. */
+  const catalogueOpen =
+    pickerOpen ||
+    memberPickerOpen ||
+    insertTarget !== null ||
+    replaceId !== null ||
+    portDropTarget !== null;
+  /* "This step has more than one output — connect one to continue." Set by a
+     splice that could only wire its upstream half; cleared as soon as the step
+     has an outgoing connection, by any route. */
+  const [insertHint, setInsertHint] = useState<{
+    nodeId: string;
+    targetId: string;
+    name: string;
+  } | null>(null);
+  /* The pointer mode.: hand every visit, deliberately not persisted — see
+     `canvas-tool.ts` for why this is a mode at all rather than the old fixed
+     behaviour. */
+  const [tool, setTool] = useState<CanvasTool>(DEFAULT_CANVAS_TOOL);
+  /* Enter on a selected tile, or ⌘E, opens it in
+     the workbench drawer. A single click only selects, as before. */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!selectedId || panelOpen || event.repeat || event.altKey || event.shiftKey) return;
+      const modified = event.metaKey || event.ctrlKey;
+      const enter = event.key === 'Enter' && !modified;
+      const cmdE = modified && event.key.toLowerCase() === 'e';
+      if (!enter && !cmdE) return;
+      if (enter && isEditableTarget(event.target)) return;
+      event.preventDefault();
+      openNodePanel(selectedId);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedId, panelOpen, openNodePanel]);
+
+  const toolGestures = gesturesFor(tool);
+  /* V/E/H, sharing the space-hold listener's guard. These are plain unmodified
+     letters, so `isEditableTarget` is the *whole* safety mechanism — an `H`
+     typed into the inspector must not switch the canvas out from under it. */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (isEditableTarget(event.target)) return;
+      const next = toolForKeyCode(event.code);
+      if (!next) return;
+      setTool(next);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const [panArmed, setPanArmed] = useState(false);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat) return;
+      if (isEditableTarget(event.target)) return;
+      setPanArmed(true);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === 'Space') setPanArmed(false);
+    };
+    const disarm = () => setPanArmed(false);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', disarm);
+    document.addEventListener('visibilitychange', disarm);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', disarm);
+      document.removeEventListener('visibilitychange', disarm);
+    };
+  }, []);
+
+  /* Pin state → node badges. */
+  /* Build progress — tested, stale, untested,
+     failed — from this session's attempts and the run on screen. Its pill
+     ("N of M steps tested") is gone — it told nobody anything they acted on;
+     the publish preflight still reads `onlyDryRun` from here. */
+  const attemptsRevision = useAttemptsRevision();
+  const progress = useMemo(() => {
+    void attemptsRevision;
+    const steps = nodes
+      .filter((node) => node.data.manifest?.kind !== 'trigger' && node.type === 'tamtree')
+      .map((node) => ({
+        id: node.id,
+        attempts: flowId ? attemptsFor(flowId, node.id) : [],
+        runStatus: node.data.runStatus,
+        changed: Boolean(node.data.changedSinceRun),
+        sideEffecting: node.data.manifest
+          ? isSideEffecting(node.data.manifest, node.data.instance.params)
+          : false,
+      }));
+    return buildProgress(steps);
+  }, [nodes, flowId, attemptsRevision]);
+  useEffect(() => {
+    onBuildProgress?.(progress);
+  }, [progress, onBuildProgress]);
+  useEffect(() => {
+    setNodes((current) => {
+      if (current.every((node) => node.data.buildState === progress.states[node.id])) return current;
+      return current.map((node) =>
+        node.data.buildState === progress.states[node.id]
+          ? node
+          : { ...node, data: { ...node.data, buildState: progress.states[node.id] } },
+      );
+    });
+  }, [progress, setNodes]);
+
+  const { caseMocked, onTriggerDataChange } = useStepPins({
+    flowId,
+    nodes,
+    setNodes,
+    pinnedData,
+    setPinnedData,
+    pendingCommit,
+    frozen,
+    onMigratePins,
+  });
+
+  useTileStatus({ flowId, live, setNodes });
+
+  /* The pinned run's record, gate, trace and verdict, and the latest run (`use-pinned-run`). */
+  const {
+    latestRun,
+    latestRunId,
+    pinnedRun,
+    pinnedStatus,
+    pinnedInFlight,
+    runEvents,
+    pendingGate,
+    pinnedFailure,
+    ranOnVersion,
+  } = usePinnedRun({ flowId, pinnedRunId, live, isCrew, runDrawer, queryClient, editorRun, toast });
+
+  /* `selectedId` / `selectNodeById` are handed in rather than mirrored: there
+     is exactly one selection in this editor, and the tree reads and writes the
+     canvas's own. Owned here for the same reason `useRunDrawer` is — the
+     drawer unmounts when it moves between its two mount points. */
+  const canvasNodeIds = useMemo(() => definition.nodes.map((node) => node.id), [definition.nodes]);
+  /* The canvas's own ids and edges, not the definition's: these are the ids
+     `displayEdges` and the tiles are keyed by, and a graph keyed differently
+     from what reads it is a lookup that silently returns nothing. */
+  const runGraphEdges = useMemo(
+    () =>
+      edges.map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        sourceHandle: edge.sourceHandle,
+      })),
+    [edges],
+  );
+  /* The turn the crew pane has picked a step of, when it is not the
+     pinned run itself: the tiles then show that turn. Tied to the pinned run
+     it was picked under, so moving to another run drops it. */
+  const [crewFocus, setCrewFocus] = useState<(CrewFocus & { pinned: string }) | null>(null);
+  const focusedTurn =
+    crewFocus && crewFocus.pinned === pinnedRunId && crewFocus.runId !== pinnedRunId
+      ? crewFocus
+      : null;
+  /* A crew run records no step row for its lead or members, so their
+     tiles take their state from the run's status and its delegations. */
+  const crewFacts = useMemo(
+    () =>
+      !pinnedRunId
+        ? undefined
+        : focusedTurn
+          ? crewDefinitionStates(definition, focusedTurn.events, focusedTurn.status)
+          : crewDefinitionStates(definition, runEvents.data?.items, pinnedStatus),
+    [pinnedRunId, definition, runEvents.data, pinnedStatus, focusedTurn],
+  );
+  /* And the agent that did the picked step is lit, with the canvas's own
+     selection (which no longer opens a panel by itself). */
+  const onCrewFocus = useCallback(
+    (focus: CrewFocus) => {
+      if (!pinnedRunId) return;
+      setCrewFocus({ ...focus, pinned: pinnedRunId });
+      if (focus.agent === undefined) return;
+      const tile = crewTileId(definition, focus.agent);
+      if (tile && tile !== selectedId) selectAnyNode(tile);
+    },
+    [pinnedRunId, definition, selectAnyNode, selectedId],
+  );
+  const runTree = useRunTree({
+    runId: pinnedRunId,
+    live,
+    canvasNodeIds,
+    selectedId,
+    onSelectStep: selectNodeById,
+    runLabel: pinnedRunId ? `Run ${shortRunId(pinnedRunId)}` : 'Run',
+    /* Whether the run has ended, from the run *record* rather than rolled
+       up from its rows. A run killed mid-step leaves that step's row open
+       forever, so asking the rows would be asking the stuck row whether it is
+       stuck — see `settleRunningRows`. */
+    finished: !pinnedInFlight,
+    /* The pinned run's own status — the live stream's while there is one, the
+       record's otherwise. Without it a drawer opened cold on a parked run read
+       the tree's rollup, which says `running` for a run that is waiting. */
+    status: (pinnedStatus ?? undefined) as RunOverallStatus | undefined,
+    edges: runGraphEdges,
+    inFlight: pinnedInFlight,
+    /* Synthesise "never ran" rows only when the run executed the graph the
+       canvas is showing. `ranOnVersion` is the mismatch chip — set exactly
+       when the run went through a *published* version and the canvas is the
+       draft, which is the case where a synthesised row would describe a
+       workflow that never ran. */
+    versionMatches: Boolean(pinnedRunId) && ranOnVersion === undefined,
+    /* Which row is waiting rather than running. The engine's `running`
+       step row is right as persistence and wrong as a word: nothing is
+       executing at a gate. */
+    waitingStepId: pendingGate?.nodeId ?? null,
+    crewFacts,
+  });
+
+  /* What this run has cost so far. `runUsage` is `/runs/:id`'s own
+     arithmetic, extracted rather than reimplemented: the run row's rollup
+     is server truth but is only written in the terminal transition, so a run
+     still going sums the rows it has and switches to the authoritative total
+     when it lands. Both surfaces now answer this question the same way.
+
+     No new fetch: `pinnedRun` is the same `['run', id]` query, and the rows are
+     the ones the tree is already built from. */
+  const pinnedUsage = useMemo(
+    () => (pinnedRun.data ? runUsage(pinnedRun.data, runTree.steps) : null),
+    [pinnedRun.data, runTree.steps],
+  );
+
+  /* The vendor trace pages this workspace exports to.
+     `retry: false` because the common non-answer is a 404: most workspaces
+     never enabled export, and retrying that is noise.
+
+     **The one fetch in Bucket 2 that is gated on expanded mode**, and the only
+     one that buys nothing at docked scale: the links are rendered by the
+     `Run details` fold, which only expanded mode draws. Fetching them for a
+     drawer that will not show them would make a docked drawer pay for a
+     surface it never opens. */
+  const detailsVisible = Boolean(pinnedRunId) && isOverlayMode(runDrawer.mode);
+  const traceLinksQuery = useQuery({
+    queryKey: ['run-trace-links', pinnedRunId],
+    queryFn: () => runTraceLinks(pinnedRunId as string),
+    enabled: detailsVisible,
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  /* One derivation, one pass, feeding both the tiles and the edges
+     (`run-graph.ts` owns the rules). Two things changed here.
+
+     The rules moved out of `edge-run-state.ts` because deciding an edge is
+     `skipped` rather than `blocked` needs the whole graph, not two endpoints —
+     and because the tiles were inferring the same thing separately, which is
+     how the edges and the tiles came to disagree about one run.
+
+     The *input* moved too: from the live SSE stream to `runTree.canvasFacts`,
+     which is built from the run's own rows. That is what makes a reloaded
+     editor still colour its canvas — the stream only exists for a run this
+     session started, so before this, refreshing on a finished run left every
+     tile idle beneath a drawer that was showing the same run in full.
+
+     Both inputs now describe the *pinned* run and only it. In build mode
+     the facts are empty and nothing is in flight, so every tile comes back
+     `idle` and every edge neutral — paint is a claim about one execution, and
+     an unattributed claim is exactly the doubt this is here to remove.
+
+     The call itself lives in `useRunTree`, which is the one place that can
+     order it correctly: the run's rows are the facts, the facts decide the
+     graph, and the graph decides which steps to draw as never having run. Two
+     call sites would be two derivations of one rule — which is the disagreement
+      exist to prevent, so it is not repeated here. */
+  /* On the draft, a step changed since the run on screen — or downstream
+     of one — is not painted with that run's outcome, and neither is what flows
+     out of it: that outcome belongs to a configuration the draft no longer
+     has. Empty in view mode (the canvas *is* the run's definition) and in build
+     mode (no run), so this only ever trims the draft-with-a-run's-data case. */
+  /* Keyed on the ids, not the sets: both are rebuilt from `nodes` on every
+     node update, and a fresh identity here would re-derive `runGraphState`,
+     whose effect writes `nodes` — a loop (Maximum update depth). */
+  const invalidKey = [...new Set([...changedSinceRun, ...staleInputs])].sort().join('\u0000');
+  const invalidSinceRun = useMemo(
+    () => new Set(invalidKey ? invalidKey.split('\u0000') : []),
+    [invalidKey],
+  );
+  const runGraphState = useMemo(() => {
+    const graph = runTree.graph;
+    if (invalidSinceRun.size === 0) return graph;
+    return {
+      ...graph,
+      nodes: Object.fromEntries(
+        Object.entries(graph.nodes).filter(([nodeId]) => !invalidSinceRun.has(nodeId)),
+      ),
+      edges: Object.fromEntries(
+        Object.entries(graph.edges).filter(
+          ([edgeId]) => !invalidSinceRun.has(edges.find((edge) => edge.id === edgeId)?.source ?? ''),
+        ),
+      ),
+    };
+  }, [runTree.graph, invalidSinceRun, edges]);
+
+  /* The graph's verdict → the tile's border and badge. Its own effect rather
+     than folded into the live-status one above, because the two have different
+     lifetimes: that one is the SSE stream (present only during a run this
+     session started), this one is derived from the run's rows and is what a
+     reloaded editor has. Merging them would make the tile's drawn state depend
+     on a stream that may never arrive. */
+  useEffect(() => {
+    setNodes((current) => {
+      // The same array when no tile moves: a new one re-renders every reader
+      // of `nodes`, and some of those feed back into this graph.
+      if (current.every((node) => node.data.runState === (runGraphState.nodes[node.id] ?? 'idle'))) {
+        return current;
+      }
+      return current.map((node) => {
+        const runState = runGraphState.nodes[node.id] ?? 'idle';
+        return node.data.runState === runState
+          ? node
+          : { ...node, data: { ...node.data, runState } };
+      });
+    });
+  }, [runGraphState, setNodes]);
+
+  /* A live run's terminal transition (this session's `run` prop, from the SSE
+     reducer) invalidates the "latest run" read, so the pill picks up the run
+     that just finished instead of waiting out `staleTime`. Only fires on a
+     running → terminal edge, so mounting on an already-finished run doesn't
+     refetch what it just fetched. */
+  const prevRunStatus = useRef<RunProgress['status'] | undefined>(undefined);
+  useEffect(() => {
+    const status = run?.status;
+    if (prevRunStatus.current === 'running' && status && status !== 'running') {
+      void queryClient.invalidateQueries({ queryKey: ['runs', flowId, 'latest'] });
+    }
+    prevRunStatus.current = status;
+  }, [run?.status, queryClient, flowId]);
+
+  /* The pill follows the *pinned* run when there is one, and the flow's
+     latest only in build mode. It used to follow the latest run unconditionally
+     while the tile's border followed the drawer's — so one tile could carry run
+     A's border over run B's "ran 2m ago · 180ms", which is the same two-runs-on-
+     one-screen confusion at tile scale. Costs no extra request: pinned, this is
+     the very key `useRunTree` already fetched. */
+  const telemetryRunId = pinnedRunId ?? latestRunId;
+  const telemetrySteps = useQuery({
+    queryKey: ['run-steps', telemetryRunId],
+    queryFn: () => getRunSteps(telemetryRunId as string),
+    enabled: Boolean(telemetryRunId),
+    staleTime: 5 * 60_000,
+  });
+
+  /* Keyed off the run's own steps, not the canvas's node list — so this stays
+     in the same "derived from external data" shape as `lintByNode` below and
+     never needs `nodes` as a dependency (which would feed back into the
+     `setNodes` call right after it). A node absent from the run — added
+     since, or a skipped branch — simply has no entry, and `lastRunTelemetry`
+     already returns `null` for that case. */
+  const lastRunByNode = useMemo(() => {
+    const steps = telemetrySteps.data?.items;
+    if (!steps) return null;
+    const now = Date.now();
+    const byNode = new Map<string, ReturnType<typeof lastRunTelemetry>>();
+    for (const step of steps) {
+      if (!step.node_id || byNode.has(step.node_id)) continue;
+      byNode.set(step.node_id, lastRunTelemetry(steps, step.node_id, now));
+    }
+    return byNode;
+  }, [telemetrySteps.data]);
+
+  useEffect(() => {
+    if (!lastRunByNode) return;
+    setNodes((current) => {
+      let changed = false;
+      const next = current.map((node) => {
+        const lastRun = lastRunByNode.get(node.id) ?? null;
+        if (node.data.lastRun === lastRun) return node;
+        changed = true;
+        return { ...node, data: { ...node.data, lastRun } };
+      });
+      return changed ? next : current;
+    });
+  }, [lastRunByNode, setNodes]);
+
+  /* Crew and pipeline lint, mirrored from the server rules (`use-flow-lint`). */
+  const lintByNode = useFlowLint({ definition, nodes, edges, flowId, setNodes, onLintChange });
+
+  const portType = useCallback(
+    (nodeId: string, handle: string | null | undefined, side: 'inputs' | 'outputs') => {
+      /* A step inside an open frame is not in the parent's array, so it
+         has to be looked up in the projection. Without this every connection
+         inside a child was refused as *incompatible* — `portType` returned
+         undefined, `isValidConnection` read that as "no such port", and the
+         drag snapped back with no reason given. Found in a browser; the flags
+         were on and the handles were live, which is what made it look like a
+         gesture problem rather than a lookup one. */
+      const node =
+        nodes.find((candidate) => candidate.id === nodeId) ??
+        subflowNodesRef.current.find((candidate) => candidate.id === nodeId);
+      const name = handleName(handle, side === 'inputs' ? 'in-' : 'out-');
+      const spec = node?.data.manifest?.[side].find((port) => port.name === name);
+      return spec?.type as PortType | undefined;
+    },
+    [nodes],
+  );
+
+  const isValidConnection: IsValidConnection = useCallback(
+    (connection) => {
+      if (!connection.source || !connection.target) return false;
+      /* Both ends must belong to the same document. One comparison covers
+         all three illegal cases — parent→child, child→parent and child A→child
+         B — because `undefined === undefined` is the parent-to-parent case and
+         two different step ids are two different children.
+
+         Armed now, ahead of phase 6 turning `connectable` on: a cross-document
+         edge cannot be *drawn* today, and a rule that arrives in the same
+         change as the ability to break it is a rule nobody can test in
+         isolation. An edge between two flows has nowhere to be stored — the
+         parent's definition cannot name a step it does not contain — so
+         the way across is the sub-workflow step's own ports, which is exactly
+         what they are for. */
+      const sourceDoc = parseSubflowNodeId(connection.source)?.stepId;
+      const targetDoc = parseSubflowNodeId(connection.target)?.stepId;
+      if (sourceDoc !== targetDoc) return false;
+      const fromType = portType(connection.source, connection.sourceHandle, 'outputs');
+      const toType = portType(connection.target, connection.targetHandle, 'inputs');
+      if (!fromType || !toType) return false;
+      return arePortsCompatible(fromType, toType);
+    },
+    [portType],
+  );
+
+  /**
+   * Apply an edit to the child whose frame `stepId` names, and commit it.
+   *
+   * The front door every structural handler goes through: it resolves the step
+   * to its document, hands the editor the child's current draft, and stores
+   * whatever comes back. Returning the same definition means "nothing to do"
+   * and costs neither a dirty flag nor a history entry.
+   *
+   * The soft freeze is enforced here rather than at each caller. A
+   * composer turn hands back a whole parent definition, and a child edit landing
+   * mid-turn would sit between the pre-turn canvas and the turn's commit — which
+   * is exactly the single-⌘Z guarantee the freeze exists to protect. One gate
+   * means a seventh mutation path cannot forget it.
+   */
+  const editChildDoc = useCallback(
+    (stepId: string, edit: (child: FlowDefinition) => FlowDefinition): boolean => {
+      if (frozen) return false;
+      const held = frameOrigins.current.get(stepId);
+      if (!held) return false;
+      const doc = docRegistryRef.current.get(held.childId);
+      if (!doc) return false;
+      const next = edit(doc.definition);
+      if (next === doc.definition) return false;
+      setDocRegistry((registry) => withDocEdit(registry, held.childId, next));
+      /* Committed against the parent's last emitted draft: the snapshot is the
+         whole canvas, so a child's structural edit is one entry in the same
+         stack, in the order it happened. */
+      dispatchHistory({
+        type: 'commit',
+        snapshot: { ...docsSnapshot(docRegistryRef.current), [flowId]: latestDraft.current, [held.childId]: next },
+      });
+      return true;
+    },
+    [frozen, flowId],
+  );
+
+  /**
+   * The reason, delivered.
+   *
+   * React Flow has no "this connection was rejected" callback — `isValidConnection`
+   * returns a boolean and the drag simply snaps back — so the *why* has to ride
+   * on connect-end, where the handle the drag finished over is still known.
+   *
+   * The wording teaches the model rather than denying the action. An edge
+   * between two workflows has nowhere to live: the parent's definition cannot
+   * name a step it does not contain, and the child's cannot name one
+   * outside itself. The way across is the sub-workflow step's own input and
+   * output ports, which is exactly what they are for — and a user told that has
+   * a next move, where one told "not allowed" has none.
+   */
+  const onConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent, state: ConnectEndState) => {
+      if (state.isValid) return;
+      const from = state.fromHandle?.nodeId;
+      const to = state.toHandle?.nodeId;
+      if (from && !to) {
+        /* Let go over blank canvas: offer the picker, wired from that port
+           (canvas-replace-step item 4). Not on a crew canvas, whose tiles are
+           members, and not inside a frame, whose steps live in the child. */
+        if (frozen || isCrew || parseSubflowNodeId(from)) return;
+        const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
+        if (!pointer) return;
+        const point = screenToFlowPosition({ x: pointer.clientX, y: pointer.clientY });
+        const sourceManifest = nodes.find((node) => node.id === from)?.data.manifest;
+        const drop = portDrop(state, point, sourceManifest);
+        if (drop) setPortDropTarget(drop);
+        return;
+      }
+      if (!from || !to) return;
+      if (parseSubflowNodeId(from)?.stepId === parseSubflowNodeId(to)?.stepId) return;
+      toast(
+        'Steps in different workflows connect through the sub-workflow step’s own inputs and outputs.',
+        'error',
+      );
+    },
+    [toast, frozen, isCrew, nodes, screenToFlowPosition],
+  );
+
+  const onConnect = useCallback(
+    (connection: RFConnection) => {
+      if (frozen) return; // soft freeze
+      /* Inside a frame the edge belongs to the child, not to this canvas.
+         `isValidConnection` has already refused anything crossing documents, so
+         by here both endpoints are in the same one. */
+      const source = parseSubflowNodeId(connection.source);
+      const target = parseSubflowNodeId(connection.target);
+      if (source && target) {
+        editChildDoc(source.stepId, (child) =>
+          connectInChild(child, {
+            fromNode: source.childNodeId,
+            fromHandle: connection.sourceHandle,
+            toNode: target.childNodeId,
+            toHandle: connection.targetHandle,
+          }),
+        );
+        return;
+      }
+      const id = edgeId({
+        from_node: connection.source,
+        from_port: handleName(connection.sourceHandle, 'out-'),
+        to_node: connection.target,
+        to_port: handleName(connection.targetHandle, 'in-'),
+      });
+      // `type: 'data'` — same renderer as every edge from `flowToGraph`.
+      setEdges((current) => addEdge({ ...connection, id, type: 'data' }, current));
+      pendingCommit.current = true;
+    },
+    [setEdges, frozen, editChildDoc],
+  );
+
+  /**
+   * Re-aiming a connection you already drew.
+   *
+   * Until now an edge was final once released: `onConnect` existed and nothing
+   * answered for either of its ends, so React Flow drew no reconnect anchors at
+   * all and grabbing an arrow did nothing. Rewiring a step meant deleting the
+   * connection and drawing it again — two gestures and a moment where the graph
+   * says something nobody meant, on what is the single most common structural
+   * edit anyone makes to a workflow.
+   *
+   * Both ends move: drag the head onto another step's input, or the tail onto
+   * another output port. `isValidConnection` gates it exactly as it gates a
+   * fresh connection, so a reconnect cannot make a link the port types refuse.
+   * Dropped on empty canvas the edge snaps back — a connection is not deleted
+   * by letting go in the wrong place.
+   *
+   * The rule itself is in `edge-reconnect.ts` — pure over the edge array, so
+   * what the graph becomes can be tested without a canvas to drag on.
+   */
+  const onReconnect = useCallback(
+    (oldEdge: Edge, connection: RFConnection) => {
+      if (frozen) return; // soft freeze
+      const projected = parseSubflowEdgeId(oldEdge.id);
+      const source = parseSubflowNodeId(connection.source);
+      const target = parseSubflowNodeId(connection.target);
+      if (projected) {
+        /* Re-aiming an edge *out* of its own document is the same refusal a
+           fresh cross-document connection gets, and `isValidConnection`
+           gates a reconnect exactly as it gates a connect — so both endpoints
+           are already known to be in this child. The guard stays because the
+           edit would otherwise write a dangling node id into the child. */
+        if (source?.stepId !== projected.stepId || target?.stepId !== projected.stepId) return;
+        editChildDoc(projected.stepId, (child) =>
+          reconnectInChild(child, projected.childEdgeId, {
+            fromNode: source.childNodeId,
+            fromHandle: connection.sourceHandle,
+            toNode: target.childNodeId,
+            toHandle: connection.targetHandle,
+          }),
+        );
+        return;
+      }
+      setEdges((current) => reconnectEdges(current, oldEdge.id, connection));
+      pendingCommit.current = true;
+    },
+    [setEdges, frozen, editChildDoc],
+  );
+
+  const addNode = useCallback(
+    (manifest: NodeManifest, position: { x: number; y: number }) => {
+      if (frozen) return; // soft freeze
+      setNodes((current) => {
+        const existing = new Set(current.map((node) => node.id));
+        const instance = newNodeInstance(manifest, position, existing);
+        return [
+          // The new step takes the selection: it is the one you are about to
+          // configure, and a drop that left the previous selection intact sent
+          // your next inspector edit to the wrong node.
+          ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+          {
+            id: instance.id,
+            type: 'tamtree' as const,
+            position,
+            selected: true,
+            data: { instance, manifest, runStatus: 'idle' as const },
+          },
+        ];
+      });
+      pendingCommit.current = true;
+    },
+    [setNodes, frozen],
+  );
+
+  /* Add a step immediately after `anchor` and wire it up, as one undo entry.
+     Only `main`→`main` is connected: those are the ports that mean "and then",
+     and guessing at an If's `true`/`false` or an error output would wire the
+     flow wrongly while looking like it had helped. If either side has no main
+     port, the step still lands — unconnected and lint-flagged, which is the
+     honest outcome and exactly what a drag-drop produces.
+
+     The node id is minted here, before either updater runs — same shape as
+     `insertIntoEdge` below, for the same reason. Minting it *inside* the
+     `setNodes` updater (the previous shape) works fine standalone, but a
+     nested `setEdges` call inside that updater does not: under StrictMode's
+     double-invoked updaters, the second pass mints a fresh id off the same
+     `existingIds` while the first pass's edge — already queued — still points
+     at the id the first pass minted. Both `setEdges` calls are honoured, only
+     the second `setNodes` result is kept, so the edge is left pointing at a
+     node that no longer exists. One mint, two pure updaters, one commit. */
+  const appendAfter = useCallback(
+    (anchor: CanvasNode, manifest: NodeManifest) => {
+      const position = { x: anchor.position.x + NODE_SLOT_W, y: anchor.position.y };
+      const canChain =
+        (anchor.data.manifest?.outputs ?? []).some((port) => port.name === 'main') &&
+        manifest.inputs.some((port) => port.name === 'main');
+      const instance = newNodeInstance(manifest, position, new Set(nodes.map((node) => node.id)));
+      /* Laid out beside the anchor in *stored* space, so it has to be pushed
+         aside by whatever pushes the anchor aside — otherwise a `+` pressed
+         while a frame is open puts the new step beside where the anchor is
+         kept rather than beside where it is seen, which on a wide frame means
+         inside the frame. */
+      inheritMembership(frameMembers.current, anchor.id, instance.id);
+      setNodes((current) => [
+        ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+        {
+          id: instance.id,
+          type: 'tamtree' as const,
+          position,
+          // The new step is what you want to configure next.
+          selected: true,
+          data: { instance, manifest, runStatus: 'idle' as const },
+        },
+      ]);
+      if (canChain) {
+        const connection = {
+          from_node: anchor.id,
+          from_port: 'main',
+          to_node: instance.id,
+          to_port: 'main',
+        };
+        setEdges((current) => [
+          ...current,
+          {
+            id: edgeId(connection),
+            type: 'data' as const,
+            source: anchor.id,
+            sourceHandle: 'out-main',
+            target: instance.id,
+            targetHandle: 'in-main',
+          },
+        ]);
+      }
+      pendingCommit.current = true;
+    },
+    [nodes, setNodes, setEdges],
+  );
+
+  /* The picked step for a port dropped on empty canvas: placed where the drag
+     ended, connected from that port, one undo entry (`drop-connect.ts`). */
+  const dropStep = useCallback(
+    (drop: PortDrop, manifest: NodeManifest) => {
+      setPortDropTarget(null);
+      if (frozen) return; // soft freeze
+      const instance = newNodeInstance(manifest, drop.position, new Set(nodes.map((node) => node.id)));
+      inheritMembership(frameMembers.current, drop.source, instance.id);
+      setNodes((current) => [
+        ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
+        {
+          id: instance.id,
+          type: 'tamtree' as const,
+          position: drop.position,
+          selected: true,
+          data: { instance, manifest, runStatus: 'idle' as const },
+        },
+      ]);
+      if (!dropEligibility(manifest)) {
+        const edge = dropEdge(drop, instance.id);
+        setEdges((current) => [
+          ...current,
+          {
+            ...edge,
+            id: edgeId({
+              from_node: drop.source,
+              from_port: drop.sourcePort,
+              to_node: instance.id,
+              to_port: 'main',
+            }),
+            type: 'data' as const,
+          },
+        ]);
+      }
+      pendingCommit.current = true;
+    },
+    [frozen, nodes, setNodes, setEdges],
+  );
+
+  /* Splice a step into an existing connection, as **one** undo entry.
+     `edge-insert.ts` owns every decision; this owns the state.
+
+     The node id is minted here, before either updater runs, and passed to
+     both. `addNode` mints its id *inside* a `setNodes` updater and never gives
+     it back, which is fine when nothing else needs it — but the edges cannot
+     be built without it, and reading it back out of a state update is exactly
+     the race that would split the splice into two history entries (or wire the
+     second half to a stale id). One mint, two pure updaters, one commit.
+
+     Both `setNodes` and `setEdges` fire in the same event handler, so React
+     batches them into a single render and the effect that emits the draft sees
+     the finished graph — which is what makes the coalesced `pendingCommit`
+     produce exactly one snapshot. */
+  const insertIntoEdge = useCallback(
+    (target: EdgeInsertTarget, manifest: NodeManifest) => {
+      if (frozen) return; // soft freeze
+      const from = nodes.find((node) => node.id === target.source);
+      const to = nodes.find((node) => node.id === target.target);
+      if (!from || !to) return;
+      const ports = insertPorts(manifest);
+      if (!ports.in) return; // the picker disables these; belt and braces
+
+      const { position, shift } = insertLayout(from.position, to.position);
+      const instance = newNodeInstance(manifest, position, new Set(nodes.map((node) => node.id)));
+      /* A tight pair has no room for a third tile, so the downstream half of
+         the flow slides right. `stopAt` the source so a loop back to it moves
+         nothing. */
+      const moving =
+        shift > 0 ? downstreamOf(target.target, edges, new Set([target.source])) : new Set<string>();
+
+      setNodes((current) => [
+        ...current.map((node) => ({
+          ...node,
+          ...(node.selected ? { selected: false } : {}),
+          ...(moving.has(node.id)
+            ? { position: { x: node.position.x + shift, y: node.position.y } }
+            : {}),
+        })),
+        {
+          id: instance.id,
+          type: 'tamtree' as const,
+          position,
+          // The step you just inserted is the one you configure next.
+          selected: true,
+          data: { instance, manifest, runStatus: 'idle' as const, entering: true },
+        },
+      ]);
+      setEdges((current) => spliceEdges(current, target, instance.id, ports));
+      pendingCommit.current = true;
+
+      /* No `main` output — an If, a Switch, an Approval. The old connection is
+         gone and we refuse to guess which branch replaces it, so say so:
+         a silently orphaned step is the failure mode this prompt exists to
+         prevent. */
+      setInsertHint(
+        ports.out
+          ? null
+          : { nodeId: instance.id, targetId: target.target, name: manifest.display_name },
+      );
+    },
+    [frozen, nodes, edges, setNodes, setEdges],
+  );
+
+  /* Pan to a step and select it — ⌘K's "go to step". The framing is the Focus
+     control's, so the button, the command and the framing the panel does on
+     open are one behaviour with three doors. */
+  const jumpToNode = useCallback(
+    (nodeId: string) => {
+      /* `openNodePanel`, not a bare select: "go to step" is a request to work on
+         that step, and the framing below is written on the assumption that the
+         panel opens (`lastMove.current.open`). A plain selection used to open it
+         as a side effect; now nothing does but this call. */
+      openNodePanel(nodeId);
+      /* Claim the panel's own framing for this selection before it can happen —
+         two pans for one command is one too many — but capture the viewport it
+         would have captured, so closing the panel still returns to the canvas
+         this command jumped away from. `fitView` is right here where it is
+         wrong above: nothing is resizing, so the width it measures is the
+         width it gets. */
+      beforePanel.current ??= getViewport();
+      lastMove.current = { id: nodeId, open: true };
+      void fitView({ nodes: [{ id: nodeId }], ...FOCUS_VIEW_OPTIONS });
+    },
+    [openNodePanel, fitView, getViewport],
+  );
+
+  /* Follow run.
+
+     The state is here rather than in `CanvasFurniture` for one reason: turning
+     it *off* is the important half, and only the canvas hears the gesture that
+     does it. React Flow reports a user pan or zoom through `onMoveStart` with
+     the source event attached, and its own programmatic transitions — every
+     `fitView` in this file, including the one following does — report `null`.
+     That is the whole test: a canvas that yanks itself back under the cursor is
+     worse than one that never moved, and the moment someone drags the graph
+     they have said where they want to be looking. */
+  const [followRun, setFollowRun] = useState(true);
+
+  /* The step to keep framed: the graph's verdict, not the stream's, so it is
+     the same "running" the tile is drawing. At most one step runs at a time
+     today; if that ever stops being true, following the first is still a
+     defensible answer and following none is not. */
+  const runningId = useMemo(
+    () => canvasNodeIds.find((id) => runGraphState.nodes[id] === 'running') ?? null,
+    [canvasNodeIds, runGraphState],
+  );
+
+  /* …but only while a run is in flight. Panning around a canvas is what
+     building one *is*, and a rule that switched follow off on any pan would
+     leave it off for the run you press Run for ten minutes later, silently,
+     having never once moved the viewport on you.
+
+     In flight, not "a step is running this instant": a run spends real time
+     between steps — waiting on a timer, on a queue, on an approval — and a pan
+     in one of those gaps means exactly what a pan mid-step means. Tying it to
+     the frontier would make the rule fire or not depending on where the run
+     happened to be when the hand moved. */
+  const runInFlight = pinnedInFlight;
+  const inFlightRef = useRef(runInFlight);
+  inFlightRef.current = runInFlight;
+  const onMoveStart = useCallback<OnMoveStart>((event) => {
+    if (event && inFlightRef.current) setFollowRun(false);
+  }, []);
+
+  /*  — ⚑. The drawer answers "what failed" and the canvas answers "where",
+     so this fires both: the tree focuses the row that actually threw (which may
+     be inside a sub-flow, where the canvas has nothing to select) and the canvas
+     pans to the outermost tile standing in for it. A collapsed drawer opens on
+     the way — jumping to a failure and hiding the one surface that can describe
+     it would answer half the question. */
+  const jumpToFailure = useCallback(() => {
+    const stepId = runTree.revealFailure();
+    if (runDrawer.mode === 'collapsed') runDrawer.setMode('docked');
+    if (stepId) jumpToNode(stepId);
+  }, [runTree, runDrawer, jumpToNode]);
+
+  /* Bucket 4's loop-ramp hint: how many items the step that threw was working
+     through, read off that node's own error bag — the run record says which
+     node failed, never how much it was carrying. A run from before the field
+     has none, which must read as "no hint" rather than as "zero items", so the
+     guard is `Number.isFinite` on a value that is `NaN` when absent. */
+  const itemsLostToFailure = useMemo(() => {
+    const count = Number(runTree.failure?.error?.input_items);
+    return Number.isFinite(count) ? count : undefined;
+  }, [runTree.failure]);
+
+  /* The parked run's two moves.
+
+     `showApproval` is what the header button does: open the drawer if it is
+     folded away and put the keyboard on the banner, so the decision is one
+     click and no hunting. It is a jump-to, never a second copy of the control —
+     there is exactly one thing on this screen that can approve or reject.
+
+     `focusGateStep` is the banner's own "show me the step": selecting the tile
+     is enough for both surfaces, because the tree already follows the canvas
+     selection (`useRunTree`'s effect). The gate's node is always a top-level
+     node of the open flow — the engine refuses to park inside a sub-flow or a
+     loop body — so this mapping never misses. */
+  const approvalRef = useRef<HTMLDivElement | null>(null);
+  const showApproval = useCallback(() => {
+    if (runDrawer.mode === 'collapsed') runDrawer.setMode('docked');
+    requestAnimationFrame(() => approvalRef.current?.focus());
+  }, [runDrawer]);
+  const focusGateStep = useCallback(() => {
+    if (pendingGate) jumpToNode(pendingGate.nodeId);
+  }, [pendingGate, jumpToNode]);
+
+  /* Answering a gate moves three things at once: the run's status, its rows
+     (the downstream steps start existing) and the trace frame the banner is
+     read from. The tree is driven by the second. */
+  const onGateAnswered = useCallback(() => {
+    if (!pinnedRunId) return;
+    void queryClient.invalidateQueries({ queryKey: ['run', pinnedRunId] });
+    void queryClient.invalidateQueries({ queryKey: ['run-steps', pinnedRunId] });
+    void queryClient.invalidateQueries({ queryKey: ['run-events', pinnedRunId] });
+  }, [queryClient, pinnedRunId]);
+
+  /* ⌘K's command list and the canvas's own shortcuts (⌘K, `/`, ⌘⇧F): `use-canvas-commands`. */
+  const commands = useCanvasCommands({
+    isCrew,
+    openAddCatalogue,
+    onTestRun,
+    runPending,
+    showMiniMap,
+    setShowMiniMap,
+    dockOpen,
+    toggleDock,
+    focusMode,
+    onToggleFocusMode,
+    nodes,
+    fitView,
+    jumpToNode,
+    catalogueOpen,
+    paletteOpen,
+    setPaletteOpen,
+    frozen,
+    runDrawer,
+  });
+
+  /* The prompt has done its job the moment the step is wired to anything, and
+     it must not outlive the step itself (undo of the splice). Watching the
+     graph rather than the click means it clears however the connection was
+     made — dragged by hand, undone, or replaced by the composer. */
+  useEffect(() => {
+    if (!insertHint) return;
+    const gone = !nodes.some((node) => node.id === insertHint.nodeId);
+    if (gone || edges.some((edge) => edge.source === insertHint.nodeId)) setInsertHint(null);
+  }, [nodes, edges, insertHint]);
+
+  /* Click-to-add: **append after the selection**. Building a flow is a
+     sequence of "and then…", so a click on a library tile means "next" far
+     more often than it means "somewhere on the canvas, unattached". Placing it
+     one slot to the right of the selected step and wiring main→main saves the
+     drag that otherwise follows every single add.
+
+     With nothing selected there is no "after", so it falls back to a small
+     grid near the canvas centre. The grid step is `NODE_SLOT_W`, not the tile
+     width: the label pill below a tile is wider than the tile, and two names
+     running together is what actually makes a canvas unreadable. (The previous
+     26px diagonal stagger was smaller than a tile — untidy with the 190px
+     card, and at 72px the second tile covered enough of the first that
+     clicking it selected the wrong node.) */
+
+  /* The tile's trailing `+`: append after the step it belongs to, whatever is
+     selected. `appendAfter` already does the placement and the main→main wire;
+     this only supplies a different anchor. */
+
+  /* The expand-time reflow's two halves (`subflow-reflow.ts`), both refs for the
+     same reason `frameOrigins` is one: they are inputs to a derivation, never
+     something the UI reads directly, and making either state would re-render the
+     canvas on the very render that filled it in.
+
+     `frameMembers` is which nodes each open frame pushes aside, pinned when the
+     frame expands. `reflowOffsets` is the shift that falls out of it, republished
+     every render so the change handler below can invert it without taking the
+     offsets as a dependency — it must not be rebuilt on every frame of a drag. */
+  const frameMembers = useRef(new Map<string, ReflowMembership>());
+  const reflowOffsets = useRef<ReadonlyMap<string, ReflowPoint>>(new Map());
+
+  /* Divert React Flow node changes: real-node changes flow to `useNodesState`,
+     while a synthetic member node's measured dimensions are captured into the
+     side map (member-dims.ts) and every other synthetic change is dropped (the
+     member node isn't in `nodes` state, so applying it there would be a no-op;
+     position/selection are owned elsewhere). This is what keeps member nodes
+     visible — see the memberDims comment above. */
+  const handleNodesChange = useCallback(
+    (changes: Parameters<typeof onNodesChange>[0]) => {
+      const {
+        realChanges,
+        memberDims: measured,
+        projectedSelection,
+        memberMoves,
+        subflowChanges,
+      } = partitionCanvasChanges(changes);
+      /* A child's steps are edited in place now, so their changes land in that
+         child's own document rather than on the floor.
+
+         **A drag in flight does not go to the registry.** Writing every
+         intermediate position there rebuilds the whole projection on every
+         mouse move, which hands React Flow a fresh object for all forty of a
+         child's nodes mid-gesture and resets its drag baseline underneath the
+         cursor — measured in a browser, where a 900-unit drag delivered 36.
+         So an in-flight position goes to a cheap side map applied at display
+         time, exactly as `memberDims` does for measured dimensions, and the
+         document is written once when the drag stops. That is also the commit
+         granularity the parent's own drags use: one history entry per drag. */
+      const settled = new Map<string, typeof changes>();
+      let live: Record<string, { x: number; y: number }> | null = null;
+      for (const [stepId, forStep] of subflowChanges) {
+        const keep: typeof changes = [];
+        for (const change of forStep) {
+          if (change.type === 'position' && change.dragging && change.position) {
+            live ??= {};
+            live[subflowNodeId(stepId, change.id)] = change.position;
+            continue;
+          }
+          keep.push(change);
+        }
+        if (keep.length > 0) settled.set(stepId, keep);
+      }
+      if (live) setLiveChildPositions((current) => ({ ...current, ...live }));
+
+      if (settled.size > 0) {
+        /* One registry update for the whole batch: React Flow emits a change
+           per node, and a drag of three steps must not be three renders. */
+        setDocRegistry((registry) => {
+          let next = registry;
+          for (const [stepId, forStep] of settled) {
+            const held = frameOrigins.current.get(stepId);
+            if (!held) continue; // no open frame — nothing to convert against
+            const doc = next.get(held.childId);
+            if (!doc) continue;
+            const edited = applyChildChanges(doc.definition, forStep, held.origin);
+            if (edited !== doc.definition) next = withDocEdit(next, held.childId, edited);
+          }
+          return next;
+        });
+        /* The settled positions are in the document now, so the overlay must go
+           — leaving it would pin the node to where the drag ended even after an
+           undo moved the document back. */
+        setLiveChildPositions((current) => {
+          if (Object.keys(current).length === 0) return current;
+          const next = { ...current };
+          let dropped = false;
+          for (const [stepId, forStep] of settled) {
+            for (const change of forStep) {
+              const id = 'id' in change ? subflowNodeId(stepId, change.id) : null;
+              if (id && id in next) {
+                delete next[id];
+                dropped = true;
+              }
+            }
+          }
+          return dropped ? next : current;
+        });
+      }
+      if (Object.keys(measured).length > 0) {
+        setMemberDims((prev) => mergeMemberDims(prev, measured));
+      }
+      /* A dragged member goes to the crew layout, which is where its
+         position lives. Every frame moves the state so the tile follows the
+         cursor; only the frame that ends the gesture (`dragging === false`) is
+         written to storage — the same one-gesture/one-commit granularity a
+         child's drag uses above. Without a lead there is nothing to measure the
+         offset from, and there is also no member on screen to have dragged. */
+      const lead = crewLeadRef.current;
+      if (lead && memberMoves.length > 0) {
+        for (const move of memberMoves) {
+          placeMember(move.id, lead.data.instance.position, move.position, !move.dragging);
+        }
+      }
+      /* Owning projected selection here is what lets a member or a child's step
+         be selected at all: their `selected` flags are stamped from `selectedId`
+         / `selectedIds` below, so if these changes were dropped the flags could
+         never turn true and `onSelectionChange` — which reads them back — could
+         never fire.
+
+         **Folded over the current selection, not assigned from the last change.**
+         React Flow reports a plain click as a batch — `select:false` on what was
+         selected, `select:true` on what now is — and a fold is the only shape
+         that honours both halves. Assigning from the last change alone kept the
+         deselected node in `selectedIds`, which stamped it selected again on the
+         next render: inside a frame, clicking through a child's steps piled them
+         up instead of moving between them, and clicking the empty pane let go of
+         nothing. */
+      if (projectedSelection.length > 0) {
+        setSelectedIds((current) => {
+          const next = current.filter(
+            (id) => !projectedSelection.some((change) => change.id === id),
+          );
+          for (const change of projectedSelection) if (change.selected) next.push(change.id);
+          /* Same array when nothing moved, so a re-click on the step already
+             selected does not re-render the whole canvas. */
+          return next.length === current.length && next.every((id, i) => id === current[i])
+            ? current
+            : next;
+        });
+        setSelectedId((current) => {
+          let next = current;
+          for (const change of projectedSelection) {
+            if (change.selected) next = change.id;
+            else if (next === change.id) next = null;
+          }
+          return next;
+        });
+      }
+      /* Undo the reflow before anything is stored. React Flow reports the
+         position it drew — stored + offset — and writing that back would move
+         the node for real, invisibly, only showing up as a jump once the frame
+         collapsed. The exact inverse of what `displayNodes` applied, which is
+         why both live in `subflow-reflow.ts` side by side. */
+      if (realChanges.length > 0) {
+        const offsets = reflowOffsets.current;
+        onNodesChange(
+          offsets.size === 0
+            ? realChanges
+            : realChanges.map((change) => {
+                if (change.type !== 'position' || !change.position) return change;
+                const offset = offsetOf(offsets, change.id);
+                if (offset.x === 0 && offset.y === 0) return change;
+                return { ...change, position: toStored(change.position, offset) };
+              }),
+        );
+      }
+    },
+    [onNodesChange, placeMember],
+  );
+
+  /* Track selection for the inspector; React Flow reports the full selection,
+     we edit one node at a time so take the first. The whole set is kept
+     alongside it for — "Move into a loop" acts on a run of steps, and it
+     is the only thing on this canvas that reads more than one selected node. */
+  const onSelectionChange = useCallback(({ nodes: sel }: { nodes: { id: string }[] }) => {
+    setSelectedId(sel[0]?.id ?? null);
+    setSelectedIds(sel.map((node) => node.id));
+  }, []);
+
+  /* Which child-flow steps are expanded into a frame. Component state,
+     deliberately outside the history reducer — expanding is a way of looking at
+     a flow, not a change to it, so it never enters the undo stack, never sets
+     `pendingCommit`, and survives an undo that would otherwise close it. */
+  const [expandedSteps, setExpandedSteps] = useState<ReadonlySet<string>>(() =>
+    readExpandedSteps(flowId),
+  );
+  useEffect(() => {
+    writeExpandedSteps(flowId, expandedSteps);
+  }, [flowId, expandedSteps]);
+  /* Read by `toggleExpanded`, which must not take `expandedSteps` as a
+     dependency: it is handed to every tile through `canvasActions`, and
+     re-creating it on each expand would re-render the whole canvas mid-motion. */
+  const expandedStepsRef = useRef(expandedSteps);
+  expandedStepsRef.current = expandedSteps;
+
+  /* The step whose frame we still owe a `fitView`. A frame is often much wider
+     than the tile it replaces, so without this its header — the collapse and
+     edit controls, the only way back out — can open past the edge of the
+     viewport. Set on expand, cleared once the frame exists and has been
+     framed. */
+  const pendingFit = useRef<string | null>(null);
+
+  /* The child coordinate pinned to each open frame's top-left, for as long as
+     that frame is open (`subflow-projection.ts` explains why it cannot be
+     derived per render once the contents are draggable). Captured lazily rather
+     than in `toggleExpanded`, because at the moment a step expands its child has
+     not been fetched yet — there is nothing to take a minimum of. The first
+     projection captures it; every projection after that is handed it back.
+
+     A ref, not state: it is an input to the projection, never something the UI
+     reads, and making it state would re-render the canvas on the very render
+     that filled it in. The child id rides along so that repointing a step at a
+     different flow while it is open recaptures instead of framing the new child
+     against the old one's origin. */
+  const frameOrigins = useRef(new Map<string, { childId: string; origin: FrameOrigin }>());
+
+  /* A frame opening or closing moves a lot of canvas at once: the step becomes
+     a box several hundred pixels across, and every neighbour after it steps
+     aside (`subflow-reflow.ts`). Done as a jump cut it is genuinely hard to
+     read — the eye has nothing to follow, and the step you pressed is not
+     obviously the one that grew.
+
+     So the nodes get a transition, but only for as long as the change takes to
+     settle. Standing on it would put a 350ms lag on every drag, which is the
+     exact complaint `transition-[width]` is suppressed for while the inspector
+     grip is held. The window is opened here and shut by the timer below; the
+     CSS hangs off `data-settling` on the wrapper. */
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (settleTimer.current !== null) clearTimeout(settleTimer.current);
+    },
+    [],
+  );
+  const settleReflow = useCallback(() => {
+    if (settleTimer.current !== null) clearTimeout(settleTimer.current);
+    setSettling(true);
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = null;
+      setSettling(false);
+    }, REFLOW_SETTLE_MS);
+  }, []);
+
+  /* Frames that are shutting but not yet shut.
+     Expanding and collapsing were not the same movement, and collapsing was the
+     harsher one for a reason no amount of easing would fix: the step left
+     `expandedSteps` in a single frame, so React Flow re-typed it to a tile,
+     dropped its explicit width and height, and unmounted every projected child
+     at once. **An unmount cannot be transitioned.** Only the neighbours sliding
+     back was animated, which is exactly the half that made it read as a snap.
+     So a collapse now shrinks first and unmounts after: for the length of the
+     motion the frame is still a frame, sized down to a tile, with its contents
+     fading; the swap happens at the end, between two boxes of the same size. */
+  const [collapsing, setCollapsing] = useState<ReadonlySet<string>>(EMPTY_IDS);
+  const closeTimers = useRef(new Map<string, number>());
+  useEffect(
+    () => () => {
+      for (const timer of closeTimers.current.values()) clearTimeout(timer);
+      closeTimers.current.clear();
+    },
+    [],
+  );
+
+  const toggleExpanded = useCallback(
+    (stepId: string) => {
+      settleReflow();
+      const pending = closeTimers.current.get(stepId);
+      if (pending !== undefined) {
+        // Re-expanded mid-collapse: call the shutter off and stay open.
+        clearTimeout(pending);
+        closeTimers.current.delete(stepId);
+        setCollapsing((current) => {
+          const next = new Set(current);
+          next.delete(stepId);
+          return next;
+        });
+        return;
+      }
+
+      if (!expandedStepsRef.current.has(stepId)) {
+        pendingFit.current = stepId;
+        setExpandedSteps((current) => new Set(current).add(stepId));
+        return;
+      }
+
+      pendingFit.current = null;
+      setCollapsing((current) => new Set(current).add(stepId));
+      closeTimers.current.set(
+        stepId,
+        window.setTimeout(() => {
+          closeTimers.current.delete(stepId);
+          setCollapsing((current) => {
+            const next = new Set(current);
+            next.delete(stepId);
+            return next;
+          });
+          setExpandedSteps((current) => {
+            const next = new Set(current);
+            next.delete(stepId);
+            return next;
+          });
+          /* Collapsing forgets the origin, so re-expanding frames the child
+             against where it sits *now*. Without this a child laid out somewhere
+             new would keep framing loosely against a position it left. */
+          frameOrigins.current.delete(stepId);
+        }, COLLAPSE_HOLD_MS),
+      );
+    },
+    [settleReflow],
+  );
+
+  /* The flows already open above this one, so a child that reaches back to any
+     of them is refused rather than recursing. The flow being expanded counts:
+     a step that runs its own flow is the shortest cycle there is. */
+  const ancestors = useMemo(
+    () => new Set([flowId, ...(trail ?? []).map((step) => step.flowId)]),
+    [flowId, trail],
+  );
+
+  /* One query per expanded child, on the *same* key the editor uses — so
+     expanding warms the cache that drilling in then reads, and the child
+     editor paints from it without a spinner. */
+  const expandedChildren = useMemo(
+    () =>
+      nodes
+        .filter((node) => expandedSteps.has(node.id) && isChildFlowStep(node.data.instance.type))
+        .map((node) => ({
+          stepId: node.id,
+          childId: childFlowId(node.data.instance.type, node.data.instance.params),
+        }))
+        .filter((entry): entry is { stepId: string; childId: string } => Boolean(entry.childId)),
+    [nodes, expandedSteps],
+  );
+
+  /* `combine` rather than the raw result array, and this is load-bearing:
+     `useQueries` hands back a fresh array of fresh result objects on every
+     render, so a memo depending on it never settles — the projection would be
+     rebuilt each pass, every node would get a new identity, and React Flow
+     would re-render forever. Combining down to just the data lets React
+     Query's structural sharing keep the reference stable while nothing has
+     actually changed. */
+  const childFlows = useQueries({
+    queries: expandedChildren.map((entry) => ({
+      queryKey: ['flow', entry.childId],
+      queryFn: () => getFlow(entry.childId),
+      /* An open frame keeps up with who holds the child's edit lock — the
+         renewal cadence. The registry keeps this canvas's draft regardless. */
+      refetchInterval: 20_000,
+    })),
+    combine: (results) => results.map((result) => result.data),
+  });
+
+  /* The projected child nodes, mirrored for the callbacks defined above the
+     projection itself — `portType` is the one that needs them, and threading
+     the memo up there would mean moving half this component. */
+  const subflowNodesRef = useRef<CanvasNode[]>([]);
+
+  /* Where a child's step is *right now*, while it is being dragged. The
+     document is the source of truth and this is a lens over it for the length
+     of one gesture — the same shape `memberDims` uses, and for the same reason:
+     a value React Flow produces per frame that must not rebuild the projection
+     to be seen. Empty except during a drag. */
+  const [liveChildPositions, setLiveChildPositions] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
+  const docSources = useMemo(
+    () => [
+      { flowId, definition, open: true },
+      ...expandedChildren.map((entry, index) => {
+        const lock = childFlows[index]?.edit_lock;
+        return {
+          flowId: entry.childId,
+          definition: childFlows[index]?.definition,
+          open: true,
+          /* Someone else's live lock: this frame is theirs to edit for now. */
+          lockedBy:
+            lock && !lock.held && !lock.stale && lock.holder ? lock.holder.name || 'Someone' : null,
+        };
+      }),
+    ],
+    [flowId, definition, expandedChildren, childFlows],
+  );
+  useEffect(() => {
+    /* `buildRegistry` returns the *previous* registry unchanged when nothing
+       moved, so this settles immediately rather than looping: React bails out
+       of a state update that returns the same reference. That property is the
+       reason the registry is built by a pure function rather than assembled
+       here. */
+    setDocRegistry((previous) => buildRegistry(docSources, previous));
+  }, [docSources]);
+
+  /* The outbound half: whatever the server does not have yet, reported up to
+     the page that can save it. The parent is excluded — its draft travels the
+     ordinary `onDefinitionChange` channel and always has.
+
+     Fired from an effect on the registry rather than at each edit site, so the
+     six mutation paths that can dirty a child do not each have to remember to
+     announce it. */
+  /* Names, remembered rather than looked up: a dirty child survives its frame
+     collapsing, and once collapsed its query is gone. A refusal still has to be
+     able to say which flow it was about. */
+  const childNames = useRef(new Map<string, string>());
+  for (const child of childFlows) {
+    if (child?.id && child.name) childNames.current.set(child.id, child.name);
+  }
+  useEffect(() => {
+    if (!onChildDraftsChange) return;
+    onChildDraftsChange(
+      dirtyDocs(docRegistry)
+        .filter((doc) => doc.flowId !== flowId)
+        .map((doc) => ({
+          flowId: doc.flowId,
+          name: childNames.current.get(doc.flowId) ?? 'this sub-workflow',
+          definition: doc.definition,
+        })),
+    );
+  }, [docRegistry, flowId, onChildDraftsChange]);
+
+  /* And the inbound half: the page reports which children actually reached the
+     server, and their dirty flags clear. Only those — a partial failure has to
+     leave the rest marked, or the author is told work is safe that is not. */
+  const lastSavedChildren = useRef(savedChildren?.nonce ?? 0);
+  useEffect(() => {
+    if (!savedChildren || savedChildren.nonce === lastSavedChildren.current) return;
+    lastSavedChildren.current = savedChildren.nonce;
+    setDocRegistry((registry) => markSaved(registry, savedChildren.ids));
+  }, [savedChildren]);
+
+  /** A child's live draft — the registry's copy, which carries edits made in
+   *  this canvas, falling back to what the query returned while the registry is
+   *  still catching up on the first render after a child loads. */
+  const childDraft = useCallback(
+    (childId: string, fetched: FlowDefinition | null | undefined) =>
+      docRegistry.get(childId)?.definition ?? fetched ?? null,
+    [docRegistry],
+  );
+
+  /* The projection, and what each frame's header should say. Refusals are kept
+     rather than dropped: a step that cannot expand has to say why, or the
+     affordance just looks broken. */
+  const subflowGraph = useMemo(() => {
+    const frames = new Map<string, SubflowFrame>();
+    const projected: DisplayNode[] = [];
+    const projectedEdges: Edge[] = [];
+
+    expandedChildren.forEach((entry, index) => {
+      const child = childFlows[index];
+      if (!child) return; // still loading, or a child that is gone
+      /* The registry's draft, not the fetched one: edits made inside this frame
+         live in the registry, and projecting the server's copy would paint them
+         away on the next render. */
+      const draft = childDraft(entry.childId, child.definition);
+      if (!draft) return;
+      /* Set-if-absent, and idempotent: computing the same minimum twice gives
+         the same answer, so a StrictMode double render is harmless. */
+      const held = frameOrigins.current.get(entry.stepId);
+      const origin =
+        held && held.childId === entry.childId
+          ? held.origin
+          : frameOriginFor(draft);
+      frameOrigins.current.set(entry.stepId, { childId: entry.childId, origin });
+
+      const projection = projectSubflow({
+        stepId: entry.stepId,
+        childFlowId: entry.childId,
+        child: draft,
+        manifests,
+        ancestors,
+        origin,
+      });
+      if (projection.kind === 'refused') {
+        frames.set(entry.stepId, projection);
+        return;
+      }
+      frames.set(entry.stepId, {
+        kind: 'expanded',
+        width: projection.width,
+        height: projection.height,
+        childFlowId: entry.childId,
+        childName: child.name,
+        steps: draft.nodes?.length ?? 0,
+        /* The preview is the child's draft; a run would use its published
+           version. Worth saying out loud on the frame. */
+        unpublishedChanges: child.published_version === 0,
+        /* Edited here and not yet sent to the server. Distinct from
+           `unpublishedChanges`, which is about the *server's* draft being ahead
+           of its published version — this one is about the browser being ahead
+           of the server. */
+        dirty: docRegistry.get(entry.childId)?.dirty ?? false,
+        lockedBy: docRegistry.get(entry.childId)?.lockedBy ?? null,
+      });
+      projected.push(...(projection.nodes as DisplayNode[]));
+      projectedEdges.push(...projection.edges);
+    });
+
+    subflowNodesRef.current = projected as CanvasNode[];
+    return { frames, nodes: projected, edges: projectedEdges };
+  }, [expandedChildren, childFlows, childDraft, docRegistry, manifests, ancestors]);
+
+  /**
+   * The display-only shift each of the parent's nodes carries so that an open
+   * frame has room to be open (`subflow-reflow.ts`).
+   *
+   * Membership is captured here, set-if-absent, exactly as `subflowGraph`
+   * captures each frame's origin and for the same reason — this is the render on
+   * which the frame first exists, so `nodes` still holds the layout as it was
+   * before anything made way. Entries for frames that have closed are pruned in
+   * the same pass, which is what makes re-expanding measure afresh.
+   *
+   * Depends on `nodes`, so it re-runs on every frame of a drag. That is the
+   * point: the *amount* is read off the frame's live size, so adding a step
+   * inside a child widens the frame and its neighbours move in the same frame.
+   * Only the membership is frozen.
+   */
+  const nodeOffsets = useMemo(() => {
+    const members = frameMembers.current;
+    for (const stepId of members.keys()) {
+      if (subflowGraph.frames.get(stepId)?.kind !== 'expanded') members.delete(stepId);
+    }
+    const extents = new Map<string, { width: number; height: number }>();
+    for (const [stepId, frame] of subflowGraph.frames) {
+      if (frame.kind !== 'expanded') continue;
+      /* A frame that is shutting is already reported at a tile's size, so the
+         neighbours start travelling back on the same tick its box starts
+         shrinking. Waiting for the unmount is what made the two halves of a
+         collapse happen at different times. */
+      extents.set(
+        stepId,
+        collapsing.has(stepId) ? { width: TILE_SIZE, height: TILE_SIZE } : frame,
+      );
+      if (!members.has(stepId)) members.set(stepId, frameMembership(stepId, nodes));
+    }
+    const offsets = computeReflowOffsets(extents, members);
+    /* Republished for `handleNodesChange`, which inverts it and cannot depend on
+       it — see the ref's own comment. */
+    reflowOffsets.current = offsets;
+    return offsets;
+  }, [subflowGraph, nodes, collapsing]);
+
+  /** Add a step to the child `stepId`'s frame, at a point in flow coordinates,
+   *  optionally wired after one of that child's own steps. */
+  const addStepInFrame = useCallback(
+    (
+      stepId: string,
+      manifest: NodeManifest,
+      point: { x: number; y: number },
+      after?: string,
+    ) => {
+      const held = frameOrigins.current.get(stepId);
+      const node = nodes.find((candidate) => candidate.id === stepId);
+      if (!held || !node) return;
+      /* Flow coordinates → the frame's own space → the child's stored space.
+         Three subtractions rather than one: the reflow's offset and the frame's
+         position are both the parent's business, the origin is the child's.
+         `point` is where the frame is *drawn*, because both callers work from
+         what is on screen — a pointer for the drop, a projected node's own box
+         for the `+`. */
+      const frameOrigin = toDisplay(node.position, offsetOf(nodeOffsets, stepId));
+      const relative = { x: point.x - frameOrigin.x, y: point.y - frameOrigin.y };
+      const position = childPositionFor(relative, held.origin);
+      editChildDoc(stepId, (child) => {
+        const { definition, instance } = addStepToChild(child, manifest, position);
+        if (!after) return definition;
+        /* Wired onto the anchor's `main`, and only when both ends have one —
+           the same rule the parent's own append follows. */
+        const anchorInstance = (child.nodes ?? []).find((candidate) => candidate.id === after);
+        const anchorManifest = anchorInstance ? manifests.get(anchorInstance.type) : undefined;
+        const canChain =
+          (anchorManifest?.outputs ?? []).some((port) => port.name === 'main') &&
+          manifest.inputs.some((port) => port.name === 'main');
+        if (!canChain) return definition;
+        return connectInChild(definition, {
+          fromNode: after,
+          fromHandle: 'out-main',
+          toNode: instance.id,
+          toHandle: 'in-main',
+        });
+      });
+    },
+    [nodes, nodeOffsets, manifests, editChildDoc],
+  );
+
+  /* The three ways a step is added. All three now have to answer *which
+     document*, so they sit below the frame hit-test rather than above it. */
+  const onPaletteAdd = useCallback(
+    (manifest: NodeManifest) => {
+      if (frozen) return;
+      /* A selection inside a frame anchors there: "add a step" while a child's
+         step is selected means add it to that child, next to what you are
+         looking at. */
+      if (selectedId) {
+        const projected = parseSubflowNodeId(selectedId);
+        if (projected) {
+          addAfterStep(selectedId, manifest);
+          return;
+        }
+      }
+      const anchor = nodes.find((node) => node.id === selectedId);
+      if (anchor) {
+        appendAfter(anchor, manifest);
+        return;
+      }
+      const bounds = wrapper.current?.getBoundingClientRect();
+      const screen = bounds
+        ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+        : { x: 480, y: 360 };
+      const slot = (clickDrops.current = (clickDrops.current + 1) % 8);
+      const center = screenToFlowPosition(screen);
+      addNode(manifest, {
+        x: center.x - DROP_OFFSET.x + (slot % 4) * NODE_SLOT_W,
+        // 80 is the mock's own row pitch (its last gap is 170, others
+        // 180-230) — cosmetic, moves with the tile shrink rather than fighting it.
+        y: center.y - DROP_OFFSET.y + Math.floor(slot / 4) * (TILE_SIZE + 80),
+      });
+    },
+    [addNode, appendAfter, frozen, nodes, screenToFlowPosition, selectedId],
+  );
+
+  const addAfterStep = useCallback(
+    (nodeId: string, manifest: NodeManifest) => {
+      if (frozen) return;
+      /* The `+` on a step inside a frame appends into *that child*, beside the
+         step it was pressed on — the anchor's document decides, never the
+         canvas's. */
+      const projected = parseSubflowNodeId(nodeId);
+      if (projected) {
+        /* The projected node carries the step's frame-relative position — the
+           projection is where that lives, not the parent's node array. */
+        const node = subflowGraph.nodes.find((candidate) => candidate.id === nodeId);
+        const frameNode = nodes.find((candidate) => candidate.id === projected.stepId);
+        if (node && frameNode) {
+          addStepInFrame(
+            projected.stepId,
+            manifest,
+            /* The frame where it is drawn, plus the child step's frame-relative
+               box — `addStepInFrame` takes a point on screen and undoes both. */
+            (() => {
+              const origin = toDisplay(
+                frameNode.position,
+                offsetOf(nodeOffsets, projected.stepId),
+              );
+              return {
+                x: origin.x + node.position.x + NODE_SLOT_W,
+                y: origin.y + node.position.y,
+              };
+            })(),
+            projected.childNodeId,
+          );
+        }
+        setAddAfterId(null);
+        return;
+      }
+      const anchor = nodes.find((node) => node.id === nodeId);
+      if (anchor) appendAfter(anchor, manifest);
+      setAddAfterId(null);
+    },
+    [appendAfter, frozen, nodes, nodeOffsets, subflowGraph, addStepInFrame],
+  );
+
+  /* A step used to arrive on the canvas by being *dragged* off the
+     palette column, and `onDragOver`/`onDrop` were how it landed —
+     `application/tamtree-node` carrying the manifest name. The pipeline lost
+     its rail and the crew lost its column here, so nothing produces
+     that drag type any more and both handlers are gone with it. A step is
+     added by picking it; where it lands comes from which `+` was pressed
+     (`onPaletteAdd`, `addAfterStep`, `insertIntoEdge`), which is the same
+     placement the drop was choosing by hand. */
+
+  /* Which flow each open frame is showing, so a `sub:` id can be traced back to
+     the document it belongs to. */
+  const childIdForStep = useMemo(
+    () => new Map(expandedChildren.map((entry) => [entry.stepId, entry.childId])),
+    [expandedChildren],
+  );
+
+  /**
+   * The document the selection belongs to, or null when it is the parent's.
+   *
+   * Everything the step panel shows has to come from here rather than from the
+   * canvas's own definition. The design called this out as the
+   * silent failure of inline subflows: a panel fed the *parent's*
+   * variables while a child's step is selected looks completely normal and
+   * offers the wrong list. There is no error, no empty state, nothing to
+   * notice — you just write an expression against a variable that does not
+   * exist where it will run.
+   */
+  const selectedChild = useMemo(() => {
+    const context = selectedChildContext(panelId, childIdForStep, docRegistry);
+    if (!context) return null;
+    const frame = subflowGraph.frames.get(context.stepId);
+    /* The frame's header already names the child; the panel borrows the same
+       string so the two cannot disagree about which flow you are in. */
+    return {
+      ...context,
+      childName: frame?.kind === 'expanded' ? frame.childName : context.childId,
+    };
+  }, [panelId, childIdForStep, docRegistry, subflowGraph]);
+
+  const selected = useMemo(() => {
+    if (!panelId) return null;
+    const own = nodes.find((node) => node.id === panelId);
+    if (own) return own;
+    /* A step inside an open frame is not in the parent's array at all —
+       its node exists only in the projection. Falling through to it here is
+       what lets one panel serve both documents. */
+    return (subflowGraph.nodes.find((node) => node.id === panelId) as CanvasNode) ?? null;
+  }, [nodes, panelId, subflowGraph]);
+
+  /* A step the picked test case keeps its own
+     settings for says so, and where to edit them — the Evals page. The panel
+     itself always edits the workflow (evals-only test data). */
+  const caseConfig = useCaseStepConfig(flowId, !frozen);
+  const caseScope: CaseScope | undefined =
+    caseConfig.testCase && panelId && selected
+      ? { kept: caseConfig.keeps(panelId), editHref: caseEditHref(caseConfig.testCase) }
+      : undefined;
+  const caseBand =
+    caseConfig.testCase && panelId && selected && caseConfig.keeps(panelId) ? (
+      <CaseScopeBand
+        caseName={caseConfig.testCase.name || 'Test case'}
+        caseId={caseConfig.testCase.id}
+        editHref={caseEditHref(caseConfig.testCase)}
+      />
+    ) : undefined;
+  /* `?run=<id>&mode=edit`: the panel edits the draft, not the run it opened
+     from — said on the step itself, where the editing happens. */
+  const runDataBand =
+    editorRun.mode === 'edit' && pinnedRunId && panelId && selected ? (
+      <RunDataBand key={pinnedRunId} runId={pinnedRunId} onViewAsRan={() => editorRun.setMode('view')} />
+    ) : undefined;
+
+  /* Bring a newly expanded frame into view, framed from the projection's own
+     geometry rather than from the DOM.
+
+     It was `fitView({ nodes: [{ id: stepId }] })`, and that is a race: `fitView`
+     reads the node's *measured* box out of React Flow's store, and at the moment
+     the projection first exists the store can still be holding the collapsed
+     tile's 60×60. When it does, the fit frames a tile, clamps at `maxZoom` and
+     leaves the frame hanging off the screen — caught in a browser, where a
+     40-step child opened at zoom ~0.98 and overflowed the canvas by 500px, then
+     passed on the next run. Intermittent, and invisible to any test that only
+     checks the frame appeared.
+
+     Nothing needs measuring: the projection computed the frame's size and the
+     step already carries its position, so the bounds are known exactly and
+     known *now*. `getViewportForBounds` is React Flow's own fit arithmetic —
+     the same escape the panel-focus framing above takes, for the same reason
+     ("`fitView` insists on measuring"). `minZoom` comes from the store so this
+     can never frame past what the zoom controls could reach. */
+  useEffect(() => {
+    const stepId = pendingFit.current;
+    if (!stepId) return;
+    const frame = subflowGraph.frames.get(stepId);
+    if (frame?.kind !== 'expanded') return;
+    const step = nodes.find((node) => node.id === stepId);
+    const el = wrapper.current;
+    if (!step || !el) return;
+    pendingFit.current = null;
+    const box = el.getBoundingClientRect();
+    void setViewport(
+      getViewportForBounds(
+        /* The frame's drawn box. On the render this effect runs, `nodeOffsets`
+           has already captured the step's own offset — a second open frame to
+           its left shifts this one, and fitting the stored box would leave the
+           viewport short by that much. */
+        { ...toDisplay(step.position, offsetOf(nodeOffsets, stepId)), width: frame.width, height: frame.height },
+        box.width,
+        box.height,
+        minZoom,
+        FRAME_FIT.maxZoom,
+        FRAME_FIT.padding,
+      ),
+      { duration: 200 },
+    );
+  }, [subflowGraph, nodes, nodeOffsets, setViewport, minZoom]);
+
+  /* The crew-member projection, derived from the live crew-lead node
+     (empty for pipelines / lead-less crews). These synthetic nodes are merged
+     ONLY into the React Flow display graph below — never into `nodes` state —
+     so `graphToFlow` never sees them and IC1 holds by construction. */
+  const memberGraph = useMemo(
+    () => crewMemberGraph(definition.flow_type, nodes, crewLayout),
+    [definition.flow_type, nodes, crewLayout],
+  );
+  const displayNodes = useMemo(
+    () =>
+      displayNodesOf({
+        nodes,
+        nodeOffsets,
+        memberGraph,
+        selectedId,
+        selectedIds,
+        memberDims,
+        lintByNode,
+        runGraphState,
+        liveChildPositions,
+        subflowGraph,
+        docRegistry,
+        expandedSteps,
+        toggleExpanded,
+        proposalView,
+        appliedNodes,
+        ghostGraph,
+        changeScope,
+        collapsing,
+      }),
+    [
+      nodes,
+      nodeOffsets,
+      memberGraph,
+      selectedId,
+      selectedIds,
+      memberDims,
+      lintByNode,
+      runGraphState,
+      liveChildPositions,
+      subflowGraph,
+      docRegistry,
+      expandedSteps,
+      toggleExpanded,
+      proposalView,
+      appliedNodes,
+      ghostGraph,
+      changeScope,
+      collapsing,
+    ],
+  );
+  const displayEdges = useMemo(
+    () =>
+      displayEdgesOf({
+        edges,
+        nodes,
+        memberGraph,
+        subflowGraph,
+        runGraphState,
+        frozen,
+        proposalView,
+        ghostGraph,
+        selectedId,
+      }),
+    [edges, nodes, memberGraph, subflowGraph, runGraphState, frozen, proposalView, ghostGraph, selectedId],
+  );
+  const {
+    selectedMember,
+    testMember,
+    onMemberTest,
+    onMemberInput,
+    onMemberModelChange,
+    onMemberCommitPatch,
+    onMemberRemove,
+    addCrewMember,
+  } = useCrewMemberEdits({
+    memberGraph,
+    selectedId,
+    setSelectedId,
+    setNodes,
+    pendingCommit,
+    frozen,
+    forgetMemberLayout,
+    onTestChat,
+  });
+
+  const showCrewChat = isCrew;
+  /* A viewed run is shown as it ran, read-only. The crew chat talks to
+     the *draft*, so beside a past run it is a conversation with something the
+     canvas is not showing — the dock and the member drawer's chat both go. */
+  const crewChatOffered = showCrewChat && editorRun.mode !== 'view';
+  /* What takes the dock beside a viewed crew run instead: the conversation the
+     run is a turn of, read-only. Picking a turn there pins its run, so the
+     drawer below is about one run and the dock is how you move between them. */
+  const runConversationShown = isCrew && !crewChatOffered && Boolean(pinnedRunId);
+
+  /* One card, picked. The lead is a real flow node and goes through the same
+     `onPaletteAdd` a step does; a member is a projection of the lead's params
+     and goes through `addCrewMember`. Two objects, one gesture. */
+  const onCrewPick = useCallback(
+    (pick: CrewPick) => {
+      if (pick.kind === 'lead') onPaletteAdd(pick.manifest);
+      else if (pick.kind === 'new-agent') setNewMemberAgentOpen(true);
+      else addCrewMember(pick.seed);
+    },
+    [addCrewMember, onPaletteAdd],
+  );
+
+  const {
+    inboundSources,
+    upstreamSteps,
+    upstreamNames,
+    nodeIdList,
+    stepOrderIds,
+    contextSteps,
+    otherRunningStep,
+    downstreamCount,
+    nodeTypes,
+    nodeParams,
+    sendPlanSteps,
+    runScope,
+    onRunScopeHover,
+  } = useStepGraph({
+    nodes,
+    edges,
+    manifests,
+    selected,
+    selectedChild,
+    selectedId,
+    run,
+    pinnedData,
+  });
+
+  /* The dim itself. Its own effect rather than a branch of the run-progress one
+     above, because that effect is declared earlier than `runScope` is — hook
+     order is call order, and reaching backwards for state that has not been
+     declared yet is not something React lets you do quietly. */
+  /*  joins this effect rather than adding a second dim: hovering a change row
+     asks the same question the Run-scope hover does — "which steps is this
+     about?" — and two mechanisms writing `outOfScope` would fight over any
+     frame in which both are set. `runScope` wins, because it is the one whose
+     button the pointer is physically resting on. */
+  const runBanner = useMemo(() => runModeBanner(live, sendPlanSteps.sending), [live, sendPlanSteps.sending]);
+  useEffect(() => {
+    const scope = runScope ?? changeScope;
+    setNodes((current) =>
+      current.map((node) => {
+        const outOfScope = scope != null && !scope.has(node.id) ? true : undefined;
+        if (node.data.outOfScope === outOfScope) return node;
+        return { ...node, data: { ...node.data, outOfScope } };
+      }),
+    );
+  }, [runScope, changeScope, setNodes]);
+
+  const {
+    onParamChange,
+    onParamInput,
+    onParamCommit,
+    onRestoreConfig,
+    onNoteInput,
+    onNoteCommit,
+    onSettingsChange,
+    onCredentialChange,
+  } = useParamEdits({
+    panelId,
+    selectedId,
+    setNodes,
+    frozen,
+    dispatchHistory,
+    historySnapshot,
+    latestDraft,
+    pendingCommit,
+  });
+  /* A step whose output the picked case replays shows the
+     settings that made it, read-only, with how many the draft has changed and
+     an Edit that unpins it (and the pinned steps reading it) or restores the
+     record to the draft. */
+  const pinRecord = caseConfig.testCase && panelId && selected ? caseConfig.pinRecord(panelId) : null;
+  const casePin =
+    pinRecord && caseConfig.testCase && selected && panelId
+      ? {
+          params: pinRecord,
+          note: (
+            <CasePinNote
+              flowId={flowId}
+              testCase={caseConfig.testCase}
+              step={panelId}
+              record={pinRecord}
+              manifest={selected.data.manifest}
+              draftParams={selected.data.instance?.params}
+              readers={downstreamReaders(panelId, nodeTypes, manifests, edges, nodeParams)}
+              note={pinNote(
+                caseConfig.testCase.name || 'Test case',
+                pinDrift(pinRecord, selected.data.manifest, selected.data.instance?.params),
+              )}
+              onRestore={onRestoreConfig}
+            />
+          ),
+        }
+      : undefined;
+
+  const { onDuplicateNode, onReplaceNode, replaceStep, onDeleteNode, renameNodeById, onRenameNode } =
+    useStepActions({
+      panelId,
+      nodes,
+      setNodes,
+      edges,
+      setEdges,
+      setPinnedData,
+      setSelectedId,
+      setSelectedIds,
+      setInspectorReopen,
+      setReplaceId,
+      closePanelNow,
+      frameMembers,
+      frozen,
+      commitNotice,
+      pendingCommit,
+    });
+
+  /* What a *tile* can start, by context rather than through node data
+     (`canvas-actions.tsx` explains why). It sits here, below the callbacks it
+     hands out, rather than up with the other memos: every one of them has to
+     exist before this runs. */
+  const canvasActions = useMemo(
+    () => ({
+      onAddAfter: frozen ? undefined : (nodeId: string) => setAddAfterId(nodeId),
+      onEditNode: openNodePanel,
+      /* Soft freeze: a rename is a refactor of the definition, so it is
+         frozen mid-turn exactly like a drag or a delete. Dropping the callback
+         is also what makes the tile render its name as plain text again, so the
+         freeze is visible rather than silent. */
+      onRenameNode: frozen ? undefined : renameNodeById,
+      renameProblem: (nodeId: string, nextId: string) =>
+        nodeIdProblem(nextId.trim(), new Set(nodes.map((node) => node.id)), nodeId),
+      /* The ghost's own click. Same catalogue the pill opens — dropped
+         mid-turn like every other edit gesture, which is also what makes the
+         freeze visible on the ghost rather than silent. */
+      onAddCrewMember: frozen ? undefined : () => openAddCatalogue(),
+      // What an edge's hover reads its shape from.
+      flowId,
+      runId: pinnedRunId,
+    }),
+    [frozen, openNodePanel, renameNodeById, nodes, openAddCatalogue, flowId, pinnedRunId],
+  );
+
+  /* Drag-end coalesces the whole move into one entry. Nothing was reported
+     during the drag (`dragging`), so the end flags a commit and re-runs the
+     reporting effect, which emits the final positions and commits them. */
+  /* One history entry per drag, whichever document the dragged step belongs to:
+     the snapshot is the whole canvas, so a child step's move lands beside the
+     parent's own edits in the same stack, in the order they happened. */
+  const onNodeDragStart = useCallback(() => {
+    dragging.current = true;
+  }, []);
+  const onNodeDragStop = useCallback(() => {
+    dragging.current = false;
+    pendingCommit.current = true;
+    setDragEnded((count) => count + 1);
+  }, []);
+
+  /**
+   * The delete half: a deletion spanning two documents is refused outright.
+   *
+   * `onBeforeDelete` is React Flow's veto, which is the only place this can be
+   * decided — by the time `onNodesDelete` fires the removal has happened. The
+   * alternative was deleting per-document, and that is worse: a delete that
+   * silently applies to half a selection leaves the user believing the other
+   * half is gone. Refusing does nothing, says why, and leaves the selection
+   * intact so they can narrow it.
+   */
+  const onBeforeDelete = useCallback(
+    async ({ nodes: doomedNodes, edges: doomedEdges }: { nodes: CanvasNode[]; edges: Edge[] }) => {
+      if (frozen) return false; // soft freeze
+      const docs = new Set<string>();
+      for (const node of doomedNodes) docs.add(parseSubflowNodeId(node.id)?.stepId ?? '');
+      for (const edge of doomedEdges) {
+        const projected = parseSubflowEdgeId(edge.id);
+        /* An edge's *own* prefix is the honest answer for a projected edge. A
+           parent edge attached to a frame is the parent's, whatever it touches. */
+        docs.add(projected?.stepId ?? '');
+      }
+      if (docs.size > 1) {
+        toast(
+          'That selection spans two workflows. Delete from one workflow at a time.',
+          'error',
+        );
+        return false;
+      }
+      return true;
+    },
+    [frozen, toast],
+  );
+
+  /* A projected edge is not in `edges` state, so React Flow's own reducer
+     has nothing to remove — its deletion has to be routed to the child that owns
+     it, the way node changes are. Everything else passes straight through. */
+  const handleEdgesChange = useCallback(
+    (changes: Parameters<typeof onEdgesChange>[0]) => {
+      const own: typeof changes = [];
+      const removedByStep = new Map<string, string[]>();
+      for (const change of changes) {
+        const projected = change.type === 'remove' ? parseSubflowEdgeId(change.id) : null;
+        if (projected) {
+          const forStep = removedByStep.get(projected.stepId) ?? [];
+          forStep.push(projected.childEdgeId);
+          removedByStep.set(projected.stepId, forStep);
+          continue;
+        }
+        if ('id' in change && isProjectedId(change.id)) continue; // select/etc — nothing to store
+        own.push(change);
+      }
+      for (const [stepId, childEdgeIds] of removedByStep) {
+        editChildDoc(stepId, (child) => deleteEdgesInChild(child, childEdgeIds));
+      }
+      if (own.length > 0) onEdgesChange(own);
+    },
+    [onEdgesChange, editChildDoc],
+  );
+
+  /* Delete key / programmatic removal: React batches the node + its edges into
+     one render, so a single flagged commit captures the whole deletion.
+
+     A child's steps and edges do not live in `nodes`/`edges` state, so their
+     removal has already been routed into the child's document by
+     `handleNodesChange` / `onEdgesChange`; what is left here is the history
+     entry, which has to be the whole-canvas snapshot rather than the parent's
+     `pendingCommit` flag. */
+  const onDeleteCommit = useCallback(
+    (deleted: { id: string }[]) => {
+      if (deleted.some((item) => isProjectedId(item.id))) {
+        dispatchHistory({ type: 'commit', snapshot: historySnapshot(latestDraft.current) });
+        return;
+      }
+      pendingCommit.current = true;
+    },
+    [historySnapshot],
+  );
+
+  /* Backspace / the Delete key: React Flow has already removed the steps and
+     every edge touching them by the time this fires, so the bridges are worked
+     out from `edges` as this render saw it — the graph before the delete — and
+     added in the same batch, which keeps the delete and its rejoin one undo
+     entry. A child's steps are not in `edges`, so a delete inside an open
+     frame is left as it was. */
+  const onNodesDeleteHealed = useCallback(
+    (deleted: { id: string }[]) => {
+      const own = deleted.filter((node) => !isProjectedId(node.id));
+      if (own.length > 0) {
+        const bridges = bridgeEdges(edges, new Set(own.map((node) => node.id)));
+        if (bridges.length > 0) {
+          setEdges((current) => {
+            const present = new Set(current.map((edge) => edge.id));
+            return [...current, ...bridges.filter((edge) => !present.has(edge.id))];
+          });
+        }
+      }
+      onDeleteCommit(deleted);
+    },
+    [edges, setEdges, onDeleteCommit],
+  );
+
+  /* ------------------------------------------------------------------ --
+     "Move into a loop": turn the selected run of steps into a published body
+     flow plus one Loop step that runs it once per item. The ramp from the
+     implicit item loop (invisible, all-or-nothing) to the explicit Loop node
+     (per-item failure isolation, per-pass retries, visible progress) — see
+     https://docs.tamtree.io/user-guide/workflows/pipelines-and-crews/. The rule and the rewrite are pure (`extract-loop.ts`);
+     everything React or server-side lives here. */
+  const extraction = useMemo(() => {
+    if (definition.flow_type !== 'pipeline') {
+      return { ok: false, reason: 'Loops are a pipeline step.' } as const;
+    }
+    /* A marquee or a ⌘-click can now span two documents, because a child's
+       steps are selectable in place. The selection itself is allowed — refusing
+       to *highlight* things would be a strange rule — but anything that acts on
+       it has to be single-document, and this is the one such action today.
+       Extracting a run of steps that lives in two flows has no meaning: the new
+       loop body would have to be assembled out of two definitions and wired
+       back into both. */
+    /* `selectedId` as well as the list: a projected node's selection reaches the
+       canvas through the change router (`member-dims`) before React Flow
+       reports it back, so for one render the child's step is selected and the
+       list does not know yet. */
+    if ([selectedId, ...selectedIds].some((id) => id && parseSubflowNodeId(id))) {
+      return {
+        ok: false,
+        reason: 'This selection spans two workflows. Select steps from one workflow.',
+      } as const;
+    }
+    return extractionEligibility(nodes, edges, selectedIds);
+  }, [definition.flow_type, nodes, edges, selectedId, selectedIds]);
+
+  const moveIntoLoop = useCallback(async () => {
+    if (frozen || extracting || !extraction.ok) return;
+    setMenuAt(null);
+    const loopManifest = manifests.get(LOOP_TYPE);
+    const body = loopBodyDefinition(nodes, extraction.chain, manifests);
+    if (!loopManifest || !body) {
+      toast('Step types are still loading — try again in a moment.', 'error');
+      return;
+    }
+    const head = nodes.find((node) => node.id === extraction.chain[0])!;
+    const bodyName = `${flowName ?? 'Workflow'} — loop body`;
+
+    setExtracting(true);
+    let created: StudioFlow;
+    try {
+      created = await createFlow(bodyName, body, 'pipeline');
+    } catch (error) {
+      setExtracting(false);
+      toast(
+        `Couldn’t create the loop body: ${error instanceof Error ? error.message : 'the workflow was not created.'}`,
+        'error',
+      );
+      return; // nothing was changed — the canvas is exactly as the author left it
+    }
+    /* A Loop resolves its body's *published* version at plan time, so the body
+       is published here rather than left as a draft the author must remember
+       to publish. A gate can legitimately refuse; the canvas rewrite still
+       happens (the body exists and is referenced either way) and the toast says
+       what is left to do rather than pretending the step is ready to run. */
+    let publishFailure: string | null = null;
+    try {
+      await publishFlow(created.id);
+    } catch (error) {
+      publishFailure = error instanceof Error ? error.message : 'publishing was refused.';
+    }
+    queryClient.invalidateQueries({ queryKey: ['flows'] }); // the body-picker's list
+
+    const loop = loopStepInstance(
+      loopManifest,
+      created.id,
+      { x: head.position.x, y: head.position.y },
+      new Set(nodes.map((node) => node.id)),
+    );
+    /* The loop stands exactly where the chain's head stood, so it takes the
+       head's place in any open frame's reflow too. */
+    inheritMembership(frameMembers.current, head.id, loop.id);
+    const next = replaceChainWithLoop(nodes, edges, extraction.chain, loop, loopManifest);
+    setNodes(next.nodes);
+    setEdges(next.edges);
+    setSelectedId(loop.id);
+    setSelectedIds([loop.id]);
+    /* One flagged commit for the whole rewrite: ⌘Z puts the steps back on this
+       canvas in one go. The body flow it created is a separate workflow and
+       stays — undo is a canvas history, not a server one, and the toast says so
+       rather than letting the author discover the leftover later. */
+    pendingCommit.current = true;
+    setExtracting(false);
+
+    const count = extraction.chain.length;
+    const moved = `Moved ${count} step${count === 1 ? '' : 's'} into “${created.name}”`;
+    toast(
+      publishFailure === null
+        ? `${moved}, which now runs once per item. Undo puts them back here — the new workflow stays.`
+        : `${moved}, but it isn’t published: ${publishFailure} Publish it before this loop can run.`,
+      publishFailure === null ? 'success' : 'error',
+    );
+  }, [
+    frozen,
+    extracting,
+    extraction,
+    manifests,
+    nodes,
+    edges,
+    flowName,
+    queryClient,
+    setNodes,
+    setEdges,
+    toast,
+  ]);
+
+  /* Right-click opens the same action at the pointer. Right-clicking a step
+     that is not part of the current selection selects it first — otherwise the
+     menu would answer about whatever happened to be selected elsewhere. */
+  /* Double-click opens the step's panel, on **every** node type —
+     including a loop, sub-workflow or crew step, where it opens *that step's
+     own* panel rather than expanding it.
+
+     It used to expand a child-flow step and do nothing at all on anything
+     else, which made the most obvious gesture on a canvas dead on nine tiles
+     out of ten. The argument that makes giving it up safe is the one made
+     for the pill in the first place — "a canvas that only reveals a feature to
+     whoever guesses to double-tap has not shipped it". Expansion never relied
+     on the gesture: the pill, the frame header's chevron and the context menu
+     are all still there, all still visible.
+
+     Both halves of the open matter. Selecting opens the panel through the
+     effect in `EditorSidePanel`; the reopen bump covers the case where the node
+     was *already* selected and the panel had been closed. Reusing that pair is
+     what keeps there being one way to open the panel rather than two. */
+  const onNodeDoubleClick = useCallback(
+    (_event: ReactMouseEvent, node: { id: string }) => openNodePanel(node.id),
+    [openNodePanel],
+  );
+
+  /* The step the context menu is anchored on, when it is one that can expand.
+     Read from the selection because `openMenu` selects the node it opens on. */
+  const menuStep = useMemo(() => {
+    if (!menuAt || selectedIds.length !== 1) return null;
+    const step = nodes.find((node) => node.id === selectedIds[0]);
+    if (!step || !isChildFlowStep(step.data.instance.type)) return null;
+    return childFlowId(step.data.instance.type, step.data.instance.params) ? step : null;
+  }, [menuAt, selectedIds, nodes]);
+
+  /* Tapping a step inside an expanded frame opens the child editor with
+     that step selected. The preview is read-only, so a tap has nothing else it
+     could mean — and landing on the step you pointed at is the difference
+     between "open the child" and "find it again in the child". */
+  const onProjectedNodeClick = useCallback(
+    (stepId: string, childNodeId: string) => {
+      const step = nodes.find((node) => node.id === stepId);
+      if (!step) return;
+      const childId = childFlowId(step.data.instance.type, step.data.instance.params);
+      if (!childId) return;
+      const { to, state } = drillInTarget({
+        from: {
+          flowId,
+          flowName: flowName ?? 'Workflow',
+          trail: trail ?? EMPTY_TRAIL,
+          stepId,
+          getViewport,
+        },
+        childFlowId: childId,
+        childNodeId,
+      });
+      void navigate(to, { state });
+    },
+    [nodes, flowId, flowName, trail, getViewport, navigate],
+  );
+
+  const openMenu = useCallback(
+    (event: ReactMouseEvent, nodeId?: string) => {
+      if (definition.flow_type !== 'pipeline') return;
+      event.preventDefault();
+      const bounds = wrapper.current?.getBoundingClientRect();
+      if (nodeId && !selectedIds.includes(nodeId)) selectNodeById(nodeId);
+      setMenuAt({
+        x: event.clientX - (bounds?.left ?? 0),
+        y: event.clientY - (bounds?.top ?? 0),
+      });
+    },
+    [definition.flow_type, selectedIds, selectNodeById],
+  );
+
+  /* The run drawer, built once and mounted in one of two places — a row at
+     the foot of the canvas column, or an overlay of the whole editor grid when
+     expanded (which is how it covers the side panel too). One element, two
+     mount points; its state lives in `useRunDrawer` precisely because moving
+     between them unmounts it.
+
+     **two views, one derived state.** `?run=` present ⇒ the run's detail;
+     absent ⇒ the flow's run list. Derived, never stored: two pieces of state
+     could disagree about which view is showing, and the back button walks a
+     derived one for free. It also keeps the build-and-test loop exactly as it
+     was — pressing Run pins the new run, so the drawer lands on it. */
+  /* What this editor is executing, for the run list's marker: the Try it
+     chat's conversation (and the member workbench's), and a turn as soon as
+     it starts — the list is refetched then, rather than on its idle poll, so
+     the run is in the list without waiting. */
+  const [dockChatId, setDockChatId] = useState<string | null>(null);
+  const [memberChatId, setMemberChatId] = useState<string | null>(null);
+  const liveConversationIds = useMemo(
+    () => [dockChatId, memberChatId].filter((id): id is string => id !== null),
+    [dockChatId, memberChatId],
+  );
+  const refreshRunList = useCallback(
+    () => void queryClient.invalidateQueries({ queryKey: ['editor-runs', flowId] }),
+    [queryClient, flowId],
+  );
+  const onDockChatLive = useCallback(
+    (chat: CrewChatLive) => {
+      setDockChatId(chat.conversationId);
+      if (chat.runId) refreshRunList();
+    },
+    [refreshRunList],
+  );
+  const onMemberChatLive = useCallback(
+    (chat: CrewChatLive) => {
+      setMemberChatId(chat.conversationId);
+      if (chat.runId) refreshRunList();
+    },
+    [refreshRunList],
+  );
+  // A workflow's own test run: refreshed the moment it starts, likewise.
+  const sessionRunId = run?.runId ?? null;
+  useEffect(() => {
+    if (sessionRunId) refreshRunList();
+  }, [sessionRunId, refreshRunList]);
+
+  const runList = useRunList({
+    flowId,
+    // A crew's runs are chat turns, so its list groups them by conversation.
+    groupable: isCrew,
+    pageSize: runListPageSize(runDrawer.height),
+    /* A surface nobody can see must not fetch, and must not poll — `RunDrawer`
+       unmounts its body while collapsed. **And detail view no longer counts as
+       seeing it:** this list used to stay on with a run pinned, purely to feed
+       Newer/Older, and handed that walk to `RunSwitcher` and its own fixed
+       window. Enabled and visible are therefore the same condition now — the
+       list fetches exactly when it is drawn. */
+    enabled: RUN_HISTORY_ENABLED && runDrawer.mode !== 'collapsed' && !pinnedRunId,
+    visible: RUN_HISTORY_ENABLED && runDrawer.mode !== 'collapsed' && !pinnedRunId,
+  });
+  /**
+   * The hairline's numbers, from whichever source can actually answer.
+   *
+   * The stream first, because while it is open it is ahead of every fetch. The
+   * fetched tree otherwise, which is the half that was missing: a run this
+   * browser did not start has no stream at all, so `?run=<a running id>` in a
+   * fresh tab painted every tile correctly under a canvas with no progress on
+   * it. `runProgress` is the page hero's own model, which is why the two
+   * surfaces now count a run's steps the same way.
+   */
+  const canvasProgress = useMemo<CanvasRunProgress | null>(() => {
+    if (live) {
+      const summary = runSummary(live, live.totalSteps, live.startedAt);
+      return {
+        fraction: summary.fraction,
+        completed: summary.completed,
+        total: live.totalSteps,
+        label: summary.label,
+        failed: summary.failed,
+        status: live.status,
+      };
+    }
+    if (!pinnedRunId || !runTree.root) return null;
+    const progress = runProgress({
+      root: runTree.root,
+      waitingStepId: runTree.context.waitingStepId,
+    });
+    return {
+      fraction: progress.total > 0 ? progress.done / progress.total : 0,
+      completed: progress.done,
+      total: progress.total,
+      label: progress.label,
+      failed: progress.segments.some((segment) => segment.state === 'failed'),
+      /* The run record's status, not the tree's rollup — no row is ever
+         `cancelled`, so a rollup calls a stopped run done. */
+      status: runTree.context.runStatus ?? 'running',
+    };
+  }, [live, pinnedRunId, runTree.root, runTree.context.waitingStepId, runTree.context.runStatus]);
+
+  const runDrawerElement =
+    pinnedRunId || RUN_HISTORY_ENABLED ? (
+    <RunDrawer
+      mode={runDrawer.mode}
+      height={runDrawer.height}
+      resizing={runDrawer.resizing}
+      onModeChange={runDrawer.setMode}
+      onToggleExpand={runDrawer.toggleExpand}
+      onStartResize={runDrawer.startResize}
+      onResetLayout={runDrawer.resetLayout}
+      rightInset={drawerRightInset(runDrawer.mode, panelOpen)}
+      title={pinnedRunId ? 'Run' : isCrew ? 'Conversations' : 'Runs'}
+      ariaLabel={pinnedRunId ? 'Run' : isCrew ? 'Conversations' : 'Runs'}
+      subtitle={
+        pinnedRunId ? (
+          <RunHeadline
+            label={`#${shortRunId(pinnedRunId)}`}
+            startedIso={
+              live ? new Date(live.startedAt).toISOString() : (pinnedRun.data?.created_at ?? undefined)
+            }
+            status={runTree.context.runStatus}
+            runFinished={runTree.context.runFinished}
+            durationMs={runTree.context.runDurationMs}
+            itemsOut={runTree.root?.itemsOut}
+            /* both off the record the drawer already holds. Each
+               renders only when it has something to say — `$0` and `clean` say
+               nothing a reader could act on, and this line is five facts long
+               already. */
+            costUsd={pinnedUsage?.cost}
+            trustStatus={pinnedRun.data?.trust_status}
+            ranOnVersion={ranOnVersion}
+            onViewVersion={onViewVersion}
+          />
+        ) : runDrawer.mode === 'collapsed' ? (
+          // Folded, "Newest first" is a fact about a list nobody can see.
+          // What is worth a glance without opening the drawer is the same
+          // thing a run detail page opens with: the last run's own status.
+          <RunsSummary latest={latestRun.data ? (latestRun.data.items[0] ?? null) : undefined} />
+        ) : (
+          <span className="truncate text-xs text-ink-3">Newest first</span>
+        )
+      }
+      headerAccessory={
+        pinnedRunId ? (
+          <>
+            {/* The announcement. `headerAccessory` renders in every drawer
+                mode, and collapsed it is the only thing on screen saying this
+                run is waiting on a person. It does not grab the drawer open by
+                itself: the drawer's height and mode are the reader's own
+                state, and a run parking is not the reader's action. */}
+            {pendingGate && (
+              <button
+                type="button"
+                onClick={showApproval}
+                className="flex items-center gap-1 rounded-btn border border-warn-ink/30 bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-ink hover:bg-warn-soft/70"
+              >
+                Waiting for you — Review
+              </button>
+            )}
+            {/* The way back to the list. It clears `?run=` rather than
+                navigating, so the view follows from the one piece of state
+                everything else here follows from. */}
+            {RUN_HISTORY_ENABLED && (
+              <button
+                type="button"
+                onClick={() => editorRun.clear()}
+                className="flex items-center gap-1 rounded-btn px-2 py-0.5 text-xs font-semibold text-ink-2 hover:bg-surface-2"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
+                Runs
+              </button>
+            )}
+            {/* Stepping between runs without leaving the canvas.
+                `RunSwitcher` is the page's control, at the strip's size, and
+                adopting it settles three disagreements this header had with
+                `/runs/:id`: the walk had been over the drawer list's *current
+                page* — whose size follows the drawer's **height** and whose rows
+                follow the drawer's **filters** — and the pair **vanished** at the
+                edge where the page disables it. One window of 50, one rule, and
+                `onGo` pins rather than navigating: the canvas stays, repainted
+                for the run you stepped to. */}
+            {RUN_HISTORY_ENABLED && flowId && (
+              <RunSwitcher
+                flowId={flowId}
+                runId={pinnedRunId}
+                // A chat turn walks its conversation, not the flow.
+                conversationId={pinnedRun.data?.conversation_id}
+                size="sm"
+                onGo={(id) => editorRun.pin(id)}
+              />
+            )}
+            {/* A test case is saved from a whole
+                run — its input, and its final output as suggested checks. */}
+            {flowId && runTree.context.runFinished && saveRunAsCase && (
+              <SaveRunAsCase flowId={flowId} runId={pinnedRunId} crew={isCrew} />
+            )}
+            {onTestRun && !runPending ? (
+              <button
+                type="button"
+                onClick={onTestRun}
+                className="rounded-btn px-2 py-0.5 text-xs font-semibold text-ink-2 hover:bg-surface-2"
+              >
+                Re-run
+              </button>
+            ) : undefined}
+          </>
+        ) : undefined
+      }
+    >
+      {pinnedRunId ? (
+        <RunBody
+          runId={pinnedRunId}
+          tree={runTree}
+          connections={definition.connections}
+          expanded={isOverlayMode(runDrawer.mode)}
+          /* The editor holds the manifests the canvas paints from, so the
+             pane's header tile wears the step's category hue rather than
+             drawing grey beside the canvas tile for the same step. */
+          manifestOf={manifestOf}
+          /* The one control that can answer the gate, at the drawer's
+             scale. The same component `/runs/:id` mounts: the 409 "someone
+             already answered" path is subtle, already correct, and a second
+             hand-rolled copy is where the two surfaces would first disagree.
+             `tabIndex={-1}` so the header button has somewhere to land. */
+          approval={
+            pendingGate ? (
+              <div ref={approvalRef} tabIndex={-1} className="outline-none">
+                <ApprovalBanner
+                  dense
+                  runId={pinnedRunId}
+                  pending={pendingGate}
+                  onAnswered={onGateAnswered}
+                  onFocusStep={focusGateStep}
+                />
+              </div>
+            ) : undefined
+          }
+          /* Bucket 4 — the run-level "whose fault was this", which the drawer
+             has never shown. The tree already opens itself on the step that
+             threw and the pane prints that step's trace, so what is missing is
+             never *where*: it is the classification, the support ref, and the
+             `error_details` capture an operator debugging someone else's
+             workflow actually wants.
+
+             `dense`, and `onFocusStep` instead of `flowId` — in here the link
+             "Open the step that failed" is a navigation to the page you are
+             already on. `jumpToFailure` is the ⚑ action already built, which
+             reveals the row (possibly inside a sub-flow, where the canvas has
+             no tile) *and* pans to the outermost tile standing in for it. One
+             behaviour, two entry points, rather than a second dialect of it.
+
+             `inputItems` comes off the tree's **deepest** failure, where the
+             page reads the first flat `failed` row. For a failure inside a loop
+             body they are different rows, and the deep one is the correct one:
+             `input_items` is recorded by the step that was actually iterating. */
+          failure={
+            pinnedFailure ? (
+              <RunFailureBanner
+                dense
+                failure={pinnedFailure}
+                runId={pinnedRunId}
+                details={pinnedRun.data?.error_details}
+                inputItems={itemsLostToFailure}
+                onFocusStep={jumpToFailure}
+              />
+            ) : undefined
+          }
+          /* **What the agent did**, the largest gap in the audit and the
+             one that matters most for an agent-first product. The pane offers
+             it as a view on the rows that have internals and nowhere else; the
+             drawer's job is only to hand over the events it fetched. */
+          traceEvents={runEvents.data?.items}
+          traceLoading={runEvents.isLoading}
+          /* A crew run's story is its trace, in parts, not a tree. */
+          conversation={isCrew}
+          /* And the conversation it is a turn of, read whole. */
+          conversationId={pinnedRun.data?.conversation_id ?? null}
+          /* Its turns are in the dock's conversation panel when that is shown;
+             the drawer then lists this run's steps alone. */
+          crewTurns={runConversationShown ? 'own' : 'all'}
+          onCrewFocus={onCrewFocus}
+          /* The fold, the same component `/runs/:id` mounts at the
+             foot of its page: what the run cost, what the checks did to it,
+             which version ran, what triggered it, where the time went and the
+             vendor trace pages it can be opened in. It closes three of this
+             bucket's gaps in one mount, and it fetches
+             nothing — everything it draws is a prop.
+
+             Expanded only. Docked, the same two facts a reader would look for
+             are already in the headline, and six tiles of run record under
+             a 229px body would be the surface competing with the tree instead
+             of supporting it. This is the reading room; that is the glance. */
+          details={
+            detailsVisible && pinnedRun.data ? (
+              <RunDetailsFold
+                run={pinnedRun.data}
+                steps={runTree.steps}
+                usage={
+                  pinnedUsage ?? {
+                    tokens: 0,
+                    cost: 0,
+                    source: null,
+                    unpricedSteps: 0,
+                    meteredSteps: 0,
+                    pinnedSteps: 0,
+                    reusedSteps: 0,
+                  }
+                }
+                traceLinks={Array.isArray(traceLinksQuery.data) ? traceLinksQuery.data : []}
+                events={runEvents.data?.items}
+              />
+            ) : undefined
+          }
+          /* A nested row's "Open sub-flow" is the same navigation an expanded
+             frame's step already offers — one drill-in, not two that differ. */
+          onOpenSubflow={onProjectedNodeClick}
+          /* Evals-only test data: a pin is a mock of the picked test case,
+             set from the workbench's Pin output; the trace only shows it. */
+          isPinned={(stepId) => caseMocked.has(stepId)}
+        />
+      ) : (
+        <RunListView
+          flowId={flowId}
+          list={runList}
+          pinnedRunId={pinnedRunId}
+          liveRunId={sessionRunId}
+          liveConversationIds={liveConversationIds}
+          canTestRun={Boolean(onTestRun)}
+          onSelect={(runId) => editorRun.pin(runId)}
+        />
+      )}
+    </RunDrawer>
+  ) : null;
+
+  return (
+    <div
+      ref={editorGrid}
+      /* `grid-rows-[minmax(0,1fr)]` pins the single row to the container's own
+         height. Without it the row is `auto`, so the tallest column's content
+         stretched it ~40px past the editor — pushing the bottom of the canvas,
+         and with it the read-through strip's second row, below the viewport.
+         Invisible until the strip wrapped to two rows; load-bearing since 3.2b
+         made those tiles the only route to persona/memory/guardrails. */
+      className={cn(
+        /* `relative` + `overflow-hidden`: `relative` is what the floating step
+           panel and the "Configure step" pill are positioned against, and the
+           clip keeps the panel's own contents from widening the page while it
+           is sliding off the right edge. Overlays that must escape (Radix menus,
+           the node picker, the command palette) are portalled or `fixed`, and
+           this box carries no transform, so none of them is caught by it. */
+        'relative grid h-full overflow-hidden grid-rows-[minmax(0,1fr)]',
+        /* The columns themselves come through `--editor-cols` below — the same
+           device `--inspector-w` already uses on this element, and the one
+           that keeps the track list out of the class string where Tailwind
+           would have to see all eight arms spelled out. */
+        'grid-cols-[var(--editor-cols)]',
+      )}
+      style={
+        {
+          /* Composer, (crew palette) canvas, (crew right dock) — computed
+             rather than laddered through `grid-cols-[…]` classes, because three
+             independent booleans is eight arms and Tailwind cannot compile an
+             arbitrary value it never sees spelled out. `editorGridColumns` owns
+             the arithmetic and `inspector-layout.test.ts` holds it.
+
+             The step panel is deliberately absent from that list: it floats
+             over the canvas, and a reserved band down the right is exactly what
+             made it read as a section of the app rather than a card on the
+             workflow. The collapsed Composer is still a track (52px, not zero),
+             so opening it moves the canvas by the dock's width and no more. */
+          '--editor-cols': editorGridColumns({
+            chatDockOpen: dockOpen,
+            crew: crewChatOffered || runConversationShown,
+            /* Nothing docks right any more: the step panel and the member
+               drawer float, and the agent drawer that did dock was removed. */
+            rightDock: false,
+            // `EditorChatDock` renders nothing with neither chat to show.
+            noDock: readOnly && !crewChatOffered && !runConversationShown,
+          }),
+          /* The width the reader dragged the inspector to, overriding the
+             `:root` clamp for this editor and everything inside it — the panel
+             box, the card, the drawer keyframe, the furniture row and the
+             read-through strip's right inset all read the same property, so
+             one declaration here moves all of them together and none of them
+             learns that a drag exists.
+
+             Omitted, not zeroed, when nothing was dragged: an inline `''` on a
+             custom property is still a declaration, and it would shadow the
+             clamp with nothing. Undefined leaves `tokens.css` in charge, which
+             is what "never dragged" means. */
+          '--inspector-w': inspectorWidth === null ? undefined : `${inspectorWidth}px`,
+          '--editor-left': `${editorLeftTrackPx({ chatDockOpen: dockOpen, crew: crewChatOffered })}px`,
+        } as React.CSSProperties
+      }
+    >
+      {/* First column, first in the DOM. The Composer is the surface you
+          describe a change from, and it now stays put while you select the step
+          you are describing — the canvas and the step panel are both to its
+          right and neither displaces it. */}
+      <EditorChatDock
+        conversation={
+          runConversationShown && pinnedRunId ? (
+            <ConversationPanel
+              conversationId={pinnedRun.data?.conversation_id ?? null}
+              runId={pinnedRunId}
+              runStatus={runTree.context.runStatus}
+              events={runEvents.data?.items}
+              onOpenRun={(id) => editorRun.pin(id)}
+            />
+          ) : undefined
+        }
+        onCrewChatLive={onDockChatLive}
+        showCrewChat={crewChatOffered}
+        /* A viewed run is not a draft: there is nothing for the Composer to
+           change. */
+        showComposer={!readOnly}
+        flowType={definition.flow_type}
+        flowId={flowId}
+        chatFocusSignal={chatFocusSignal}
+        chatHideSignal={chatHideSignal}
+        onTestChatShownChange={onTestChatShownChange}
+        testMember={testMember}
+        publishedVersion={publishedVersion}
+        selectedId={selectedId}
+        contextSteps={contextSteps}
+        getDraft={() => latestDraft.current}
+        onComposerApply={onComposerApply}
+        onComposerPropose={onComposerPropose}
+        onComposerApplyProposal={onComposerApplyProposal}
+        onComposerDiscardProposal={onComposerDiscardProposal}
+        onComposerHighlight={onComposerHighlight}
+        onComposerGoToChange={onComposerGoToChange}
+        typeName={typeName}
+        onComposerTurnActive={onComposerTurnActive}
+        composerBusy={composerBusy}
+        onComposerSelectNode={selectNodeById}
+        onComposerUndo={undo}
+        composerCanUndo={canUndo(history)}
+        dockOpen={dockOpen}
+        onToggleDock={toggleDock}
+      />
+      {/* `min-h-0` alongside `min-w-0`: a grid item defaults to `min-height:auto`
+          and so refuses to shrink below its content, which let this column
+          overflow the editor's grid row by ~40px. Nothing showed until the
+          read-through strip wrapped to two rows — its bottom row then sat below
+          the viewport, and after 3.2b those tiles are the only way to reach
+          persona/memory/guardrails config. */}
+      {/* The node library rail used to sit here, between the toolbar and
+          the canvas — ~170px of header row, wrapping tab row and tile strip,
+          open whether or not you were adding a step. It is gone; adding is
+          `+`-driven and every `+` opens `AddStepDialog`. */}
+      <div className="flex min-h-0 min-w-0 flex-col">
+        <div
+          ref={wrapperRef}
+          className="relative min-h-0 min-w-0 flex-1"
+          data-pan-armed={panArmed || undefined}
+          /* The pane's cursor is CSS's to decide (index.css) — it has to react
+             to `.dragging`, which React Flow owns and does not report here. */
+          data-tool={tool}
+          data-settling={settling || undefined}
+          data-closing={collapsing.size > 0 || undefined}
+        >
+        <RunProgressBar progress={canvasProgress} />
+        {/* The page's floating chrome stops where the step panel begins. The
+            canvas is full width again now that the panel floats over it, so a
+            layer spanning it would centre the banners across the card and drop
+            the right-hand pill cluster (Publish, the run control, the way out
+            of focus mode) straight onto the panel's header — which is exactly
+            what happened before this layer existed.
+
+            A box that *ends* where the panel begins, not a padded one: the
+            containing block for an absolutely positioned child is its
+            ancestor's padding box, and a padding box includes its own padding —
+            so padding here would inset nothing and every pill would sit exactly
+            where it did before. The offset has to move the box's own edge.
+            Children then position against it (`inset-x-0`, `right-3`) without
+            any of them knowing the panel is there. `inspectorWidthPx` for the
+            `var(--inspector-w)`, not the measured width: it is the value the
+            panel is drawn at, and being CSS it re-resolves on a window resize
+            without this component hearing about it.
+
+            And it moves *with* the drawer, on the same duration and curve: the
+            toolbar pill is anchored to this box's right edge, so an untransi-
+            tioned offset teleports it the moment a step is selected while the
+            panel it is making room for is still sliding in. Everything on this
+            ground travels together or the ground is not one thing. */}
+        <div
+          className={cn(
+            'pointer-events-none absolute bottom-0 left-0 top-0',
+            'transition-[right] duration-short ease-standard',
+          )}
+          style={{
+            // `panelOpen` is only ever the step panel, now the workbench.
+            right: panelOpen ? WORKBENCH_RIGHT : 0,
+          }}
+        >
+          {/* The workbench drawer covers the canvas but a 40 px strip, so the
+              floating pills (and banners) would only spill over the Composer.
+              The drawer's header carries Test with and the run controls. */}
+          {!panelOpen && canvasOverlay}
+        </div>
+        {/* Focus mode floats the identity pill at top-left, which is
+            where this cluster lives. It moves to the bottom-left rather than
+            stacking below the pill — that is where canvas controls sit by
+            convention (React Flow's own `<Controls>` shipped there), and the
+            bottom-left is the one corner nothing else in this editor claims. */}
+        {/* Every control here edits the draft; a viewed run has none.
+            Its place goes to the pill that says so. */}
+        {readOnly && readOnlyPill && (
+          <ReadOnlyCanvasPill
+            content={readOnlyPill}
+            className={focusMode ? 'bottom-3 left-3' : `left-3 ${FLOAT_TOP_CLASS}`}
+          />
+        )}
+        {!readOnly && (
+          <div
+            className={cn(
+              'absolute z-10 flex items-center gap-1 rounded-full border border-line bg-surface/95 p-1 backdrop-blur',
+              focusMode ? 'bottom-3 left-3' : `left-3 ${FLOAT_TOP_CLASS}`,
+            )}
+          >
+            {/* With the rail gone this is the standing "add" affordance —
+                the one that does not require an edge to hover or an empty canvas
+                to be looking at. It rides the existing cluster rather than
+                becoming a second floating thing: the canvas already has a pill
+                here in both modes, and two competing floating clusters is how a
+                chrome diet grows its own chrome back.
+
+                **both** flow types, which is the point. This was gated on
+                `flow_type === 'pipeline'` and commented "a crew builds from its
+                palette column, not from the catalogue" — one sentence that was
+                the entire divergence between the two canvases. The column is
+                gone; only the label, the title and which catalogue opens differ,
+                and those are vocabulary, which is all `flow_type` is allowed to
+                decide. */}
+            <Button
+              type="button"
+              variant="accent"
+              size="sm"
+              title={isCrew ? 'Add to your crew (/)' : 'Add a step (/)'}
+              disabled={frozen}
+              onClick={() => openAddCatalogue()}
+              icon={<Plus className="h-4 w-4" aria-hidden />}
+              className="pointer-coarse:min-h-[44px]"
+            >
+              {isCrew ? 'Add member' : 'Add step'}
+            </Button>
+            <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+            <button
+              type="button"
+              aria-label="Undo"
+              title="Undo (⌘Z)"
+              disabled={frozen || !canUndo(history)}
+              onClick={undo}
+              className="rounded-full p-1.5 text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Undo2 className="h-4 w-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="Redo"
+              title="Redo (⇧⌘Z)"
+              disabled={frozen || !canRedo(history)}
+              onClick={redo}
+              className="rounded-full p-1.5 text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Redo2 className="h-4 w-4" aria-hidden />
+            </button>
+            {/* Always on a pipeline canvas, never hidden when it can't
+                fire: the disabled tooltip is how an author finds out the action
+                exists at all, and then why this particular selection isn't a loop
+                body yet. `title` carries the reason verbatim from the pure rule.
+                Icon-only (title carries the label) to keep this cluster from
+                growing as wide as its longest verb.
+
+                Pipeline-only, and genuinely so: the action takes a
+                *selection of steps* and moves them into a sub-workflow that runs
+                once per item. A crew's canvas holds a lead and its delegates, not
+                a run of steps to lift out, so there is nothing here for the rule
+                to be true of. This is the one gate in the cluster `flow_type` is
+                deciding *behaviour* with rather than vocabulary. */}
+            {definition.flow_type === 'pipeline' && (
+              <>
+                <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+                <button
+                  type="button"
+                  aria-label={extracting ? 'Moving into a loop…' : 'Move into a loop'}
+                  title={
+                    extraction.ok
+                      ? 'Move into a loop — run these steps once per item, in a loop of their own'
+                      : extraction.reason
+                  }
+                  disabled={frozen || extracting || !extraction.ok}
+                  onClick={() => void moveIntoLoop()}
+                  className="rounded-full p-1.5 text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                >
+                  <Repeat2 className="h-4 w-4" aria-hidden />
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {/* The same action at the pointer. One item, because one action is all
+            the canvas has — a menu that only ever shows what it can do beats a
+            list of greyed-out verbs. */}
+        {menuAt && (
+          <div
+            className="absolute z-20 min-w-[210px] rounded-md border border-line bg-surface p-1 shadow-pop"
+            style={{ left: menuAt.x, top: menuAt.y }}
+            role="menu"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              title={extraction.ok ? undefined : extraction.reason}
+              disabled={frozen || extracting || !extraction.ok}
+              onClick={() => void moveIntoLoop()}
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              <Repeat2 className="h-[14px] w-[14px] shrink-0" aria-hidden />
+              Move into a loop
+            </button>
+            {/* The third way into expansion, after the tile's pill and
+                double-tap. A menu that only lists what it can do beats a list
+                of greyed-out verbs, so this appears only on a step that has a
+                child flow to show. */}
+            {menuStep && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  toggleExpanded(menuStep.id);
+                  setMenuAt(null);
+                }}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-ink-2 hover:bg-surface-2"
+              >
+                <Repeat2 className="h-[14px] w-[14px] shrink-0" aria-hidden />
+                {expandedSteps.has(menuStep.id) ? 'Collapse sub-workflow' : 'Expand sub-workflow'}
+              </button>
+            )}
+            {!extraction.ok && (
+              <p className="max-w-[260px] px-2 pb-1 pt-0.5 text-xs leading-snug text-ink-3">
+                {extraction.reason}
+              </p>
+            )}
+          </div>
+        )}
+        {/* The run's mode for the whole flow, in the strip the
+            composer and propose pills use — which win it when they are up. */}
+        {runBanner && !planning && !composerBusy && !(proposalView && !isEmptyOverlay(proposalView)) && (
+          <RunModeBanner banner={runBanner} className={focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS} />
+        )}
+        {/* While the run panel holds a plan, the canvas says
+            nothing has run yet. It takes the run mode's place in the strip:
+            the plan's rows already say what sends. */}
+        {planning && !composerBusy && !(proposalView && !isEmptyOverlay(proposalView)) && (
+          <div
+            data-testid="run-plan-flag"
+            className={cn(
+              'absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-dashed border-line-2 bg-surface/95 px-3.5 py-1 text-sm text-ink-2 backdrop-blur',
+              focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS,
+            )}
+          >
+            <span>
+              Planning a run{runPlan?.startName ? <> from <b className="font-semibold text-ink">{runPlan.startName}</b></> : null}: nothing
+              has run yet
+            </span>
+          </div>
+        )}
+        {composerBusy && (
+          <div
+            className={cn(
+              'absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface/95 py-1 pl-3.5 pr-1.5 text-sm text-ink-2 backdrop-blur',
+              // Clears the floating pills, which own the top strip in focus mode.
+              focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS,
+            )}
+          >
+            <span className="animate-pulse">Composer is editing</span>
+            <button
+              type="button"
+              className="rounded-full px-2 py-0.5 text-sm font-medium text-ink-2 hover:bg-surface-2"
+              onClick={() => composerStop.current?.()}
+            >
+              ⏹ Stop
+            </button>
+          </div>
+        )}
+        {/* The propose bar. It deliberately carries **no Apply button**: the
+            decision belongs beside the list of what would change, and two
+            Apply buttons in one editor is two places to learn, one of which
+            asks you to approve a set of edits you cannot see from there. So
+            this says what is on the canvas and points at where to decide —
+            opening the dock when it is closed, because otherwise it would be
+            pointing at something that is not on screen. */}
+        {proposalView && !isEmptyOverlay(proposalView) && !composerBusy && (
+          <div
+            data-testid="propose-bar"
+            className={cn(
+              'absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-compose-soft-2 bg-surface/95 py-1 pl-3.5 pr-1.5 text-sm text-ink-2 shadow-sm backdrop-blur',
+              focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS,
+            )}
+          >
+            <span className="font-semibold text-compose-ink">
+              ✦ {proposalChangeCount === 1 ? '1 change' : `${proposalChangeCount} changes`} proposed
+            </span>
+            <span className="text-ink-3">· shown dashed</span>
+            <button
+              type="button"
+              className="rounded-full px-2 py-0.5 text-sm font-semibold text-ink-2 hover:bg-surface-2"
+              onClick={() => {
+                if (!dockOpen) toggleDock();
+              }}
+            >
+              Decide in the Composer
+            </button>
+          </div>
+        )}
+        {/* An edge's "+" is drawn deep inside React Flow's own edge layer, so
+            the request comes back up by context rather than through a dozen
+            props. `null` while the composer holds the freeze — the affordance
+            is already hidden, this is the second lock. */}
+        <EdgeInsertContext.Provider value={frozen ? null : setInsertTarget}>
+        <CanvasActionsProvider value={canvasActions}>
+        <ReactFlow
+          // Member nodes are dispatched to `MemberNode` by their `type` string
+          // at runtime; the cast keeps React Flow's node generic as `CanvasNode`
+          // so `onNodesChange` (which only ever touches real state) stays typed.
+          nodes={displayNodes as CanvasNode[]}
+          edges={displayEdges}
+          /* With the sub-workflow cap at 100, two expanded frames can put
+             more tiles on this canvas than any hand-built flow ever had. Past
+             the threshold React Flow culls what is off-screen.
+
+             Derived rather than always-on, deliberately. It costs a per-node
+             visibility check every viewport change, which a 20-node canvas does
+             not need, and it interacts badly with `fitView` measuring nodes
+             that have not been painted yet — the auto-fit on expand is exactly
+             that case. The common canvas keeps the simpler path. */
+          onlyRenderVisibleElements={displayNodes.length > CULL_THRESHOLD}
+          nodeTypes={NODE_TYPES}
+          edgeTypes={EDGE_TYPES}
+          onNodesChange={handleNodesChange}
+          onEdgesChange={handleEdgesChange}
+          onConnect={onConnect}
+          onConnectEnd={onConnectEnd}
+          onReconnect={onReconnect}
+          /* The grab area at each end of an edge. React Flow's default 10px is
+             tuned for a canvas of bare dots; these tiles carry their own ports
+             within a few pixels of the anchor, so a little more room is the
+             difference between grabbing the arrow and grabbing the handle
+             beside it. */
+          reconnectRadius={18}
+          onNodeDragStart={onNodeDragStart}
+          onNodeDragStop={onNodeDragStop}
+          onBeforeDelete={onBeforeDelete}
+          onNodesDelete={onNodesDeleteHealed}
+          onEdgesDelete={onDeleteCommit}
+          onSelectionChange={onSelectionChange}
+          /* Right-click on a step, on a multi-node selection, or on the
+             canvas all reach the same one-item menu; any left click dismisses
+             it. `multiSelectionKeyCode` is React Flow's default (⌘/Ctrl-click)
+             and box-select is Shift-drag — both already work here, so the
+             selection this action reads needs no new wiring. */
+          onNodeContextMenu={(event, node) => openMenu(event, node.id)}
+          onSelectionContextMenu={(event) => openMenu(event)}
+          onPaneContextMenu={(event) => openMenu(event as ReactMouseEvent)}
+          /* Clicking bare canvas lets go of everything, which is what every
+             other canvas does and what a click on nothing means. Said outright
+             rather than left to React Flow's own pane deselect, because that
+             one reaches only the nodes it holds state for — a projected child
+             step is re-made from `selectedIds` every render, so it is only
+             released if this releases it. `clearSelection` is the same helper
+             Escape's `selection` layer uses; the panel stays as it is,
+             since closing it is a separate gesture. */
+          onPaneClick={() => {
+            setMenuAt(null);
+            clearSelection();
+            /* Out of the panel entirely: the drawer shuts *and* it lets go of
+               the step it was bound to. Closing without releasing would leave a
+               panel that reopens onto a step nobody is looking at any more. */
+            closePanelNow();
+          }}
+          /* A click selects, and that is all it does. It used to also (re)open
+             the step panel, which made every pass over the canvas — picking a
+             step out to read it, starting a marquee, ⌘-clicking a second tile —
+             throw a drawer open over the workflow being looked at. Opening is
+             now only what asks for it: double-click, the tile's pencil, edit
+             mode, ⌘K, the run banner. All of them go through `openNodePanel`.
+
+             A click inside a frame used to go inside a frame straight to the child
+             editor, because the preview was read-only and a click had nothing
+             else it could mean. Under it does: a child's steps are selected
+             and configured here. Drilling in survives as the frame header's own
+             link, which is now the deliberate way out rather than the only way
+             to edit. */
+          /* A click selects, and selecting is all it does to the *drawer*: it
+             does not open a shut panel, and it does not close an open one.
+             What it does change is what an already-open panel is showing, and
+             that falls out of `panelId` following the selection rather than
+             from anything here. Leaving is deliberate: the pane, or the panel's
+             own close button. */
+          onNodeClick={() => setMenuAt(null)}
+          isValidConnection={isValidConnection}
+          /* Soft freeze: a drag mid-turn is silently thrown away —
+             the composed definition carries the worker's own layout and is
+             applied as-is — and its drag-stop commit would sit between the
+             pre-turn canvas and the turn's commit, costing the single-⌘Z
+             guarantee. */
+          nodesDraggable={!frozen}
+          /* Soft freeze: `null` unbinds the delete keys outright, so a
+             stray Backspace mid-turn cannot remove a node the composer is
+             about to hand back in its definition. */
+          deleteKeyCode={frozen ? null : ['Backspace', 'Delete']}
+          /* Edges get their own token, not `--line-2`: that is a *border*
+             colour, and once tiles carry borders of their own an edge drawn in
+             the same value stops reading as a connection. */
+          defaultEdgeOptions={{ style: { stroke: 'var(--edge)', strokeWidth: 2 } }}
+          /* The line you drag while making — or re-aiming — a connection. It was
+             React Flow's default bezier, on a canvas where every settled edge
+             turns at right angles over a 12px corner (`DataEdge`): the drawing
+             gesture looked nothing like its own result, and the moment of
+             release was a visible snap. Same routing and same weight, so the
+             line you are dragging is already the edge you are about to get. */
+          connectionLineType={ConnectionLineType.SmoothStep}
+          connectionLineStyle={{ stroke: 'var(--edge)', strokeWidth: 2 }}
+          /* Pan/zoom conventions, matching Figma / Miro / tldraw / n8n and
+             React Flow's own defaults. The pointer is the resting tool: a plain
+             click on blank canvas *deselects* (which the inspector's empty
+             state depends on), so left-drag is deliberately not a pan.
+             `[1]` = middle mouse button; space-hold is `panActivationKeyCode`.
+             With `panOnScroll` on, a two-finger scroll pans and React Flow's
+             own wheel handler zooms at the pointer under the zoom activation
+             key — so `zoomActivationKeyCode` is pinned here rather than left
+             to a platform default, and `zoomOnScroll` is deliberately *not*
+             touched (it only gates the wheel filter, which `panOnScroll`
+             already owns).
+
+             Panning is now per-mode (`canvas-tool.ts`) rather than the fixed
+             `[1]`. Hand and edit bind the left button; select gives it to the
+             marquee and pushes panning back to the middle. The deselect the old
+             rule protected survives either way: React Flow fires `onPaneClick`
+             on a zero-distance drag, so a *click* on blank canvas still clears
+             the selection while a *drag* pans. Space-hold and Shift-drag are
+             overrides in every mode. */
+          panOnDrag={toolGestures.panOnDrag}
+          selectionOnDrag={toolGestures.selectionOnDrag}
+          panActivationKeyCode="Space"
+          panOnScroll
+          zoomActivationKeyCode={['Meta', 'Control']}
+          /* No React Flow attribution on either
+             canvas, the same as RunMap. */
+          proOptions={{ hideAttribution: true }}
+          fitView
+          fitViewOptions={{ maxZoom: 1 }}
+          /* Double-tap expands a child-flow step. React Flow's own
+             double-click zoom would fire underneath it, so it goes — the zoom
+             controls and pinch both still work, and nothing else on this
+             canvas used double-click. */
+          zoomOnDoubleClick={false}
+          onNodeDoubleClick={onNodeDoubleClick}
+          /* A user pan or zoom switches Follow run off. React Flow hands
+             the source event here and `null` for its own transitions, which is
+             what keeps `fitView` from switching off the thing that called it. */
+          onMoveStart={onMoveStart}
+          /* React Flow's default floor of 0.5 is too close for a workflow of
+             any size: you can never get far enough out to see its shape, which
+             is the one thing the tile redesign is for. 0.25 was roughly where a
+             30-step flow fits a laptop screen — and it's the range the label
+             pills collapse in (`LABEL_COLLAPSE_ZOOM`), which is dead code at a
+             0.5 floor.
+
+              extends the same argument. With the sub-workflow cap at 100, an
+             expanded frame can hold a graph larger than the parent, and 0.25 is
+             not far enough out for the auto-fit to frame it: `fitView` would
+             clamp, the frame would overflow the screen, and there would be no
+             way to zoom out further. */
+          minZoom={0.1}
+          /* The canvas ground splits off from `--page` into its own
+             `--canvas-bg` — the mock's backdrop is a hair cooler/darker than
+             every other surface in the app. This has to be an inline style,
+             not a `bg-*` class: React Flow injects its own `<style>` tag at
+             runtime setting `.react-flow { background-color: var(--xy-
+             background-color, ...) }`, which ties with any Tailwind utility
+             class on specificity and wins on DOM order (verified live — a
+             `bg-canvas` class here computed to the default transparent).
+             Inline `style` beats both. */
+          style={{ backgroundColor: 'var(--canvas-bg)' }}
+        >
+          {/* Dot grid: 32px gap, 2.2px dots — looser than the 22px module but
+              not as sparse as 44; heavier marks keep the ground readable. */}
+          <Background variant={BackgroundVariant.Dots} gap={32} size={2.2} color="var(--canvas-dot)" />
+          <CanvasFurniture
+            selectedId={selectedId}
+            showMiniMap={showMiniMap}
+            /* The run cluster, the legend and the minimap's run colours
+               all appear on the same condition the drawer does — there is a run
+               to talk about, this session's or the flow's last. */
+            hasRun={Boolean(pinnedRunId)}
+            runningId={runningId}
+            followRun={followRun}
+            onFollowRunChange={setFollowRun}
+            onJumpToFailure={runTree.failure ? jumpToFailure : null}
+            /* Clear of the floating step panel. `var(--inspector-w)` rather
+               than the measured width: it is the same value the panel is drawn
+               at, and being CSS it re-resolves on a resize without this
+               component hearing about it. */
+            rightInset={panelOpen ? 'var(--inspector-w)' : `${FLOAT_INSET_PX}px`}
+            tool={tool}
+            onToolChange={setTool}
+          />
+        </ReactFlow>
+        </CanvasActionsProvider>
+        </EdgeInsertContext.Provider>
+        {/* Both flow types. The carve-out that kept this off a crew
+            cited the sidebar palette's own empty state as the competing one,
+            and deleted that palette. An empty crew canvas is a crew with
+            no lead; a crew with a lead and no members is not empty, and the
+            dashed ghost on the canvas speaks for that state instead. */}
+        {nodes.length === 0 && (
+          <EmptyCanvasState
+            flowType={isCrew ? 'crew' : 'pipeline'}
+            onAddStep={() => openAddCatalogue()}
+          />
+        )}
+        {insertHint && (
+          /* Bottom-centre, above the attribution and clear of the furniture in
+             the opposite corner. It stays until the step is wired or dismissed:
+             this is an unfinished edit, not a notification, and a toast that
+             times out would leave a silently disconnected flow behind. */
+          <div
+            role="status"
+            className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface/95 py-1.5 pl-3.5 pr-1.5 text-sm text-ink-2 backdrop-blur"
+          >
+            <span>
+              <strong className="font-semibold text-ink">{insertHint.name}</strong> has more than
+              one output — connect one to{' '}
+              <strong className="font-semibold text-ink">{insertHint.targetId}</strong> to continue.
+            </span>
+            <button
+              type="button"
+              aria-label="Dismiss"
+              onClick={() => setInsertHint(null)}
+              className="rounded-full px-2 py-0.5 text-sm text-ink-3 hover:bg-surface-2 hover:text-ink-2"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        {/* The per-node output used to float here, over the canvas foot,
+            and it now renders inside the run drawer instead. That also settles
+            the collision with the read-through strip by removing one of the
+            two things that were competing for this corner — the strip keeps it
+            outright, and the output has a home of its own. */}
+        </div>
+        {/* Docked or collapsed: a real row of the canvas column, so the graph
+            shrinks to make room rather than hiding under a sheet — and one
+            panel-width short of the column's right edge whenever a step is
+            open, so the step panel can run to the floor beside it. */}
+        {!isOverlayMode(runDrawer.mode) && runDrawerElement}
+      </div>
+      {/* Expanded: mounted against the editor grid instead, which is what lets
+          it cover the side panel as well as the canvas. */}
+      {isOverlayMode(runDrawer.mode) && runDrawerElement}
+      {/* The mount point. `display: contents` so it is not a grid track of its
+          own — what portals into it positions against this grid, which is the
+          whole point of the arrangement. Empty whenever no overlay is open. */}
+      <div ref={setOverlayHost} className="contents" />
+      {/* One dialog, every question. "What can I add?" (the floating Add
+          step, the empty-canvas CTA, ⌘K) and "what goes *here*?" (an edge's +)
+          are the same catalogue, the same search and the same keyboard, plus
+          the eligibility rule for the position — and where the step lands comes
+          from which affordance opened this, not from a second component. A
+          second browsing UI for the second question is how you end up with two
+          things to learn and two places for a bug to live. */}
+      <AddStepDialog
+        open={
+          pickerOpen ||
+          insertTarget !== null ||
+          addAfterId !== null ||
+          replaceId !== null ||
+          portDropTarget !== null
+        }
+        onClose={() => {
+          setPickerOpen(false);
+          setPickerQuery(undefined);
+          setInsertTarget(null);
+          setAddAfterId(null);
+          setReplaceId(null);
+          setPortDropTarget(null);
+        }}
+        manifests={manifests}
+        excludeTypes={CREW_LEAD_TYPES}
+        initialQuery={pickerQuery}
+        title={
+          replaceId
+            ? `Replace ${replaceId} with…`
+            : portDropTarget
+              ? `Connect a step to ${portDropTarget.source}`
+              : insertTarget
+              ? `Insert a step between ${insertTarget.source} and ${insertTarget.target}`
+              : undefined
+        }
+        eligibility={
+          replaceId
+            ? replaceEligibility(edges, replaceId)
+            : portDropTarget
+              ? dropEligibility
+              : insertTarget
+                ? insertEligibility
+                : undefined
+        }
+        onPick={
+          replaceId
+            ? (manifest) => replaceStep(replaceId, manifest)
+            : portDropTarget
+            ? (manifest) => dropStep(portDropTarget, manifest)
+            : insertTarget
+            ? (manifest) => insertIntoEdge(insertTarget, manifest)
+            : addAfterId
+              ? (manifest) => addAfterStep(addAfterId, manifest)
+              : onPaletteAdd
+        }
+      />
+      {/* The same room, a different catalogue. A crew's `+` asks "who
+          joins this crew?" and a pipeline's asks "what happens next?", which
+          are different questions with different answers — but they are the same
+          *gesture*, so they are the same dialog with two adapters over it
+          rather than two browsing UIs to learn. */}
+      <AddMemberDialog
+        open={memberPickerOpen}
+        onClose={() => {
+          setMemberPickerOpen(false);
+          setPickerQuery(undefined);
+        }}
+        definition={definition}
+        manifests={manifests}
+        onPick={onCrewPick}
+        initialQuery={pickerQuery}
+      />
+      <NewMemberAgentDialog
+        open={newMemberAgentOpen}
+        onClose={() => setNewMemberAgentOpen(false)}
+        onCreated={addCrewMember}
+      />
+      {settingsHistoryFor && onRestoreStep && (
+        <StepSettingsHistory
+          flowId={flowId}
+          nodeId={settingsHistoryFor}
+          current={latestDraft.current.nodes.find((node) => node.id === settingsHistoryFor) ?? null}
+          onRestore={onRestoreStep}
+          onClose={() => setSettingsHistoryFor(null)}
+        />
+      )}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        commands={commands}
+        /* A query that matched no command is handed to the picker rather than
+           dropped — the words were almost always a step name. */
+        onSearchSteps={openAddCatalogue}
+        onSearchEverywhere={openGlobalSearch}
+      />
+      {/* The panel's reference controls link into the child flow, and the
+          trail they carry has to name the flow they are leaving and where its
+          canvas was sitting. Only the canvas knows both, so it provides them
+          here rather than every control taking three more props. */}
+      <DrillInProvider
+        flowId={flowId}
+        flowName={flowName ?? 'Workflow'}
+        trail={trail ?? EMPTY_TRAIL}
+        stepId={selectedId ?? undefined}
+        getViewport={getViewport}
+      >
+      <AgentDriftContext.Provider value={agentDrift}>
+      <EditorSidePanel
+        onMemberChatLive={onMemberChatLive}
+        overlayHost={overlayHost}
+        canvasPane={canvasPane}
+        inboundSources={inboundSources}
+        showCrewChat={showCrewChat}
+        memberChat={crewChatOffered}
+        proposedEdit={panelId ? proposalView?.edits.get(panelId) : undefined}
+        composerBusy={frozen}
+        readOnlyNote={readOnly ? VIEWING_RUN_NOTE : undefined}
+        caseBand={caseBand}
+        runDataBand={runDataBand}
+        caseScope={caseScope}
+        casePin={casePin}
+        flowId={flowId}
+        selected={selected}
+        selectedId={panelId}
+        selectedMember={selectedMember}
+        upstreamNames={upstreamNames}
+        upstreamSteps={upstreamSteps}
+        runId={pinnedRunId ?? undefined}
+        pinnedData={pinnedData}
+        onTriggerDataChange={readOnly ? undefined : onTriggerDataChange}
+        onAddTrigger={readOnly ? undefined : () => openAddCatalogue('trigger')}
+        onParamChange={onParamChange}
+        onParamInput={onParamInput}
+        onParamCommit={onParamCommit}
+        onCredentialChange={onCredentialChange}
+        onMemberInput={onMemberInput}
+        onMemberModelChange={onMemberModelChange}
+        onMemberCommitPatch={onMemberCommitPatch}
+        onMemberRemove={onMemberRemove}
+        /* Only where there is a crew chat to focus. A pipeline has no member
+           panel at all, but the guard is on the thing the button *reaches*
+           rather than on the flow type, so a canvas that stops mounting the
+           chat stops offering the verb rather than offering a dead one. */
+        onMemberTest={crewChatOffered ? onMemberTest : undefined}
+        onMemberClose={closePanelNow}
+        onRunFrom={onRunFrom}
+        /* A child is run *by its parent*, never from here — and the call would
+           post a `sub:` id to the run API, which names no step the server has
+           ever heard of. Disabled with the reason shown, which is how an author
+           finds out the rule rather than a control that silently vanishes. */
+        runFromDisabledReason={
+          selectedChild
+            ? `This step belongs to ${selectedChild.childName}. Run the workflow that calls it.`
+            : undefined
+        }
+        sendPlanSteps={selectedChild ? undefined : sendPlanSteps}
+        runPending={runPending}
+        /* The **child's** variables when a child's step is selected. This is
+           the one that fails silently — a panel offering the parent's list looks
+           entirely normal and sends you to write an expression against a
+           variable that does not exist where the step runs. */
+        variables={selectedChild ? (selectedChild.definition.variables ?? []) : variables}
+        onEditVariables={onEditVariables}
+        /* And withheld for a child's step, for the same reason the list above
+           is swapped: the callback edits *this* canvas's draft, so declaring
+           from inside a sub-workflow would add the variable to the wrong
+           document. The notice then offers Flow settings, which is where it
+           sent everyone before. */
+        onDeclareVariable={selectedChild ? undefined : onDeclareVariable}
+        stepOrderIds={stepOrderIds}
+        flowName={flowName}
+        flowBarHidden={focusMode}
+        onSelectStep={selectFromPanel}
+        onAddMember={isCrew ? () => openAddCatalogue() : undefined}
+        getDefinition={getDefinition}
+        onContinueFrom={selectedChild ? undefined : onContinueFrom}
+        onResumeFrom={selectedChild ? undefined : onResumeFrom}
+        rail={selectedId && !selectedChild ? railFor(selectedId, edges) : undefined}
+        onRestoreConfig={selectedChild ? undefined : onRestoreConfig}
+        changedSinceRun={selectedId ? changedSinceRun.has(selectedId) : false}
+        inputStale={selectedId ? staleInputs.has(selectedId) : false}
+        runChange={selectedRunChange}
+        runPlan={runPlanPanel}
+        runPlanSignal={runPlan?.openSignal}
+        onRefreshInput={
+          onRunFrom && pinnedRunId
+            ? (sourceId) => onRefreshInput?.(sourceId, pinnedRunId)
+            : undefined
+        }
+        otherRunningStep={otherRunningStep}
+        onStopAndRun={
+          onStopAndRun && panelId ? () => onStopAndRun(panelId) : undefined
+        }
+        downstreamCount={selectedChild ? 0 : downstreamCount}
+        /* Which flow this step belongs to. A step panel that looks identical
+           whether you are editing this workflow or one nested inside it is how
+           somebody edits the wrong workflow. */
+        belongsToFlow={selectedChild?.childName}
+        onRunScopeHover={onRunScopeHover}
+        onSettingsChange={onSettingsChange}
+        onNoteInput={onNoteInput}
+        onNoteCommit={onNoteCommit}
+        /* The stream first, the fetched rows behind it.
+           `live` covers only a run *this session started*, so on its own it left
+           the panel blank for every pinned run: the status chip and the run
+           banner said nothing while the tiles beside them were fully painted,
+           because those read `canvasFacts` off the fetched rows. `nodeStates` is
+           that same record in the panel's shape.
+           Live still wins where it has an answer — it is ahead of the 1.5 s poll
+           and it is the only source carrying the client-stamped `startedAt` the
+           running banner ticks from. */
+        selectedRunState={
+          panelId ? (live?.nodes[panelId] ?? runTree.nodeStates.get(panelId)) : undefined
+        }
+        /* `undefined` while no run is in view — the chip's "not run yet".
+           Once one is, the terminal statuses are the ones that mean over.
+           With a run pinned and no stream, the tree's own verdict is the
+           answer: it reads the run record, where `live` was never opened. */
+        selectedRunFinished={
+          live ? !isRunInFlight(live.status) : pinnedRunId ? runTree.context.runFinished : undefined
+        }
+        /* Structural editing inside a frame is phase 6's, and these are exactly
+           that: duplicate and delete change the child's shape, and a rename is a
+           refactor of every `$node("…")` in the child. Dropping the callbacks
+           hides the controls rather than offering three buttons that would
+           write to the wrong document. */
+        onDuplicateNode={panelId && !selectedChild ? onDuplicateNode : undefined}
+        onReplaceNode={panelId && !selectedChild && !isCrew ? onReplaceNode : undefined}
+        onDeleteNode={panelId && !selectedChild ? onDeleteNode : undefined}
+        /* Draft history is per flow; a child's step has its own flow's history,
+           which this canvas's restore would write to the wrong document. */
+        onSettingsHistory={
+          panelId && !selectedChild && onRestoreStep ? () => setSettingsHistoryFor(panelId) : undefined
+        }
+        stepHistory={stepHistory}
+        onRenameNode={panelId && !selectedChild ? onRenameNode : undefined}
+        /* The names already taken — in the document the step actually lives in,
+           so a clash is judged against the right flow. */
+        nodeIds={selectedChild ? (selectedChild.definition.nodes ?? []).map((n) => n.id) : nodeIdList}
+        reopenSignal={inspectorReopen}
+        closeSignal={inspectorClose}
+        onPanelOpenChange={setPanelOpen}
+        publishedVersion={publishedVersion}
+        onInspectorWidthChange={setInspectorWidth}
+      />
+      </AgentDriftContext.Provider>
+      </DrillInProvider>
+    </div>
+  );
+}
+
+export function FlowCanvas(props: FlowCanvasProps) {
+  return (
+    <ReactFlowProvider>
+      <FlowCanvasInner {...props} />
+    </ReactFlowProvider>
+  );
+}

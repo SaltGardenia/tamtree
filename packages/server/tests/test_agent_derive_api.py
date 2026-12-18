@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_ai.agent_overrides import OVERRIDE_ID_KEYS, OVERRIDE_SECTIONS
+from tamtree_ai.crew.agent_overrides import OVERRIDE_ID_KEYS, OVERRIDE_SECTIONS
 from tests import test_agent_versions_usage_api as usage
 from tests.test_agent_versions_usage_api import (
     CSRF,
@@ -31,7 +31,12 @@ ws_app = usage.ws_app
 api = usage.api
 
 SECTIONS_JSON = (
-    Path(__file__).resolve().parents[2] / "frontend" / "src" / "editor" / "override-sections.json"
+    Path(__file__).resolve().parents[2]
+    / "frontend"
+    / "src"
+    / "editor"
+    / "params"
+    / "override-sections.json"
 )
 
 

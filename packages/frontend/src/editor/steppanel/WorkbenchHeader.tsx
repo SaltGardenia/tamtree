@@ -24,11 +24,11 @@ import {
   MenuItem,
   MenuTrigger,
 } from '../../components/ui';
-import { cn } from '../../lib/utils';
-import { getRunPlan, type PlanStep, type TestStepMode } from '../../lib/flows';
-import type { SendPlanSteps } from '../send-plan';
-import { shortRunId } from '../use-editor-run';
-import type { TestWithSelection } from '../use-test-with';
+import { cn } from '../../lib/ui/utils';
+import { getRunPlan, type PlanStep, type TestStepMode } from '../../lib/api/flows';
+import type { SendPlanSteps } from '../run/send-plan';
+import { shortRunId } from '../run/use-editor-run';
+import type { TestWithSelection } from '../test-data/use-test-with';
 
 /** The run plan as one line per step that matters, for the hover. */
 export function planSummary(plan: readonly PlanStep[]): string[] {

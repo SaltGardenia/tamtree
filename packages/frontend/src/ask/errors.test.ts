@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ChatItem } from '../editor/run';
+import type { ChatItem } from '../editor/run/run';
 import { adviceFor, pullErrorCard } from './errors';
 
 const failed = (id: string, errorCode?: string): ChatItem => ({

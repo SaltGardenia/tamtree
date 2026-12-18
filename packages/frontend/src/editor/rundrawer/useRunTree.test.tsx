@@ -12,7 +12,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { StepOut } from '../../lib/flows';
+import type { StepOut } from '../../lib/api/flows';
 import { openingView, useRunTree } from './useRunTree';
 import type { RunNode } from '../../components/runs/runtree/run-tree';
 
@@ -20,8 +20,8 @@ import type { RunNode } from '../../components/runs/runtree/run-tree';
    the same module, and a wholesale mock would have the tree parse `enrich.inner`
    as one flat name — the exact nesting these tests are about. */
 const getRunSteps = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/flows', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../lib/flows')>()),
+vi.mock('../../lib/api/flows', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/api/flows')>()),
   getRunSteps,
 }));
 

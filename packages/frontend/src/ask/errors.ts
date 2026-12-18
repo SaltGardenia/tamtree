@@ -4,7 +4,7 @@
  * any other failure keeps the plain banner.
  */
 
-import type { ChatItem } from '../editor/run';
+import type { ChatItem } from '../editor/run/run';
 
 export interface AskErrorAdvice {
   title: string;

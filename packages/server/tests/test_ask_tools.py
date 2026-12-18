@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_ai.tool_runtime import CompositeToolRuntime, run_id_from_tool_key, tool_call_key
+from tamtree_ai.tools.runtime import CompositeToolRuntime, run_id_from_tool_key, tool_call_key
 from tamtree_plugin_sdk.tools import ToolLimits, ToolResult, ToolSpec
 from tamtree_server.agentresolver import PostgresAgentResolver
 from tamtree_server.ask_tools import (

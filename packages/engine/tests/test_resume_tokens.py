@@ -17,7 +17,8 @@ from tamtree_engine import (
     RunInput,
     RuntimeContext,
 )
-from tamtree_engine.activities.pipeline import PipelineActivities, _NodeExecutionContext
+from tamtree_engine.activities.pipeline import PipelineActivities
+from tamtree_engine.activities.pipeline.node_context import _NodeExecutionContext
 from tamtree_kernel import NodeInstance, PluginRegistry
 from tamtree_kernel.errors import TamtreeRunError
 from tamtree_plugin_sdk import (

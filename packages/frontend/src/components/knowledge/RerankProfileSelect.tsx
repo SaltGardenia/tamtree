@@ -23,7 +23,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { listModelProfilesByModality } from '../../lib/models';
+import { listModelProfilesByModality } from '../../lib/api/models';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../ui';
 
 /** Radix cannot hold `''` as an item value, and "off" is a choice worth naming

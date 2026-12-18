@@ -41,10 +41,10 @@ import { ImportWizard } from '../components/templates/ImportWizard';
 import { TemplateCard } from '../components/templates/TemplateCard';
 import { UnpublishTemplateDialog } from '../components/templates/UnpublishTemplateDialog';
 import { useSession, useCan } from '../lib/session';
-import { byKey, type SortDirection, type SortValue } from '../lib/compare';
-import { type ListStateSchema, useListState } from '../lib/list-state';
-import { clampPage, pageCountOf, pageSlice } from '../lib/pagination';
-import { categoryLabel, coarseAge, TIER_LABEL } from '../lib/template-card';
+import { byKey, type SortDirection, type SortValue } from '../lib/ui/compare';
+import { type ListStateSchema, useListState } from '../lib/ui/list-state';
+import { clampPage, pageCountOf, pageSlice } from '../lib/ui/pagination';
+import { categoryLabel, coarseAge, TIER_LABEL } from '../lib/templates/template-card';
 import {
   getInstall,
   installSourceFor,
@@ -56,7 +56,7 @@ import {
   type TemplateInstallResource,
   type TemplateInstallSummary,
   type TemplateSource,
-} from '../lib/templates';
+} from '../lib/api/templates';
 
 /* ---------- module constants ------------------------------------------- */
 

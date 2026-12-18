@@ -5,7 +5,8 @@ import tamtree_server
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
-from tamtree_server.cli import _all_services, _Service, _Supervisor, main
+from tamtree_server.cli import main
+from tamtree_server.cli.supervisor import _all_services, _Service, _Supervisor
 from tamtree_server.db import create_engine
 
 

@@ -29,7 +29,7 @@
 
 import type { ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export interface SegmentedTabOption<T extends string> {
   value: T;

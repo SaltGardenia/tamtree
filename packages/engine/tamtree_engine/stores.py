@@ -142,7 +142,7 @@ __all__ = [
 
 def crew_fs_key(workspace_id: str, run_id: str) -> str:
     """A crew run's scratch filesystem doc. The same key as
-    `tamtree_ai.fsbackend.crew_fs_key`, restated because the engine does not
+    `tamtree_ai.crew.fsbackend.crew_fs_key`, restated because the engine does not
     import `tamtree_ai`; the `code_run` activity reads and writes it while
     the segment that owns it is parked."""
     return f"ws/{workspace_id}/runs/{run_id}/crew-fs.json"
@@ -152,7 +152,7 @@ def crew_member_fs_key(workspace_id: str, run_id: str, lead_turn: int, call_id: 
     """Crew economy: one delegation's own scratch filesystem doc. Members
     run at the same time, each writing its doc back whole, so they cannot share
     the lead's. Under the run, so deleting the run's prefix reaches it. The
-    same key as `tamtree_ai.fsbackend.crew_member_fs_key`."""
+    same key as `tamtree_ai.crew.fsbackend.crew_member_fs_key`."""
     return f"ws/{workspace_id}/runs/{run_id}/crew-fs/{lead_turn}-{call_id}.json"
 
 
@@ -833,7 +833,7 @@ class ModelResolver(Protocol):
 # spells what this one called `min_score`, and `alpha` / `neighbor_radius` /
 # `rerank` / `explain` are new — and it returns a `RetrievalPayload` rather than
 # bare dicts. `ctx.knowledge_search` still hands nodes plain dicts, by flattening
-# that payload in `activities/pipeline.py`.
+# that payload in `activities/pipeline/node_context.py`.
 
 
 @runtime_checkable
@@ -1682,7 +1682,7 @@ class OrphanGcCounts:
     run_binaries: int = 0  # `ws/{ws}/runs/{run}/binary/{id}` of finished runs, deleted
 
 
-async def gc_orphan_objects(
+async def gc_orphan_objects(  # noqa: C901
     store: "ObjectStore",
     *,
     now: datetime,

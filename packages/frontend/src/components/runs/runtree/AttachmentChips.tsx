@@ -1,5 +1,5 @@
 import type { PinnedItem } from '../../../editor/types';
-import { formatBytes } from '../../../lib/assets';
+import { formatBytes } from '../../../lib/api/assets';
 
 /** One attachment as the run shows it: its name, type and size, and where its
  *  bytes are. A file a Cloud Function returned stays in the

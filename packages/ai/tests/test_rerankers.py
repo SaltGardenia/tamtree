@@ -10,8 +10,8 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from tamtree_ai.aws_role_credentials import AwsRoleReference, register_aws_role_source
-from tamtree_ai.rerankers import LiteLlmReranker, LlmReranker, _parse_scores
+from tamtree_ai.providers.aws_role_credentials import AwsRoleReference, register_aws_role_source
+from tamtree_ai.providers.rerankers import LiteLlmReranker, LlmReranker, _parse_scores
 from tamtree_plugin_sdk import AwsCredentials
 from tamtree_plugin_sdk.testing.contracts import RerankerContract
 from tamtree_plugin_sdk.vectorstore import Chunk, ScoredChunk
@@ -60,7 +60,7 @@ async def test_the_fake_profile_reranks_deterministically() -> None:
 
 
 async def test_scores_from_the_model_decide_the_order() -> None:
-    with patch("tamtree_ai.rerankers.build_router") as router:
+    with patch("tamtree_ai.providers.rerankers.build_router") as router:
         router.return_value.acompletion = _completion('{"1": 2, "2": 9, "3": 5}')
         result = await LlmReranker().rerank(
             "ws", "q", _candidates(3), top_n=3, profile=_CHAT_PROFILE
@@ -72,7 +72,7 @@ async def test_scores_from_the_model_decide_the_order() -> None:
 async def test_an_unscored_candidate_keeps_a_place_at_the_bottom() -> None:
     """A model that skipped a passage has said nothing about it. Dropping it
     would let a lazy answer silently shrink the result set."""
-    with patch("tamtree_ai.rerankers.build_router") as router:
+    with patch("tamtree_ai.providers.rerankers.build_router") as router:
         router.return_value.acompletion = _completion('{"1": 4}')
         result = await LlmReranker().rerank(
             "ws", "q", _candidates(3), top_n=3, profile=_CHAT_PROFILE
@@ -85,7 +85,7 @@ async def test_an_unscored_candidate_keeps_a_place_at_the_bottom() -> None:
 async def test_an_unusable_answer_keeps_the_retrieval_order(content: str) -> None:
     """A scoring pass that produced nothing usable must not reorder anything,
     least of all randomly."""
-    with patch("tamtree_ai.rerankers.build_router") as router:
+    with patch("tamtree_ai.providers.rerankers.build_router") as router:
         router.return_value.acompletion = _completion(content)
         result = await LlmReranker().rerank(
             "ws", "q", _candidates(3), top_n=2, profile=_CHAT_PROFILE
@@ -95,7 +95,7 @@ async def test_an_unusable_answer_keeps_the_retrieval_order(content: str) -> Non
 
 async def test_a_provider_error_keeps_the_retrieval_order() -> None:
     """The thing it was asked to improve was already correct."""
-    with patch("tamtree_ai.rerankers.build_router", side_effect=RuntimeError("boom")):
+    with patch("tamtree_ai.providers.rerankers.build_router", side_effect=RuntimeError("boom")):
         result = await LlmReranker().rerank(
             "ws", "q", _candidates(3), top_n=3, profile=_CHAT_PROFILE
         )

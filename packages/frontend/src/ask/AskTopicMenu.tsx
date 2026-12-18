@@ -10,9 +10,9 @@ import { Check, ChevronDown, Loader2, MessageSquare, Search } from 'lucide-react
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { listAssistantSessions, type AssistantSession } from '../lib/assistant';
-import { daysAgo, formatDayMonth, formatTime } from '../lib/format';
-import { cn } from '../lib/utils';
+import { listAssistantSessions, type AssistantSession } from '../lib/api/assistant';
+import { daysAgo, formatDayMonth, formatTime } from '../lib/ui/format';
+import { cn } from '../lib/ui/utils';
 
 /** Every topics query starts with this, so one invalidation refreshes all. */
 export const TOPICS_KEY = ['assistant-sessions'] as const;

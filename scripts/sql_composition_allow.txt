@@ -1,0 +1,65 @@
+# Functions the SQL composition check allows, one `path:function  reason` per line.
+#
+# The check (scripts/check_sql_composition.py) fails when something not fixed in
+# code is put into the SQL text of a `text(...)` call. Each entry below was read
+# and found to put in only identifiers the code chooses, or fragments whose values
+# are bound. A stale entry fails the check, so this list only ever shrinks: a new
+# entry needs the same review as the SQL it permits.
+
+packages/engine/tamtree_engine/assets.py:list_assets  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/agents_api.py:_insert_join  table name chosen by the caller from code constants
+packages/server/tamtree_server/agents_api.py:_summaries  callers pass constant SQL
+packages/server/tamtree_server/agents_api.py:list_agents  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/app_builds.py:pinned_app_versions_by_source  source is one of two constant SELECTs in a local tuple
+packages/server/tamtree_server/assets_service.py:asset_facets  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/assets_service.py:list_asset_groups  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/attach_checks.py:_check_exist  table name chosen by the caller from code constants
+packages/server/tamtree_server/authz.py:_require_on_target  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
+packages/server/tamtree_server/authz.py:resolve_ref  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
+packages/server/tamtree_server/authz_api.py:_exists  table name chosen by the caller from code constants
+packages/server/tamtree_server/authz_api.py:_projects  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; ids bound
+packages/server/tamtree_server/budgets_api.py:_usage_summary  cost_band_columns() builds fixed column expressions
+packages/server/tamtree_server/change_proposals_api.py:list_proposals  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/cli/db.py:_provision_roles._run  role is from the _RUNTIME_ROLES allow-list; the literal is a SCRAM verifier, never the password (PASSWORD cannot be bound)
+packages/server/tamtree_server/crew_member_agents.py:_existing  table name chosen by the caller from code constants
+packages/server/tamtree_server/db/preflight.py:_database_revision  table defaults to alembic_version; no caller passes another
+packages/server/tamtree_server/endusers_api.py:list_end_users  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/evals_api.py:list_cases  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/evals_api.py:list_eval_runs  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/evals_api.py:list_suites  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/ext/db.py:run_extension_migrations.run  version_table is checked against an identifier regex first
+packages/server/tamtree_server/git_sync.py:_create_versioned  table name chosen by the caller from code constants
+packages/server/tamtree_server/git_sync.py:_existing  table name chosen by the caller from code constants
+packages/server/tamtree_server/git_sync.py:_insert_version_row  table name chosen by the caller from code constants
+packages/server/tamtree_server/git_sync.py:_new_version  table name chosen by the caller from code constants
+packages/server/tamtree_server/git_sync.py:export_workspace._all  callers pass constant SQL
+packages/server/tamtree_server/knowledge_api.py:list_documents  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/knowledge_api.py:update_document  SET list built from dict keys the function itself writes; values bound
+packages/server/tamtree_server/knowledge_api.py:update_kb  SET list built from dict keys the function itself writes; values bound
+packages/server/tamtree_server/organization_api.py:list_folders  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/organization_api.py:list_projects  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/search_api.py:_documents  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/search_api.py:_live_details  constant SQL with an authz scope fragment; ids bound
+packages/server/tamtree_server/search_api.py:_runs  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/search_api.py:_visible  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/search_api.py:list_recent  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/seed.py:_lookup_id  table name chosen by the caller from code constants
+packages/server/tamtree_server/studio.py:_conversation_rollups  matched is a predicate built by the caller from fixed fragments
+packages/server/tamtree_server/studio.py:get_flows_rollup.sql  callers pass constant SQL templates
+packages/server/tamtree_server/studio.py:list_flow_versions  limit is an int bounded by Query(ge=1, le=100)
+packages/server/tamtree_server/studio.py:list_flows  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/studio.py:list_runs  runs_page_sql() over keyset predicates and constant sort keys; values bound
+packages/server/tamtree_server/studio.py:list_runs_grouped  _stream_after() builds a predicate from constant column names; cursor bound
+packages/server/tamtree_server/studio.py:list_trigger_attention  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/template_collisions.py:_existing_names  table name chosen by the caller from code constants
+packages/server/tamtree_server/templates/install.py:_Installer.add_content_version  table and version table looked up from a local constant mapping
+packages/server/tamtree_server/templates/export.py:_rows  callers pass constant SQL
+packages/server/tamtree_server/tools_api.py:list_tools  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/v1.py:list_approvals  _correlation_predicates gives fixed fragments; values bound
+packages/server/tamtree_server/v1.py:list_flows  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/v1.py:list_runs  run_list_predicates and _correlation_predicates give fixed fragments; values bound
+packages/server/tamtree_server/v1_evals.py:list_suites_v1  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/vector_store_connections.py:update_connection  SET list built from dict keys the function itself writes; values bound
+packages/server/tamtree_server/versioning.py:lock_parent  parent is a key of VERSIONED, checked by _tables()
+packages/server/tamtree_server/versioning.py:next_version  table from _tables(), a lookup in VERSIONED
+packages/server/tamtree_server/widgets_api.py:list_widgets  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound

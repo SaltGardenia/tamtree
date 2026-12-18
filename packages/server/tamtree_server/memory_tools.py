@@ -58,7 +58,7 @@ class _MemoryToolBase:
 
         Not the workspace default: that is chat-only now, and asking a chat model
         to embed fails outright."""
-        from tamtree_ai.embeddings import embed_texts
+        from tamtree_ai.providers.embeddings import embed_texts
 
         profile = await self._models.resolve_builtin(workspace_id, "embedding")
         if profile is None:

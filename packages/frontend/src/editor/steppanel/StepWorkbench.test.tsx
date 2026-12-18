@@ -3,14 +3,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { StepTestResult } from '../../lib/flows';
+import type { StepTestResult } from '../../lib/api/flows';
 
 const testStep = vi.fn();
 const getRunPlan = vi.fn();
 const getStepContract = vi.fn();
 
-vi.mock('../../lib/flows', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/flows')>()),
+vi.mock('../../lib/api/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/flows')>()),
   testStep: (...args: unknown[]) => testStep(...args),
   getRunPlan: (...args: unknown[]) => getRunPlan(...args),
   getStepContract: (...args: unknown[]) => getStepContract(...args),

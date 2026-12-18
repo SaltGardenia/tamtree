@@ -20,8 +20,8 @@ import { Skeleton } from '../ui/skeleton';
 import { isConversationRun } from './AgentTracePanel';
 import { CrewRunBody } from './CrewRunBody';
 import { WORKSPACE_RESTING_H } from './runtree/workspace-layout';
-import { isRunInFlight } from '../../editor/use-editor-run';
-import { getRunEvents, getRunSteps, type StudioRun } from '../../lib/flows';
+import { isRunInFlight } from '../../editor/run/use-editor-run';
+import { getRunEvents, getRunSteps, type StudioRun } from '../../lib/api/flows';
 
 const POLL_MS = 3_000;
 

@@ -32,7 +32,7 @@ import { Background, Controls, ReactFlow, type Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useEffect, useMemo, useState } from 'react';
 
-import { EDGE_TYPES, type DataEdgeData } from '../../../editor/DataEdge';
+import { EDGE_TYPES, type DataEdgeData } from '../../../editor/canvas/DataEdge';
 import { RunMapNode, type RunMapFlowNode } from './RunMapNode';
 import { mapContentHeight, runMapCards, runMapLinks, type RunMapInput } from './run-map';
 

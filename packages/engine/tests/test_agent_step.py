@@ -128,7 +128,7 @@ class MisconfiguredNode:
         )
 
 
-#: What `tamtree_ai.models.provider_failure` raises for the Bedrock
+#: What `tamtree_ai.providers.models.provider_failure` raises for the Bedrock
 #: Marketplace denial that prompted it. Built here rather than imported:
 #: the engine's tests cannot import `tamtree_ai`. The translation
 #: itself is pinned in `packages/ai/tests/test_models.py`.
@@ -457,7 +457,7 @@ async def test_agent_seams_fail_loudly_when_the_worker_has_none() -> None:
     """In-memory/dev boots wire no DB-backed sources. Fail like `ctx.assets`
     does rather than report the agent as missing — "not configured" and "not
     published" are different problems with different fixes."""
-    from tamtree_engine.activities.pipeline import _NodeExecutionContext
+    from tamtree_engine.activities.pipeline.node_context import _NodeExecutionContext
 
     ctx, _, _ = _runtime(AGENT_FLOW)
     exec_ctx = _NodeExecutionContext(
@@ -476,7 +476,7 @@ async def test_agent_seams_fail_loudly_when_the_worker_has_none() -> None:
 
 
 def _tool_context(tool_runtime: Any) -> Any:
-    from tamtree_engine.activities.pipeline import _NodeExecutionContext
+    from tamtree_engine.activities.pipeline.node_context import _NodeExecutionContext
 
     ctx, _, _ = _runtime(AGENT_FLOW, tool_runtime=tool_runtime)
     return _NodeExecutionContext(

@@ -23,6 +23,7 @@ from tamtree_engine.temporal import (
     RUNS_ACTIVITIES,
     SYSTEM_ACTIVITIES,
     WORKFLOWS,
+    activity_key,
     worker_activities,
     workflows_for,
 )
@@ -88,7 +89,7 @@ def test_the_two_namespaces_cover_the_all_in_one_worker() -> None:
     assert runs.isdisjoint(system)
     assert runs | system == {w.__name__ for w in WORKFLOWS}
     everything = {
-        fn.__qualname__
+        activity_key(fn)
         for fn in worker_activities(
             RuntimeContext(registry=PluginRegistry(), settings=EngineSettings())
         )
@@ -102,7 +103,7 @@ def test_a_worker_binds_only_its_namespaces_activities(namespace: str) -> None:
         RuntimeContext(registry=PluginRegistry(), settings=EngineSettings()), namespace=namespace
     )
     expected = RUNS_ACTIVITIES if namespace == NAMESPACE_RUNS else SYSTEM_ACTIVITIES
-    assert {fn.__qualname__ for fn in bound} == expected
+    assert {activity_key(fn) for fn in bound} == expected
 
 
 def test_an_unknown_namespace_registers_everything() -> None:

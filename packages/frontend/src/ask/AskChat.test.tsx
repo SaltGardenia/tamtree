@@ -3,27 +3,27 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Editor } from '@tiptap/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import * as assistant from '../lib/assistant';
-import * as feedback from '../lib/feedback';
-import * as flows from '../lib/flows';
+import * as assistant from '../lib/api/assistant';
+import * as feedback from '../lib/api/feedback';
+import * as flows from '../lib/api/flows';
 import { AskChat } from './AskChat';
 
-vi.mock('../lib/assistant', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/assistant')>()),
+vi.mock('../lib/api/assistant', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/assistant')>()),
   getAssistant: vi.fn(),
   listAssistantSessions: vi.fn(),
   createAssistantSession: vi.fn(),
   postAssistantMessage: vi.fn(),
 }));
 
-vi.mock('../lib/feedback', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/feedback')>()),
+vi.mock('../lib/api/feedback', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/feedback')>()),
   listRunFeedback: vi.fn(),
   leaveRunFeedback: vi.fn(),
 }));
 
-vi.mock('../lib/flows', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/flows')>()),
+vi.mock('../lib/api/flows', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/flows')>()),
   cancelRun: vi.fn(),
 }));
 

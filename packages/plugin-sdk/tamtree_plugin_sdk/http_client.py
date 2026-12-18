@@ -12,7 +12,7 @@ import asyncio
 import base64
 import ipaddress
 import socket
-from typing import Any
+from typing import Any, override
 from urllib.parse import urlparse, urlunparse
 
 import httpx
@@ -217,6 +217,7 @@ class PinnedEgressTransport(httpx.AsyncBaseTransport):
         self._allowlist = list(egress_allowlist or [])
         self._inner = inner or httpx.AsyncHTTPTransport()
 
+    @override
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         url = request.url
         if url.scheme not in _ALLOWED_SCHEMES:
@@ -235,6 +236,7 @@ class PinnedEgressTransport(httpx.AsyncBaseTransport):
         request.extensions = {**request.extensions, "sni_hostname": host}
         return await self._inner.handle_async_request(request)
 
+    @override
     async def aclose(self) -> None:
         await self._inner.aclose()
 

@@ -91,6 +91,41 @@ section as the GitHub Release notes (see `RELEASING.md`).
   quiet, uses the page and ignores instructions found in tool results. Run it
   with `POST /api/assistant/evals/run`.
 
+### Changed
+
+- **One `/v1` schema name changed.** The model-connection test result is now
+  `tamtree_ai__providers__models__TestConnectionResult` in the OpenAPI document
+  (it was `tamtree_ai__models__TestConnectionResult`), because the module that
+  defines it moved. Its fields are the same. The Python client is unchanged; in
+  the TypeScript client, code that names `components["schemas"]` by that key
+  needs the new key.
+- **AI layer log names follow its new folders.** Loggers named after their module
+  now include the folder, for example `tamtree_ai.crew.harness` instead of
+  `tamtree_ai.harness`. Update any log filter that names one.
+
+### Fixed
+
+- **Cancelling a workflow run now always ends it `cancelled`.** A cancel that
+  arrived while a step was running, or just as the run reached an approval
+  step, could end the run `failed` instead. Worse, if that step's error
+  handling was set to continue or to an error output, the run kept going and
+  ran the rest of the workflow. The same applied while a Loop, Execute
+  Sub-workflow or crew step was running its inner workflow: a loop set to skip
+  failed items went on to its next pass, and a crew agent was told its
+  workflow tool had failed and carried on. Such a cancel now stops the run and
+  marks it `cancelled`, like any other cancel.
+
+### Security
+
+- **`tamtree db provision-roles` no longer puts passwords in the database's
+  statement log.** It used to send each runtime role's password in plain text
+  in `ALTER ROLE ... PASSWORD`, and Postgres can record that statement (with
+  `log_statement = 'ddl'` or `'all'`, or in `pg_stat_statements`). It now
+  sends a SCRAM-SHA-256 verifier computed from the password, which Postgres
+  stores as is, so only the verifier can reach a log. Logins work as before.
+  If your database logged DDL and you ran `provision-roles` before this
+  release, consider rotating the runtime role passwords.
+
 ### Upgrading
 
 - One database migration adds the tables Ask uses. It only adds; the

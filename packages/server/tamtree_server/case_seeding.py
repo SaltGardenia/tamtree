@@ -257,7 +257,7 @@ def _in_scope(
     return set(included)
 
 
-async def fixture_from_run(
+async def fixture_from_run(  # noqa: C901, PLR0912
     conn: AsyncConnection,
     store: Any,
     *,

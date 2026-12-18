@@ -9,7 +9,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
-import { portOf } from '../run-graph';
+import { portOf } from '../run/run-graph';
 
 export interface RailStep {
   id: string;

@@ -34,8 +34,8 @@ import yaml
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-from tamtree_ai.skillmd import SkillMarkdownError, parse_skill_markdown
-from tamtree_ai.skillscan import scan_skill_markdown
+from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
+from tamtree_ai.skills.scan import scan_skill_markdown
 from tamtree_kernel import (
     FlowDefinition,
     PluginRegistry,
@@ -215,7 +215,7 @@ def scan_snapshot_for_secrets(snapshot: WorkspaceSnapshot) -> None:
 # -- export ---------------------------------------------------------------------
 
 
-async def export_workspace(conn: AsyncConnection, registry: PluginRegistry) -> WorkspaceSnapshot:
+async def export_workspace(conn: AsyncConnection, registry: PluginRegistry) -> WorkspaceSnapshot:  # noqa: C901
     """Serialize the whole workspace's config tier to the layout. Runs
     inside a workspace-scoped transaction — RLS bounds every read to the
     caller's workspace."""
@@ -437,7 +437,7 @@ async def _existing(conn: AsyncConnection, table: str) -> dict[str, str]:
     return {str(r.name): str(r.id) for r in rows}
 
 
-async def import_workspace(
+async def import_workspace(  # noqa: C901, PLR0912, PLR0915
     conn: AsyncConnection,
     workspace_id: str,
     registry: PluginRegistry,

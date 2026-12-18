@@ -26,11 +26,12 @@ import hashlib
 import json
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from typing import Any, ClassVar, Final
+from typing import Any, ClassVar, Final, override
 
 from tamtree_plugin_sdk import (
     ExecutionContext,
     Item,
+    Node,
     NodeConfigurationError,
     NodeManifest,
     Record,
@@ -348,7 +349,7 @@ def _now() -> datetime.datetime:
 # -- Find records -------------------------------------------------------------------
 
 
-class FindRecordsNode:
+class FindRecordsNode(Node):
     """Registered as `tamtree.records_find`."""
 
     name: ClassVar[str] = "tamtree.records_find"
@@ -373,6 +374,7 @@ class FindRecordsNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         found: list[Item] = []
         none: list[Item] = []
@@ -500,7 +502,7 @@ def _run_link(ctx: ExecutionContext, item: Item) -> dict[str, Any]:
     return {column: ctx.run_url() or ctx.run_id} if column else {}
 
 
-class TakeNextRecordNode:
+class TakeNextRecordNode(Node):
     """Registered as `tamtree.records_claim`.
 
     Claiming, in order:
@@ -545,6 +547,7 @@ class TakeNextRecordNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         inputs = ctx.input_items()
         item = inputs[0] if inputs else Item()
@@ -688,7 +691,7 @@ def record_key(record: Record) -> str:
     return "sha:" + hashlib.sha256(canonical.encode()).hexdigest()[:32]
 
 
-class RecordTriggerNode:
+class RecordTriggerNode(Node):
     """Registered as `tamtree.records_trigger` (SR4.1).
 
     A polling trigger, registered and scheduled like `poll_trigger`, whose
@@ -769,6 +772,7 @@ class RecordTriggerNode:
     #: How the engine names a record in the trigger's dedupe state.
     record_key = staticmethod(record_key)
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         fired = ctx.input_items()
         if fired:
@@ -849,7 +853,7 @@ class RecordTriggerNode:
 # -- Update record --------------------------------------------------------------------
 
 
-class UpdateRecordNode:
+class UpdateRecordNode(Node):
     """Registered as `tamtree.records_update`."""
 
     name: ClassVar[str] = "tamtree.records_update"
@@ -942,6 +946,7 @@ class UpdateRecordNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         inputs = ctx.input_items() or [Item()]
         target = str(ctx.param("target", item=inputs[0]) or "taken")
@@ -1049,7 +1054,7 @@ class UpdateRecordNode:
 # -- Add record ------------------------------------------------------------------------
 
 
-class AddRecordNode:
+class AddRecordNode(Node):
     """Registered as `tamtree.records_add`."""
 
     name: ClassVar[str] = "tamtree.records_add"
@@ -1073,6 +1078,7 @@ class AddRecordNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         added: list[Item] = []
         for item in ctx.input_items() or [Item()]:

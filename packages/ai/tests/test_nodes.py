@@ -11,8 +11,7 @@ from typing import Any
 
 import pytest
 from tamtree_ai import nodes as ai_nodes
-from tamtree_ai.embeddings import fake_embedding
-from tamtree_ai.models import FAKE_RESPONSE
+from tamtree_ai.crew.prompt import PromptAssemblyInput, assemble_system_prompt, wrap_untrusted
 from tamtree_ai.nodes import (
     AI_NODES,
     AgentNode,
@@ -22,7 +21,8 @@ from tamtree_ai.nodes import (
     ExtractNode,
     LlmChatNode,
 )
-from tamtree_ai.prompt import PromptAssemblyInput, assemble_system_prompt, wrap_untrusted
+from tamtree_ai.providers.embeddings import fake_embedding
+from tamtree_ai.providers.models import FAKE_RESPONSE
 from tamtree_kernel.events import TokenEvent
 from tamtree_kernel.testing import FakeRunContext
 from tamtree_plugin_sdk import Item, NodeConfigurationError

@@ -36,7 +36,7 @@ import {
   sendTestEmail,
   type EmailSettings,
   type SmtpSecurity,
-} from '../../lib/account';
+} from '../../lib/api/account';
 
 interface EmailForm {
   host: string;

@@ -180,7 +180,7 @@ async def _reembed(deps: V1Deps, workspace_id: str, value: str) -> tuple[str | N
     if deps.crypto is None:
         return None, ""
     try:
-        from tamtree_ai.embeddings import embed_texts
+        from tamtree_ai.providers.embeddings import embed_texts
 
         from tamtree_server.modelresolver import PostgresModelResolver
 

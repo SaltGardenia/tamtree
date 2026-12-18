@@ -8,9 +8,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Markdown } from '../../components/templates/ReadmeMarkdown';
 import { Badge, Button, Input } from '../../components/ui';
-import type { QueuedMessage } from '../../lib/conversations';
-import { cn } from '../../lib/utils';
-import { CodeEditor } from '../CodeEditor';
+import type { QueuedMessage } from '../../lib/api/conversations';
+import { cn } from '../../lib/ui/utils';
+import { CodeEditor } from '../code/CodeEditor';
 import { AnswerRating } from './AnswerRating';
 import type {
   AnswerCitation,
@@ -18,7 +18,7 @@ import type {
   ChatItem,
   PendingTool,
   UsageState,
-} from '../run';
+} from '../run/run';
 
 /** `panel`: the editor's Try-it chat. `ask`: the Ask drawer, styled as a
  *  chat app (soft question bubble, unboxed answer, message actions). */

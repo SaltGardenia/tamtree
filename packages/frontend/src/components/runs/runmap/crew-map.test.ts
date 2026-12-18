@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { NodeInstance } from '../../../editor/types';
-import type { RunEventOut } from '../../../lib/flows';
+import type { RunEventOut } from '../../../lib/api/flows';
 import { crewMapOverlay } from './crew-map';
 
 const event = (overrides: Partial<RunEventOut> & { event: string }): RunEventOut => ({

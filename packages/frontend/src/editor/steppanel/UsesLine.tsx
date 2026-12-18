@@ -10,8 +10,8 @@
  */
 
 import type { ChipStepRef } from './reference-chips';
-import { tileFor } from '../tiles';
-import { KIND_TILE } from '../tiles';
+import { tileFor } from '../canvas/tiles';
+import { KIND_TILE } from '../canvas/tiles';
 
 export interface UsesLineProps {
   steps: readonly ChipStepRef[];

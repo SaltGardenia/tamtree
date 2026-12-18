@@ -1,7 +1,7 @@
 /** What the empty Ask shows instead of a roster: starter questions built from
  *  the page, and the agents this person handed work to most recently. */
 
-import type { PageHint, RosterAgent } from '../lib/assistant';
+import type { PageHint, RosterAgent } from '../lib/api/assistant';
 
 export interface Starter {
   label: string;

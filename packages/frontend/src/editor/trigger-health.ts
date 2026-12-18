@@ -10,7 +10,7 @@
  * is at its run limit or over budget", not the status word itself.
  */
 
-import type { TriggerHealth } from '../lib/flows';
+import type { TriggerHealth } from '../lib/api/flows';
 
 /** Status colors are reserved for state (design system): good / warning /
  *  critical, plus a neutral for "nothing has happened yet". */

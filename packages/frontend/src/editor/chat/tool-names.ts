@@ -8,8 +8,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { listTools } from '../../lib/tools';
-import type { ChatItem } from '../run';
+import { listTools } from '../../lib/api/tools';
+import type { ChatItem } from '../run/run';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The tools route hydrates at most this many ids at once. */

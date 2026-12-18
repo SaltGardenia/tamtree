@@ -21,11 +21,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_engine import MAX_NESTING_DEPTH
-from tamtree_engine.activities.pipeline import (
-    CREW_NODE_TYPES,
-    LOOP_NODE_TYPES,
-    SUBFLOW_NODE_TYPES,
-)
+from tamtree_engine.activities.pipeline import CREW_NODE_TYPES, LOOP_NODE_TYPES, SUBFLOW_NODE_TYPES
 
 __all__ = ["UnpublishedChild", "unpublished_child_flows", "unpublished_children_message"]
 

@@ -9,7 +9,7 @@
  * caller's text color drives light/dark with no images and no theme branching.
  */
 
-import type { WorkflowKind } from '../pages/FlowsPage';
+import type { WorkflowKind } from '../pages/flows/FlowsPage';
 
 export function WorkflowKindThumbnail({ kind }: { kind: WorkflowKind }) {
   return kind === 'crew' ? <CrewThumbnail /> : <PipelineThumbnail />;

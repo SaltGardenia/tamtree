@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { GuardrailBucketOut } from '../lib/guardrails';
+import type { GuardrailBucketOut } from '../lib/api/guardrails';
 import { TrustTimeline, niceStep } from './TrustTimeline';
 
 const POINTS: GuardrailBucketOut[] = [

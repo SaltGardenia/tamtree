@@ -7,8 +7,8 @@
  * step's tile is framed so you stay oriented while you work.
  */
 
-import { makePathRef } from '../expression-pills';
-import { refKey } from '../pill-types';
+import { makePathRef } from '../params/expression-pills';
+import { refKey } from '../params/pill-types';
 import { fieldDragKey } from '../insertpicker/catalog';
 
 export const WORKBENCH_SHARE = 0.88;

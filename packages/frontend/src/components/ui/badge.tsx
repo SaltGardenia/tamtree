@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 /* Badges take the small radius, not the pill. A pill reads as a *count* or a
    toggle; a badge is a state label, so squaring it off keeps it in the same

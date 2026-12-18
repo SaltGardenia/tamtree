@@ -18,14 +18,14 @@
 import { Ban, Hand, Info, type LucideIcon } from 'lucide-react';
 
 import { Disclosure, Notice } from '../ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 import {
   findingCopy,
   orderFindings,
   skillRating,
   WHAT_WE_CHECKED,
-} from '../../lib/skill-findings';
-import type { FindingSeverity, ScanFinding, ScanStatus } from '../../lib/skills';
+} from '../../lib/skills/skill-findings';
+import type { FindingSeverity, ScanFinding, ScanStatus } from '../../lib/api/skills';
 
 const SEVERITY: Record<FindingSeverity, { icon: LucideIcon; ink: string; wash: string; word: string }> =
   {

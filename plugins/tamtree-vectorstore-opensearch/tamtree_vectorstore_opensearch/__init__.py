@@ -50,7 +50,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, ClassVar, Final
+from typing import TYPE_CHECKING, Any, ClassVar, Final, override
 
 from tamtree_plugin_sdk import (
     AdapterCapabilities,
@@ -501,6 +501,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
     def _index(self, workspace_id: str, kb_id: str) -> str:
         return index_name(self._index_prefix, workspace_id, kb_id)
 
+    @override
     async def ensure_collection(self, workspace_id: str, kb_id: str, dim: int) -> None:
         """Create the KB's index with a k-NN mapping, if it is not there already.
 
@@ -540,6 +541,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
 
     # -- writes ---------------------------------------------------------------
 
+    @override
     async def upsert(self, workspace_id: str, kb_id: str, chunks: list[Chunk]) -> None:
         """Index the chunks, keyed on the chunk id so a re-ingest updates.
 
@@ -579,6 +581,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
         # tests flake in a way that reads exactly like a ranking bug.
         _raise_for_bulk(await client.bulk(body=body, refresh=True))
 
+    @override
     async def delete(
         self,
         workspace_id: str,
@@ -613,6 +616,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
 
     # -- reads ----------------------------------------------------------------
 
+    @override
     async def dense_search(
         self,
         workspace_id: str,
@@ -648,6 +652,7 @@ class OpenSearchAdapter(VectorStoreAdapterBase):
         }
         return await self._search(workspace_id, kb_id, body)
 
+    @override
     async def keyword_search(
         self,
         workspace_id: str,

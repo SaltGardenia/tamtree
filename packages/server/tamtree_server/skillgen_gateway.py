@@ -8,7 +8,7 @@ That is the whole safety story for this feature: generated content is not
 privileged content.
 
 Generation has two backends. The default is one LiteLLM call through
-`tamtree_ai.models` (the judge-gateway shape: lazy import, Router, one
+`tamtree_ai.providers.models` (the judge-gateway shape: lazy import, Router, one
 `acompletion`) against the workspace's default model profile. Setting
 `TAMTREE_SKILL_GENERATOR_FLOW_ID` swaps it for a published pipeline in the same
 workspace: the flow is started with input `{"prompt": ...}` and must produce
@@ -36,8 +36,8 @@ from fastapi import Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-from tamtree_ai.skillmd import SkillMarkdownError, parse_skill_markdown
-from tamtree_ai.skillscan import MAX_SKILL_BYTES
+from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
+from tamtree_ai.skills.scan import MAX_SKILL_BYTES
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.concurrency import concurrency_exceeded
@@ -292,9 +292,9 @@ class SkillGenerator:
         workspace_id: str,
         scope: str,
     ) -> str:
-        # Lazy, and only ever `tamtree_ai.models`: litellm lives behind that
+        # Lazy, and only ever `tamtree_ai.providers.models`: litellm lives behind that
         # module and langchain is banned outside `packages/ai`.
-        from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+        from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
         profile = ModelProfile.model_validate(raw_profile)
         try:

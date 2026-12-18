@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from tamtree_kernel.kb_config import DEFAULT_CRAWL_PAGES, MAX_CRAWL_PAGES
+from tamtree_plugin_sdk import KnowledgeSource
 from tamtree_plugin_sdk.extension_manifest import ExtensionManifest
 from tamtree_plugin_sdk.extensions import IngestContext, SourceDocument
 from tamtree_plugin_sdk.http_client import SafeHttpClient
@@ -47,7 +48,7 @@ __all__ = [
 # into provider-sized requests and the upsert writes many rows per statement.
 # The number here did not move because the pipeline came up to meet it.
 #
-# Mirrored by `MAX_DOCUMENT_UPLOAD_BYTES` in `packages/frontend/src/lib/knowledge.ts`
+# Mirrored by `MAX_DOCUMENT_UPLOAD_BYTES` in `packages/frontend/src/lib/api/knowledge.ts`
 # so the dropzone can refuse without a round trip. This one is the gate.
 MAX_DOCUMENT_BYTES = 25 * 1024 * 1024
 
@@ -283,7 +284,11 @@ class CrawlKnowledgeSource:
         return generate()
 
 
-KNOWLEDGE_SOURCES = [UploadKnowledgeSource, UrlKnowledgeSource, CrawlKnowledgeSource]
+KNOWLEDGE_SOURCES: list[type[KnowledgeSource]] = [
+    UploadKnowledgeSource,
+    UrlKnowledgeSource,
+    CrawlKnowledgeSource,
+]
 
 
 # -- crawl discovery -----------------------------------------------------------

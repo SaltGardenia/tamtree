@@ -19,10 +19,10 @@
 import { Sparkles, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 
-import type { PageHint } from '../lib/assistant';
+import type { PageHint } from '../lib/api/assistant';
 
-import { useFocusTrap } from '../lib/focus-trap';
-import { useBodyScrollLock } from '../lib/scroll-lock';
+import { useFocusTrap } from '../lib/ui/focus-trap';
+import { useBodyScrollLock } from '../lib/ui/scroll-lock';
 import type { AskRequest } from './request';
 
 // The chat brings the run stream and the transcript renderer with it: loaded

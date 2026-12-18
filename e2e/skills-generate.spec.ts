@@ -6,7 +6,7 @@
  * **Why a fresh registrant.** The whole walk needs a model that returns one
  * exact SKILL.md, and the only deterministic model this stack has is the `fake`
  * provider — whose reply is scripted by a `mock_response` param on the profile
- * (`tamtree_ai.models._litellm_params`). Making that the *default* profile is
+ * (`tamtree_ai.providers.models._litellm_params`). Making that the *default* profile is
  * the simplest way to drive the dialog without wrestling a Radix select, and
  * doing it in a throwaway workspace keeps the seeded dev workspace's own
  * default model alone (`escalation-crew.spec.ts` / `p94-templates.spec.ts`

@@ -1,0 +1,39 @@
+# Commits that only move or reformat code, hidden from `git blame`.
+#
+# GitHub reads this file on its own. For a local checkout, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Add a commit here only if it moves or reformats and changes nothing else.
+# Pull requests are merged with merge commits, so these hashes stay valid; a
+# squash or rebase merge would give the commit a new hash and the line would
+# stop matching.
+
+# refactor(frontend): move pages into feature folders
+f1a8f454778b8687687f2aaf0baf1b580c6c58d6
+
+# refactor(frontend): move lib into api/, ui/ and feature folders
+85f4bd4c225114d87e2fbf378604f037d06e2a40
+
+# refactor(frontend): rename paramFields.tsx to param-fields.tsx
+6abab9377aec16f98aca17ff7db005e245f5b622
+
+# refactor(frontend): move src/editor modules into feature folders (G3)
+f571fc25eeff5b6deaf07d8efab055515451a77c
+
+# refactor(engine): split activities/pipeline.py into a package (L2, move)
+bb4e983ff9c68e9706ce48319592693a400a169c
+
+# refactor(server): move the template install to templates/install.py
+6fc860e61142ae895f7e429e2a821e56d0d9781d
+
+# refactor(server): move the template export to templates/export.py
+e6891360b3e9b6f429e908758bfb01a934480587
+
+# refactor(server): split cli.py into a cli/ package (L6)
+cd7ebdc8d5e16a4efe0a16c38991c210da721fd7
+
+# refactor(ai): move tamtree_ai modules into seven folders (G2)
+007dd32da795fc10c8f328f591ccf247b5904b3a
+
+# refactor(ai): split crew/harness.py into crew modules (L5, move)
+c0871324f88fe0afb345c59a43915259bb6f8023

@@ -447,7 +447,7 @@ class PostgresAgentResolver:
             "skills": skills,
             "tools": tools,
             # `{id, allow_autonomous}` entries; the harness binds them as
-            # native specs (`tamtree_ai.builtin_tools`), for the lead and for a
+            # native specs (`tamtree_ai.tools.builtin`), for the lead and for a
             # member that references this agent alike. An id the registry no
             # longer knows is dropped rather than failing the graph build.
             "builtin_tools": [

@@ -8,7 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { InsertTargetProvider, useInsertTarget, useInsertTargetClaim } from './insert-target';
-import { stepSource } from '../pill-types';
+import { stepSource } from '../params/pill-types';
 
 function Field({ label, onInsert }: { label: string; onInsert?: (ref: string) => void }) {
   const claim = useInsertTargetClaim(label, label, (source, expression) =>

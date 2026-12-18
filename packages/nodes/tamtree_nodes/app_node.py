@@ -20,11 +20,12 @@ App's entrypoint out of a worker's sandbox would be executing something else
 entirely.
 """
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from tamtree_plugin_sdk import (
     ExecutionContext,
     Item,
+    Node,
     NodeConfigurationError,
     NodeManifest,
     StepExecutionError,
@@ -33,6 +34,7 @@ from tamtree_plugin_sdk import (
     ToolSpec,
 )
 
+from tamtree_nodes._support import node_manifest
 from tamtree_nodes.code import (
     SubprocessToolRuntime,
     build_hosts,
@@ -40,14 +42,13 @@ from tamtree_nodes.code import (
     resolve_network_level,
     step_failure,
 )
-from tamtree_nodes.utility import _manifest
 
 __all__ = ["AppNode"]
 
 
-class AppNode:
+class AppNode(Node):
     name: ClassVar[str] = "tamtree.app"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.app",
         display_name="App",
         description=(
@@ -151,6 +152,7 @@ class AppNode:
         `bind_node_runtimes()` at boot."""
         self._runtime = runtime
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         # Every refusal here is a `NodeConfigurationError`: a half-configured
         # step is the author's to fix, and classifying it as a platform fault

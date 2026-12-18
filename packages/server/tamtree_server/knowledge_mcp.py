@@ -80,7 +80,7 @@ class McpKnowledgeProvider:
         )
 
     async def search(self, request: RetrievalRequest) -> RetrievalPayload:
-        from tamtree_ai.mcp_client import call_remote_tool
+        from tamtree_ai.tools.mcp_client import call_remote_tool
 
         if not self._url or not self._tool:
             raise KnowledgeProviderError("this knowledge base has no MCP server configured")

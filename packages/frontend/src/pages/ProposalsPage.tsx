@@ -11,14 +11,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button, LIST_PAGE_FRAME, PageHeader, TableSkeleton, Tabs, TabsList, TabsTrigger, Timestamp } from '../components/ui';
-import { ApiError } from '../lib/api';
+import { ApiError } from '../lib/api/api';
 import {
   applyProposal,
   dismissProposal,
   listProposals,
   type ChangeProposal,
-} from '../lib/proposals';
-import { cn } from '../lib/utils';
+} from '../lib/api/proposals';
+import { cn } from '../lib/ui/utils';
 
 const TABS = [
   { key: 'open', label: 'Open' },

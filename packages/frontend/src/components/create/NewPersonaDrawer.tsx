@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { createPersona, type Persona } from '../../lib/personas';
+import { createPersona, type Persona } from '../../lib/api/personas';
 import { Button, SlidePanel } from '../ui';
 import { EMPTY_PERSONA_FORM, PersonaFields, personaFormCanSave } from './PersonaFields';
 

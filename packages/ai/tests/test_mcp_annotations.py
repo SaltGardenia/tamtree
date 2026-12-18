@@ -9,8 +9,8 @@ one documented tolerance are both plain dict logic. DB-level sync behavior
 
 from __future__ import annotations
 
-from tamtree_ai.mcp_client import tool_snapshot
-from tamtree_ai.mcp_sync import _snapshots_equal
+from tamtree_ai.tools.mcp_client import tool_snapshot
+from tamtree_ai.tools.mcp_sync import _snapshots_equal
 
 # -- tool_snapshot annotations -------------------------------------------------
 

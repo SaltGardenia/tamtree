@@ -8,24 +8,41 @@ for editing surfaces, Radix UI primitives.
 
 ## What's here
 
-- `src/pages/` — one file per route (`AgentsPage.tsx`, `AgentDetailPage.tsx`,
-  …), flat rather than nested by folder.
+- `src/pages/` — one file per route. A feature with several pages has its own
+  folder, matching `components/`: `agents/AgentsPage.tsx`,
+  `agents/AgentDetailPage.tsx`, and so on. A single-page feature stays at the
+  top. `scripts/check_folder_size.py` caps the top level, so a new feature's
+  pages go in a folder.
 - `src/components/` — `ui/` is the shared design-system library (50 modules)
   and the single import surface: `import { Button, Badge } from
   '../components/ui'`, never a deep path. Everything else is a feature folder
-  (`agents/`, `attachments/`, `auth/`, `create/`, `dashboard/`, `editor/`,
-  `fields/`, `flows/`, `knowledge/`, `runs/`, `skills/`, `upload/`). Nothing
+  (`agents/`, `attachments/`, `auth/`, `create/`, `dashboard/`, `fields/`,
+  `flows/`, `instructions/`, `knowledge/`, `runs/`, `skills/`, `upload/`). Nothing
   sits loose at the top level: if a component has one consumer it belongs to
   that feature, so "is this safe to reuse?" is answerable from the path.
 - `src/layouts/AppShell.tsx` — owns the page `<h1>` and nav via
   `usePageHeader(...)`; pages never render their own back-link or duplicate
   heading.
-- `src/lib/` — one pure, typed fetch module per resource (mirrors the API,
-  e.g. `agents.ts`, `flows.ts`), plus `api.ts` (fetch wrapper, cookie session
-  auth, `X-Tamtree-Client: studio` header, typed `ApiError`), `session.tsx`,
-  `theme.ts`, `dialog-stack.ts`, `focus-trap.ts`, `use-cursor-pager.ts`.
+- `src/lib/` — code that renders nothing:
+  - `api/`: one pure, typed fetch module per resource (mirrors the API, e.g.
+    `agents.ts`, `flows.ts`), plus `api.ts` (fetch wrapper, cookie session
+    auth, `X-Tamtree-Client: studio` header, typed `ApiError`) and the
+    generated `studio-api.gen.ts`.
+  - `ui/`: shared UI helpers (`theme.ts`, `dialog-stack.ts`, `focus-trap.ts`,
+    `format.ts`, `use-cursor-pager.ts`, the list-page state).
+  - `<feature>/`: helpers only one feature uses, named like `components/`
+    (`flows/flow-hierarchy.ts`).
+  - At the top: app-wide modules such as `session.tsx`.
+  File names are kebab-case.
 - `src/hooks/` — currently just `useRunStream.ts`, the run-log SSE hook.
-- `src/ask/`, `src/editor/`, `src/trust/` — feature-specific subtrees.
+- `src/editor/` — the flow editor, by area: `canvas/` (`FlowCanvas.tsx`, nodes,
+  edges, tiles), `params/` (`ParamPanel.tsx` and its fields), `run/`,
+  `members/` (crew members), `subflow/`, `test-data/`, `history/`, `publish/`,
+  `code/`, and the existing `steppanel/`, `insertpicker/`, `rundrawer/`,
+  `chat/`, `composer/`. Modules that serve the whole editor (`types.ts`,
+  `flow-lint.ts`, `CommandPalette.tsx`, …) stay at the top, which
+  `scripts/check_folder_size.py` caps.
+- `src/ask/`, `src/trust/` — feature-specific subtrees.
 - `App.tsx` — the 37-route table.
 
 ## The design system
@@ -61,7 +78,7 @@ token.
 ## State/API pattern
 
 TanStack Query is used directly in page components (`useQuery`/`useMutation`)
-— there is no per-resource custom-hook wrapper layer. Instead, `src/lib/*.ts`
+— there is no per-resource custom-hook wrapper layer. Instead, `src/lib/api/*.ts`
 files hold pure typed fetch functions the pages call inside `useQuery`
 themselves. Derived/presentational logic (card summaries, rollups) lives in
 dedicated pure `lib/*-card.ts`/`*-rollup.ts` files.

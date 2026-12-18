@@ -65,14 +65,14 @@ def _load_definition(source: FlowSource) -> FlowDefinition:
 @contextlib.contextmanager
 def _inject_model(model: Any | None) -> Iterator[None]:
     """Point the agent harness's model factory at `model` for the run — the
-    default factory calls `tamtree_ai.harness.get_chat_model`, so patching that
+    default factory calls `tamtree_ai.crew.harness.get_chat_model`, so patching that
     name substitutes the scripted model without touching the engine."""
     if model is None:
         yield
         return
     from unittest.mock import patch
 
-    import tamtree_ai.harness as harness
+    import tamtree_ai.crew.harness as harness
 
     with patch.object(harness, "get_chat_model", lambda *args, **kwargs: model):
         yield

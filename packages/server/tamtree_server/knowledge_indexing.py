@@ -275,7 +275,7 @@ class ChunkWriter:
         boundaries. `None` on the `knowledge_upsert` node path, which runs under
         a pipeline activity with its own heartbeat.
         """
-        from tamtree_ai.embeddings import embed_texts
+        from tamtree_ai.providers.embeddings import embed_texts
 
         profile = (
             await self._models.resolve_profile(workspace_id, embed_profile)
@@ -471,7 +471,7 @@ class ChunkWriter:
         present. An unpriced model ledgers zero cost with its token count intact
         — the tokens are the fact, the price is a lookup that may legitimately be
         missing for a local or self-hosted embedder."""
-        from tamtree_ai.pricing import step_cost_usd
+        from tamtree_ai.providers.pricing import step_cost_usd
 
         rates = await self._models.resolve_pricing(batch.provider, batch.model)
         if rates is None:

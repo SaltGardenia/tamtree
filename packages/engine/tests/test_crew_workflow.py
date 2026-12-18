@@ -1113,7 +1113,7 @@ async def test_load_crew_refuses_limits_that_cannot_work(params: dict[str, Any])
 
 
 def test_a_crew_step_cost_limit_must_be_a_positive_amount() -> None:
-    from tamtree_engine.activities.pipeline import _optional_usd
+    from tamtree_engine.activities.pipeline.plan import _optional_usd
     from tamtree_kernel.errors import TamtreeRunError
 
     assert _optional_usd(None) is None and _optional_usd("") is None

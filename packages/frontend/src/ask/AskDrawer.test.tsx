@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AskDrawer } from './AskDrawer';
 
 // The chat inside reads the assistant and its topics; nothing here is about it.
-vi.mock('../lib/assistant', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/assistant')>()),
+vi.mock('../lib/api/assistant', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/api/assistant')>()),
   getAssistant: vi.fn(() => new Promise(() => {})),
   listAssistantSessions: vi.fn(() => new Promise(() => {})),
 }));

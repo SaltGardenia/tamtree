@@ -28,7 +28,7 @@ from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
-from tamtree_ai.tool_runtime import run_id_from_tool_key
+from tamtree_ai.tools.runtime import run_id_from_tool_key
 from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolSpec
 
 from tamtree_server.db.tenant import set_tenant

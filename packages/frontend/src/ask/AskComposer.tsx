@@ -19,9 +19,9 @@ import { ArrowUp, AtSign, Bold, Code, Italic, List, Square } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Markdown } from 'tiptap-markdown';
 
-import { markdownFromEditor, normalizeMarkdown } from '../components/editor/instructions-markdown';
-import { mentionAtCaret, type RosterAgent } from '../lib/assistant';
-import { cn } from '../lib/utils';
+import { markdownFromEditor, normalizeMarkdown } from '../components/instructions/instructions-markdown';
+import { mentionAtCaret, type RosterAgent } from '../lib/api/assistant';
+import { cn } from '../lib/ui/utils';
 import { matchCommands, typedCommand, type SlashCommand, type SlashCommandName } from './commands';
 
 export interface AskComposerProps {

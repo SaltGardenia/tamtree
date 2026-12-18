@@ -41,9 +41,9 @@ import {
   nextChatSeq,
   type ChatItem,
   type RunProgress,
-} from '../editor/run';
+} from '../editor/run/run';
 import { useRunStream } from '../hooks/useRunStream';
-import { runTriggerErrorMessage } from '../lib/api';
+import { runTriggerErrorMessage } from '../lib/api/api';
 import {
   createAssistantSession,
   getAssistant,
@@ -52,15 +52,15 @@ import {
   stripAskContext,
   type AssistantSession,
   type PageHint,
-} from '../lib/assistant';
+} from '../lib/api/assistant';
 import {
   newClientMessageId,
   retryConversationTurn,
   type HumanDecision,
   type QueuedMessage,
-} from '../lib/conversations';
-import { cancelRun, getConversation } from '../lib/flows';
-import { cn } from '../lib/utils';
+} from '../lib/api/conversations';
+import { cancelRun, getConversation } from '../lib/api/flows';
+import { cn } from '../lib/ui/utils';
 import { AskComposer } from './AskComposer';
 import { AskErrorCard } from './AskErrorCard';
 import { AskTopicMenu, TOPICS_KEY } from './AskTopicMenu';

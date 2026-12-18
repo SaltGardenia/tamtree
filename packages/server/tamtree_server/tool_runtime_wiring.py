@@ -21,8 +21,8 @@ from __future__ import annotations
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_ai.mcp_client import AuthResolver
-from tamtree_ai.tool_runtime import CompositeToolRuntime
+from tamtree_ai.tools.mcp_client import AuthResolver
+from tamtree_ai.tools.runtime import CompositeToolRuntime
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.workspace_runtime import GrpcWorkspaceRuntime, StaticEndpointResolver
 from tamtree_plugin_sdk.tools import ToolRuntime, ToolSpec

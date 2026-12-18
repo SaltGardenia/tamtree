@@ -3,14 +3,14 @@ import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as tools from '../../lib/tools';
-import type { Tool } from '../../lib/tools';
-import { applyRunEvent, newRunProgress, type ChatItem } from '../run';
+import * as tools from '../../lib/api/tools';
+import type { Tool } from '../../lib/api/tools';
+import { applyRunEvent, newRunProgress, type ChatItem } from '../run/run';
 import { ChatMessageList } from './ChatBubbles';
 import { toolIdsIn, useToolNames, withToolNames } from './tool-names';
 
-vi.mock('../../lib/tools', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/tools')>()),
+vi.mock('../../lib/api/tools', async (importActual) => ({
+  ...(await importActual<typeof import('../../lib/api/tools')>()),
   listTools: vi.fn(),
 }));
 

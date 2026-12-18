@@ -40,11 +40,11 @@ import type { AskRequest } from '../ask/request';
 import { extensionSettingsSections } from '../ext/registry';
 import { TamtreeMark } from '../components/brand/TamtreeMark';
 import { UserAvatar } from '../components/UserAvatar';
-import { saveThemeChoice } from '../lib/account';
-import { ApiError } from '../lib/api';
+import { saveThemeChoice } from '../lib/api/account';
+import { ApiError } from '../lib/api/api';
 import { DOCS_BASE, docsUrl } from '../lib/docs';
-import { setDisplayPreferences } from '../lib/format';
-import { cn } from '../lib/utils';
+import { setDisplayPreferences } from '../lib/ui/format';
+import { cn } from '../lib/ui/utils';
 import { useSession, useSessionActions, useWorkspaceGuard, useWorkspaces, useCan } from '../lib/session';
 import { useCollapsedGroups } from '../lib/nav-groups';
 import { startPath } from '../lib/start-pages';
@@ -57,9 +57,9 @@ import {
   type NavGroup,
   type NavItem,
 } from './nav-map';
-import { adoptAccountTheme, useTheme } from '../lib/theme';
+import { adoptAccountTheme, useTheme } from '../lib/ui/theme';
 import { GlobalSearch } from './GlobalSearch';
-import { OPEN_GLOBAL_SEARCH } from '../lib/search';
+import { OPEN_GLOBAL_SEARCH } from '../lib/api/search';
 import { Button, Field, Input, Modal, Popover, PopoverContent, PopoverTrigger, SlidePanel } from '../components/ui';
 
 const ROLE_LABEL: Record<string, string> = {

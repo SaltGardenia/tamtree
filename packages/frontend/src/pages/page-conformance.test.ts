@@ -109,20 +109,20 @@ const RULES: Record<string, RegExp> = {
  * its "Add a rule" primary belong to the page, not to the app chrome.
  */
 const LISTING_PAGES = [
-  'src/pages/AgentsPage.tsx',
-  'src/pages/AssetsPage.tsx',
+  'src/pages/agents/AgentsPage.tsx',
+  'src/pages/assets/AssetsPage.tsx',
   'src/pages/BudgetsPage.tsx',
-  'src/pages/CredentialsPage.tsx',
+  'src/pages/credentials/CredentialsPage.tsx',
   'src/pages/EvalsPage.tsx',
   'src/pages/ExtensionsPage.tsx',
   'src/pages/FeedbackPage.tsx',
-  'src/pages/FlowsPage.tsx',
-  'src/pages/KnowledgePage.tsx',
+  'src/pages/flows/FlowsPage.tsx',
+  'src/pages/knowledge/KnowledgePage.tsx',
   'src/pages/MemoriesPage.tsx',
-  'src/pages/ModelCollectionsPage.tsx',
-  'src/pages/ModelsPage.tsx',
+  'src/pages/models/ModelCollectionsPage.tsx',
+  'src/pages/models/ModelsPage.tsx',
   'src/pages/ObservabilityPage.tsx',
-  'src/pages/PersonasPage.tsx',
+  'src/pages/personas/PersonasPage.tsx',
   'src/pages/ProposalsPage.tsx',
   'src/pages/RunsPage.tsx',
   'src/pages/SearchPage.tsx',
@@ -130,7 +130,7 @@ const LISTING_PAGES = [
   'src/pages/TemplatesPage.tsx',
   'src/pages/ToolsPage.tsx',
   'src/pages/TrustPage.tsx',
-  'src/pages/WidgetsPage.tsx',
+  'src/pages/widgets/WidgetsPage.tsx',
 ];
 
 /**
@@ -139,50 +139,50 @@ const LISTING_PAGES = [
  * for `no-save-in-bar` to say.
  */
 const EDITABLE_DETAIL_PAGES = [
-  'src/pages/AgentDetailPage.tsx',
+  'src/pages/agents/AgentDetailPage.tsx',
   /* `/agents/new` — the same form before the record exists. It has no
      `StickyActionBar` (nothing saved to be dirty against), which `no-save-in-bar`
      reads as conforming, and it carries the `back:` header the same way. */
-  'src/pages/AgentNewPage.tsx',
-  'src/pages/AssetDetailPage.tsx',
+  'src/pages/agents/AgentNewPage.tsx',
+  'src/pages/assets/AssetDetailPage.tsx',
   /* `/assets/new` — the upload page. The one create page here that is not
      one-form-one-record: it makes an asset per file, so it has no
      `StickyActionBar` either, which `no-save-in-bar` reads as conforming. */
-  'src/pages/AssetNewPage.tsx',
+  'src/pages/assets/AssetNewPage.tsx',
   /* `/credentials/:id/edit` and `/credentials/new` — the two `SlidePanel`s
      `CredentialsPage` used to open over itself, as the pages they should have
      been. The create page has no `StickyActionBar`, same as `/agents/new`. */
-  'src/pages/CredentialEditPage.tsx',
-  'src/pages/CredentialNewPage.tsx',
+  'src/pages/credentials/CredentialEditPage.tsx',
+  'src/pages/credentials/CredentialNewPage.tsx',
   /* `/evals/:id` — the four panels that used to share `/evals`'s master/detail
      column. It has no `StickyActionBar`: every control on it commits on change
      rather than into a draft, so there is nothing to be dirty against, which
      `no-save-in-bar` reads as conforming. */
   'src/pages/EvalSuiteDetailPage.tsx',
-  'src/pages/KnowledgeDetailPage.tsx',
+  'src/pages/knowledge/KnowledgeDetailPage.tsx',
   /* `/knowledge/new` — the create wizard, as the page it should have been. */
-  'src/pages/KnowledgeNewPage.tsx',
-  'src/pages/McpServerDetailPage.tsx',
+  'src/pages/knowledge/KnowledgeNewPage.tsx',
+  'src/pages/mcp/McpServerDetailPage.tsx',
   /* `/tools/servers/new` — the connect form, before the server exists. */
-  'src/pages/McpServerNewPage.tsx',
-  'src/pages/ModelCollectionDetailPage.tsx',
+  'src/pages/mcp/McpServerNewPage.tsx',
+  'src/pages/models/ModelCollectionDetailPage.tsx',
   /* `/model-collections/new` — the same form before the collection exists.
      No `StickyActionBar` (nothing saved to be dirty against), same as
      `/agents/new`. */
-  'src/pages/ModelCollectionNewPage.tsx',
-  'src/pages/ModelDetailPage.tsx',
+  'src/pages/models/ModelCollectionNewPage.tsx',
+  'src/pages/models/ModelDetailPage.tsx',
   /* `/models/new` — the same form before the profile exists. */
-  'src/pages/ModelNewPage.tsx',
-  'src/pages/PersonaDetailPage.tsx',
+  'src/pages/models/ModelNewPage.tsx',
+  'src/pages/personas/PersonaDetailPage.tsx',
   /* `/personas/new` — the same form before the persona exists. */
-  'src/pages/PersonaNewPage.tsx',
+  'src/pages/personas/PersonaNewPage.tsx',
   'src/pages/PolicyDetailPage.tsx',
   'src/pages/SkillDetailPage.tsx',
   /* `/skills/new` — the same form before the record exists. */
   'src/pages/SkillNewPage.tsx',
-  'src/pages/WidgetDetailPage.tsx',
+  'src/pages/widgets/WidgetDetailPage.tsx',
   /* `/widgets/new` — the same form before the record exists. */
-  'src/pages/WidgetNewPage.tsx',
+  'src/pages/widgets/WidgetNewPage.tsx',
 ];
 
 /**
@@ -404,23 +404,23 @@ const ALLOW: Record<string, string[]> = {
     'src/components/attachments/PickerDialog.tsx',
     'src/components/knowledge/ExtensionConfigForm.tsx',
     'src/components/knowledge/SearchPlayground.tsx',
-    'src/editor/CrewChatPanel.tsx',
-    'src/editor/LiveStatusChip.tsx',
-    'src/editor/ParamPanel.tsx',
+    'src/editor/members/CrewChatPanel.tsx',
+    'src/editor/run/LiveStatusChip.tsx',
+    'src/editor/params/ParamPanel.tsx',
     'src/editor/chat/ChatBubbles.tsx',
-    'src/pages/FlowsPage.tsx',
-    'src/pages/KnowledgeDetailPage.tsx',
-    'src/pages/McpServerToolsSection.tsx',
+    'src/pages/flows/FlowsPage.tsx',
+    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    'src/pages/mcp/McpServerToolsSection.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
   'raw-textarea': [
-    'src/components/editor/InstructionsEditor.tsx',
-    'src/components/fields/paramFields.tsx',
+    'src/components/instructions/InstructionsEditor.tsx',
+    'src/components/fields/param-fields.tsx',
     'src/components/skills/SkillImportDialog.tsx',
-    'src/editor/CodeGenSection.tsx',
-    'src/editor/ParamPanel.tsx',
+    'src/editor/code/CodeGenSection.tsx',
+    'src/editor/params/ParamPanel.tsx',
     'src/editor/chat/ChatBubbles.tsx',
-    'src/pages/KnowledgeDetailPage.tsx',
+    'src/pages/knowledge/KnowledgeDetailPage.tsx',
     'src/pages/MemoriesPage.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
@@ -440,14 +440,14 @@ const ALLOW: Record<string, string[]> = {
     // The global ⌘K palette's borderless query line, the same as the editor's.
     'src/layouts/GlobalSearch.tsx',
     'src/editor/CataloguePicker.tsx',
-    'src/editor/ModelPickerControl.tsx',
-    'src/editor/NodeSettingsSection.tsx',
-    'src/editor/ParamPanel.tsx',
+    'src/editor/params/ModelPickerControl.tsx',
+    'src/editor/params/NodeSettingsSection.tsx',
+    'src/editor/params/ParamPanel.tsx',
     'src/editor/chat/ChatBubbles.tsx',
-    'src/pages/AgentDetailPage.tsx',
-    'src/pages/FlowEditorPage.tsx',
-    'src/pages/KnowledgeDetailPage.tsx',
-    'src/pages/McpServerDetailPage.tsx',
+    'src/pages/agents/AgentDetailPage.tsx',
+    'src/pages/flows/FlowEditorPage.tsx',
+    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    'src/pages/mcp/McpServerDetailPage.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
   'field-class': [
@@ -459,8 +459,8 @@ const ALLOW: Record<string, string[]> = {
        the note above says `fieldClass` is exported for — and one that has to
        look like the dialog's, since they declare the same thing. */
     'src/editor/steppanel/UndeclaredVariablesNotice.tsx',
-    'src/editor/VersionHistoryDialog.tsx',
-    'src/pages/FlowsPage.tsx',
+    'src/editor/history/VersionHistoryDialog.tsx',
+    'src/pages/flows/FlowsPage.tsx',
     'src/pages/RunDetailPage.tsx',
     'src/pages/SettingsPage.tsx',
   ],
@@ -474,7 +474,7 @@ const ALLOW: Record<string, string[]> = {
        - the widget builder's `DEFAULT_ACCENT` used to be here, for the same
          reason — a colour the *customer* picks, data with a hex shape rather
          than a token, shipped into someone else's stylesheet. It now lives in
-         `src/lib/widgets.ts` beside the rest of the widget domain, which this
+         `src/lib/api/widgets.ts` beside the rest of the widget domain, which this
          glob does not scan, so the entry is gone rather than moved.
        - `editor/brand-marks/*` — the same reasoning as `AppShell`'s
          logo, at canvas scale: eight vendored, official multicolour SVGs
@@ -520,15 +520,15 @@ const ALLOW: Record<string, string[]> = {
      a box that happens to be tinted rather than a callout, and each is one
      entry away from being reviewed rather than assumed. */
   'banner-edge': [
-    'src/editor/FlowCanvas.tsx',
+    'src/editor/canvas/FlowCanvas.tsx',
     'src/editor/steppanel/StepCard.tsx',
     'src/pages/SettingsPage.tsx',
   ],
   'loading-text': [
     'src/components/runs/AgentTracePanel.tsx',
-    'src/editor/VersionHistoryDialog.tsx',
+    'src/editor/history/VersionHistoryDialog.tsx',
     'src/pages/DashboardPage.tsx',
-    'src/pages/FlowEditorPage.tsx',
+    'src/pages/flows/FlowEditorPage.tsx',
     'src/pages/SettingsPage.tsx',
     'src/trust/wizard/PickChecksStep.tsx',
   ],};

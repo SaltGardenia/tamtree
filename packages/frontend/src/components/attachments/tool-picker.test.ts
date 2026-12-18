@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { McpServer, Tool } from '../../lib/tools';
+import type { McpServer, Tool } from '../../lib/api/tools';
 import { BUILT_IN_GROUP_ID, TOOL_PICKER_LIMIT, toolPickerAdapter } from './tool-picker';
 
-vi.mock('../../lib/tools', () => ({
+vi.mock('../../lib/api/tools', () => ({
   listTools: vi.fn(),
   listMcpServers: vi.fn(),
 }));
 
-const { listTools, listMcpServers } = await import('../../lib/tools');
+const { listTools, listMcpServers } = await import('../../lib/api/tools');
 const mockListTools = vi.mocked(listTools);
 const mockListMcpServers = vi.mocked(listMcpServers);
 

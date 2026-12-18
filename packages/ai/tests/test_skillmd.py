@@ -1,7 +1,7 @@
 """SKILL.md frontmatter parsing."""
 
 import pytest
-from tamtree_ai.skillmd import NAME_MAX_LENGTH, SkillMarkdownError, parse_skill_markdown
+from tamtree_ai.skills.markdown import NAME_MAX_LENGTH, SkillMarkdownError, parse_skill_markdown
 
 VALID = """---
 name: refund-workflow

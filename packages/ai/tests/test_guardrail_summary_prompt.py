@@ -10,14 +10,14 @@ verify)."""
 import json
 import re
 
-from tamtree_ai.guardrail_summary_prompt import (
+from tamtree_ai.guardrails.summary_prompt import (
     SUMMARY_SYSTEM_PROMPT,
     detector_display_name,
     render_data_block,
 )
 
 # The eight first-party detector ids (mirrors
-# `packages/frontend/src/lib/guardrails.ts`'s `DETECTOR_ORDER` — duplicated
+# `packages/frontend/src/lib/api/guardrails.ts`'s `DETECTOR_ORDER` — duplicated
 # for the same reason `DETECTOR_DISPLAY_NAMES` is: no shared package between
 # the TS and Python stacks).
 DETECTOR_ORDER = [

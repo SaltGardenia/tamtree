@@ -193,7 +193,9 @@ def test_every_utility_node_declares_a_valid_manifest() -> None:
         "tamtree.respond_to_webhook",
     }
     for node in UTILITY_NODES:
-        assert node.name == node.manifest.name  # registry registers by this attr
+        # The registry registers by `name`, which the Node contract does not
+        # declare; it must match the manifest's.
+        assert getattr(node, "name", None) == node.manifest.name
 
 
 async def test_an_approval_node_never_runs_as_an_activity() -> None:

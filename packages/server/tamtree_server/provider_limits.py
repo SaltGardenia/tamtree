@@ -1,4 +1,4 @@
-"""Crew step mode H-5b: `tamtree_ai.rate_limits.ProviderLimiter`
+"""Crew step mode H-5b: `tamtree_ai.providers.rate_limits.ProviderLimiter`
 over Postgres (`provider_rate_buckets`, migration 1793500000).
 
 Postgres first, behind the interface, because it needs no new dependency; the
@@ -10,7 +10,7 @@ transaction, which serializes the calls on that one key and nothing else.
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_ai.rate_limits import Admission
+from tamtree_ai.providers.rate_limits import Admission
 
 __all__ = ["PgProviderLimiter"]
 

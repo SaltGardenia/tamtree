@@ -1,0 +1,1558 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ParamPanel field rendering > renders the boolean field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex items-center justify-between gap-3.5 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Enabled
+              </label>
+            </div>
+          </div>
+          <div
+            class="shrink-0"
+          >
+            <div
+              data-param-field="on"
+            >
+              <button
+                aria-checked="true"
+                aria-label="Enabled"
+                class="peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-[180ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-45 data-[state=checked]:bg-brand data-[state=unchecked]:bg-line-strong"
+                data-state="checked"
+                role="switch"
+                type="button"
+                value="on"
+              >
+                <span
+                  class="pointer-events-none block size-4 translate-x-[2px] rounded-full bg-surface transition-transform duration-[180ms] data-[state=checked]:translate-x-[18px]"
+                  data-state="checked"
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the code field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        data-param-field="code"
+      >
+        <div
+          class="flex flex-col gap-2.5"
+        >
+          <div
+            class="flex flex-wrap items-center gap-x-2 gap-y-1"
+          >
+            <span
+              class="flex min-w-0 items-center gap-1.5"
+            >
+              <label
+                class="text-xs font-semibold tracking-[0.06em] text-ink-3 uppercase"
+              >
+                Code
+              </label>
+            </span>
+          </div>
+          <div
+            class="flex flex-col overflow-hidden rounded-md border border-line-2"
+          >
+            <div
+              class="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-line-2 bg-surface-2 px-2.5 py-2"
+            >
+              <span
+                class="ml-auto flex shrink-0 items-center gap-0.5"
+              >
+                <button
+                  aria-pressed="false"
+                  class="touch-target rounded-sm p-1 hover:bg-hover text-ink-3"
+                  title="Soft-wrap long lines"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-text-wrap lucide-wrap-text size-3.5"
+                    fill="none"
+                    height="24"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="m16 16-3 3 3 3"
+                    />
+                    <path
+                      d="M3 12h14.5a1 1 0 0 1 0 7H13"
+                    />
+                    <path
+                      d="M3 19h6"
+                    />
+                    <path
+                      d="M3 5h18"
+                    />
+                  </svg>
+                  <span
+                    class="sr-only"
+                  >
+                    Soft wrap
+                  </span>
+                </button>
+                <button
+                  aria-pressed="false"
+                  class="touch-target inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-semibold hover:bg-hover text-ink-3"
+                  title="Show the code those pills hide"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-code-xml lucide-code-2 size-3.5"
+                    fill="none"
+                    height="24"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="m18 16 4-4-4-4"
+                    />
+                    <path
+                      d="m6 8-4 4 4 4"
+                    />
+                    <path
+                      d="m14.5 4-5 16"
+                    />
+                  </svg>
+                  As code
+                </button>
+              </span>
+            </div>
+            <div
+              class="transition-[height] duration-short ease-standard"
+              style="height: 240px;"
+            >
+              <div
+                class="relative h-full"
+                data-testid="code-editor"
+              >
+                <div
+                  class="absolute inset-0"
+                >
+                  <div
+                    class="cm-editor ͼ1 ͼ2 ͼ4 ͼ10"
+                  >
+                    <div
+                      aria-live="polite"
+                      class="cm-announced"
+                    />
+                    <div
+                      class="cm-scroller"
+                      tabindex="-1"
+                    >
+                      <div
+                        aria-hidden="true"
+                        class="cm-gutters cm-gutters-before"
+                        style="min-height: 14px; position: sticky;"
+                      >
+                        <div
+                          class="cm-gutter cm-lineNumbers"
+                        >
+                          <div
+                            class="cm-gutterElement"
+                            style="height: 0px; visibility: hidden; pointer-events: none;"
+                          >
+                            9
+                          </div>
+                          <div
+                            class="cm-gutterElement cm-activeLineGutter"
+                            style="height: 14px;"
+                          >
+                            1
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        aria-autocomplete="list"
+                        aria-multiline="true"
+                        autocapitalize="off"
+                        autocorrect="off"
+                        class="cm-content"
+                        contenteditable="true"
+                        data-language="python"
+                        role="textbox"
+                        spellcheck="false"
+                        style="tab-size: 2;"
+                        translate="no"
+                        writingsuggestions="false"
+                      >
+                        <div
+                          class="cm-line cm-activeLine"
+                        >
+                          <br />
+                        </div>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        class="cm-layer cm-layer-above cm-cursorLayer"
+                        style="z-index: 150; animation-duration: 1200ms;"
+                      />
+                      <div
+                        aria-hidden="true"
+                        class="cm-layer cm-selectionLayer"
+                        style="z-index: -2;"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              aria-label="Resize the code editor"
+              aria-orientation="horizontal"
+              class="-mt-[3px] h-[7px] shrink-0 cursor-row-resize before:mx-auto before:mt-[3px] before:block before:h-[3px] before:w-8 before:rounded-full before:bg-line-2 hover:before:bg-ink-3"
+              role="separator"
+              title="Drag to resize · double-click to reset"
+            />
+            <div
+              class="flex items-center gap-2 border-t border-line-2 bg-surface-2 px-2.5 py-1.5 text-xs text-ink-3"
+            >
+              <span
+                class="shrink-0 font-mono tabular-nums"
+                data-testid="code-caret"
+              >
+                Ln 1, Col 1
+              </span>
+              <span
+                class="min-w-0 flex-1 truncate"
+                data-testid="code-uses"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the collection field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex flex-col gap-2 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Items
+              </label>
+            </div>
+          </div>
+          <div
+            class="min-w-0"
+          >
+            <div
+              data-param-field="items"
+            >
+              <div
+                class="flex flex-col gap-1"
+              >
+                <textarea
+                  class="w-full rounded-btn border border-line-2 bg-surface px-[11px] py-[7px] text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11 font-mono text-sm leading-relaxed"
+                  rows="5"
+                  spellcheck="false"
+                >
+                  []
+                </textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the credential field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex flex-col gap-2 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Credential
+              </label>
+            </div>
+          </div>
+          <div
+            class="min-w-0"
+          >
+            <div
+              data-param-field="cred"
+            >
+              <div
+                class="flex flex-col gap-2"
+              >
+                <button
+                  aria-autocomplete="none"
+                  aria-expanded="false"
+                  aria-label="Credential"
+                  class="flex w-full items-center justify-between gap-2 rounded-sm border border-line-2 bg-surface px-2.5 py-[7px] text-base text-ink transition-[border-color,box-shadow] hover:border-line-strong focus:border-focus focus:shadow-[0_0_0_3px_var(--focus-ring)] focus:outline-none disabled:bg-surface-2 disabled:text-ink-3 disabled:cursor-not-allowed data-[placeholder]:text-ink-3"
+                  data-placeholder=""
+                  data-state="closed"
+                  dir="ltr"
+                  role="combobox"
+                  type="button"
+                >
+                  <span
+                    style="pointer-events: none;"
+                  >
+                    Choose a credential
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-chevron-down size-4 text-ink-3"
+                    fill="none"
+                    height="24"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="m6 9 6 6 6-6"
+                    />
+                  </svg>
+                </button>
+                <p
+                  class="text-sm text-ink-3"
+                >
+                  Nothing saved for this yet. 
+                  <a
+                    class="font-semibold text-brand-ink hover:underline"
+                    data-discover="true"
+                    href="/credentials"
+                  >
+                    Create new…
+                  </a>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the json field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex flex-col gap-2 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Body
+              </label>
+            </div>
+          </div>
+          <div
+            class="min-w-0"
+          >
+            <div
+              data-param-field="body"
+            >
+              <div
+                class="flex flex-col gap-1"
+              >
+                <textarea
+                  class="w-full rounded-btn border border-line-2 bg-surface px-[11px] py-[7px] text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11 font-mono text-sm leading-relaxed"
+                  rows="4"
+                  spellcheck="false"
+                >
+                  {}
+                </textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the load_options field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex items-center justify-between gap-3.5 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Channel
+              </label>
+            </div>
+          </div>
+          <div
+            class="shrink-0"
+          >
+            <div
+              class="w-[208px]"
+              data-param-field="channel"
+            >
+              <button
+                aria-autocomplete="none"
+                aria-expanded="false"
+                aria-label="Channel"
+                class="flex w-full items-center justify-between gap-2 rounded-sm border border-line-2 bg-surface px-2.5 py-[7px] text-base text-ink transition-[border-color,box-shadow] hover:border-line-strong focus:border-focus focus:shadow-[0_0_0_3px_var(--focus-ring)] focus:outline-none disabled:bg-surface-2 disabled:text-ink-3 disabled:cursor-not-allowed data-[placeholder]:text-ink-3"
+                data-placeholder=""
+                data-state="closed"
+                dir="ltr"
+                role="combobox"
+                type="button"
+              >
+                <span
+                  style="pointer-events: none;"
+                >
+                  Loading choices…
+                </span>
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-chevron-down size-4 text-ink-3"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m6 9 6 6 6-6"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the multi_options field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex flex-col gap-2 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Tags
+              </label>
+            </div>
+          </div>
+          <div
+            class="min-w-0"
+          >
+            <div
+              data-param-field="tags"
+            >
+              <div
+                class="flex flex-col gap-1.5"
+              >
+                <label
+                  class="touch-row flex cursor-pointer items-center gap-2 text-sm text-ink"
+                >
+                  <input
+                    class="accent-brand"
+                    type="checkbox"
+                  />
+                  Alpha
+                </label>
+                <label
+                  class="touch-row flex cursor-pointer items-center gap-2 text-sm text-ink"
+                >
+                  <input
+                    class="accent-brand"
+                    type="checkbox"
+                  />
+                  Beta
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the notice field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="flex gap-2 rounded-btn border border-line bg-surface-2 px-3 py-2.5 text-sm text-ink-2"
+      >
+        <span
+          aria-hidden="true"
+        >
+          💡
+        </span>
+        <div>
+          Read me first.
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the number field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex items-center justify-between gap-3.5 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Count
+              </label>
+            </div>
+          </div>
+          <div
+            class="shrink-0"
+          >
+            <div
+              data-param-field="count"
+            >
+              <input
+                class="rounded-btn border border-line-2 bg-surface px-[11px] py-[7px] text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11 h-[34px] w-14 text-center text-sm font-bold"
+                type="number"
+                value="3"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the options field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex items-center justify-between gap-3.5 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Method
+              </label>
+            </div>
+          </div>
+          <div
+            class="shrink-0"
+          >
+            <div
+              class="w-[208px]"
+              data-param-field="method"
+            >
+              <button
+                aria-autocomplete="none"
+                aria-expanded="false"
+                aria-label="Method"
+                class="flex w-full items-center justify-between gap-2 rounded-sm border border-line-2 bg-surface px-2.5 py-[7px] text-base text-ink transition-[border-color,box-shadow] hover:border-line-strong focus:border-focus focus:shadow-[0_0_0_3px_var(--focus-ring)] focus:outline-none disabled:bg-surface-2 disabled:text-ink-3 disabled:cursor-not-allowed data-[placeholder]:text-ink-3"
+                data-placeholder=""
+                data-state="closed"
+                dir="ltr"
+                role="combobox"
+                type="button"
+              >
+                <span
+                  style="pointer-events: none;"
+                >
+                  Choose method
+                </span>
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-chevron-down size-4 text-ink-3"
+                  fill="none"
+                  height="24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  width="24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="m6 9 6 6 6-6"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`ParamPanel field rendering > renders the string field 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex flex-col gap-2 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                Name
+              </label>
+            </div>
+          </div>
+          <div
+            class="min-w-0"
+          >
+            <div
+              data-param-field="name"
+            >
+              <div
+                class="flex flex-col gap-1.5"
+              >
+                <div
+                  class="overflow-hidden rounded-btn border border-line-2 bg-surface transition-[border-color,box-shadow] focus-within:border-focus focus-within:shadow-[0_0_0_3px_var(--focus-ring)]"
+                >
+                  <div
+                    class="relative min-w-0 overflow-y-auto w-full max-h-[112px] min-h-[72px]"
+                    data-testid="expression-value"
+                  >
+                    <div
+                      aria-label="Name"
+                      aria-multiline="true"
+                      class="w-full bg-transparent text-sm text-ink placeholder:text-ink-3 focus-visible:outline-none px-3 py-2.5 whitespace-pre-wrap break-words caret-brand min-h-[72px] leading-relaxed"
+                      contenteditable="true"
+                      role="textbox"
+                      spellcheck="false"
+                    />
+                  </div>
+                  <div
+                    class="flex items-center gap-1 border-t border-line bg-surface-2/60 px-1.5 py-1"
+                  >
+                    <span
+                      class="flex items-center gap-1.5 px-1 py-0.5"
+                    >
+                      <button
+                        aria-checked="false"
+                        aria-label="Edit as expression"
+                        class="peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors duration-[180ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-45 data-[state=checked]:bg-brand data-[state=unchecked]:bg-line-strong"
+                        data-state="unchecked"
+                        id="_r_1_"
+                        role="switch"
+                        type="button"
+                        value="on"
+                      >
+                        <span
+                          class="pointer-events-none block size-4 translate-x-[2px] rounded-full bg-surface transition-transform duration-[180ms] data-[state=checked]:translate-x-[18px]"
+                          data-state="unchecked"
+                        />
+                      </button>
+                      <label
+                        class="cursor-pointer font-mono text-xs font-semibold text-ink-2"
+                        for="_r_1_"
+                      >
+                        <span
+                          class="italic"
+                        >
+                          ƒx
+                        </span>
+                         As expression
+                      </label>
+                    </span>
+                    <button
+                      aria-expanded="false"
+                      aria-haspopup="dialog"
+                      aria-label="Insert data"
+                      class="touch-target inline-flex items-center gap-1 rounded-sm text-xs font-semibold border px-1.5 py-0.5 border-line-2 text-brand-ink hover:bg-brand-soft/60"
+                      data-state="closed"
+                      title="Tap, drag, or press ⏎ to drop a field into this value"
+                      type="button"
+                    >
+                      <span
+                        aria-hidden="true"
+                      >
+                        { }
+                      </span>
+                      Insert data
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;
+
+exports[`manifest credential slots > matches the snapshot for a credential slot row 1`] = `
+<div>
+  <aside
+    class="flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-surface shadow-panel"
+  >
+    <header
+      class="flex flex-col gap-2.5 border-b border-solid px-3.5 pt-3.5 pb-3"
+      style="background: color-mix(in srgb, var(--running-ink) 12%, var(--surface)); border-bottom-color: color-mix(in srgb, var(--running-ink) 20%, transparent);"
+    >
+      <div
+        class="flex items-start gap-3"
+      >
+        <span
+          aria-hidden="true"
+          class="flex shrink-0 items-center justify-center border border-solid bg-surface"
+          style="width: 42px; height: 42px; border-radius: 12px; color: var(--running-ink); border-color: color-mix(in srgb, var(--running-ink) 30%, transparent); box-shadow: 0 4px 12px color-mix(in srgb, var(--running-ink) 16%, transparent);"
+        >
+          <span
+            aria-hidden="true"
+            style="font-size: 15.5px; line-height: 1; width: 25px; text-align: center;"
+          >
+            ◇
+          </span>
+        </span>
+        <div
+          class="min-w-0 flex-1 pt-0.5"
+        >
+          <span
+            class="truncate text-base font-extrabold text-ink"
+          >
+            demo_1
+          </span>
+          <p
+            class="truncate text-xs text-ink-3"
+            title="Demo Step"
+          >
+            Demo Step
+          </p>
+        </div>
+        <div
+          class="flex shrink-0 items-center gap-1.5 self-start"
+        >
+          <span
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/60 bg-surface px-2.5 py-1 text-xs font-bold text-ink-3"
+          >
+            <span
+              aria-hidden="true"
+              class="size-[7px] shrink-0 rounded-full bg-ink-3"
+            />
+            Not run yet
+          </span>
+        </div>
+      </div>
+    </header>
+    <div
+      class="@container/params flex w-full flex-1 flex-col gap-4 overflow-y-auto p-4"
+    >
+      <div
+        class="shrink-0 divide-y divide-line overflow-hidden rounded-md border border-line-2 bg-surface"
+      >
+        <div
+          class="flex flex-col gap-2 px-3.5 py-[11px]"
+        >
+          <div
+            class="min-w-0 flex flex-col gap-0.5"
+          >
+            <div
+              class="flex items-center justify-between gap-2"
+            >
+              <label
+                class="text-sm text-ink font-bold"
+              >
+                slack_api
+                <span
+                  class="ml-0.5 text-danger-ink"
+                >
+                  *
+                </span>
+              </label>
+            </div>
+          </div>
+          <div
+            class="min-w-0"
+          >
+            <div
+              class="flex flex-col gap-1.5"
+            >
+              <div
+                class="flex flex-col gap-2"
+              >
+                <button
+                  aria-autocomplete="none"
+                  aria-expanded="false"
+                  aria-label="slack_api"
+                  class="flex w-full items-center justify-between gap-2 rounded-sm border border-line-2 bg-surface px-2.5 py-[7px] text-base text-ink transition-[border-color,box-shadow] hover:border-line-strong focus:border-focus focus:shadow-[0_0_0_3px_var(--focus-ring)] focus:outline-none disabled:bg-surface-2 disabled:text-ink-3 disabled:cursor-not-allowed data-[placeholder]:text-ink-3"
+                  data-placeholder=""
+                  data-state="closed"
+                  dir="ltr"
+                  role="combobox"
+                  type="button"
+                >
+                  <span
+                    style="pointer-events: none;"
+                  >
+                    Choose a credential
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-chevron-down size-4 text-ink-3"
+                    fill="none"
+                    height="24"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="m6 9 6 6 6-6"
+                    />
+                  </svg>
+                </button>
+                <p
+                  class="text-sm text-ink-3"
+                >
+                  Nothing saved for this yet. 
+                  <a
+                    class="font-semibold text-brand-ink hover:underline"
+                    data-discover="true"
+                    href="/credentials"
+                  >
+                    Create new…
+                  </a>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+`;

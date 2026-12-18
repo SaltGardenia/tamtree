@@ -26,7 +26,7 @@ from tamtree_engine import (
     RunInput,
     RuntimeContext,
 )
-from tamtree_engine.activities import pipeline as pipeline_activities
+from tamtree_engine.activities.pipeline import step as pipeline_activities
 from tamtree_engine.stores import InMemoryFlowProvider
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import FlowDefinition, PluginRegistry

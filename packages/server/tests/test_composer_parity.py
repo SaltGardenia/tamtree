@@ -18,8 +18,8 @@ from typing import Any, cast
 
 import pytest
 from langchain_core.messages import AIMessage
-from tamtree_ai.composer import ComposerDraft
-from tamtree_ai.composer_runner import COMPOSER_INPUT_KEY, ComposerRunner
+from tamtree_ai.composer.agent import ComposerDraft
+from tamtree_ai.composer.runner import COMPOSER_INPUT_KEY, ComposerRunner
 from tamtree_ai.testing.composer_fixtures import (
     OP_SEQUENCES,
     FixedProfiles,

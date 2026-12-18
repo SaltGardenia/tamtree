@@ -80,7 +80,7 @@ from tamtree_engine.activities.pipeline import (
 )
 from tamtree_engine.digest import digest_settings_from_config, release_due_at
 from tamtree_engine.step_overrides import apply_step_overrides
-from tamtree_kernel import FlowDefinition, WorkspaceContext
+from tamtree_kernel import FlowDefinition, PluginRegistry, WorkspaceContext
 from tamtree_kernel.contract import answer_text, output_schema
 from tamtree_kernel.errors import TamtreeRunError
 from tamtree_kernel.ids import uuid7
@@ -3213,7 +3213,7 @@ def _fixture_overrides(fixture: Any) -> dict[str, dict[str, Any]]:
     return applied_overrides(fixture)
 
 
-def _target_describer(registry: Any) -> TargetDescriber:
+def _target_describer(registry: PluginRegistry) -> TargetDescriber:
     """Each node's optional `describe_target(params)` (SDK 2.11.0),
     looked up by node type. A node without it, or whose hook fails or answers
     nothing useful, has no target: the editor then shows the step's name only.
@@ -3602,7 +3602,7 @@ async def _test_step_trigger_items(
 
 
 @studio_flows_router.post("/flows/{flow_id}/nodes/{node_id}/test-step")
-async def test_step(
+async def test_step(  # noqa: C901
     flow_id: str,
     node_id: str,
     body: StepTestIn,
@@ -3887,7 +3887,7 @@ async def _run_node_outputs(
 ) -> dict[str, dict[str, Any]]:
     """One run's stored step outputs, `node_id -> {port: [raw item, …]}`.
 
-    The same documents `_load_node_items` (`activities/pipeline.py`) reads to
+    The same documents `_load_node_items` (`activities/pipeline/base.py`) reads to
     build a real run's `$node()` scope, fetched the way every other editor read
     of a step output does it: the ref out of `run_steps` inside the transaction,
     the document out of the object store outside it.
@@ -4590,7 +4590,7 @@ async def generate_code(
     )
     messages = build_messages(body, input_names=input_names, packages=packages, sample=sample)
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:
@@ -4709,7 +4709,7 @@ async def _bench_model_call(
     )
     messages = build(node_type=node_type, manifest=manifest, sample=sample)
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:
@@ -4864,7 +4864,7 @@ async def infer_output_schema(
         body.code, language=body.language, input_names=input_names, sample=sample
     )
 
-    from tamtree_ai.models import ModelProfile, billed_cost_of_response, build_router
+    from tamtree_ai.providers.models import ModelProfile, billed_cost_of_response, build_router
 
     profile = ModelProfile.model_validate(raw)
     try:

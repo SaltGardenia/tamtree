@@ -20,18 +20,18 @@ and is untouched by this.
 """
 
 import json
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
-from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest
+from tamtree_plugin_sdk import ExecutionContext, Item, Node, NodeManifest
 
-from tamtree_nodes.utility import _item, _manifest
+from tamtree_nodes._support import make_item, node_manifest
 
 __all__ = ["CheckNode", "RetrieveNode"]
 
 _CHUNKS_ON_ITEM = "chunks_on_item"
 
 
-class RetrieveNode:
+class RetrieveNode(Node):
     """Registered as `tamtree.retrieve` — one knowledge-base search per input
     item (per-item param resolution, like the declarative connectors).
 
@@ -43,7 +43,7 @@ class RetrieveNode:
     """
 
     name: ClassVar[str] = "tamtree.retrieve"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.retrieve",
         display_name="Search Knowledge",
         description="Finds the most relevant passages in a knowledge base.",
@@ -130,6 +130,7 @@ class RetrieveNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         items = ctx.input_items()
         shape = str(ctx.param("output") or "one_item_per_chunk")
@@ -158,11 +159,11 @@ class RetrieveNode:
             )
             chunk_ids = [str(hit["id"]) for hit in hits]
             if shape == _CHUNKS_ON_ITEM:
-                out.append(_item({**item.json_, "chunks": hits, "chunk_ids": chunk_ids}, item))
+                out.append(make_item({**item.json_, "chunks": hits, "chunk_ids": chunk_ids}, item))
                 continue
             for hit in hits:
                 out.append(
-                    _item(
+                    make_item(
                         {
                             "chunk_id": hit["id"],
                             "text": hit["text"],
@@ -180,7 +181,7 @@ class RetrieveNode:
         return {"main": out}
 
 
-class CheckNode:
+class CheckNode(Node):
     """Registered as `tamtree.check` — one safety or quality check, with the
     items that fail routed to their own port.
 
@@ -193,7 +194,7 @@ class CheckNode:
     """
 
     name: ClassVar[str] = "tamtree.check"
-    manifest: ClassVar[NodeManifest] = _manifest(
+    manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.check",
         display_name="Check",
         description="Runs a safety or quality check and routes items that fail.",
@@ -254,6 +255,7 @@ class CheckNode:
         ],
     )
 
+    @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
         main: list[Item] = []
         failed: list[Item] = []
@@ -286,7 +288,7 @@ class CheckNode:
 
             stamped = {**item.json_, "_check": _verdict_stamp(detector, verdict)}
             if action == "allow":
-                main.append(_item(stamped, item))
+                main.append(make_item(stamped, item))
                 continue
             if on_fail == "fail":
                 raise ValueError(
@@ -295,14 +297,14 @@ class CheckNode:
                 )
             redacted = verdict["redacted_text"]
             if on_fail == "redact" and action == "redact" and redacted is not None:
-                main.append(_item(_with_text_at(stamped, field, str(redacted)), item))
+                main.append(make_item(_with_text_at(stamped, field, str(redacted)), item))
                 continue
             # Everything else routes: block / regenerate / escalate_to_human,
             # and a redact the author chose not to apply or the detector could
             # not supply. `escalate_to_human` does **not** park the run here —
             # wiring it to the Approval gate is a follow-up, and routing it is
             # the honest v1 rather than a silent half-implementation.
-            failed.append(_item(stamped, item))
+            failed.append(make_item(stamped, item))
         return {"main": main, "failed": failed}
 
 

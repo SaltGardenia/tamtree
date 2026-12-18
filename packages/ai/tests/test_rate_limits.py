@@ -14,9 +14,9 @@ import httpx
 import pytest
 from langchain_core.messages import HumanMessage
 from litellm import exceptions as litellm_exceptions
-from tamtree_ai.model_types import ModelProfile, translating
-from tamtree_ai.providers import TamtreeChatModel, get_chat_model
-from tamtree_ai.rate_limits import (
+from tamtree_ai.providers.chat_model import TamtreeChatModel, get_chat_model
+from tamtree_ai.providers.model_types import ModelProfile, translating
+from tamtree_ai.providers.rate_limits import (
     DEFAULT_COOLDOWN_S,
     MAX_COOLDOWN_S,
     Admission,
@@ -108,7 +108,7 @@ async def test_an_admitted_call_waits_its_turn(
     async def sleep(seconds: float) -> None:
         slept.append(seconds)
 
-    monkeypatch.setattr("tamtree_ai.rate_limits.asyncio.sleep", sleep)
+    monkeypatch.setattr("tamtree_ai.providers.rate_limits.asyncio.sleep", sleep)
     limiter.admission = Admission(admitted=True, wait_s=2.5)
     await admit_call("openrouter:abc", "lead")
     assert limiter.acquired == [("openrouter:abc", 60, 10.0)]

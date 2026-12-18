@@ -280,7 +280,7 @@ class CrewActivities:
 
     @activity.defn
     @run_error_boundary
-    async def run_crew_segment(self, inp: CrewSegmentInput) -> SegmentResult:
+    async def run_crew_segment(self, inp: CrewSegmentInput) -> SegmentResult:  # noqa: C901
         """One harness segment — up to `turn_budget` turns, returning
         on final answer, interrupt, or budget. Retry-safe: the harness
         resumes from the last `TenantCheckpointer` checkpoint.

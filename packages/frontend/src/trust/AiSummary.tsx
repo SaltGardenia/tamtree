@@ -10,13 +10,13 @@
  * the cached summary (if one exists) replaces the mechanical prose, a
  * "Summarise with AI"/"Rewrite"/"Update summary" button writes a new one,
  * and a freshness line + optional warning `Notice` tell the reader whether
- * to trust it (`computeSummaryFreshness`, `lib/guardrails.ts`) — computed
+ * to trust it (`computeSummaryFreshness`, `lib/api/guardrails.ts`) — computed
  * entirely from data this component already has loaded, never a second
  * network round trip beyond the summary's own `GET`.
  *
  * One correction to the mockup's canned copy: it says "stepped in on 23 of
  * 1,284 replies" — but `GuardrailStats` has no "replies seen" total
- * (`lib/guardrails.ts`'s own comment: the runtime doesn't record a clean
+ * (`lib/api/guardrails.ts`'s own comment: the runtime doesn't record a clean
  * pass, so no such number exists). The template below only ever states a
  * number this page can actually back.
  */
@@ -27,8 +27,8 @@ import { useState } from 'react';
 
 import { Button, Card, Modal, Notice, Skeleton, useToast } from '../components/ui';
 import { useAskDrawer } from '../layouts/AppShell';
-import { ApiError } from '../lib/api';
-import { relativeTime } from '../lib/format';
+import { ApiError } from '../lib/api/api';
+import { relativeTime } from '../lib/ui/format';
 import {
   actionBreakdown,
   actionOutcome,
@@ -43,14 +43,14 @@ import {
   type GuardrailSummary,
   type GuardrailSummaryFingerprint,
   type SummaryFreshness,
-} from '../lib/guardrails';
-import { listPolicies } from '../lib/policies';
+} from '../lib/api/guardrails';
+import { listPolicies } from '../lib/api/policies';
 
 export interface AiSummaryProps {
   /** Same window as `RuleGroups` — shares its `['guardrail-stats',
    * days]` query key, so this never triggers a second stats fetch. */
   days: number;
-  /** Plain-language window label, e.g. "7 days" (`RANGES` in `lib/trust.ts`). */
+  /** Plain-language window label, e.g. "7 days" (`RANGES` in `lib/api/trust.ts`). */
   windowLabel: string;
 }
 

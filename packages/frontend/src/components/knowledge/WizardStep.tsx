@@ -13,7 +13,7 @@ import { Check, Lock, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Section } from '../ui';
-import { cn } from '../../lib/utils';
+import { cn } from '../../lib/ui/utils';
 
 export type WizardStepState = 'locked' | 'open' | 'done';
 

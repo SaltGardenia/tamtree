@@ -13,8 +13,8 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_ai.builtin_tools import BuiltinToolEntry, builtin_tool_specs
-from tamtree_ai.search_providers import TavilySearchProvider
+from tamtree_ai.providers.search import TavilySearchProvider
+from tamtree_ai.tools.builtin import BuiltinToolEntry, builtin_tool_specs
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.groups import GROUP_SEARCH_PROVIDERS

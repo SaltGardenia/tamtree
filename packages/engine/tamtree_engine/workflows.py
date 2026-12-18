@@ -350,7 +350,7 @@ _CREW_TURN_LIMIT_PATCH = "crew-turn-limit"
 # starts without it on the step path.
 _CREW_STEP_MODE_PATCH = "crew-step-mode"
 #: A step is one model call: the 600 s call deadline (`CREW_CALL_DEADLINE_S`
-#: in `tamtree_ai.providers`, restated, as the engine does not import it) plus
+#: in `tamtree_ai.providers.chat_model`, restated, as the engine does not import it) plus
 #: 60 s for the step's load, save and in-process tools.
 _STEP_TIMEOUT = timedelta(seconds=600 + 60)
 #: The per-chunk progress beats while the call streams.
@@ -599,6 +599,15 @@ def _child_run_error(message: str | None) -> RunError:
     All of those are authoring defects, so they keep their sentence.
     """
     return RunError.of("workflow.invalid_definition", message or "the run failed")
+
+
+def _failed_unless_cancelled(
+    run_id: str, error: ActivityError | ChildWorkflowError, message: str
+) -> RunOutput:
+    """A failure as a `failed` RunOutput for on_error; a cancel propagates to `run`."""
+    if is_cancelled_exception(error):
+        raise error
+    return RunOutput(run_id=run_id, status="failed", error=message)
 
 
 def _is_tenant_fault(error: RunError) -> bool:
@@ -1006,20 +1015,24 @@ class PipelineWorkflow:
         """
         try:
             return await self._execute(inp)
-        except (asyncio.CancelledError, CancelledError):
-            # A user-initiated cancel (`POST /runs/{id}/cancel` → Temporal's
-            # native workflow cancel) landing here mid-execution — anywhere
-            # `_run_approval`'s own catch did not already handle it. Same
-            # finalize-then-raise shield, generalized: the "no fault leaves
-            # the run row non-terminal" invariant does not carve out a cancel.
-            # A nested child shares the parent's run row and must not
-            # finalize it — the parent's own cancel does that.
-            if not inp.nested and not self._finalized:
-                # Through `_finalize`, so a cancelled run is delivered too.
-                await asyncio.shield(self._finalize(FinalizeRunInput(run=inp, status="cancelled")))
-            raise  # Temporal's own control flow, never a tenant fault
         except Exception as error:
-            return await self._fail_terminally(inp, error)
+            # A user cancel (`POST /runs/{id}/cancel`) arrives bare or, landing
+            # while an activity is in flight (the approval park, a running step),
+            # as its `ActivityError(cause=CancelledError)` — once finalized
+            # `failed`. Either way the run row ends `cancelled`.
+            if not is_cancelled_exception(error):
+                return await self._fail_terminally(inp, error)
+            await self._finalize_cancelled(inp)
+            raise  # Temporal's own control flow, never a tenant fault
+        except asyncio.CancelledError:
+            await self._finalize_cancelled(inp)
+            raise
+
+    async def _finalize_cancelled(self, inp: RunInput) -> None:
+        """Shielded, so finalize runs once cancellation is delivered. A nested
+        child shares its parent's run row; the parent's own cancel finalizes it."""
+        if not inp.nested and not self._finalized:
+            await asyncio.shield(self._finalize(FinalizeRunInput(run=inp, status="cancelled")))
 
     async def _fail_terminally(self, inp: RunInput, error: Exception) -> RunOutput:
         """Drive the run to `failed`, then decide whether the *workflow* failed.
@@ -1055,7 +1068,7 @@ class PipelineWorkflow:
                 "could not finalize run %s as failed (ref=%s)", inp.run_id, err.ref, exc_info=True
             )
 
-    async def _execute(self, inp: RunInput) -> RunOutput:
+    async def _execute(self, inp: RunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
         plan = await workflow.execute_activity_method(
             PipelineActivities.load_execution_plan,
             inp,
@@ -1095,6 +1108,8 @@ class PipelineWorkflow:
                 try:
                     results[node.id] = await self._run_approval(inp, node, variables)
                 except ActivityError as error:
+                    if is_cancelled_exception(error):
+                        raise  # a cancel during the park, not a failed gate: `run` finalizes it
                     # Deliberately *not* the on_error matrix. A gate's ports are
                     # `approved`/`rejected` — there is no `main` or `error` port
                     # for a continue/error_output item to land on, so honouring
@@ -1273,6 +1288,8 @@ class PipelineWorkflow:
                         inp, plan, node, step_activity, dict(variables)
                     )
             except ActivityError as error:
+                if is_cancelled_exception(error):
+                    raise  # a cancel mid-step, not a failed step: `run` finalizes it
                 if node.on_error == "stop":
                     await self._finalize(
                         FinalizeRunInput(
@@ -1531,7 +1548,7 @@ class PipelineWorkflow:
                 retry_policy=_HOUSEKEEPING_RETRY,
             )
         except ActivityError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+            return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
         # Trigger data reaches the crew as its opening message, so a run
         # that came in on an external channel gates its agents' side-effecting
         # tools. An older history recorded no result here (None).
@@ -1561,7 +1578,7 @@ class PipelineWorkflow:
                 task_queue=node.crew_task_queue or plan.task_queue,
             )
         except ChildWorkflowError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=str(error.cause or error))
+            return _failed_unless_cancelled(inp.run_id, error, str(error.cause or error))
 
     async def _run_subflow_child(
         self, inp: RunInput, plan: WorkflowPlan, node: PlanNode
@@ -1593,7 +1610,7 @@ class PipelineWorkflow:
                 retry_policy=_HOUSEKEEPING_RETRY,
             )
         except ActivityError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+            return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
         if stage.error is not None:
             return RunOutput(run_id=inp.run_id, status="failed", error=stage.error)
         prefix = f"{inp.step_prefix}{node.id}."
@@ -1612,11 +1629,8 @@ class PipelineWorkflow:
                 task_queue=node.subflow_task_queue or plan.task_queue,
             )
         except ChildWorkflowError as error:
-            # `error.cause` is only the wrapper ("Activity task failed"); the
-            # sentence the author needs is the innermost one. The Loop branch
-            # already unwrapped it — this folds the same fix into the path Loop
-            # copied, so a child's real reason survives to the parent's error.
-            return RunOutput(run_id=inp.run_id, status="failed", error=_child_error_message(error))
+            # The innermost reason, not the "Activity task failed" wrapper.
+            return _failed_unless_cancelled(inp.run_id, error, _child_error_message(error))
 
     async def _run_approval(
         self, inp: RunInput, node: PlanNode, variables: dict[str, Any]
@@ -1663,15 +1677,7 @@ class PipelineWorkflow:
             )
         except TimeoutError:
             timed_out = True
-        except asyncio.CancelledError:
-            # A parked run is the one an operator most often cancels — it can
-            # sit here for a day. Without this the workflow would end while the
-            # run row stayed at `awaiting_human` forever, which reads as "still
-            # waiting for you" on every surface. `awaiting_human → cancelled` is
-            # an allowed transition; the shield is what lets the finalize
-            # activity run at all once cancellation has been delivered.
-            await asyncio.shield(self._finalize(FinalizeRunInput(run=inp, status="cancelled")))
-            raise
+        # A cancel while parked propagates to `run`, which finalizes it `cancelled`.
         if timed_out:
             decision = node.approval_on_timeout
             message = "Nobody answered before the deadline."
@@ -1696,7 +1702,7 @@ class PipelineWorkflow:
             retry_policy=_HOUSEKEEPING_RETRY,
         )
 
-    async def _run_loop(
+    async def _run_loop(  # noqa: C901
         self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
     ) -> StepResult | RunOutput:
         """Loop: run the body flow pass after pass.
@@ -1744,7 +1750,7 @@ class PipelineWorkflow:
                     retry_policy=_HOUSEKEEPING_RETRY,
                 )
             except ActivityError as error:
-                return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+                return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
             if stage.error is not None:
                 if (
                     stage.contract_violation
@@ -1806,9 +1812,7 @@ class PipelineWorkflow:
                     task_queue=node.loop_task_queue or plan.task_queue,
                 )
             except ChildWorkflowError as error:
-                child = RunOutput(
-                    run_id=inp.run_id, status="failed", error=_child_error_message(error)
-                )
+                child = _failed_unless_cancelled(inp.run_id, error, _child_error_message(error))
             if child.status == "cancelled" and child.error == "budget_exceeded":
                 return child
             if child.status == "failed":
@@ -1871,7 +1875,7 @@ class PipelineWorkflow:
                     retry_policy=_HOUSEKEEPING_RETRY,
                 )
             except ActivityError as error:
-                return RunOutput(run_id=inp.run_id, status="failed", error=_error_message(error))
+                return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
             if collected.status == "failed":
                 # A body that judged its own work a failure fails its pass,
                 # routed exactly as a crash is. The alternative — a green pass
@@ -1933,13 +1937,9 @@ class PipelineWorkflow:
                         retry_policy=_HOUSEKEEPING_RETRY,
                     )
                 except ActivityError as error:
-                    # An unreadable condition is an authoring defect, but it
-                    # still leaves through the node's on_error matrix rather
-                    # than escaping the workflow — otherwise the run row would
-                    # never be finalized and the run would hang as "running".
-                    return RunOutput(
-                        run_id=inp.run_id, status="failed", error=_error_message(error)
-                    )
+                    # An unreadable condition leaves through on_error (an
+                    # escape once left the run row "running" forever).
+                    return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
                 if not keep_going:
                     capped = False
                     break
@@ -2008,7 +2008,7 @@ async def _run_parked_tool(inp: CrewRunInput, tool: dict[str, Any]) -> dict[str,
         sentence = failure.message.rstrip(".")
         # `failed`: the call raised rather than answered, so the model reads
         # an error result with the code and ref, as on the in-process path
-        # (`tamtree_ai.tool_failures`), not an ordinary `ok: false` answer.
+        # (`tamtree_ai.tools.failures`), not an ordinary `ok: false` answer.
         return {
             "ok": False,
             "failed": True,
@@ -2082,7 +2082,7 @@ class CrewMemberWorkflow:
     thread: one model call per step through `run_crew_segment`, its parked
     tools as `run_tool` activities, until it answers.
 
-    It returns what the lead's `task` resumes with (`tamtree_ai.delegate`):
+    It returns what the lead's `task` resumes with (`tamtree_ai.crew.delegate`):
     `{"ok": true, "reply" | "reply_ref", "read_untrusted", "binary"}`, or
     `{"ok": false, "error"}` for a member that ran out of turns. A step that
     failed for good fails the child; the parent decides whether that is a
@@ -2442,7 +2442,7 @@ class CrewWorkflow:
                 task_queue=plan.task_queue,
             )
         except ChildWorkflowError as error:
-            return RunOutput(run_id=inp.run_id, status="failed", error=str(error.cause or error))
+            return _failed_unless_cancelled(inp.run_id, error, str(error.cause or error))
 
     @workflow.run
     async def run(self, inp: CrewRunInput) -> RunOutput:
@@ -2518,7 +2518,7 @@ class CrewWorkflow:
             return RunOutput(run_id=inp.run_id, status="failed", error=err.message, run_error=err)
         raise error
 
-    async def _execute(self, inp: CrewRunInput) -> RunOutput:
+    async def _execute(self, inp: CrewRunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
         # finalize_run takes the plain run coordinates.
         run = RunInput(
             run_id=inp.run_id,

@@ -5,7 +5,7 @@ against a scripted model answer: what it sends, how it reads a messy reply, and
 that it falls back to the question as asked rather than to nothing.
 """
 
-from tamtree_ai.query_transforms import (
+from tamtree_ai.retrieval.query_transforms import (
     QUERY_TRANSFORMS,
     CondenseTransform,
     DecomposeTransform,
@@ -45,7 +45,11 @@ def test_every_builtin_is_registered_under_its_name() -> None:
         "hyde",
         "multi_query",
     ]
-    assert all(t.manifest.cost_hint == "llm_per_query" for t in QUERY_TRANSFORMS)
+    # `manifest` is optional in the QueryTransform contract, so read it from
+    # the concrete classes, which are exactly the entry-point list.
+    builtins = (CondenseTransform, DecomposeTransform, HydeTransform, MultiQueryTransform)
+    assert set(builtins) == set(QUERY_TRANSFORMS)
+    assert all(t.manifest.cost_hint == "llm_per_query" for t in builtins)
 
 
 async def test_condense_without_a_conversation_calls_no_model() -> None:
