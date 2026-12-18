@@ -75,3 +75,18 @@ if (!('DOMMatrixReadOnly' in globalThis)) {
   globalThis.DOMMatrixReadOnly =
     IdentityDOMMatrixReadOnly as unknown as typeof DOMMatrixReadOnly;
 }
+
+// jsdom's `Range` has no layout methods either. The rich-text editor (Tiptap /
+// ProseMirror) measures a text range when it scrolls the cursor into view, so
+// focusing it with content (Ask's drawer opening on a question) throws an
+// uncaught error without these. With no layout, an empty rect list and a zero
+// rect are the honest answer.
+if (typeof Range !== 'undefined') {
+  if (!Range.prototype.getClientRects) {
+    Range.prototype.getClientRects = () =>
+      Object.assign([], { item: () => null }) as unknown as DOMRectList;
+  }
+  if (!Range.prototype.getBoundingClientRect) {
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+  }
+}
