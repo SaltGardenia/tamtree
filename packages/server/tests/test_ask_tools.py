@@ -113,6 +113,11 @@ async def _call(
     )
 
 
+def _out(result: ToolResult) -> dict[str, Any]:
+    assert result.ok and isinstance(result.output, dict), result.error
+    return result.output
+
+
 def test_the_run_comes_from_the_call_key() -> None:
     run = str(uuid.uuid4())
     assert run_id_from_tool_key(tool_call_key(run, "m-research:", 3, "call-9")) == run
@@ -169,7 +174,7 @@ async def test_attention_lists_waiting_and_recent_failures_but_not_ask_runs(
 
     result = await _call(engine_role_engine, ws, "ask_needs_attention", run_id=ask_run)
     assert result.ok, result.error
-    out = result.output
+    out = _out(result)
     assert [item["run_id"] for item in out["waiting"]] == [waiting]
     assert [item["run_id"] for item in out["failed"]] == [failed]
     assert out["failed"][0]["error"] == "model_auth: The model key was rejected."
@@ -178,14 +183,14 @@ async def test_attention_lists_waiting_and_recent_failures_but_not_ask_runs(
     assert (out["waiting_on_a_person"], out["failed_last_24_hours"]) == (1, 1)
 
     overview = await _call(engine_role_engine, ws, "ask_workspace_overview", run_id=ask_run)
-    assert overview.output["workflows"] == {"total": 1, "published": 0}
-    assert overview.output["runs_last_7_days"] == {"awaiting_human": 1, "failed": 2}
+    assert _out(overview)["workflows"] == {"total": 1, "published": 0}
+    assert _out(overview)["runs_last_7_days"] == {"awaiting_human": 1, "failed": 2}
 
     recent = await _call(
         engine_role_engine, ws, "ask_recent_runs", run_id=ask_run, args={"status": "failed"}
     )
-    assert recent.output["runs"][0]["run_id"] == failed
-    assert all(run["workflow"] == "Billing sync" for run in recent.output["runs"])
+    assert _out(recent)["runs"][0]["run_id"] == failed
+    assert all(run["workflow"] == "Billing sync" for run in _out(recent)["runs"])
     bad = await _call(
         engine_role_engine, ws, "ask_recent_runs", run_id=ask_run, args={"status": "lost"}
     )
@@ -199,7 +204,7 @@ async def test_attention_lists_waiting_and_recent_failures_but_not_ask_runs(
         args={"run_id": f"/runs/{failed}"},
     )
     assert details.ok, details.error
-    assert (details.output["status"], details.output["error"]) == (
+    assert (_out(details)["status"], _out(details)["error"]) == (
         "failed",
         "model_auth: The model key was rejected.",
     )
