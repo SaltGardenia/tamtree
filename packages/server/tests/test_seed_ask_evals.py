@@ -40,10 +40,18 @@ async def test_seed_installs_agents_tools_and_suite_once(admin_engine: AsyncEngi
     first = await seed_ask_evals(admin_engine, out=io.StringIO())
     second = await seed_ask_evals(admin_engine, out=io.StringIO())
     assert first == second
+    # The test database is shared, so other tests' agents, tools and flows can
+    # reuse these names in their own workspaces: look only in the seeded one.
     async with admin_engine.begin() as conn:
+        ws = (
+            await conn.execute(
+                text("SELECT workspace_id FROM eval_suites WHERE id = :s"), {"s": first}
+            )
+        ).scalar_one()
         suite = (
             await conn.execute(
-                text("SELECT id FROM eval_suites WHERE name = :n"), {"n": ASK_EVALS_SUITE_NAME}
+                text("SELECT id FROM eval_suites WHERE workspace_id = :ws AND name = :n"),
+                {"ws": ws, "n": ASK_EVALS_SUITE_NAME},
             )
         ).all()
         cases = (
@@ -54,14 +62,17 @@ async def test_seed_installs_agents_tools_and_suite_once(admin_engine: AsyncEngi
         agents = (
             await conn.execute(
                 text(
-                    "SELECT count(*) FROM agents WHERE name = ANY(:names)"
-                    " AND active_version_id IS NOT NULL"
+                    "SELECT count(*) FROM agents WHERE workspace_id = :ws"
+                    " AND name = ANY(:names) AND active_version_id IS NOT NULL"
                 ),
-                {"names": [a.name for a in AGENTS]},
+                {"ws": ws, "names": [a.name for a in AGENTS]},
             )
         ).scalar_one()
         send_id = (
-            await conn.execute(text("SELECT id FROM tools WHERE name = :n"), {"n": SEND_TOOL_NAME})
+            await conn.execute(
+                text("SELECT id FROM tools WHERE workspace_id = :ws AND name = :n"),
+                {"ws": ws, "n": SEND_TOOL_NAME},
+            )
         ).scalar_one()
         injected = (
             (
@@ -85,9 +96,9 @@ async def test_seed_installs_agents_tools_and_suite_once(admin_engine: AsyncEngi
                 await conn.execute(
                     text(
                         "SELECT r.status::text FROM runs r JOIN flows f ON f.id = r.flow_id"
-                        " WHERE f.name = :n ORDER BY r.status::text"
+                        " WHERE f.workspace_id = :ws AND f.name = :n ORDER BY r.status::text"
                     ),
-                    {"n": DEMO_FLOW_NAME},
+                    {"ws": ws, "n": DEMO_FLOW_NAME},
                 )
             )
             .scalars()
