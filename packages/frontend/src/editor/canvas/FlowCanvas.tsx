@@ -96,7 +96,7 @@ import {
 } from './edge-insert';
 import { bridgeEdges } from '../delete-heal';
 import { dropEdge, dropEligibility, portDrop, type ConnectEndState, type PortDrop } from './drop-connect';
-import { replaceEligibility, replaceNode } from '../replace-node';
+import { replaceEligibility } from '../replace-node';
 import { useDockOpen } from '../editor-prefs';
 import { isEditableTarget, useEscapeChain } from './keyboard';
 import { ReadOnlyCanvasPill, type ReadOnlyPillContent } from './ReadOnlyCanvasPill';
@@ -162,6 +162,8 @@ import { useStepGraph } from './use-step-graph';
 import { useCrewMemberEdits } from './use-crew-member-edits';
 import { useComposerProposal } from './use-composer-proposal';
 import { useDraftHistory } from './use-draft-history';
+import { useParamEdits } from './use-param-edits';
+import { useStepActions } from './use-step-actions';
 import { useStepPins } from './use-step-pins';
 import { useTileStatus } from './use-tile-status';
 import {
@@ -173,7 +175,7 @@ import {
 } from './display-graph';
 import { mergeMemberDims, partitionCanvasChanges, type MemberDims } from '../members/member-dims';
 import { isSyntheticMemberId } from '../members/members-projection';
-import { nodeIdProblem, renameRefsInParams } from './node-rename';
+import { nodeIdProblem } from './node-rename';
 import { AgentDriftContext } from '../members/AgentReferenceControl';
 import type { AgentDrift } from '../../lib/api/flows';
 
@@ -212,7 +214,6 @@ import { isSideEffecting } from '../types';
 import type {
   FlowDefinition,
   NodeManifest,
-  NodeSettings,
   PinnedData,
   PinnedItem,
   TestDataSource,
@@ -3115,76 +3116,25 @@ function FlowCanvasInner({
     );
   }, [runScope, changeScope, setNodes]);
 
-  /* Live draft update for a param — mutates the params of the step **the panel
-     is on**, not of whatever the canvas has selected, and re-emits (autosave
-     stays keystroke-responsive). Whether this becomes its own history entry is
-     the caller's choice: discrete controls commit here, text/expression
-     controls defer to blur (see below). */
-  const setParam = useCallback(
-    (name: string, value: unknown) => {
-      if (!panelId) return;
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === panelId
-            ? {
-                ...node,
-                data: {
-                  ...node.data,
-                  instance: {
-                    ...node.data.instance,
-                    params: { ...node.data.instance.params, [name]: value },
-                  },
-                },
-              }
-            : node,
-        ),
-      );
-    },
-    [panelId, setNodes],
-  );
-
-  /* Discrete controls (select / switch / checkbox) fire once per user action:
-     the change is its own undo entry, committed after the resulting render. */
-  const onParamChange = useCallback(
-    (name: string, value: unknown) => {
-      setParam(name, value);
-      if (panelId) pendingCommit.current = true;
-    },
-    [setParam, panelId],
-  );
-
-  /* Text/expression controls fire per keystroke: update the live draft only —
-     no per-keystroke history entry (that would evict genuine structural history
-     under HISTORY_CAP). `onParamCommit` (blur) records exactly one entry for the
-     whole edit, mirroring how JsonControl already batches to its blur boundary. */
-  /* Set by a keystroke (or a slider drag), cleared by the blur that records
-     it. A blur with nothing typed records nothing: focus leaving a switch or
-     an untouched field after an undo used to commit the re-emitted draft as a
-     "new" edit, which wiped the redo stack (⌘Z, then ↷, did nothing). */
-  const typedSinceCommit = useRef(false);
-  const onParamInput = useCallback(
-    (name: string, value: unknown) => {
-      typedSinceCommit.current = true;
-      setParam(name, value);
-    },
-    [setParam],
-  );
-  /* An attempt's whole config back on the step, in one
-     render and so one undo entry ("Restore this config"). */
-  const onRestoreConfig = useCallback(
-    (params: Record<string, unknown>) => {
-      if (!panelId) return;
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === panelId
-            ? { ...node, data: { ...node.data, instance: { ...node.data.instance, params } } }
-            : node,
-        ),
-      );
-      pendingCommit.current = true;
-    },
-    [panelId, setNodes],
-  );
+  const {
+    onParamChange,
+    onParamInput,
+    onParamCommit,
+    onRestoreConfig,
+    onNoteInput,
+    onNoteCommit,
+    onSettingsChange,
+    onCredentialChange,
+  } = useParamEdits({
+    panelId,
+    selectedId,
+    setNodes,
+    frozen,
+    dispatchHistory,
+    historySnapshot,
+    latestDraft,
+    pendingCommit,
+  });
   /* A step whose output the picked case replays shows the
      settings that made it, read-only, with how many the draft has changed and
      an Edit that unpins it (and the pinned steps reading it) or restores the
@@ -3212,252 +3162,25 @@ function FlowCanvasInner({
           ),
         }
       : undefined;
-  const onParamCommit = useCallback(() => {
-    if (!typedSinceCommit.current) return;
-    typedSinceCommit.current = false;
-    dispatchHistory({ type: 'commit', snapshot: historySnapshot(latestDraft.current) });
-  }, []);
 
-  /* The note field. Free text, presentation-only (the engine never reads
-     it — same contract as `position`), so it follows the identical
-     input/commit split as a param's text control. */
-  const onNoteInput = useCallback(
-    (note: string | null) => {
-      if (!selectedId) return;
-      typedSinceCommit.current = true;
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === selectedId
-            ? { ...node, data: { ...node.data, instance: { ...node.data.instance, note } } }
-            : node,
-        ),
-      );
-    },
-    [selectedId, setNodes],
-  );
-  const onNoteCommit = onParamCommit;
-
-  /* Node settings (retries / on_error / timeout). Same shape as a param
-     edit — one discrete undo entry per change, since each is a single
-     deliberate toggle rather than a stream of keystrokes. */
-  const onSettingsChange = useCallback(
-    (patch: Partial<NodeSettings>) => {
-      if (!panelId || frozen) return;
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === panelId
-            ? {
-                ...node,
-                data: {
-                  ...node.data,
-                  instance: {
-                    ...node.data.instance,
-                    settings: { ...node.data.instance.settings, ...patch },
-                  },
-                },
-              }
-            : node,
-        ),
-      );
-      pendingCommit.current = true;
-    },
-    [panelId, setNodes, frozen],
-  );
-
-  /* Duplicate: a copy of the step, offset so it doesn't land underneath the
-     original, unconnected, and *selected* — the copy is what you want to edit,
-     and leaving the original selected would have you editing the wrong one.
-     `newNodeInstance` mints the id against the existing set, so the copy can
-     never collide with a node an expression already references. */
-  const onDuplicateNode = useCallback(() => {
-    if (!panelId || frozen) return;
-    setNodes((current) => {
-      const source = current.find((node) => node.id === panelId);
-      if (!source || !source.data.manifest) return current;
-      const position = { x: source.position.x + NODE_SLOT_W, y: source.position.y + 24 };
-      const existing = new Set(current.map((node) => node.id));
-      const instance = {
-        ...newNodeInstance(source.data.manifest, position, existing),
-        // Everything the user configured comes along; only identity changes.
-        params: structuredClone(source.data.instance.params),
-        settings: { ...source.data.instance.settings },
-        credentials: { ...source.data.instance.credentials },
-      };
-      /* The copy sits beside the original in stored space, so it moves with the
-         original when a frame is open. Same reason as `appendAfter`. */
-      inheritMembership(frameMembers.current, source.id, instance.id);
-      return [
-        ...current.map((node) => (node.selected ? { ...node, selected: false } : node)),
-        {
-          id: instance.id,
-          type: 'tamtree' as const,
-          position,
-          selected: true,
-          data: { instance, manifest: source.data.manifest, runStatus: 'idle' as const },
-        },
-      ];
+  const { onDuplicateNode, onReplaceNode, replaceStep, onDeleteNode, renameNodeById, onRenameNode } =
+    useStepActions({
+      panelId,
+      nodes,
+      setNodes,
+      edges,
+      setEdges,
+      setPinnedData,
+      setSelectedId,
+      setSelectedIds,
+      setInspectorReopen,
+      setReplaceId,
+      closePanelNow,
+      frameMembers,
+      frozen,
+      commitNotice,
+      pendingCommit,
     });
-    pendingCommit.current = true;
-  }, [panelId, setNodes, frozen]);
-
-  /* Replace: swap the panel's step for one of another kind, as one undo entry.
-     `replace-node.ts` owns every decision — the fresh id, which connections
-     move, which config carries — and this owns the state, the way
-     `insertIntoEdge` does for a splice. The selection follows onto the new
-     step in the same render, as a rename's does, so the open panel shows it.
-     Pinned output stays behind: it was the old step's shape, not the new one's.
-
-     Whatever could not come across is said, not left to be discovered: a
-     connection with nowhere to land, and the steps whose references now point
-     at a step with a different output. */
-  const onReplaceNode = useCallback(() => {
-    if (!panelId || frozen) return;
-    /* The panel steps aside while the picker asks its question. The catalogue
-       is a canvas overlay and the workbench covers the canvas, so left open it
-       would bury the picker it just asked for; closing it also lets you watch
-       the tile swap. `replaceStep` opens the panel again, on the new step. */
-    closePanelNow();
-    setReplaceId(panelId);
-  }, [panelId, frozen, closePanelNow]);
-
-  const replaceStep = useCallback(
-    (oldId: string, manifest: NodeManifest) => {
-      if (frozen) return;
-      const result = replaceNode(nodes, edges, oldId, manifest);
-      if (!result) return;
-      setNodes(result.nodes);
-      setEdges(result.edges);
-      setPinnedData((current) => {
-        if (!(oldId in current)) return current;
-        const rest = { ...current };
-        delete rest[oldId];
-        return rest;
-      });
-      /* Selected directly, as a rename does: `selectNodeById` checks the id
-         against this render's `nodes`, where the new step is not yet. The
-         reopen counter then brings the panel back, on the new step. */
-      setSelectedId(result.newId);
-      setSelectedIds([result.newId]);
-      setInspectorReopen((n) => n + 1);
-      pendingCommit.current = true;
-
-      const notes: string[] = [];
-      if (result.dropped.length > 0) {
-        notes.push(
-          `${result.dropped.length === 1 ? 'A connection' : `${result.dropped.length} connections`} couldn’t move across (${result.dropped.join(', ')}) — reconnect ${result.dropped.length === 1 ? 'it' : 'them'}.`,
-        );
-      }
-      if (result.readers.length > 0) {
-        notes.push(
-          `${result.readers.join(', ')} ${result.readers.length === 1 ? 'reads' : 'read'} from it — check the fields still exist.`,
-        );
-      }
-      // Said by the commit's own toast, which carries the Undo.
-      commitNotice.current = `Replaced ${oldId} with ${result.newId}.${notes.length > 0 ? ` ${notes.join(' ')}` : ''}`;
-    },
-    [frozen, nodes, edges, setNodes, setEdges, setPinnedData, setSelectedIds],
-  );
-
-  /* Delete: the same thing Backspace does, said out loud. The keyboard route
-     is undiscoverable and unavailable to anyone who can't reach that key.
-
-     **The panel's step, not the canvas's selection.** They are the same thing
-     until you click elsewhere with the panel open, and this button sits inside
-     the panel naming one step — so it has to be that one. Backspace still acts
-     on the selection, which is what a key pressed over the canvas should do. */
-  const onDeleteNode = useCallback(() => {
-    if (!panelId || frozen) return;
-    setNodes((current) => current.filter((node) => node.id !== panelId));
-    /* The chain through it stays joined (`delete-heal.ts`): the same rule the
-       Backspace route applies in `onNodesDeleteHealed`. */
-    setEdges((current) => [
-      ...current.filter((edge) => edge.source !== panelId && edge.target !== panelId),
-      ...bridgeEdges(current, new Set([panelId])),
-    ]);
-    pendingCommit.current = true;
-  }, [panelId, setNodes, setEdges, frozen]);
-
-  /* Rename: a step's id is its name — the tile's caption, the pill menu's
-     section header, and what `$node("id")` means in every expression in the
-     flow. So a rename is a refactor, not a label edit: the node, its edges, its
-     pinned output and every reference to it in every other step's params move
-     together. Missing one reference would leave a flow that saves cleanly and
-     fails at run time with "unknown node", which is exactly the failure a
-     rename must not be able to cause.
-
-     Refused rather than silently corrected when the new name is taken or would
-     break the `$node("…")` literal — `nodeIdProblem` holds that rule, and the
-     panel shows the same sentence it returns.
-
-     Takes an explicit id rather than reading `selectedId`. It had two callers
-     — the panel, which renames the selection, and the tile's inline rename,
-     which named the step it was drawn on — and only the panel is left now that
-     edit mode has gone. The signature stays as it is because it is the honest
-     one: a rename names a step, and a body that reads the selection instead
-     would refactor whichever step won a race the caller cannot see. */
-  const renameNodeById = useCallback(
-    (fromId: string, nextId: string) => {
-      if (!fromId || frozen) return;
-      const name = nextId.trim();
-      if (name === fromId) return;
-      const existing = new Set(nodes.map((node) => node.id));
-      if (nodeIdProblem(name, existing, fromId)) return;
-      const selectedId = fromId;
-      setNodes((current) =>
-        current.map((node) => {
-          const params = renameRefsInParams(node.data.instance.params, selectedId, name);
-          if (node.id !== selectedId) {
-            return params === node.data.instance.params
-              ? node
-              : { ...node, data: { ...node.data, instance: { ...node.data.instance, params } } };
-          }
-          return {
-            ...node,
-            id: name,
-            data: { ...node.data, instance: { ...node.data.instance, id: name, params } },
-          };
-        }),
-      );
-      setEdges((current) =>
-        current.map((edge) =>
-          edge.source === selectedId || edge.target === selectedId
-            ? {
-                ...edge,
-                source: edge.source === selectedId ? name : edge.source,
-                target: edge.target === selectedId ? name : edge.target,
-              }
-            : edge,
-        ),
-      );
-      // Pinned output is keyed by node id; leaving it behind would
-      // strand a pinned sample under a step that no longer exists and quietly
-      // un-pin the one being renamed.
-      setPinnedData((current) => {
-        if (!(selectedId in current)) return current;
-        const { [selectedId]: pinned, ...rest } = current;
-        return { ...rest, [name]: pinned };
-      });
-      // Follow the selection across the rename in the same render, rather than
-      // waiting for React Flow's selection change: for one frame `selectedId`
-      // would otherwise name a node that no longer exists, and the effect that
-      // prunes stale selections would deselect the step being renamed.
-      setSelectedId((current) => (current === selectedId ? name : current));
-      setSelectedIds((current) => current.map((id) => (id === selectedId ? name : id)));
-      pendingCommit.current = true;
-    },
-    [nodes, setNodes, setEdges, setPinnedData, setSelectedIds, frozen],
-  );
-
-  /** The panel's signature, unchanged: rename the selection. */
-  const onRenameNode = useCallback(
-    (nextId: string) => {
-      if (!panelId) return;
-      // `renameNodeById` moves the selection onto the new name in the same
-      // render, so the panel follows for free.
-      renameNodeById(panelId, nextId);
-    },
-    [panelId, renameNodeById],
-  );
 
   /* What a *tile* can start, by context rather than through node data
      (`canvas-actions.tsx` explains why). It sits here, below the callbacks it
@@ -3483,40 +3206,6 @@ function FlowCanvasInner({
       runId: pinnedRunId,
     }),
     [frozen, openNodePanel, renameNodeById, nodes, openAddCatalogue, flowId, pinnedRunId],
-  );
-
-  /* Manifest credential slots bind like params, but into the
-   * `NodeInstance.credentials` map (slot type -> stored credential id). */
-  const onCredentialChange = useCallback(
-    (type: string, credentialId: string | null) => {
-      if (!selectedId) return;
-      const bind = (credentials: Record<string, string>) => {
-        // `null` empties the slot: the key goes, rather than staying as a null
-        // the step would then try to resolve.
-        const next = { ...credentials };
-        if (credentialId === null) delete next[type];
-        else next[type] = credentialId;
-        return next;
-      };
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === selectedId
-            ? {
-                ...node,
-                data: {
-                  ...node.data,
-                  instance: {
-                    ...node.data.instance,
-                    credentials: bind(node.data.instance.credentials),
-                  },
-                },
-              }
-            : node,
-        ),
-      );
-      pendingCommit.current = true;
-    },
-    [selectedId, setNodes],
   );
 
   /* Drag-end coalesces the whole move into one entry. Nothing was reported
