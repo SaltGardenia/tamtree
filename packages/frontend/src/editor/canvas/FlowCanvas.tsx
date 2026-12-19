@@ -34,7 +34,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApprovalBanner } from '../../components/runs/ApprovalBanner';
 import { ConversationPanel } from '../../components/runs/CrewTranscript';
@@ -47,7 +47,6 @@ import type { RunOverallStatus } from '../../components/runs/runtree/run-detail'
 import { Button, useToast } from '../../components/ui';
 import {
   createFlow,
-  getFlow,
   getRunDefinition,
   getRunSteps,
   publishFlow,
@@ -76,7 +75,6 @@ import {
   subflowNodeId,
   type FrameOrigin,
 } from '../subflow/subflow-projection';
-import { readExpandedSteps, writeExpandedSteps } from '../subflow/subflow-expansion';
 import { useNavigate } from 'react-router';
 
 import { EDGE_TYPES } from './DataEdge';
@@ -123,9 +121,6 @@ import {
   LOOP_TYPE,
 } from '../subflow/extract-loop';
 import {
-  buildRegistry,
-  dirtyDocs,
-  markSaved,
   selectedChildContext,
   withDocEdit,
   EMPTY_REGISTRY,
@@ -153,6 +148,8 @@ import { useStepActions } from './use-step-actions';
 import { useEditorRunFeed } from './use-editor-run-feed';
 import { useConnections } from './use-connections';
 import { useStepInserts } from './use-step-inserts';
+import { useFrameExpansion } from './use-frame-expansion';
+import { useChildDocs } from './use-child-docs';
 import { useStepPins } from './use-step-pins';
 import { useTileStatus } from './use-tile-status';
 import {
@@ -221,16 +218,6 @@ export type { ChildDraft } from './EditorSidePanel';
 /** The crew canvas renders two node variants: real flow nodes and the synthetic
  *  member projection (the latter never enters the serialized graph). */
 
-/** How long the canvas animates an expand or a collapse for. A shade past the
- *  `moderate` token the transition itself runs on, so the class outlives the
- *  motion rather than cutting it off at the last frame. */
-const REFLOW_SETTLE_MS = 420;
-
-/** How long a frame stays mounted while it shrinks. A shade under the settle
- *  window, so the swap to a tile lands while the transition is still in force
- *  rather than a frame after it has been switched off. */
-const COLLAPSE_HOLD_MS = 340;
-
 const NODE_TYPES = {
   tamtree: TamtreeNode,
   member: MemberNode,
@@ -244,11 +231,6 @@ const EMPTY_TRAIL: readonly TrailStep[] = [];
 
 /** The step panel's line while a past run is viewed (run view modes). */
 const VIEWING_RUN_NOTE = 'A past run, shown as it ran. Edit the flow with this run’s data to change anything.';
-
-/** The resting value of the two node-id sets this file keeps — a shared
- *  empty rather than a fresh `new Set()` per render, which would make every
- *  memo that depends on one re-run forever. */
-const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
 
 /** How many nodes the display graph has to hold before React Flow starts
  *  culling off-screen ones. Above a parent's own tiles plus one full-size
@@ -2003,245 +1985,23 @@ function FlowCanvasInner({
     setSelectedIds(sel.map((node) => node.id));
   }, []);
 
-  /* Which child-flow steps are expanded into a frame. Component state,
-     deliberately outside the history reducer — expanding is a way of looking at
-     a flow, not a change to it, so it never enters the undo stack, never sets
-     `pendingCommit`, and survives an undo that would otherwise close it. */
-  const [expandedSteps, setExpandedSteps] = useState<ReadonlySet<string>>(() =>
-    readExpandedSteps(flowId),
-  );
-  useEffect(() => {
-    writeExpandedSteps(flowId, expandedSteps);
-  }, [flowId, expandedSteps]);
-  /* Read by `toggleExpanded`, which must not take `expandedSteps` as a
-     dependency: it is handed to every tile through `canvasActions`, and
-     re-creating it on each expand would re-render the whole canvas mid-motion. */
-  const expandedStepsRef = useRef(expandedSteps);
-  expandedStepsRef.current = expandedSteps;
-
-  /* The step whose frame we still owe a `fitView`. A frame is often much wider
-     than the tile it replaces, so without this its header — the collapse and
-     edit controls, the only way back out — can open past the edge of the
-     viewport. Set on expand, cleared once the frame exists and has been
-     framed. */
-  const pendingFit = useRef<string | null>(null);
-
-  /* A frame opening or closing moves a lot of canvas at once: the step becomes
-     a box several hundred pixels across, and every neighbour after it steps
-     aside (`subflow-reflow.ts`). Done as a jump cut it is genuinely hard to
-     read — the eye has nothing to follow, and the step you pressed is not
-     obviously the one that grew.
-
-     So the nodes get a transition, but only for as long as the change takes to
-     settle. Standing on it would put a 350ms lag on every drag, which is the
-     exact complaint `transition-[width]` is suppressed for while the inspector
-     grip is held. The window is opened here and shut by the timer below; the
-     CSS hangs off `data-settling` on the wrapper. */
-  const [settling, setSettling] = useState(false);
-  const settleTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (settleTimer.current !== null) clearTimeout(settleTimer.current);
-    },
-    [],
-  );
-  const settleReflow = useCallback(() => {
-    if (settleTimer.current !== null) clearTimeout(settleTimer.current);
-    setSettling(true);
-    settleTimer.current = window.setTimeout(() => {
-      settleTimer.current = null;
-      setSettling(false);
-    }, REFLOW_SETTLE_MS);
-  }, []);
-
-  /* Frames that are shutting but not yet shut.
-     Expanding and collapsing were not the same movement, and collapsing was the
-     harsher one for a reason no amount of easing would fix: the step left
-     `expandedSteps` in a single frame, so React Flow re-typed it to a tile,
-     dropped its explicit width and height, and unmounted every projected child
-     at once. **An unmount cannot be transitioned.** Only the neighbours sliding
-     back was animated, which is exactly the half that made it read as a snap.
-     So a collapse now shrinks first and unmounts after: for the length of the
-     motion the frame is still a frame, sized down to a tile, with its contents
-     fading; the swap happens at the end, between two boxes of the same size. */
-  const [collapsing, setCollapsing] = useState<ReadonlySet<string>>(EMPTY_IDS);
-  const closeTimers = useRef(new Map<string, number>());
-  useEffect(
-    () => () => {
-      for (const timer of closeTimers.current.values()) clearTimeout(timer);
-      closeTimers.current.clear();
-    },
-    [],
-  );
-
-  const toggleExpanded = useCallback(
-    (stepId: string) => {
-      settleReflow();
-      const pending = closeTimers.current.get(stepId);
-      if (pending !== undefined) {
-        // Re-expanded mid-collapse: call the shutter off and stay open.
-        clearTimeout(pending);
-        closeTimers.current.delete(stepId);
-        setCollapsing((current) => {
-          const next = new Set(current);
-          next.delete(stepId);
-          return next;
-        });
-        return;
-      }
-
-      if (!expandedStepsRef.current.has(stepId)) {
-        pendingFit.current = stepId;
-        setExpandedSteps((current) => new Set(current).add(stepId));
-        return;
-      }
-
-      pendingFit.current = null;
-      setCollapsing((current) => new Set(current).add(stepId));
-      closeTimers.current.set(
-        stepId,
-        window.setTimeout(() => {
-          closeTimers.current.delete(stepId);
-          setCollapsing((current) => {
-            const next = new Set(current);
-            next.delete(stepId);
-            return next;
-          });
-          setExpandedSteps((current) => {
-            const next = new Set(current);
-            next.delete(stepId);
-            return next;
-          });
-          /* Collapsing forgets the origin, so re-expanding frames the child
-             against where it sits *now*. Without this a child laid out somewhere
-             new would keep framing loosely against a position it left. */
-          frameOrigins.current.delete(stepId);
-        }, COLLAPSE_HOLD_MS),
-      );
-    },
-    [settleReflow],
-  );
-
-  /* The flows already open above this one, so a child that reaches back to any
-     of them is refused rather than recursing. The flow being expanded counts:
-     a step that runs its own flow is the shortest cycle there is. */
-  const ancestors = useMemo(
-    () => new Set([flowId, ...(trail ?? []).map((step) => step.flowId)]),
-    [flowId, trail],
-  );
-
-  /* One query per expanded child, on the *same* key the editor uses — so
-     expanding warms the cache that drilling in then reads, and the child
-     editor paints from it without a spinner. */
-  const expandedChildren = useMemo(
-    () =>
-      nodes
-        .filter((node) => expandedSteps.has(node.id) && isChildFlowStep(node.data.instance.type))
-        .map((node) => ({
-          stepId: node.id,
-          childId: childFlowId(node.data.instance.type, node.data.instance.params),
-        }))
-        .filter((entry): entry is { stepId: string; childId: string } => Boolean(entry.childId)),
-    [nodes, expandedSteps],
-  );
-
-  /* `combine` rather than the raw result array, and this is load-bearing:
-     `useQueries` hands back a fresh array of fresh result objects on every
-     render, so a memo depending on it never settles — the projection would be
-     rebuilt each pass, every node would get a new identity, and React Flow
-     would re-render forever. Combining down to just the data lets React
-     Query's structural sharing keep the reference stable while nothing has
-     actually changed. */
-  const childFlows = useQueries({
-    queries: expandedChildren.map((entry) => ({
-      queryKey: ['flow', entry.childId],
-      queryFn: () => getFlow(entry.childId),
-      /* An open frame keeps up with who holds the child's edit lock — the
-         renewal cadence. The registry keeps this canvas's draft regardless. */
-      refetchInterval: 20_000,
-    })),
-    combine: (results) => results.map((result) => result.data),
+  const { expandedSteps, pendingFit, settling, collapsing, toggleExpanded } = useFrameExpansion({
+    flowId,
+    frameOrigins,
   });
 
-  /* Where a child's step is *right now*, while it is being dragged. The
-     document is the source of truth and this is a lens over it for the length
-     of one gesture — the same shape `memberDims` uses, and for the same reason:
-     a value React Flow produces per frame that must not rebuild the projection
-     to be seen. Empty except during a drag. */
-  const [liveChildPositions, setLiveChildPositions] = useState<
-    Record<string, { x: number; y: number }>
-  >({});
-  const docSources = useMemo(
-    () => [
-      { flowId, definition, open: true },
-      ...expandedChildren.map((entry, index) => {
-        const lock = childFlows[index]?.edit_lock;
-        return {
-          flowId: entry.childId,
-          definition: childFlows[index]?.definition,
-          open: true,
-          /* Someone else's live lock: this frame is theirs to edit for now. */
-          lockedBy:
-            lock && !lock.held && !lock.stale && lock.holder ? lock.holder.name || 'Someone' : null,
-        };
-      }),
-    ],
-    [flowId, definition, expandedChildren, childFlows],
-  );
-  useEffect(() => {
-    /* `buildRegistry` returns the *previous* registry unchanged when nothing
-       moved, so this settles immediately rather than looping: React bails out
-       of a state update that returns the same reference. That property is the
-       reason the registry is built by a pure function rather than assembled
-       here. */
-    setDocRegistry((previous) => buildRegistry(docSources, previous));
-  }, [docSources]);
-
-  /* The outbound half: whatever the server does not have yet, reported up to
-     the page that can save it. The parent is excluded — its draft travels the
-     ordinary `onDefinitionChange` channel and always has.
-
-     Fired from an effect on the registry rather than at each edit site, so the
-     six mutation paths that can dirty a child do not each have to remember to
-     announce it. */
-  /* Names, remembered rather than looked up: a dirty child survives its frame
-     collapsing, and once collapsed its query is gone. A refusal still has to be
-     able to say which flow it was about. */
-  const childNames = useRef(new Map<string, string>());
-  for (const child of childFlows) {
-    if (child?.id && child.name) childNames.current.set(child.id, child.name);
-  }
-  useEffect(() => {
-    if (!onChildDraftsChange) return;
-    onChildDraftsChange(
-      dirtyDocs(docRegistry)
-        .filter((doc) => doc.flowId !== flowId)
-        .map((doc) => ({
-          flowId: doc.flowId,
-          name: childNames.current.get(doc.flowId) ?? 'this sub-workflow',
-          definition: doc.definition,
-        })),
-    );
-  }, [docRegistry, flowId, onChildDraftsChange]);
-
-  /* And the inbound half: the page reports which children actually reached the
-     server, and their dirty flags clear. Only those — a partial failure has to
-     leave the rest marked, or the author is told work is safe that is not. */
-  const lastSavedChildren = useRef(savedChildren?.nonce ?? 0);
-  useEffect(() => {
-    if (!savedChildren || savedChildren.nonce === lastSavedChildren.current) return;
-    lastSavedChildren.current = savedChildren.nonce;
-    setDocRegistry((registry) => markSaved(registry, savedChildren.ids));
-  }, [savedChildren]);
-
-  /** A child's live draft — the registry's copy, which carries edits made in
-   *  this canvas, falling back to what the query returned while the registry is
-   *  still catching up on the first render after a child loads. */
-  const childDraft = useCallback(
-    (childId: string, fetched: FlowDefinition | null | undefined) =>
-      docRegistry.get(childId)?.definition ?? fetched ?? null,
-    [docRegistry],
-  );
+  const { ancestors, expandedChildren, childFlows, liveChildPositions, setLiveChildPositions, childDraft } =
+    useChildDocs({
+      flowId,
+      definition,
+      nodes,
+      trail,
+      expandedSteps,
+      docRegistry,
+      setDocRegistry,
+      onChildDraftsChange,
+      savedChildren,
+    });
 
   /* The projection, and what each frame's header should say. Refusals are kept
      rather than dropped: a step that cannot expand has to say why, or the
