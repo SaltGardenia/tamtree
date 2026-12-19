@@ -55,6 +55,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
   run's page, "Why did it fail?" now gets a real answer, and a flow's page
   suggests questions about its recent runs. After a longer answer, Ask suggests
   two or three things you might ask next, as buttons that send in your words.
+- **Your Ask is yours alone.** Each person's Ask runs on a workflow Tamtree
+  builds for them and rebuilds before every message, so fixes reach everyone
+  with each release. That workflow is now out of reach of everything else: the
+  workflow pages and the API (`/v1/flows/{id}` and everything under it, MCP's
+  flow tools, replays, widgets, exports and new conversations) answer
+  `404 not found` for it, so nobody can open, edit, publish, run or delete
+  someone's Ask, and no API key can run it as a trusted caller. Ask's topics
+  open only for the person they belong to. Ask's runs still show in **Runs**,
+  named "Ask", without a link to an editor.
 - **`make eval-ask`** runs the Ask behaviour eval suite three times against your
   own Ask and prints each case's pass rate. It makes real model calls, so it
   needs a working model key, plus `make dev` and `make worker`.

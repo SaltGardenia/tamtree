@@ -2024,12 +2024,12 @@ async def create_conversation(
     async with _tx(deps) as conn:
         flow = (
             await conn.execute(
-                text("SELECT id, flow_type FROM flows WHERE id = :id"), {"id": body.flow_id}
+                text("SELECT id, flow_type FROM flows f WHERE id = :id AND f.owner_kind IS NULL"),
+                {"id": body.flow_id},
             )
         ).first()
         if flow is None:
             raise ApiError(404, "not_found", f"flow {body.flow_id} not found")
-        # The flow is named in the body.
         require_on(authz, "run:flow", await resolve_ref(conn, "flow", body.flow_id))
         if flow.flow_type != "crew":
             raise ApiError(409, "conflict", "conversations require a crew flow")

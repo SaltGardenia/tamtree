@@ -750,14 +750,14 @@ class StudioRunOut(RunOut):
     """A run as the executions list sees it: `RunOut` plus the flow's name,
     how the run started, and how many steps have been recorded so far.
 
-    The usage rollup is the run row's own, written by
-    `record_run_status` in the terminal transition — server truth beats summing
-    steps on the client, which would drift the moment steps are paginated. It
-    reads zero until the run ends, which is why the header falls back to the
-    step sum while a run is still going.
+    The usage rollup is the run row's own (`record_run_status`, terminal
+    transition): server truth, where a client-side sum drifts once steps page.
+    It reads zero until the run ends; the header falls back to the step sum.
     """
 
     flow_name: str
+    #: A run of a generated flow (Ask's): it has no editor to link to.
+    generated_flow: bool = False
     # Redeclared from `RunOut` as *required*: `/v1` defaults them so earlier
     # clients keep parsing, while the studio has always been guaranteed them.
     trigger_type: str
@@ -765,9 +765,8 @@ class StudioRunOut(RunOut):
     tokens_in: int
     tokens_out: int
     total_cost_usd: float
-    # `pinned_steps` / `metered_steps` / `unpriced_steps` (why a zero cost is
-    # zero) moved onto `RunOut` in engine API batch B: an app reading
-    # `total_cost_usd == 0` faces the same ambiguity the studio did.
+    # The step cost counts (why a zero cost is zero) are on `RunOut`: an app
+    # reading `total_cost_usd == 0` faces the same ambiguity the studio did.
     # The worst thing the guardrails did to this run. On the Studio
     # model, not `RunOut`: `/v1` is append-only ("/v1 is append-only, not
     # frozen"), so anything added there is a promise kept forever — and this
@@ -1152,9 +1151,9 @@ async def _fetch_flow(conn: AsyncConnection, workspace_id: str, flow_id: str) ->
 _STUDIO_RUN_SELECT = (
     "SELECT r.id, r.flow_id, r.flow_version, r.status, r.error, r.trigger_type,"
     " r.created_at, r.started_at, r.completed_at, r.tokens_in, r.tokens_out,"
-    " r.total_cost_usd, r.trust_status, r.output_ref, f.name AS flow_name,"
-    " r.metadata, r.replay_of_run_id, r.replay_scope, r.replay_step,"
-    " r.conversation_id,"
+    " r.total_cost_usd, r.trust_status, r.output_ref, f.owner_kind IS NOT NULL AS generated_flow,"
+    " CASE WHEN f.owner_kind IS NULL THEN f.name ELSE 'Ask' END AS flow_name,"
+    " r.metadata, r.replay_of_run_id, r.replay_scope, r.replay_step, r.conversation_id,"
     # The run's place among all its conversation's runs, a range count on
     # `runs_workspace_conversation_idx`. The CASE keeps pipeline runs from
     # paying for it: a branch's subquery runs only when that branch is taken.
@@ -1187,6 +1186,7 @@ def _studio_run_out(row: Any) -> StudioRunOut:
         # chrome is added here.
         **_run_out(row).model_dump(),
         flow_name=row.flow_name,
+        generated_flow=bool(getattr(row, "generated_flow", False)),
         step_count=row.step_count,
         trust_status=str(row.trust_status),
         trace_id=run_trace_id_hex(str(row.id)),

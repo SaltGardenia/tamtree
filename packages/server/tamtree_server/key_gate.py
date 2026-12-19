@@ -221,14 +221,22 @@ def scope_dependency(
     use the route learns nothing about the workspace's plan."""
 
     async def check(request: Request, context: V1AuthDep) -> None:
-        if context is not None:  # None: injected mode, no key auth configured
-            from tamtree_server.authz import Rule, current_authz, enforce
+        from tamtree_server.authz import Rule, current_authz, enforce, route_template
+        from tamtree_server.system_flows.guard import check_route
 
+        if context is not None:  # None: injected mode, no key auth configured
             await enforce(
                 request,
                 current_authz(request, context),
                 Rule(required, wide=wide, partial=partial),
             )
+        # A key never reaches a generated flow (`system_flows.guard`).
+        route = request.scope["route"]
+        workspace_id = (
+            context.workspace_id if context is not None else base_deps(request).workspace_id
+        )
+        principal = context.principal if context is not None else None
+        await check_route(request, workspace_id, principal, route_template(request, route))
         if feature is not None:
             await _require_feature(request, context, feature)
 

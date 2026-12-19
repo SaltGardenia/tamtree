@@ -66,6 +66,7 @@ from tamtree_server.permissions import (
     is_frozen,
     register_permissions,
 )
+from tamtree_server.system_flows.guard import check_route
 from tamtree_server.v1 import ApiError
 
 __all__ = [
@@ -1131,13 +1132,10 @@ async def enforce_studio_authz(
     request: Request,
     ctx: Annotated[WorkspaceContext, Depends(require_workspace)],
 ) -> WorkspaceContext:
-    """The route gate, attached to every studio router in `create_app`, and
-    to every router an application extension mounts under `/api/x/{name}`.
-
-    Looks the matched route up in `ROUTE_TABLE` and enforces its `Rule`. A
-    mounted `/api` route missing from the table is denied outright (default
-    deny); the matrix test keeps that unreachable in a green build.
-    """
+    """The route gate on every studio router (`create_app`) and every
+    extension router under `/api/x/{name}`: enforces the route's `ROUTE_TABLE`
+    `Rule` (a missing row is denied; the matrix test keeps that unreachable),
+    then keeps generated flows out (`system_flows.guard`)."""
     route = request.scope.get("route")
     if not isinstance(route, APIRoute):  # pragma: no cover - routing always sets it
         raise ApiError(403, "forbidden", "Unresolvable route")
@@ -1146,6 +1144,7 @@ async def enforce_studio_authz(
     if rule is None:
         raise _deny(request, "", "This route is not registered in the authorization matrix")
     await enforce(request, current_authz(request, ctx), rule)
+    await check_route(request, ctx.workspace_id, ctx.principal, key[1])
     return ctx
 
 

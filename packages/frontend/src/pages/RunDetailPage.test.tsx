@@ -325,6 +325,28 @@ describe('run detail usage and timeline', () => {
     expect(screen.getByText('A guardrail blocked content on this run.')).toBeTruthy();
   });
 
+  it('links a workflow run to its editor, and an Ask run to nothing', async () => {
+    stubApi(baseRoutes());
+    const first = mount();
+    expect(await screen.findByRole('link', { name: /Open workflow/ })).toBeTruthy();
+    first.unmount();
+
+    stubApi(
+      baseRoutes({
+        [`/api/runs/${RUN_ID}`]: {
+          ...(baseRoutes()[`/api/runs/${RUN_ID}`] as Record<string, unknown>),
+          flow_name: 'Ask',
+          generated_flow: true,
+        },
+      }),
+    );
+    mount();
+    await screen.findByRole('heading', { name: 'Ask' });
+    expect(screen.queryByRole('link', { name: /Open workflow/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /workflow →/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /version history/ })).toBeNull();
+  });
+
   it('says nothing about checks on a clean run', async () => {
     stubApi(baseRoutes());
     mount();

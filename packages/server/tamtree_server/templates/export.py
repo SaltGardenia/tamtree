@@ -86,7 +86,7 @@ async def _load_flow_for_export(
                 "SELECT f.id, f.name, f.draft_definition, v.definition AS published_definition,"
                 " v.version AS published_version"
                 " FROM flows f LEFT JOIN flow_versions v ON v.id = f.active_version_id"
-                " WHERE f.id = :id"
+                " WHERE f.id = :id AND f.owner_kind IS NULL"  # never a generated flow
             ),
             {"id": flow_id},
         )

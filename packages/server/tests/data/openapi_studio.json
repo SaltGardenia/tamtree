@@ -23036,7 +23036,7 @@
         "type": "object"
       },
       "StudioRunOut": {
-        "description": "A run as the executions list sees it: `RunOut` plus the flow's name,\nhow the run started, and how many steps have been recorded so far.\n\nThe usage rollup is the run row's own, written by\n`record_run_status` in the terminal transition \u2014 server truth beats summing\nsteps on the client, which would drift the moment steps are paginated. It\nreads zero until the run ends, which is why the header falls back to the\nstep sum while a run is still going.",
+        "description": "A run as the executions list sees it: `RunOut` plus the flow's name,\nhow the run started, and how many steps have been recorded so far.\n\nThe usage rollup is the run row's own (`record_run_status`, terminal\ntransition): server truth, where a client-side sum drifts once steps page.\nIt reads zero until the run ends; the header falls back to the step sum.",
         "properties": {
           "completed_at": {
             "anyOf": [
@@ -23110,6 +23110,11 @@
           "flow_version": {
             "title": "Flow Version",
             "type": "integer"
+          },
+          "generated_flow": {
+            "default": false,
+            "title": "Generated Flow",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -23811,6 +23816,11 @@
           "flow_version": {
             "title": "Flow Version",
             "type": "integer"
+          },
+          "generated_flow": {
+            "default": false,
+            "title": "Generated Flow",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
