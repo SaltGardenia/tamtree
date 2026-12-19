@@ -39,6 +39,7 @@ import {
 import { ImportSourceDialog } from '../components/templates/ImportSourceDialog';
 import { ImportWizard } from '../components/templates/ImportWizard';
 import { TemplateCard } from '../components/templates/TemplateCard';
+import { TemplateUpdatesPanel } from '../components/templates/TemplateUpdatesPanel';
 import { UnpublishTemplateDialog } from '../components/templates/UnpublishTemplateDialog';
 import { useSession, useCan } from '../lib/session';
 import { byKey, type SortDirection, type SortValue } from '../lib/ui/compare';
@@ -394,6 +395,7 @@ function InstalledPackages({ highlightInstallId }: { highlightInstallId: string 
 
   return (
     <div>
+      <TemplateUpdatesPanel />
       <p className="mt-3 text-sm text-ink-3">
         Every import into this workspace, newest first. Installing the same template twice is two
         entries.

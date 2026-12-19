@@ -34,6 +34,7 @@ import type { RunDrawerMode } from '../../editor/rundrawer/drawer-layout';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { TemplateOriginChip } from '../../components/TemplateOriginChip';
+import { TemplateUpdateChip } from '../../components/TemplateUpdateChip';
 import { ExportWorkflowDialog } from '../../components/templates/ExportWorkflowDialog';
 import { PublishTemplateModal } from '../../components/templates/PublishTemplateModal';
 import { StopRunDialog } from '../../components/runs/StopRunDialog';
@@ -1673,10 +1674,9 @@ export function FlowEditorPage() {
         {flow!.flow_type === 'crew' ? 'AI crew' : 'Step-by-step'}
       </span>
       <TemplateOriginChip kind="Flow" resourceId={id} />
+      <TemplateUpdateChip flowId={id} />
       {isManagedByCode && <CodeManagedChip />}
-      {/* The crew hint sentence is gone. The chip immediately to its
-          left already says "AI crew", and a permanent line of explanation is
-          the most expensive way in the bar to say something twice. */}
+      {/* No crew hint sentence: the chip to its left already says "AI crew". */}
       {flowLevelLint.map((issue) => (
         <span key={issue.message} className="truncate text-sm font-medium text-warn-ink">
           ⚠ {issue.message}

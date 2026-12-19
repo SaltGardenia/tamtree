@@ -76,6 +76,18 @@ section as the GitHub Release notes (see `RELEASING.md`).
   Bedrock rejecting a model now shows Ask's error card with a link to
   **Models**, instead of a plain error. When the moderation model cannot run,
   Ask says so above the typing box (`GET /api/assistant/readiness`).
+- **Gallery templates you installed now get updates.** When a new Tamtree
+  release ships a newer version of a gallery template you installed, the
+  workflow shows **Update available** next to its template name, with what the
+  update changes and what you changed. **Take update** writes the new version
+  as a draft (your current draft stays in draft history), **Keep mine** hides
+  that version, and **Install as copy** installs it alongside. The published
+  version keeps running until you publish. **Templates → Installed** lists
+  waiting updates: **Update all unedited** takes every update you never
+  changed, and **Publish updates automatically** also publishes them through
+  your usual publish checks (gates and approvals). An update that can reach new
+  endpoints or keys always asks first. Only templates installed from this
+  release on are tracked; reinstall an older one to get updates for it.
 - **`make eval-ask`** runs the Ask behaviour eval suite three times against your
   own Ask and prints each case's pass rate. It makes real model calls, so it
   needs a working model key, plus `make dev` and `make worker`.

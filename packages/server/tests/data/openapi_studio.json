@@ -2038,6 +2038,48 @@
         "title": "AppRuntimeOut",
         "type": "object"
       },
+      "AppliedUpdate": {
+        "properties": {
+          "flow_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flow Ids",
+            "type": "array"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "publish_errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Publish Errors",
+            "type": "object"
+          },
+          "published": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Published",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package",
+          "version",
+          "flow_ids",
+          "published"
+        ],
+        "title": "AppliedUpdate",
+        "type": "object"
+      },
       "ApplyProposal": {
         "properties": {
           "force": {
@@ -2047,6 +2089,30 @@
           }
         },
         "title": "ApplyProposal",
+        "type": "object"
+      },
+      "ApplyUpdatesOut": {
+        "properties": {
+          "applied": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedUpdate"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedUpdate"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "applied",
+          "skipped"
+        ],
+        "title": "ApplyUpdatesOut",
         "type": "object"
       },
       "ApprovalOut": {
@@ -3519,6 +3585,19 @@
           "next_before"
         ],
         "title": "AuditPage",
+        "type": "object"
+      },
+      "AutoUpdateIn": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "AutoUpdateIn",
         "type": "object"
       },
       "AvatarOut": {
@@ -21598,6 +21677,48 @@
         "title": "SkillWriteIn",
         "type": "object"
       },
+      "SkippedUpdate": {
+        "properties": {
+          "flow_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flow Ids",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "edited",
+              "needs_consent",
+              "failed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package",
+          "reason",
+          "flow_ids"
+        ],
+        "title": "SkippedUpdate",
+        "type": "object"
+      },
       "SlotNeedOut": {
         "properties": {
           "setup_url": {
@@ -21716,6 +21837,38 @@
           "detail"
         ],
         "title": "StageTraceOut",
+        "type": "object"
+      },
+      "StepChanges": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "removed",
+          "changed"
+        ],
+        "title": "StepChanges",
         "type": "object"
       },
       "StepContractOut": {
@@ -24919,6 +25072,177 @@
           "items"
         ],
         "title": "TemplatePageOut",
+        "type": "object"
+      },
+      "TemplateUpdateIn": {
+        "properties": {
+          "acknowledged_grants": {
+            "default": false,
+            "title": "Acknowledged Grants",
+            "type": "boolean"
+          },
+          "action": {
+            "enum": [
+              "take",
+              "keep",
+              "copy"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "version"
+        ],
+        "title": "TemplateUpdateIn",
+        "type": "object"
+      },
+      "TemplateUpdateOut": {
+        "description": "Whether a flow is a managed template copy, and what an update holds.",
+        "properties": {
+          "auto_update": {
+            "default": false,
+            "title": "Auto Update",
+            "type": "boolean"
+          },
+          "available_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Version"
+          },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "flow_id": {
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "install_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Id"
+          },
+          "installed_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed Version"
+          },
+          "managed": {
+            "title": "Managed",
+            "type": "boolean"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "theirs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepChanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "yours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepChanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "managed",
+          "status",
+          "flow_id"
+        ],
+        "title": "TemplateUpdateOut",
+        "type": "object"
+      },
+      "TemplateUpdatePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateUpdateOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TemplateUpdatePage",
+        "type": "object"
+      },
+      "TemplateUpdateResult": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "flow_id": {
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "install_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Id"
+          }
+        },
+        "required": [
+          "action",
+          "flow_id"
+        ],
+        "title": "TemplateUpdateResult",
         "type": "object"
       },
       "TestDataSource": {
@@ -35717,6 +36041,94 @@
         "summary": "Arm Webhook Capture"
       }
     },
+    "/api/flows/{flow_id}/template-update": {
+      "get": {
+        "description": "Whether this flow is a managed template copy, and whether a newer\nversion waits, with what it changes and what was changed here.",
+        "operationId": "get_template_update_api_flows__flow_id__template_update_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "title": "Flow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateUpdateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Template Update"
+      },
+      "post": {
+        "description": "Take the update (a new draft on this flow), keep this copy (dismiss\nthat version), or install the update as a copy.",
+        "operationId": "act_on_template_update_api_flows__flow_id__template_update_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "title": "Flow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateUpdateResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Act On Template Update"
+      }
+    },
     "/api/flows/{flow_id}/test-cases": {
       "post": {
         "description": "Save a test case to the flow's own suite, creating the suite the first\ntime (2.5; Save as test case always writes here).",
@@ -42313,6 +42725,56 @@
         "summary": "Get Install"
       }
     },
+    "/api/templates/installs/{install_id}/auto-update": {
+      "put": {
+        "description": "Whether \"apply all\" also publishes this install's updates.",
+        "operationId": "set_template_auto_update_api_templates_installs__install_id__auto_update_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "install_id",
+            "required": true,
+            "schema": {
+              "title": "Install Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoUpdateIn"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Template Auto Update"
+      }
+    },
     "/api/templates/origin/{kind}/{resource_id}": {
       "get": {
         "description": "\"where did this resource come from\" \u2014 a standalone lookup a detail\npage fetches alongside its main query, rather than a field threaded\nthrough every detail response (seven detail APIs would each need a new\njoin for a chip off their critical path).",
@@ -42455,6 +42917,44 @@
           }
         },
         "summary": "Put Registry Config"
+      }
+    },
+    "/api/templates/updates": {
+      "get": {
+        "description": "Every managed flow with a newer version waiting (dismissed ones too,\nso they can be found again).",
+        "operationId": "list_template_updates_api_templates_updates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateUpdatePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Template Updates"
+      }
+    },
+    "/api/templates/updates/apply": {
+      "post": {
+        "description": "Take every waiting update whose install's flows are all unedited, and\npublish them where the install has `auto_update`. An edited copy, or an\nupdate that needs consent, is left for a person, and reported.",
+        "operationId": "apply_template_updates_api_templates_updates_apply_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyUpdatesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Apply Template Updates"
       }
     },
     "/api/templates/workspace/{template_id}": {

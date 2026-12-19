@@ -85,6 +85,7 @@ from tamtree_server.template_registry import (
     read_registry_config,
     write_registry_config,
 )
+from tamtree_server.templates.bases import record_flow_bases
 from tamtree_server.templates.export import export_flow_package
 from tamtree_server.templates.install import install_template_package
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps
@@ -1788,9 +1789,8 @@ async def import_template(
         )
     async with _tx(deps, ctx.workspace_id) as conn:
         try:
-            # Re-detected here rather than trusted from the client's `inspect`:
-            # the two are separate requests and the workspace can change
-            # between them. Unanswered collisions rename.
+            # Re-detected, not trusted from `inspect`: the workspace can change
+            # between the two requests. Unanswered collisions rename.
             plan = await resolve_dispositions(
                 conn,
                 ctx.workspace_id,
@@ -1815,6 +1815,7 @@ async def import_template(
         except TemplateError as error:
             raise _api_error(error) from error
         install_id, resource_count = await _record_install(conn, ctx, body, package, result)
+        await record_flow_bases(conn, install_id, body.gallery, package)  # managed templates
         await record_audit(
             conn,
             ctx,
@@ -1828,9 +1829,8 @@ async def import_template(
                 "resource_count": resource_count,
                 "mode": body.mode,
                 "updated": sorted(f"{kind}:{slug}" for kind, slug in result.updated),
-                # The pattern: record *what* was consented to, not merely
-                # that consent happened. An audit row saying "they agreed" is
-                # unanswerable six months later; one carrying the summary is not.
+                # Record *what* was consented to: "they agreed" is unanswerable
+                # six months later; the summary is not.
                 "grants": _grants_out(grants).model_dump(mode="json"),
                 "acknowledged_grants": bool(body.acknowledged_grants),
             },

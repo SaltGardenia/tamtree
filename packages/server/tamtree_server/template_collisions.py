@@ -339,20 +339,31 @@ async def prior_install_resources(
     of a package exported from the same source flow created or updated here
     (the provenance match). Empty for a package without `metadata.source`.
     `reused` rows are left out: the workspace owned those first, and an update
-    must never be offered on something an install merely bound to."""
+    must never be offered on something an install merely bound to.
+
+    A package with no `metadata.source` (the gallery's own) matches the latest
+    gallery install of the same package instead, so taking a managed
+    template's update (`templates/updates.py`) updates its agents and skills
+    in place rather than installing copies."""
     source = package.manifest.metadata.source
-    if source is None:
-        return {}
+    match = (
+        "source_flow_id = :key"
+        if source is not None
+        else "source_kind = 'gallery' AND package_name = :key"
+    )
     rows = await conn.execute(
         text(
             "SELECT r.kind, r.slug, r.resource_id FROM template_install_resources r"
             " WHERE r.install_id = ("
             "   SELECT id FROM template_installs"
-            "   WHERE workspace_id = :ws AND source_flow_id = :flow_id"
+            f"   WHERE workspace_id = :ws AND {match}"
             "   ORDER BY created_at DESC LIMIT 1)"
             " AND r.disposition IN ('created', 'updated')"
         ),
-        {"ws": workspace_id, "flow_id": source.flow_id},
+        {
+            "ws": workspace_id,
+            "key": source.flow_id if source is not None else package.manifest.metadata.name,
+        },
     )
     return {(str(row.kind), str(row.slug)): str(row.resource_id) for row in rows}
 

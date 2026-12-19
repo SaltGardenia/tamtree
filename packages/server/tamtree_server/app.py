@@ -769,7 +769,10 @@ def _include_studio_routers(app: FastAPI) -> None:
         studio_routers.append(feedback_runs_router)  # a builder's thumb on a turn
     studio_routers.append(turn_try_router)  # try a crew turn on the draft
     if templates_router is not None:
+        from tamtree_server.templates.updates import template_updates_router
+
         studio_routers.append(templates_router)  # template export/import + gallery
+        studio_routers.append(template_updates_router)  # managed-template updates
     # Ask hands its messages to the conversation routing every chat uses;
     # wired here, the composition root, so `ask.api` imports no route module.
     app.state.assistant_message_poster = _assistant_message_poster

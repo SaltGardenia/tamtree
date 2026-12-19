@@ -52,7 +52,9 @@ from tamtree_kernel.application import ExtensionAuthorization
 from tamtree_kernel.hooks import AuthorizationPolicy, Grants, WorkspaceContext
 
 from tamtree_server.auth import ApiKeyAuth, require_workspace
+from tamtree_server.authz_tables import routes_templates as tpl
 from tamtree_server.authz_tables.path_params import PATH_PARAMS as PATH_PARAMS
+from tamtree_server.authz_tables.routes_ask import ASK_ROUTES
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.deps import base_deps
 from tamtree_server.permissions import (
@@ -178,10 +180,9 @@ STUDIO_AUTHZ_EXEMPT: frozenset[tuple[str, str]] = frozenset(
     }
 )
 
-# (METHOD, path_format) -> Rule. Keep entries grouped by resource and
-# alphabetical within the group, mirroring the route inventory. The comments
-# are the review trail of why each route sits where it does; the minimum
-# roles they mention are the fixed roles that hold each permission.
+# (METHOD, path_format) -> Rule, grouped by resource, alphabetical within a
+# group. The comments are the review trail of why each route sits where it
+# does; the roles they mention are the fixed roles holding each permission.
 ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     # -- instance administration: the declared plugin set ---------
     # The one surface whose subject is the *deployment* rather than the
@@ -196,21 +197,8 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("GET", "/api/admin/plugin-set"): Rule("write:settings"),
     ("POST", "/api/admin/plugin-set"): Rule("declare:plugins"),
     ("GET", "/api/admin/plugin-set/rollout"): Rule("write:settings"),
-    # -- Ask: the member's own assistant -------------------------------------
-    # Each route acts only on the caller's own assistant and topics (joined on
-    # `assistants.user_id`). Talking to it starts runs, so `run:flow`, as Try-it.
-    # The roster leaves out flows the caller may not run (project members).
-    ("GET", "/api/assistant"): Rule("run:flow"),
-    ("PATCH", "/api/assistant"): Rule("run:flow"),
-    ("POST", "/api/assistant/reset"): Rule("run:flow"),
-    ("GET", "/api/assistant/readiness"): Rule("run:flow"),
-    ("GET", "/api/assistant/sessions"): Rule("run:flow"),
-    ("POST", "/api/assistant/sessions"): Rule("run:flow"),
-    ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow"),
-    ("POST", "/api/assistant/sessions/{session_id}/message"): Rule("run:flow"),
-    # Runs a suite against the caller's own assistant; eval runs spend tokens
-    # the same way, so it needs what `POST /api/eval-suites/{id}/run` does.
-    ("POST", "/api/assistant/evals/run"): Rule("run:flow"),
+    # -- Ask: the member's own assistant (`authz_tables/routes_ask.py`) ------
+    **{key: Rule(permission) for key, permission in ASK_ROUTES.items()},
     # -- agents (P-AGENTS) ----------------------------------------------------
     ("GET", "/api/agents"): Rule("read:workspace"),
     ("POST", "/api/agents"): Rule("write:agents"),
@@ -715,6 +703,7 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("DELETE", "/api/templates/workspace/{template_id}"): Rule("write:templates"),
     ("GET", "/api/templates/installs"): Rule("read:workspace"),
     ("GET", "/api/templates/installs/{install_id}"): Rule("read:workspace"),
+    **{key: Rule(p) for key, p in tpl.TEMPLATE_UPDATE_ROUTES.items()},
     ("GET", "/api/templates/origin/{kind}/{resource_id}"): Rule("read:workspace"),
     # -- Community catalog — the read is viewer because the
     #    catalog page renders a different empty state when the tiers are off
@@ -797,6 +786,7 @@ WIDE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/observability/status"),
         ("GET", "/api/templates/installs"),
         ("GET", "/api/templates/installs/{install_id}"),
+        *tpl.TEMPLATE_UPDATE_WIDE,
         ("GET", "/api/templates/origin/{kind}/{resource_id}"),
         ("GET", "/api/assets/retention"),
         ("GET", "/api/digests"),
@@ -866,16 +856,7 @@ HANDLER_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/triggers/attention"),
         ("POST", "/api/conversations"),
         ("GET", "/api/tools"),
-        # Ask: only the caller's own assistant, topics, and runnable flows.
-        ("GET", "/api/assistant"),
-        ("PATCH", "/api/assistant"),
-        ("POST", "/api/assistant/reset"),
-        ("GET", "/api/assistant/readiness"),
-        ("GET", "/api/assistant/sessions"),
-        ("POST", "/api/assistant/sessions"),
-        ("PATCH", "/api/assistant/sessions/{session_id}"),
-        ("POST", "/api/assistant/sessions/{session_id}/message"),
-        ("POST", "/api/assistant/evals/run"),
+        *ASK_ROUTES,  # their own assistant, topics, and runnable flows
     }
 )
 # Not classified, so refused for a partial holder until a later task opens
