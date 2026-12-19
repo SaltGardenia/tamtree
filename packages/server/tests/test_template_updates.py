@@ -14,8 +14,9 @@ a gallery that lives in a temp dir so each test can ship a new version:
 
 import shutil
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -35,7 +36,7 @@ SLUG = "data-stamper"
 
 
 @pytest.fixture
-def gallery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def gallery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     root = tmp_path / "templates"
     shutil.copytree(templates_api.gallery_dir() / SLUG, root / SLUG)
     monkeypatch.setattr(templates_api, "gallery_dir", lambda: root)
@@ -82,7 +83,7 @@ async def api(app_engine: AsyncEngine) -> AsyncIterator[httpx.AsyncClient]:
         yield client
 
 
-async def _draft(admin: AsyncEngine, flow_id: str) -> dict:  # type: ignore[type-arg]
+async def _draft(admin: AsyncEngine, flow_id: str) -> dict[str, Any]:
     async with admin.begin() as conn:
         return dict(
             (
@@ -93,7 +94,7 @@ async def _draft(admin: AsyncEngine, flow_id: str) -> dict:  # type: ignore[type
         )
 
 
-def _seed_name(draft: dict) -> str:  # type: ignore[type-arg]
+def _seed_name(draft: dict[str, Any]) -> str:
     seed = next(n for n in draft["nodes"] if n["id"] == "seed")
     return str(seed["params"]["fields"]["name"])
 
