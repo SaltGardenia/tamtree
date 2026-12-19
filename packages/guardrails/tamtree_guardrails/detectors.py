@@ -49,7 +49,23 @@ _URL = re.compile(
     re.IGNORECASE,
 )
 _URL_SECRET_TOKEN = re.compile(r"[A-Za-z0-9_]{32,}")
+# A relative app path is not a secret either, but it has no scheme or domain
+# for `_URL` to find: `runs/01a26f21-d17d-…` and storage keys like
+# `ws/<uuid>/runs/<uuid>/steps/crew/output.json` clear the entropy bar as one
+# token. Ask appends the person's page path to every message, so each question
+# asked from a run or flow page lost that line. A token is a path only when
+# every segment is a short lowercase word or a UUID: a base64 key keeps its
+# mixed case in some segment, so one with a `/` in it is still caught.
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+_PATH_WORD = re.compile(r"[a-z0-9][a-z0-9_.-]{0,30}")
 _SECRET_ENTROPY_MIN = 4.0  # bits/char Shannon entropy over the token
+
+
+def _is_app_path(token: str) -> bool:
+    segments = token.strip("/").split("/")
+    return len(segments) >= 2 and all(
+        _UUID.fullmatch(segment) or _PATH_WORD.fullmatch(segment) for segment in segments
+    )
 
 
 def _shannon_entropy(token: str) -> float:
@@ -101,15 +117,18 @@ def _redact_pii(text: str) -> tuple[str, list[str]]:
     def low_entropy(raw: str) -> bool:
         return _shannon_entropy(raw) < _SECRET_ENTROPY_MIN
 
+    def not_a_secret(raw: str) -> bool:
+        return low_entropy(raw) or _is_app_path(raw)
+
     pieces: list[str] = []
     cursor = 0
     for url in _URL.finditer(redacted):
         pieces.append(
-            _sub(_SECRET_TOKEN, "secret", redacted[cursor : url.start()], keep=low_entropy)
+            _sub(_SECRET_TOKEN, "secret", redacted[cursor : url.start()], keep=not_a_secret)
         )
         pieces.append(_sub(_URL_SECRET_TOKEN, "secret", url.group(0), keep=low_entropy))
         cursor = url.end()
-    pieces.append(_sub(_SECRET_TOKEN, "secret", redacted[cursor:], keep=low_entropy))
+    pieces.append(_sub(_SECRET_TOKEN, "secret", redacted[cursor:], keep=not_a_secret))
     return "".join(pieces), kinds
 
 

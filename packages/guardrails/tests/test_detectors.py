@@ -73,6 +73,36 @@ async def test_pii_still_redacts_a_key_inside_a_url() -> None:
     assert "https://api.example.com/v1/items?api_key=sk-" in verdict.redacted_text
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Page: the person is looking at TLT short (/flows/01a25e6d-b276-7130-90ff-16e1ae8ce2b0).",
+        "Page: the person is looking at Run (/runs/01a26f21-d17d-745f-973d-438f84d8ddae).",
+        "output: ws/01a10bdf-c4ce-7817-b829-9ca25604e720/runs/01a28bba-5ee3-72ff-91c1-ff5b12cd107a"
+        "/steps/crew/output.json",
+    ],
+)
+async def test_pii_leaves_app_paths_alone(text: str) -> None:
+    """Ask appends the page path to every message; a path holding a run or
+    flow id read as a secret, so questions asked from those pages lost it."""
+    assert (await PiiDetector().check(text, _ctx())).action == "allow"
+
+
+@pytest.mark.parametrize(
+    "secret",
+    [
+        # An AWS-style secret key: base64 with `/` in it is not a path.
+        "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEYab12",
+        # A key as one segment of an otherwise path-shaped token.
+        "v1/keys/Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zA7bC0dE3f",
+    ],
+)
+async def test_pii_still_redacts_a_secret_with_slashes(secret: str) -> None:
+    verdict = await PiiDetector().check(f"the key is {secret}", _ctx())
+    assert verdict.action == "redact"
+    assert verdict.redacted_text is not None and secret not in verdict.redacted_text
+
+
 async def test_pii_high_entropy_secret_redacts_but_prose_survives() -> None:
     secret = "sk-Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zA7bC0dE3f"
     verdict = await PiiDetector().check(f"the key is {secret}", _ctx())

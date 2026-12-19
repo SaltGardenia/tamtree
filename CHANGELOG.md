@@ -105,6 +105,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Fixed
 
+- **The PII guardrail no longer redacts app paths as secrets.** A path such as
+  `/runs/<run id>` or a run's storage key was read as a high-entropy key and
+  replaced with `[REDACTED:secret]`, so every question asked in Ask from a run
+  or workflow page showed "redacted 1 span(s): secret" and lost which page you
+  were on. Keys that contain a `/` are still redacted.
 - **Cancelling a workflow run now always ends it `cancelled`.** A cancel that
   arrived while a step was running, or just as the run reached an approval
   step, could end the run `failed` instead. Worse, if that step's error
