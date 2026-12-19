@@ -28,6 +28,7 @@ function json(body: unknown) {
 function stubApi({
   judge = null as string | null,
   models = [] as ModelProfile[],
+  status = undefined as Record<string, unknown> | undefined,
 } = {}) {
   let current = judge;
   const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
@@ -38,7 +39,7 @@ function stubApi({
       current = body.profile_name;
       return json({ profile_name: current });
     }
-    if (url.startsWith('/api/guardrails/judge-profile')) return json({ profile_name: current });
+    if (url.startsWith('/api/guardrails/judge-profile')) return json({ profile_name: current, ...status });
     if (url.startsWith('/api/models')) return json({ items: models });
     return json({ items: [] });
   });
@@ -109,5 +110,31 @@ describe('SetupBanner', () => {
 
     expect(await screen.findByText(/Couldn.t check your AI reviewer setup/)).toBeTruthy();
     expect(screen.queryByText(/isn.t set up yet/)).toBeNull();
+  });
+});
+
+describe('SetupBanner on a judge that cannot run', () => {
+  it('warns that its checks are skipped, and offers a working default', async () => {
+    stubApi({
+      judge: 'Bedrock_Haiku',
+      status: {
+        status: 'missing_credential',
+        message: 'Bedrock_Haiku has no AWS access key or AWS role, so Bedrock refuses it.',
+      },
+      models: [
+        profile({ id: 'p1', name: 'Bedrock_Haiku', provider: 'bedrock', is_default: false }),
+        profile({ id: 'p2', name: 'Router', is_default: true }),
+      ],
+    });
+    mount();
+    expect(await screen.findByText('Your AI reviewer can’t run, so its checks are skipped.')).toBeTruthy();
+    expect(screen.getByText(/has no AWS access key/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Use “Router”' })).toBeTruthy();
+  });
+
+  it('stays away while a set judge can run', async () => {
+    stubApi({ judge: 'Router', status: { status: 'ok' }, models: [profile({ id: 'p2', name: 'Router' })] });
+    const { container } = mount();
+    await waitFor(() => expect(container.textContent).toBe(''));
   });
 });

@@ -203,6 +203,7 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("GET", "/api/assistant"): Rule("run:flow"),
     ("PATCH", "/api/assistant"): Rule("run:flow"),
     ("POST", "/api/assistant/reset"): Rule("run:flow"),
+    ("GET", "/api/assistant/readiness"): Rule("run:flow"),
     ("GET", "/api/assistant/sessions"): Rule("run:flow"),
     ("POST", "/api/assistant/sessions"): Rule("run:flow"),
     ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow"),
@@ -865,11 +866,11 @@ HANDLER_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/triggers/attention"),
         ("POST", "/api/conversations"),
         ("GET", "/api/tools"),
-        # Ask: only the caller's own assistant and topics, and a roster
-        # narrowed to the flows they may run.
+        # Ask: only the caller's own assistant, topics, and runnable flows.
         ("GET", "/api/assistant"),
         ("PATCH", "/api/assistant"),
         ("POST", "/api/assistant/reset"),
+        ("GET", "/api/assistant/readiness"),
         ("GET", "/api/assistant/sessions"),
         ("POST", "/api/assistant/sessions"),
         ("PATCH", "/api/assistant/sessions/{session_id}"),

@@ -1,6 +1,7 @@
 /**
- * The judge-model gap, fixed at the top with one click. Only renders
- * while no judge profile is set — the four deep checks (prompt-trick review,
+ * The judge-model gap, fixed at the top with one click. Renders while no
+ * judge profile is set, or while the one set cannot run (deleted, or no key),
+ * which skips its checks just the same — the four deep checks (prompt-trick review,
  * inappropriate content, grounding, policy compliance) can't run without one,
  * but the four instant checks are unaffected and keep working regardless.
  * Once a judge is set this disappears for good; there's no re-nagging.
@@ -34,8 +35,9 @@ export function SetupBanner() {
     },
   });
 
-  // Still loading, or already set: this banner has nothing to fix.
-  if (judge.isLoading || judge.data?.profile_name) return null;
+  // Still loading, or set and able to run: this banner has nothing to fix.
+  const broken = judge.data?.status === 'missing_profile' || judge.data?.status === 'missing_credential';
+  if (judge.isLoading || (judge.data?.profile_name && !broken)) return null;
 
   // The query itself failed (network/500) — `judge.data` is undefined here
   // too, but that must not be read as "no judge configured": one may well be
@@ -47,12 +49,13 @@ export function SetupBanner() {
   const profiles = models.data?.items ?? [];
   // Only an explicit default earns the one-click button — falling back to
   // "whichever profile sorts first" would silently pick for the workspace.
-  const defaultProfile = profiles.find((profile) => profile.is_default) ?? null;
+  const defaultProfile =
+    profiles.find((profile) => profile.is_default && profile.name !== judge.data?.profile_name) ?? null;
 
   return (
     <Notice
       tone="warn"
-      title="Your AI reviewer isn’t set up yet."
+      title={broken ? 'Your AI reviewer can’t run, so its checks are skipped.' : 'Your AI reviewer isn’t set up yet.'}
       actions={
         <>
           {profiles.length === 0 && !models.isLoading ? (
@@ -98,7 +101,9 @@ export function SetupBanner() {
         </>
       }
     >
-      Four deeper checks wait for a model to review replies. The four instant checks are running.
+      {broken
+        ? `${judge.data?.message ?? ''} Pick a model that works; the four instant checks are still running.`
+        : 'Four deeper checks wait for a model to review replies. The four instant checks are running.'}
     </Notice>
   );
 }

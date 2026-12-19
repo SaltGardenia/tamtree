@@ -705,6 +705,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Assistant Readiness
+         * @description Whether Ask can answer now, asked when it opens (`ask/readiness.py`):
+         *     the model it would use, the moderation judge, and the chat models that
+         *     would work instead.
+         */
+        get: operations["get_assistant_readiness_api_assistant_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant/reset": {
         parameters: {
             query?: never;
@@ -7281,6 +7303,15 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** AskReadiness */
+        AskReadiness: {
+            chat: components["schemas"]["ChatReadiness"];
+            /** Choices */
+            choices: components["schemas"]["ModelChoice"][];
+            moderation: components["schemas"]["ModerationReadiness"];
+            /** Ready */
+            ready: boolean;
+        };
         /** AssetDeleteImpactOut */
         AssetDeleteImpactOut: {
             /** Items */
@@ -8157,6 +8188,18 @@ export interface components {
         ChangeProposalPage: {
             /** Items */
             items: components["schemas"]["ChangeProposalOut"][];
+        };
+        /** ChatReadiness */
+        ChatReadiness: {
+            /** Message */
+            message?: string | null;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_model" | "missing_profile" | "missing_credential" | "failing";
         };
         /** CheckIn */
         CheckIn: {
@@ -11279,6 +11322,23 @@ export interface components {
             /** Profile Name */
             profile_name: string | null;
         };
+        /**
+         * JudgeProfileStatusOut
+         * @description The judge setting, and whether it can run. A judge that is set but
+         *     cannot run (its profile deleted, or no key) is skipped on every check
+         *     that needs it, so the Trust page warns instead of staying quiet.
+         */
+        JudgeProfileStatusOut: {
+            /** Message */
+            message?: string | null;
+            /** Profile Name */
+            profile_name: string | null;
+            /**
+             * Status
+             * @default off
+             */
+            status: string;
+        };
         /** KbCreate */
         KbCreate: {
             /** Backing */
@@ -12190,6 +12250,15 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** ModelChoice */
+        ModelChoice: {
+            /** Model */
+            model: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string;
+        };
         /**
          * ModelCollectionCreate
          * @description No `slug`: it is derived from `name` and then frozen.
@@ -12477,6 +12546,18 @@ export interface components {
             capability: string;
             /** Slot */
             slot: string;
+        };
+        /** ModerationReadiness */
+        ModerationReadiness: {
+            /** Message */
+            message?: string | null;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "off" | "missing_profile" | "missing_credential";
         };
         /** NodeInstance */
         NodeInstance: {
@@ -18538,6 +18619,26 @@ export interface operations {
             };
         };
     };
+    get_assistant_readiness_api_assistant_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskReadiness"];
+                };
+            };
+        };
+    };
     reset_assistant_api_assistant_reset_post: {
         parameters: {
             query?: never;
@@ -23499,7 +23600,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JudgeProfileOut"];
+                    "application/json": components["schemas"]["JudgeProfileStatusOut"];
                 };
             };
         };
@@ -23523,7 +23624,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JudgeProfileOut"];
+                    "application/json": components["schemas"]["JudgeProfileStatusOut"];
                 };
             };
             /** @description Validation Error */

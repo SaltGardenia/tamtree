@@ -24,6 +24,7 @@ import { AskChatHeader, AskEmptyState, FollowUpChips } from './AskChatParts';
 import { AskComposer } from './AskComposer';
 import { AskErrorCard } from './AskErrorCard';
 import { useAskReset } from './AskResetCard';
+import { AskSetupCard, ModerationNote, useAskReadiness } from './AskSetupCard';
 import { SLASH_COMMANDS, exactCommand, type SlashCommandName } from './commands';
 import { useAskConversation, useAskTranscript } from './useAskConversation';
 import { useStickToBottom } from './useStickToBottom';
@@ -104,6 +105,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
 
   const running = progress?.chatStatus === 'running' && activeRunId !== null;
   const { items, card, followUps } = useAskTranscript(progress?.messages, running);
+  const { readiness, blocked } = useAskReadiness(card !== null);
   const commands = useMemo(
     () => SLASH_COMMANDS.filter((command) => command.name !== 'stop' || running),
     [running],
@@ -216,23 +218,28 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
             About: {context}
           </p>
         )}
-        <AskComposer
-          value={draft}
-          onChange={setDraft}
-          onSend={() => submit()}
-          onStop={() => void stop()}
-          onEditLast={
-            lastQuestion?.type === 'user' ? () => editLast(lastQuestion.content) : undefined
-          }
-          roster={roster}
-          commands={commands}
-          onCommand={runCommand}
-          placeholder={running ? 'Reply… it waits until Ask finishes' : 'Ask anything, or @ an agent'}
-          running={running}
-          pending={pending}
-          stopping={stopping}
-          focusSignal={focusSignal}
-        />
+        <ModerationNote readiness={readiness} />
+        {blocked && readiness ? (
+          <AskSetupCard readiness={readiness} />
+        ) : (
+          <AskComposer
+            value={draft}
+            onChange={setDraft}
+            onSend={() => submit()}
+            onStop={() => void stop()}
+            onEditLast={
+              lastQuestion?.type === 'user' ? () => editLast(lastQuestion.content) : undefined
+            }
+            roster={roster}
+            commands={commands}
+            onCommand={runCommand}
+            placeholder={running ? 'Reply… it waits until Ask finishes' : 'Ask anything, or @ an agent'}
+            running={running}
+            pending={pending}
+            stopping={stopping}
+            focusSignal={focusSignal}
+          />
+        )}
         <p className={cn('mt-1.5 px-2 text-center text-[11px] text-ink-3')}>
           Ask can make mistakes. Check what it does before you rely on it.
         </p>

@@ -52,6 +52,7 @@ from tamtree_server.ask.crew import (
     mentioned,
     with_context,
 )
+from tamtree_server.ask.readiness import AskReadiness, ask_readiness
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, resolve_ref
 from tamtree_server.db.sql_like import like_contains
@@ -397,6 +398,17 @@ async def get_assistant(ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep) -> As
         row = await _ensure_assistant(conn, ctx.workspace_id, user_id)
         agents, flows = await _roster(conn, row, authz)
     return _assistant_out(row, agents, flows)
+
+
+@assistant_router.get("/readiness")
+async def get_assistant_readiness(ctx: WorkspaceDep, deps: DepsDep) -> AskReadiness:
+    """Whether Ask can answer now, asked when it opens (`ask/readiness.py`):
+    the model it would use, the moderation judge, and the chat models that
+    would work instead."""
+    user_id = _user_id(ctx)
+    async with _tx(deps, ctx.workspace_id) as conn:
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        return await ask_readiness(conn, ctx.workspace_id, assistant)
 
 
 @assistant_router.patch("")

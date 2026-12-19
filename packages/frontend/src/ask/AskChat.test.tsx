@@ -15,6 +15,8 @@ vi.mock('../lib/api/assistant', async (importActual) => ({
   createAssistantSession: vi.fn(),
   postAssistantMessage: vi.fn(),
   resetAssistant: vi.fn(),
+  getAssistantReadiness: vi.fn(),
+  patchAssistant: vi.fn(),
 }));
 
 vi.mock('../lib/api/feedback', async (importActual) => ({
@@ -42,6 +44,13 @@ class LiveEventSource {
   }
   close() {}
 }
+
+const READY: assistant.AskReadiness = {
+  ready: true,
+  chat: { status: 'ok', profile: 'Router', message: null },
+  moderation: { status: 'off', profile: null, message: null },
+  choices: [],
+};
 
 const session = {
   id: 'sess-1',
@@ -83,6 +92,7 @@ beforeEach(() => {
     flows: [],
   });
   vi.mocked(assistant.listAssistantSessions).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(assistant.getAssistantReadiness).mockResolvedValue(READY);
   vi.mocked(feedback.listRunFeedback).mockResolvedValue({ items: [] });
   vi.mocked(assistant.createAssistantSession).mockResolvedValue(session);
   vi.mocked(assistant.postAssistantMessage).mockResolvedValue({
@@ -239,6 +249,38 @@ describe('AskChat', () => {
     enter();
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Reset Ask…' }));
     expect(await screen.findByRole('dialog', { name: 'Reset Ask' })).toBeTruthy();
+  });
+
+  it('shows Pick a model in place of the composer when Ask cannot answer', async () => {
+    vi.mocked(assistant.getAssistantReadiness)
+      .mockResolvedValueOnce({
+        ready: false,
+        chat: {
+          status: 'missing_credential',
+          profile: 'Bedrock_Haiku',
+          message: 'Bedrock_Haiku has no AWS access key or AWS role, so Bedrock refuses it.',
+        },
+        moderation: {
+          status: 'missing_credential',
+          profile: 'Bedrock_Haiku',
+          message: 'Bedrock_Haiku has no key. Moderation is skipped until it is fixed.',
+        },
+        choices: [{ name: 'Router', provider: 'openrouter', model: 'some/model' }],
+      })
+      .mockResolvedValue(READY);
+    vi.mocked(assistant.patchAssistant).mockResolvedValue(await assistant.getAssistant());
+    renderChat();
+    expect(await screen.findByRole('region', { name: 'Set up Ask' })).toBeTruthy();
+    expect(screen.getByText('Ask’s model has no key')).toBeTruthy();
+    expect(screen.getByText(/Moderation is off/)).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use “Router”' }));
+    await waitFor(() =>
+      expect(assistant.patchAssistant).toHaveBeenCalledWith({ model_profile: 'Router' }),
+    );
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Set up Ask' })).toBeNull());
+    expect(screen.getByRole('textbox')).toBeTruthy();
   });
 
   it('opens the / menu, hides Stop while idle, and /topics opens the topic menu', async () => {

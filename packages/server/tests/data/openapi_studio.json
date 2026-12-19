@@ -2251,6 +2251,35 @@
         "title": "ApprovalPage",
         "type": "object"
       },
+      "AskReadiness": {
+        "properties": {
+          "chat": {
+            "$ref": "#/components/schemas/ChatReadiness"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/ModelChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "moderation": {
+            "$ref": "#/components/schemas/ModerationReadiness"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "chat",
+          "moderation",
+          "choices"
+        ],
+        "title": "AskReadiness",
+        "type": "object"
+      },
       "AssetDeleteImpactOut": {
         "properties": {
           "items": {
@@ -4809,6 +4838,48 @@
           "items"
         ],
         "title": "ChangeProposalPage",
+        "type": "object"
+      },
+      "ChatReadiness": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "no_model",
+              "missing_profile",
+              "missing_credential",
+              "failing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ChatReadiness",
         "type": "object"
       },
       "CheckIn": {
@@ -12565,6 +12636,43 @@
         "title": "JudgeProfileOut",
         "type": "object"
       },
+      "JudgeProfileStatusOut": {
+        "description": "The judge setting, and whether it can run. A judge that is set but\ncannot run (its profile deleted, or no key) is skipped on every check\nthat needs it, so the Trust page warns instead of staying quiet.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "profile_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Name"
+          },
+          "status": {
+            "default": "off",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile_name"
+        ],
+        "title": "JudgeProfileStatusOut",
+        "type": "object"
+      },
       "KbCreate": {
         "properties": {
           "backing": {
@@ -15208,6 +15316,29 @@
         "title": "MissingOut",
         "type": "object"
       },
+      "ModelChoice": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "provider",
+          "model"
+        ],
+        "title": "ModelChoice",
+        "type": "object"
+      },
       "ModelCollectionCreate": {
         "description": "No `slug`: it is derived from `name` and then frozen.",
         "properties": {
@@ -15963,6 +16094,47 @@
           "capability"
         ],
         "title": "ModelSlotOut",
+        "type": "object"
+      },
+      "ModerationReadiness": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "off",
+              "missing_profile",
+              "missing_credential"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ModerationReadiness",
         "type": "object"
       },
       "NodeInstance": {
@@ -29527,6 +29699,25 @@
         "summary": "Run Assistant Evals"
       }
     },
+    "/api/assistant/readiness": {
+      "get": {
+        "description": "Whether Ask can answer now, asked when it opens (`ask/readiness.py`):\nthe model it would use, the moderation judge, and the chat models that\nwould work instead.",
+        "operationId": "get_assistant_readiness_api_assistant_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskReadiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Assistant Readiness"
+      }
+    },
     "/api/assistant/reset": {
       "post": {
         "description": "Start Ask over, in place of deleting it (the flow routes cannot reach\nan Ask flow). Settings go back to the defaults, and every agent forgets\nits earlier work with this person: their member threads sit under the\nflow id (`member_thread_id`), so the worker-only thread erase takes them\nby that prefix. `clear_topics` also deletes the topics, whose threads go in\nthe same erase; their runs stay in Runs. The flow itself is kept, so no\nrun loses the flow it ran on. Refused while a turn is live.",
@@ -36779,7 +36970,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JudgeProfileOut"
+                  "$ref": "#/components/schemas/JudgeProfileStatusOut"
                 }
               }
             },
@@ -36806,7 +36997,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JudgeProfileOut"
+                  "$ref": "#/components/schemas/JudgeProfileStatusOut"
                 }
               }
             },

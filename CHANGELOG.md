@@ -68,6 +68,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
   the defaults and your agents forget their earlier work with you. Tick **Also
   delete my topics** to remove them too; their runs stay in **Runs**
   (`POST /api/assistant/reset`).
+- **Ask checks its model before you type.** When the model Ask would use is
+  missing, has no key (a Bedrock model needs its own AWS key or role), or
+  refused Ask's last message, a **Pick a model** card takes the place of the
+  typing box, offering the chat models that have a key: one click sets Ask's
+  own model, without changing the workspace default. A refusal such as
+  Bedrock rejecting a model now shows Ask's error card with a link to
+  **Models**, instead of a plain error. When the moderation model cannot run,
+  Ask says so above the typing box (`GET /api/assistant/readiness`).
 - **`make eval-ask`** runs the Ask behaviour eval suite three times against your
   own Ask and prints each case's pass rate. It makes real model calls, so it
   needs a working model key, plus `make dev` and `make worker`.
@@ -118,6 +126,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Fixed
 
+- **The Trust page warns when your AI reviewer can't run.** A judge model
+  that was deleted, or that has no key, used to skip the deeper checks without
+  a word. The banner at the top of **Trust** now says the checks are skipped
+  and why, and offers a working model in one click.
+  `GET /api/guardrails/judge-profile` adds `status` and `message`.
 - **The PII guardrail no longer redacts app paths as secrets.** A path such as
   `/runs/<run id>` or a run's storage key was read as a high-entropy key and
   replaced with `[REDACTED:secret]`, so every question asked in Ask from a run

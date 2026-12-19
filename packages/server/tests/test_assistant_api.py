@@ -404,3 +404,117 @@ async def test_reset_ask_starts_over_and_erases_member_memory(
             ).one()
         assert gone == 0
         assert str(run.flow_id) == flow_id and run.conversation_id is None
+
+
+async def test_readiness_says_why_ask_cannot_answer_and_what_would_work(
+    temporal_env: WorkflowEnvironment,
+    registry: PluginRegistry,
+    engine_role_engine: AsyncEngine,
+    app_engine: AsyncEngine,
+    admin_engine: AsyncEngine,
+) -> None:
+    """Asked when Ask opens: no model, a Bedrock model with no key, a model the
+    provider refused on the last turn, a broken moderation judge; and the chat
+    models that would work, one of which Ask can pin for itself."""
+    app, _ = _stack(
+        temporal_env,
+        registry,
+        engine_role_engine,
+        str(uuid.uuid4()),
+        AnswerImmediatelyRunner(),
+        auth=AuthDeps(db=app_engine, jwt_secret="assistant-ready-secret-0123456789abcdef"),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as api:
+        register = await api.post(
+            "/api/auth/register",
+            json={
+                "name": "Ready Tester",
+                "email": f"ready-{uuid.uuid4().hex[:10]}@example.com",
+                "password": "correct horse ok",
+            },
+            headers=CSRF,
+        )
+        assert register.status_code == 201, register.text
+        ws = str(register.json()["workspace_id"])
+
+        async def sql(statement: str, **params: Any) -> None:
+            async with admin_engine.begin() as conn:
+                await conn.execute(text(statement), {"ws": ws, **params})
+
+        async def ready() -> dict[str, Any]:
+            response = await api.get("/api/assistant/readiness")
+            assert response.status_code == 200, response.text
+            body: dict[str, Any] = response.json()
+            return body
+
+        await sql("DELETE FROM model_profiles WHERE workspace_id = :ws")
+        first = await ready()
+        assert first["ready"] is False and first["chat"]["status"] == "no_model"
+        assert first["moderation"]["status"] == "off"
+
+        # The production case: the default is Bedrock with no key of its own.
+        await sql(
+            "INSERT INTO model_profiles (workspace_id, name, provider, model, is_default)"
+            " VALUES (:ws, 'Bedrock_Haiku', 'bedrock', 'anthropic.claude-haiku', true)"
+        )
+        cred = str(uuid.uuid4())
+        await sql(
+            "INSERT INTO credentials (id, workspace_id, name, type, data_enc)"
+            " VALUES (:id, :ws, 'router key', 'api_key', '\\x00')",
+            id=cred,
+        )
+        await sql(
+            "INSERT INTO model_profiles (workspace_id, name, provider, model, credential_id)"
+            " VALUES (:ws, 'Router', 'openrouter', 'some/model', :cred)",
+            cred=cred,
+        )
+        await sql(
+            "UPDATE workspaces SET settings = settings ||"
+            ' \'{"guardrail_model_profile": "Bedrock_Haiku"}\'::jsonb WHERE id = :ws'
+        )
+        broken = await ready()
+        assert broken["chat"]["status"] == "missing_credential"
+        assert broken["chat"]["profile"] == "Bedrock_Haiku"
+        assert [c["name"] for c in broken["choices"]] == ["Router"]
+        assert broken["moderation"]["status"] == "missing_credential"
+        assert "skipped" in broken["moderation"]["message"]
+
+        # One click: Ask pins the working model for itself.
+        picked = await api.patch("/api/assistant", json={"model_profile": "Router"}, headers=CSRF)
+        assert picked.status_code == 200, picked.text
+        fine = await ready()
+        assert fine["ready"] is True and fine["chat"] == {
+            "status": "ok",
+            "profile": "Router",
+            "message": None,
+        }
+        assert fine["choices"] == []
+
+        # A refusal only a call can see: the last turn failed on the model.
+        flow_id = picked.json()["flow_id"]
+        await sql(
+            "INSERT INTO runs (id, workspace_id, flow_id, flow_version, status, trigger_type,"
+            " error) VALUES (:id, :ws, :flow, 0, 'failed', 'chat', CAST(:error AS jsonb))",
+            id=str(uuid.uuid4()),
+            flow=flow_id,
+            error=json.dumps(
+                {"code": "workflow.model_request_rejected", "message": "Bedrock said no"}
+            ),
+        )
+        failing = await ready()
+        assert failing["chat"]["status"] == "failing"
+        assert failing["chat"]["message"] == "Bedrock said no"
+        # Editing the profile clears it: the failure is older than the fix.
+        await sql(
+            "UPDATE model_profiles SET updated_at = now() + interval '1 second'"
+            " WHERE workspace_id = :ws AND name = 'Router'"
+        )
+        assert (await ready())["ready"] is True
+
+        # Pinned to a profile that was deleted.
+        await sql("DELETE FROM model_profiles WHERE workspace_id = :ws AND name = 'Router'")
+        gone = await ready()
+        assert gone["chat"]["status"] == "missing_profile"
+        assert gone["chat"]["profile"] == "Router"
