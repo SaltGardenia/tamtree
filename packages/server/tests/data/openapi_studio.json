@@ -3208,6 +3208,34 @@
         "title": "AssistantPatch",
         "type": "object"
       },
+      "AssistantResetIn": {
+        "properties": {
+          "clear_topics": {
+            "default": false,
+            "title": "Clear Topics",
+            "type": "boolean"
+          }
+        },
+        "title": "AssistantResetIn",
+        "type": "object"
+      },
+      "AssistantResetOut": {
+        "properties": {
+          "assistant": {
+            "$ref": "#/components/schemas/AssistantOut"
+          },
+          "topics_deleted": {
+            "title": "Topics Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assistant",
+          "topics_deleted"
+        ],
+        "title": "AssistantResetOut",
+        "type": "object"
+      },
       "AssistantSessionOut": {
         "properties": {
           "conversation_id": {
@@ -29497,6 +29525,45 @@
           }
         },
         "summary": "Run Assistant Evals"
+      }
+    },
+    "/api/assistant/reset": {
+      "post": {
+        "description": "Start Ask over, in place of deleting it (the flow routes cannot reach\nan Ask flow). Settings go back to the defaults, and every agent forgets\nits earlier work with this person: their member threads sit under the\nflow id (`member_thread_id`), so the worker-only thread erase takes them\nby that prefix. `clear_topics` also deletes the topics, whose threads go in\nthe same erase; their runs stay in Runs. The flow itself is kept, so no\nrun loses the flow it ran on. Refused while a turn is live.",
+        "operationId": "reset_assistant_api_assistant_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantResetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantResetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Assistant"
       }
     },
     "/api/assistant/sessions": {

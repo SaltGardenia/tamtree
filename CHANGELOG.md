@@ -63,7 +63,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
   `404 not found` for it, so nobody can open, edit, publish, run or delete
   someone's Ask, and no API key can run it as a trusted caller. Ask's topics
   open only for the person they belong to. Ask's runs still show in **Runs**,
-  named "Ask", without a link to an editor.
+  named "Ask", without a link to an editor. To start over, use **Reset Ask…**
+  at the foot of the topic menu, or type `/reset`: Ask's settings go back to
+  the defaults and your agents forget their earlier work with you. Tick **Also
+  delete my topics** to remove them too; their runs stay in **Runs**
+  (`POST /api/assistant/reset`).
 - **`make eval-ask`** runs the Ask behaviour eval suite three times against your
   own Ask and prints each case's pass rate. It makes real model calls, so it
   needs a working model key, plus `make dev` and `make worker`.

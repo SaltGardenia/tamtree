@@ -3,7 +3,7 @@
  * instead of being sent. The menu opens on `/` and narrows as you type.
  */
 
-export type SlashCommandName = 'new' | 'resume' | 'topics' | 'stop';
+export type SlashCommandName = 'new' | 'resume' | 'topics' | 'stop' | 'reset';
 
 export interface SlashCommand {
   name: SlashCommandName;
@@ -15,6 +15,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { name: 'resume', help: 'Go back to your previous topic' },
   { name: 'topics', help: 'Find an earlier topic' },
   { name: 'stop', help: 'Stop the answer in progress' },
+  { name: 'reset', help: 'Start Ask over' },
 ];
 
 /** The partial command name when the whole field is `/word`, else null. */

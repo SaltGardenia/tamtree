@@ -55,6 +55,7 @@ ADDED_AFTER_BASELINE: dict[str, list[str]] = {
     # Ask: talking to your own assistant starts runs, like a Try-it chat.
     "GET /api/assistant": ["editor", "admin", "owner"],
     "PATCH /api/assistant": ["editor", "admin", "owner"],
+    "POST /api/assistant/reset": ["editor", "admin", "owner"],
     "GET /api/assistant/sessions": ["editor", "admin", "owner"],
     "POST /api/assistant/sessions": ["editor", "admin", "owner"],
     "PATCH /api/assistant/sessions/{session_id}": ["editor", "admin", "owner"],

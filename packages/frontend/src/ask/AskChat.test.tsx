@@ -14,6 +14,7 @@ vi.mock('../lib/api/assistant', async (importActual) => ({
   listAssistantSessions: vi.fn(),
   createAssistantSession: vi.fn(),
   postAssistantMessage: vi.fn(),
+  resetAssistant: vi.fn(),
 }));
 
 vi.mock('../lib/api/feedback', async (importActual) => ({
@@ -203,6 +204,41 @@ describe('AskChat', () => {
     await screen.findByText('hello', { selector: '.ask-msg p' });
     fireEvent.click(screen.getAllByRole('button', { name: 'Copy' })[0]);
     expect(writeText).toHaveBeenCalledWith('hello');
+  });
+
+  it('/reset asks first, keeps topics unless ticked, and says what it did', async () => {
+    vi.mocked(assistant.resetAssistant).mockResolvedValue({
+      assistant: await assistant.getAssistant(),
+      topics_deleted: 2,
+    });
+    renderChat();
+    type('/reset');
+    enter();
+    const card = await screen.findByRole('dialog', { name: 'Reset Ask' });
+    expect(assistant.resetAssistant).not.toHaveBeenCalled();
+    expect(assistant.postAssistantMessage).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Reset Ask' })).toBeNull();
+
+    type('/reset');
+    enter();
+    await screen.findByRole('dialog', { name: 'Reset Ask' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Also delete my topics' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Ask' }));
+    await waitFor(() =>
+      expect(assistant.resetAssistant).toHaveBeenCalledWith({ clear_topics: true }),
+    );
+    expect(await screen.findByText('Ask starts over. 2 topics deleted.')).toBeTruthy();
+    expect(card.isConnected).toBe(false);
+  });
+
+  it('offers Reset Ask at the foot of the topic menu', async () => {
+    renderChat();
+    type('/topics');
+    enter();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Reset Ask…' }));
+    expect(await screen.findByRole('dialog', { name: 'Reset Ask' })).toBeTruthy();
   });
 
   it('opens the / menu, hides Stop while idle, and /topics opens the topic menu', async () => {

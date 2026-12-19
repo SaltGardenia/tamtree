@@ -197,13 +197,12 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("POST", "/api/admin/plugin-set"): Rule("declare:plugins"),
     ("GET", "/api/admin/plugin-set/rollout"): Rule("write:settings"),
     # -- Ask: the member's own assistant -------------------------------------
-    # Each route acts only on the caller's own assistant and its topics (the
-    # handler joins on `assistants.user_id`). Talking to it starts runs, so
-    # every route needs `run:flow`, as a Try-it chat does. The roster leaves
-    # out flows the caller may not run, so a project member gets their
-    # projects' flow tools only.
+    # Each route acts only on the caller's own assistant and topics (joined on
+    # `assistants.user_id`). Talking to it starts runs, so `run:flow`, as Try-it.
+    # The roster leaves out flows the caller may not run (project members).
     ("GET", "/api/assistant"): Rule("run:flow"),
     ("PATCH", "/api/assistant"): Rule("run:flow"),
+    ("POST", "/api/assistant/reset"): Rule("run:flow"),
     ("GET", "/api/assistant/sessions"): Rule("run:flow"),
     ("POST", "/api/assistant/sessions"): Rule("run:flow"),
     ("PATCH", "/api/assistant/sessions/{session_id}"): Rule("run:flow"),
@@ -870,6 +869,7 @@ HANDLER_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # narrowed to the flows they may run.
         ("GET", "/api/assistant"),
         ("PATCH", "/api/assistant"),
+        ("POST", "/api/assistant/reset"),
         ("GET", "/api/assistant/sessions"),
         ("POST", "/api/assistant/sessions"),
         ("PATCH", "/api/assistant/sessions/{session_id}"),

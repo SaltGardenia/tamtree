@@ -10,6 +10,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
+from typing import Any
 
 import httpx
 import pytest
@@ -291,3 +292,115 @@ async def test_a_member_talks_to_their_assistant_in_topics(
             "/api/assistant/sessions/not-a-uuid", json={"title": "x"}, headers=CSRF
         )
         assert bad.status_code == 404
+
+
+async def test_reset_ask_starts_over_and_erases_member_memory(
+    temporal_env: WorkflowEnvironment,
+    registry: PluginRegistry,
+    engine_role_engine: AsyncEngine,
+    app_engine: AsyncEngine,
+    admin_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reset replaces delete: defaults back, every member's thread under the
+    flow erased, topics kept unless asked, the flow and its runs untouched."""
+    import dataclasses
+
+    from tamtree_server.ask import api as ask_api
+
+    app, worker_ctx = _stack(
+        temporal_env,
+        registry,
+        engine_role_engine,
+        str(uuid.uuid4()),
+        AnswerImmediatelyRunner(),
+        auth=AuthDeps(db=app_engine, jwt_secret="assistant-reset-secret-0123456789abcdef"),
+    )
+    # The API as production runs it: `tamtree_app` (the worker keeps its role).
+    app.state.v1 = dataclasses.replace(
+        app.state.v1, db=app_engine, temporal_system=temporal_env.client
+    )
+    started: list[str] = []
+    real_erase = ask_api._erase_threads
+
+    async def recording_erase(deps: Any, workspace_id: str, prefixes: list[str]) -> None:
+        started.append(prefixes[0])
+        await real_erase(deps, workspace_id, prefixes)
+
+    monkeypatch.setattr(ask_api, "_erase_threads", recording_erase)
+    async with (
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as api,
+        create_worker(temporal_env.client, worker_ctx, TQ_CREW),
+    ):
+        register = await api.post(
+            "/api/auth/register",
+            json={
+                "name": "Reset Tester",
+                "email": f"reset-{uuid.uuid4().hex[:10]}@example.com",
+                "password": "correct horse ok",
+            },
+            headers=CSRF,
+        )
+        assert register.status_code == 201, register.text
+        patched = await api.patch(
+            "/api/assistant", json={"instructions": "Be terse.", "agent_ids": []}, headers=CSRF
+        )
+        flow_id = patched.json()["flow_id"]
+        session = (await api.post("/api/assistant/sessions", headers=CSRF)).json()
+        sent = await api.post(
+            f"/api/assistant/sessions/{session['id']}/message",
+            json={"content": "hello"},
+            headers=CSRF,
+        )
+        run_id = sent.json()["run_id"]
+        await temporal_env.client.get_workflow_handle(
+            f"conv-{session['conversation_id']}-{run_id}"
+        ).result()
+
+        # A live turn holds the reset off.
+        async with admin_engine.begin() as conn:
+            await conn.execute(
+                text("UPDATE conversations SET current_workflow_id = 'busy' WHERE id = :id"),
+                {"id": session["conversation_id"]},
+            )
+        busy = await api.post("/api/assistant/reset", json={}, headers=CSRF)
+        assert busy.status_code == 409, busy.text
+        async with admin_engine.begin() as conn:
+            await conn.execute(
+                text("UPDATE conversations SET current_workflow_id = NULL WHERE id = :id"),
+                {"id": session["conversation_id"]},
+            )
+
+        # Settings back to the defaults; topics kept; members' threads erased.
+        reset = await api.post("/api/assistant/reset", json={}, headers=CSRF)
+        assert reset.status_code == 200, reset.text
+        body = reset.json()
+        assert body["topics_deleted"] == 0
+        assert body["assistant"]["instructions"] == ""
+        assert body["assistant"]["agent_ids"] is None
+        assert body["assistant"]["flow_id"] == flow_id  # same flow: runs keep theirs
+        assert started == [flow_id]
+        topics = (await api.get("/api/assistant/sessions")).json()["items"]
+        assert [t["id"] for t in topics] == [session["id"]]
+
+        # With topics: they and their conversations go, the runs stay.
+        cleared = await api.post("/api/assistant/reset", json={"clear_topics": True}, headers=CSRF)
+        assert cleared.status_code == 200, cleared.text
+        assert cleared.json()["topics_deleted"] == 1
+        assert (await api.get("/api/assistant/sessions")).json()["items"] == []
+        assert started == [flow_id, flow_id]
+        async with admin_engine.begin() as conn:
+            gone = (
+                await conn.execute(
+                    text("SELECT count(*) FROM conversations WHERE id = :id"),
+                    {"id": session["conversation_id"]},
+                )
+            ).scalar_one()
+            run = (
+                await conn.execute(
+                    text("SELECT flow_id, conversation_id FROM runs WHERE id = :id"),
+                    {"id": run_id},
+                )
+            ).one()
+        assert gone == 0
+        assert str(run.flow_id) == flow_id and run.conversation_id is None

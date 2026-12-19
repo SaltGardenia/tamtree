@@ -705,6 +705,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Assistant
+         * @description Start Ask over, in place of deleting it (the flow routes cannot reach
+         *     an Ask flow). Settings go back to the defaults, and every agent forgets
+         *     its earlier work with this person: their member threads sit under the
+         *     flow id (`member_thread_id`), so the worker-only thread erase takes them
+         *     by that prefix. `clear_topics` also deletes the topics, whose threads go in
+         *     the same erase; their runs stay in Runs. The flow itself is kept, so no
+         *     run loses the flow it ran on. Refused while a turn is live.
+         */
+        post: operations["reset_assistant_api_assistant_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant/sessions": {
         parameters: {
             query?: never;
@@ -7575,6 +7601,20 @@ export interface components {
             model_tier?: string | null;
             /** Tool Ids */
             tool_ids?: string[] | null;
+        };
+        /** AssistantResetIn */
+        AssistantResetIn: {
+            /**
+             * Clear Topics
+             * @default false
+             */
+            clear_topics: boolean;
+        };
+        /** AssistantResetOut */
+        AssistantResetOut: {
+            assistant: components["schemas"]["AssistantOut"];
+            /** Topics Deleted */
+            topics_deleted: number;
         };
         /** AssistantSessionOut */
         AssistantSessionOut: {
@@ -18485,6 +18525,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvalRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_assistant_api_assistant_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantResetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantResetOut"];
                 };
             };
             /** @description Validation Error */

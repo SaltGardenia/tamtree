@@ -23,6 +23,7 @@ import { cn } from '../lib/ui/utils';
 import { AskChatHeader, AskEmptyState, FollowUpChips } from './AskChatParts';
 import { AskComposer } from './AskComposer';
 import { AskErrorCard } from './AskErrorCard';
+import { useAskReset } from './AskResetCard';
 import { SLASH_COMMANDS, exactCommand, type SlashCommandName } from './commands';
 import { useAskConversation, useAskTranscript } from './useAskConversation';
 import { useStickToBottom } from './useStickToBottom';
@@ -68,6 +69,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
   }, [question]);
 
   const roster = assistant.data?.agents ?? [];
+  const reset = useAskReset(startFresh);
 
   const runCommand = (name: SlashCommandName) => {
     setDraft('');
@@ -82,6 +84,8 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
       setTopicsSignal((n) => n + 1);
     } else if (name === 'stop') {
       void stop();
+    } else if (name === 'reset') {
+      reset.open();
     }
   };
 
@@ -93,6 +97,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
       return;
     }
     setDraft('');
+    reset.clearNotice();
     stick();
     void post({ content: text });
   };
@@ -122,6 +127,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
           startFresh();
           setFocusSignal((n) => n + 1);
         }}
+        onReset={reset.open}
         onClose={onClose}
       />
 
@@ -185,6 +191,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
               onRetry={() => void retry()}
             />
           )}
+          {reset.panel}
           {error && (
             <p role="alert" className="mt-3 text-sm text-danger-ink">
               {error}
