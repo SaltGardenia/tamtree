@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunDrawerMode } from '../../editor/rundrawer/drawer-layout';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { ExportWorkflowDialog } from '../../components/templates/ExportWorkflowDialog';
 import { PublishTemplateModal } from '../../components/templates/PublishTemplateModal';
@@ -79,7 +79,6 @@ import {
   pinsToDefaultCase,
   triggerEvalRunOn,
 } from '../../lib/api/evals';
-import { isDialogOpen } from '../../lib/ui/dialog-stack';
 import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/run/use-editor-run';
 import { compileRows } from '../../editor/run/run-plan-rows';
 import { CanvasModeFrame, CanvasModeStrip, type CanvasMode } from '../../editor/canvas/CanvasModeStrip';
@@ -118,6 +117,7 @@ import { listPolicies } from '../../lib/api/policies';
 import { starterDefinitionFor } from './FlowsPage';
 import { useGuidedComposition } from './use-guided-composition';
 import { useTestRun } from './use-test-run';
+import { useVersionView } from './use-version-view';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -438,61 +438,8 @@ export function FlowEditorPage() {
      read-only, and leaves the draft alone — the run view's treatment, for a
      version rather than a run. A viewed run wins over it. Viewing takes no edit
      lock. Same query key as the history's diff view: one fetch, immutable. */
-  const [searchParams, setSearchParams] = useSearchParams();
-  const versionParam = Number(searchParams.get('version'));
-  const viewedVersionNumber =
-    !viewing && Number.isInteger(versionParam) && versionParam > 0 ? versionParam : null;
-  const viewedVersion = useQuery({
-    queryKey: ['flow-version', id, viewedVersionNumber],
-    queryFn: () => getFlowVersion(id, viewedVersionNumber as number),
-    enabled: viewedVersionNumber !== null,
-    staleTime: Infinity,
-    retry: false,
-  });
-  const viewingVersion = viewedVersionNumber !== null && !viewedVersion.isError;
-  /* Either way, the canvas is not the draft: nothing on it may write the draft. */
-  const readOnlyView = viewing || viewingVersion;
-  const exitVersionView = useCallback(() => {
-    setSearchParams(
-      (params) => {
-        const next = new URLSearchParams(params);
-        next.delete('version');
-        return next;
-      },
-      { replace: true },
-    );
-  }, [setSearchParams]);
-  const openVersionView = useCallback(
-    (version: number) => {
-      setSearchParams((params) => {
-        const next = new URLSearchParams(params);
-        next.delete('run');
-        next.delete('mode');
-        next.set('version', String(version));
-        return next;
-      });
-    },
-    [setSearchParams],
-  );
-  /* A link to a version this flow doesn't have: say so and show the draft. */
-  useEffect(() => {
-    if (viewedVersion.isError && viewedVersionNumber !== null) {
-      toast(`This workflow has no v${viewedVersionNumber} — showing the draft.`, 'error');
-      exitVersionView();
-    }
-  }, [viewedVersion.isError, viewedVersionNumber, toast, exitVersionView]);
-  /* Escape returns to the draft — last, after the canvas's own chain (its
-     `document` listener runs first and marks what it handled) and never under
-     an open dialog. */
-  useEffect(() => {
-    if (!viewingVersion) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || isDialogOpen()) return;
-      exitVersionView();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [viewingVersion, exitVersionView]);
+  const { viewedVersionNumber, viewedVersion, viewingVersion, readOnlyView, exitVersionView, openVersionView } =
+    useVersionView({ flowId: id, viewing, toast });
   /* One editor at a time. Only an editable canvas takes the edit lock —
      a viewed run is read-only anyway, and a viewer never edits. While someone
      else holds it the canvas is read-only; when it comes back, the canvas
