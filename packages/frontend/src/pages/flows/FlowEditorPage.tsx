@@ -6,11 +6,6 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  FlaskConical,
-  Pencil,
-  RotateCcw,
-} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunDrawerMode } from '../../editor/rundrawer/drawer-layout';
 import { useLocation, useNavigate, useParams } from 'react-router';
@@ -53,7 +48,7 @@ import { useCan } from '../../lib/session';
 import { LiveStatusChip } from '../../editor/run/LiveStatusChip';
 import { ModeChip } from '../../editor/ModeChip';
 import { liveTriggerNames } from '../../editor/live-triggers';
-import { draftChangeCount, PublishControls } from '../../editor/publish/PublishControls';
+import { draftChangeCount } from '../../editor/publish/PublishControls';
 import { PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
 import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
 import {
@@ -69,8 +64,6 @@ import { ViewedRunWithoutCanvas } from '../../editor/run/ViewedRunWithoutCanvas'
 import { runAffordance } from '../../editor/run/run-affordance';
 import { showRunChip, toolbarLayout } from '../../editor/canvas/toolbar-layout';
 import { TestsMenu } from '../../editor/steppanel/CaseStrip';
-import { EditorOverflowMenu } from '../../editor/toolbar/EditorOverflowMenu';
-import { ToolbarRunButton } from '../../editor/toolbar/ToolbarRunButton';
 import { useTestWith } from '../../editor/test-data/use-test-with';
 import { useRunPanel } from '../../editor/run/use-run-panel';
 import {
@@ -112,6 +105,7 @@ import { useChildDrafts } from './use-child-drafts';
 import { useWriteRefusal, type StaleDraft } from './use-write-refusal';
 import { EditorIdentity } from './EditorIdentity';
 import { EditorRunCluster } from './EditorRunCluster';
+import { EditorActions } from './EditorActions';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
@@ -1113,108 +1107,52 @@ export function FlowEditorPage() {
             {runStepsDiffer} {runStepsDiffer === 1 ? 'step changed' : 'steps changed'}
           </Button>
         )}
-        {/* Right: what you can do (rule 2) — one outlined secondary, one
-            filled primary, then ⋯. */}
-        {toolbar.secondary === 'publish' && (
-          <PublishControls
-            publishedVersion={flow!.published_version}
-            publishPending={publish.isPending}
-            publishStatus={flow!.publish_status}
-            publishBlockedReason={publishBlockedReason}
-            onPublish={startPublish}
-            changeCount={changeCount}
-          />
-        )}
-        {toolbar.secondary === 'run-all-tests' && ownSuite && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={runTests.isPending}
-            onClick={() => runTests.mutate('draft')}
-            icon={<FlaskConical className="h-4 w-4" aria-hidden />}
-          >
-            Run all tests
-          </Button>
-        )}
-        {/* A test case is saved from what a run produced; a run is
-            immutable and has no draft to save. */}
-        {toolbar.secondary === 'save-as-case' && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setSavingRunAsCase(true)}
-            icon={<FlaskConical className="h-4 w-4" aria-hidden />}
-          >
-            Save as test case
-          </Button>
-        )}
-        {/* A viewed version's actions moved here from its band, which
-            keeps only the way back. */}
-        {toolbar.secondary === 'run-tests-on-version' && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={runTests.isPending}
-            onClick={() => runTests.mutate(viewedVersionNumber as number)}
-            icon={<FlaskConical className="h-4 w-4" aria-hidden />}
-          >
-            Run tests on v{viewedVersionNumber}
-          </Button>
-        )}
-        {/* The run control is a split button, and the test payload is its
-            menu. "Test input" was a top-level slot for something that only ever
-            modifies the run beside it — a setting on an action, which is what a
-            split button is for. A crew has no test run, so it gets the plain
-            button and no menu. */}
-        {(toolbar.primary === 'plan-run' || toolbar.primary === 'plan-rerun' || toolbar.primary === 'try-crew') && (
-          <ToolbarRunButton
-            affordance={affordance}
-            publishedVersion={flow!.published_version}
-            lockedOut={lockedOut}
-            panelOpen={Boolean(runPanel)}
-            panelOnRun={runPanel?.entry === 'run'}
-            testChatShown={testChatShown}
-            onOpenPanel={() => openRunPanel('run')}
-            onClosePanel={() => setRunPanel(null)}
-            onFocusChat={() => setChatFocusSignal((signal) => signal + 1)}
-            onHideChat={() => setChatHideSignal((signal) => signal + 1)}
-          />
-        )}
-        {toolbar.primary === 'edit-with-data' && (
-          <Button
-            size="sm"
-            data-testid="toolbar-edit-with-data"
-            onClick={() => editorRun.setMode('edit')}
-            icon={<Pencil className="h-4 w-4" aria-hidden />}
-          >
-            Edit with this data
-          </Button>
-        )}
-        {toolbar.primary === 'restore-to-draft' && (
-          <Button
-            size="sm"
-            onClick={() => setRestoreAsk({ version: viewedVersionNumber as number, kind: 'view' })}
-            icon={<RotateCcw className="h-4 w-4" aria-hidden />}
-          >
-            Restore to draft…
-          </Button>
-        )}
-        {toolbar.overflow && (
-          <EditorOverflowMenu
-            overflowAdds={toolbar.overflowAdds}
-            lockedOut={lockedOut}
-            publishDisabled={publishBlocked || readOnlyView}
-            onPublish={startPublish}
-            onOpenTests={() => setTestsOpen(true)}
-            onOpenHistory={() => setHistoryOpen(true)}
-            suiteId={ownSuite?.id ?? null}
-            onOpenSettings={() => setSettingsOpen(true)}
-            onPublishTemplate={() => setPublishOpen(true)}
-            onExport={() => setExportOpen(true)}
-            focusMode={focusMode}
-            onToggleFocusMode={toggleFocusMode}
-          />
-        )}
+        {/* Right: what you can do (`EditorActions`). */}
+        <EditorActions
+          toolbar={toolbar}
+          publishControls={{
+            publishedVersion: flow!.published_version,
+            publishPending: publish.isPending,
+            publishStatus: flow!.publish_status,
+            publishBlockedReason,
+            onPublish: startPublish,
+            changeCount,
+          }}
+          hasSuite={Boolean(ownSuite)}
+          testsPending={runTests.isPending}
+          onRunDraftTests={() => runTests.mutate('draft')}
+          viewedVersionNumber={viewedVersionNumber}
+          onRunVersionTests={() => runTests.mutate(viewedVersionNumber as number)}
+          onSaveAsCase={() => setSavingRunAsCase(true)}
+          runButton={{
+            affordance,
+            publishedVersion: flow!.published_version,
+            lockedOut,
+            panelOpen: Boolean(runPanel),
+            panelOnRun: runPanel?.entry === 'run',
+            testChatShown,
+            onOpenPanel: () => openRunPanel('run'),
+            onClosePanel: () => setRunPanel(null),
+            onFocusChat: () => setChatFocusSignal((signal) => signal + 1),
+            onHideChat: () => setChatHideSignal((signal) => signal + 1),
+          }}
+          onEditWithData={() => editorRun.setMode('edit')}
+          onRestoreToDraft={() => setRestoreAsk({ version: viewedVersionNumber as number, kind: 'view' })}
+          overflowMenu={{
+            overflowAdds: toolbar.overflowAdds,
+            lockedOut,
+            publishDisabled: publishBlocked || readOnlyView,
+            onPublish: startPublish,
+            onOpenTests: () => setTestsOpen(true),
+            onOpenHistory: () => setHistoryOpen(true),
+            suiteId: ownSuite?.id ?? null,
+            onOpenSettings: () => setSettingsOpen(true),
+            onPublishTemplate: () => setPublishOpen(true),
+            onExport: () => setExportOpen(true),
+            focusMode,
+            onToggleFocusMode: toggleFocusMode,
+          }}
+        />
     </>
   );
 
