@@ -99,9 +99,6 @@ import {
   getRun,
   getRunDefinition,
   listRuns,
-  restoreDraftRevision,
-  restoreDraftStep,
-  restoreFlowVersion,
   updateFlow,
   type StudioFlow,
 } from '../../lib/api/flows';
@@ -114,6 +111,7 @@ import { useTestRun } from './use-test-run';
 import { useVersionView } from './use-version-view';
 import { useActiveRunStream } from './use-active-run-stream';
 import { usePublish } from './use-publish';
+import { useDraftRestore } from './use-draft-restore';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -699,62 +697,23 @@ export function FlowEditorPage() {
   saveMutateRef.current = save.mutate;
   savePendingRef.current = save.isPending;
 
-  /* Draft history: a restore is written by the server (which records it as its
-     own checkpoint, so the draft it replaces stays in history) and then handed
-     to the canvas as one ⌘Z entry (`restoredDraft`). Pending edits are saved
-     first, so the server restores into the draft on screen rather than one a
-     debounce behind it; a code-managed flow has no autosave to flush, and its
-     unsaved edits stay one ⌘Z away. */
-  const [restoredDraft, setRestoredDraft] = useState<{
-    definition: FlowDefinition;
-    nonce: number;
-  } | null>(null);
-  const applyRestore = useCallback(
-    async (write: (override: boolean) => Promise<StudioFlow>) => {
-      if (autosaveTimer.current) {
-        clearTimeout(autosaveTimer.current);
-        autosaveTimer.current = null;
-      }
-      if (dirty && !isManagedByCode) await save.mutateAsync(false);
-      const flow = await write(isManagedByCode);
-      adoptBase(flow);
-      setStaleDraft(null);
-      if (!flow.definition) return;
-      draft.current = flow.definition;
-      markPersisted(flow.definition);
-      setSavedAt(Date.now());
-      onFlowChanged(flow);
-      void queryClient.invalidateQueries({ queryKey: ['draft-revisions', id] });
-      setRestoredDraft((current) => ({
-        definition: flow.definition as FlowDefinition,
-        nonce: (current?.nonce ?? 0) + 1,
-      }));
-    },
-    [dirty, isManagedByCode, save, markPersisted, onFlowChanged, queryClient, id, adoptBase],
-  );
-  const onRestoreDraft = useCallback(
-    async (revisionId: string) => {
-      await applyRestore((override) => restoreDraftRevision(id, revisionId, override));
-      setHistoryOpen(false);
-    },
-    [applyRestore, id],
-  );
-  /* A published version into the draft, publishing
-     nothing — through the same flush-write-⌘Z path as a draft restore. */
-  const onRestoreVersion = useCallback(
-    (version: number) =>
-      applyRestore((override) => restoreFlowVersion(id, version, override)),
-    [applyRestore, id],
-  );
-  const restoreVersion = useMutation({
-    mutationFn: onRestoreVersion,
-    onSuccess: () => setRestoreAsk(null),
-  });
-  const onRestoreStep = useCallback(
-    (revisionId: string, nodeId: string) =>
-      applyRestore((override) => restoreDraftStep(id, revisionId, nodeId, override)),
-    [applyRestore, id],
-  );
+  /* Restoring into the draft (`use-draft-restore`). */
+  const { restoredDraft, onRestoreDraft, onRestoreVersion, restoreVersion, onRestoreStep } =
+    useDraftRestore({
+      flowId: id,
+      draft,
+      autosaveTimer,
+      dirty,
+      isManagedByCode,
+      save,
+      adoptBase,
+      markPersisted,
+      onFlowChanged,
+      setStaleDraft,
+      setSavedAt,
+      setHistoryOpen,
+      setRestoreAsk,
+    });
 
   const onSave = useCallback(() => {
     if (isManagedByCode) setConfirmSaveOpen(true);
