@@ -14,7 +14,6 @@ import { ExportWorkflowDialog } from '../../components/templates/ExportWorkflowD
 import { PublishTemplateModal } from '../../components/templates/PublishTemplateModal';
 import { StopRunDialog } from '../../components/runs/StopRunDialog';
 import {
-  ConfirmDialog,
   Modal,
   useToast,
 } from '../../components/ui';
@@ -100,6 +99,7 @@ import { EditorActions } from './EditorActions';
 import { EditorStatusCluster } from './EditorStatusCluster';
 import { EditorCanvasOverlay } from './EditorCanvasOverlay';
 import { EditorConfirmDialogs } from './EditorConfirmDialogs';
+import { RestoreVersionConfirm, type RestoreAsk } from './RestoreVersionConfirm';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
@@ -441,14 +441,9 @@ export function FlowEditorPage() {
     () => new URLSearchParams(location.search).get('history') === '1',
   );
   const [historyTab, setHistoryTab] = useState<HistoryTab>('published');
-  /* A version waiting on its confirm before it replaces the draft —
-     the live one (Discard draft) or the one a run used (Start from vN). */
-  const [restoreAsk, setRestoreAsk] = useState<{
-    version: number;
-    kind: 'discard' | 'run' | 'view';
-  } | null>(
-    null,
-  );
+  /* A version waiting on its confirm before it replaces the draft
+     (`RestoreVersionConfirm`). */
+  const [restoreAsk, setRestoreAsk] = useState<RestoreAsk | null>(null);
   const [runDiffOpen, setRunDiffOpen] = useState(false);
   const openDraftHistory = useCallback(() => {
     setHistoryTab('drafts');
@@ -1506,56 +1501,27 @@ export function FlowEditorPage() {
           }}
         />
       )}
-      {/* One confirm for both ways a version replaces the draft from
-          outside the history dialog. Nothing is published either way. */}
-      <ConfirmDialog
-        isOpen={restoreAsk !== null}
+      <RestoreVersionConfirm
+        ask={restoreAsk}
+        hasChildren={flow!.sub_workflow_ids.length > 0}
+        isConfirming={restoreVersion.isPending}
+        failed={Boolean(restoreVersion.error)}
         onClose={() => {
           setRestoreAsk(null);
           restoreVersion.reset();
         }}
-        onConfirm={() =>
-          restoreAsk &&
-          restoreVersion.mutate(restoreAsk.version, {
+        onConfirm={(ask) =>
+          restoreVersion.mutate(ask.version, {
             /* Restored from the viewed version — the draft is now it, so
                show the draft. */
             onSuccess: () => {
-              if (restoreAsk.kind === 'view') exitVersionView();
+              if (ask.kind === 'view') exitVersionView();
               /* Restored from a viewed crew run — the draft is now the
                  crew that ran, so show the draft. */
-              if (restoreAsk.kind === 'run' && viewing) editorRun.clear();
+              if (ask.kind === 'run' && viewing) editorRun.clear();
             },
           })
         }
-        title={
-          restoreAsk?.kind === 'discard'
-            ? 'Discard the draft’s changes?'
-            : restoreAsk?.kind === 'view'
-              ? `Restore v${restoreAsk.version} to the draft?`
-              : `Start from v${restoreAsk?.version ?? ''} instead?`
-        }
-        description={
-          <>
-            The draft is replaced with v{restoreAsk?.version}
-            {restoreAsk?.kind === 'discard'
-              ? ', the live version'
-              : restoreAsk?.kind === 'view'
-                ? ''
-                : ', the version this run used'}
-            .
-            Nothing is published. Your current draft is kept in Draft history
-            {flow!.sub_workflow_ids.length > 0 ? '; child workflows keep their own drafts' : ''}.
-          </>
-        }
-        confirmLabel={
-          restoreAsk?.kind === 'discard'
-            ? 'Discard changes'
-            : restoreAsk?.kind === 'view'
-              ? 'Restore to draft'
-              : `Start from v${restoreAsk?.version ?? ''}`
-        }
-        isConfirming={restoreVersion.isPending}
-        error={restoreVersion.error ? 'Couldn’t restore that version into the draft — try again.' : null}
       />
       {runDiffOpen && runDiff && (
         <Modal
