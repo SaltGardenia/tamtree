@@ -37,6 +37,10 @@ export interface GuardrailRuleUpsert {
 
 export interface JudgeProfile {
   profile_name: string | null;
+  /** Whether the judge can run: a set judge whose profile was deleted, or
+   *  that has no key, is skipped on every check that needs it. */
+  status?: 'ok' | 'off' | 'missing_profile' | 'missing_credential';
+  message?: string | null;
 }
 
 export interface GuardrailEvent {

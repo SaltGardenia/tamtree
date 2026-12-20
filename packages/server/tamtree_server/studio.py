@@ -128,6 +128,7 @@ from tamtree_server.code_run import (
     variable_defaults,
 )
 from tamtree_server.crew_member_agents import materialize_blank_members
+from tamtree_server.db.run_order import by_run_id
 from tamtree_server.db.sql_like import like_contains
 from tamtree_server.declarative_extensions import declarative_trigger_specs_on
 from tamtree_server.deps import workspace_tx
@@ -198,6 +199,7 @@ from tamtree_server.step_test import (
     ancestor_ids,
     stage_step_test,
 )
+from tamtree_server.system_flows.runs import run_filter
 from tamtree_server.telemetry import run_trace_id_hex
 from tamtree_server.triggers import (
     TRIGGER_NODE_KINDS,
@@ -750,14 +752,14 @@ class StudioRunOut(RunOut):
     """A run as the executions list sees it: `RunOut` plus the flow's name,
     how the run started, and how many steps have been recorded so far.
 
-    The usage rollup is the run row's own, written by
-    `record_run_status` in the terminal transition — server truth beats summing
-    steps on the client, which would drift the moment steps are paginated. It
-    reads zero until the run ends, which is why the header falls back to the
-    step sum while a run is still going.
+    The usage rollup is the run row's own (`record_run_status`, terminal
+    transition): server truth, where a client-side sum drifts once steps page.
+    It reads zero until the run ends; the header falls back to the step sum.
     """
 
     flow_name: str
+    #: A run of a generated flow (Ask's): it has no editor to link to.
+    generated_flow: bool = False
     # Redeclared from `RunOut` as *required*: `/v1` defaults them so earlier
     # clients keep parsing, while the studio has always been guaranteed them.
     trigger_type: str
@@ -765,9 +767,8 @@ class StudioRunOut(RunOut):
     tokens_in: int
     tokens_out: int
     total_cost_usd: float
-    # `pinned_steps` / `metered_steps` / `unpriced_steps` (why a zero cost is
-    # zero) moved onto `RunOut` in engine API batch B: an app reading
-    # `total_cost_usd == 0` faces the same ambiguity the studio did.
+    # The step cost counts (why a zero cost is zero) are on `RunOut`: an app
+    # reading `total_cost_usd == 0` faces the same ambiguity the studio did.
     # The worst thing the guardrails did to this run. On the Studio
     # model, not `RunOut`: `/v1` is append-only ("/v1 is append-only, not
     # frozen"), so anything added there is a promise kept forever — and this
@@ -1152,9 +1153,9 @@ async def _fetch_flow(conn: AsyncConnection, workspace_id: str, flow_id: str) ->
 _STUDIO_RUN_SELECT = (
     "SELECT r.id, r.flow_id, r.flow_version, r.status, r.error, r.trigger_type,"
     " r.created_at, r.started_at, r.completed_at, r.tokens_in, r.tokens_out,"
-    " r.total_cost_usd, r.trust_status, r.output_ref, f.name AS flow_name,"
-    " r.metadata, r.replay_of_run_id, r.replay_scope, r.replay_step,"
-    " r.conversation_id,"
+    " r.total_cost_usd, r.trust_status, r.output_ref, f.owner_kind IS NOT NULL AS generated_flow,"
+    " CASE WHEN f.owner_kind IS NULL THEN f.name ELSE 'Ask' END AS flow_name,"
+    " r.metadata, r.replay_of_run_id, r.replay_scope, r.replay_step, r.conversation_id,"
     # The run's place among all its conversation's runs, a range count on
     # `runs_workspace_conversation_idx`. The CASE keeps pipeline runs from
     # paying for it: a branch's subquery runs only when that branch is taken.
@@ -1187,6 +1188,7 @@ def _studio_run_out(row: Any) -> StudioRunOut:
         # chrome is added here.
         **_run_out(row).model_dump(),
         flow_name=row.flow_name,
+        generated_flow=bool(getattr(row, "generated_flow", False)),
         step_count=row.step_count,
         trust_status=str(row.trust_status),
         trace_id=run_trace_id_hex(str(row.id)),
@@ -5030,17 +5032,6 @@ def runs_page_sql(where: list[str], order: str, *, sort_key: str | None = None) 
     )
 
 
-def _by_run_id(direction: str) -> str:
-    """The executions list's default order. `workspace_id` is pinned by
-    equality, so leading with it changes nothing in the result; it is there
-    so the order is `runs_workspace_id_id_idx`'s and only that index serves it
-    without a sort. Ordered by `id` alone, the planner prefers walking the
-    primary key and filtering by workspace — fine for a busy tenant, and for
-    a quiet one with old history a walk through every newer run of every
-    other tenant."""
-    return f" ORDER BY r.workspace_id {direction}, r.id {direction} LIMIT :limit"
-
-
 def _run_order(order: str) -> tuple[str, bool]:
     """`order` as `(key, descending)`: `-cost` is the most expensive first.
     An unknown key is a 422, never a silently unsorted list."""
@@ -5105,7 +5096,7 @@ async def list_runs(
     shared, params = _studio_run_filters(
         "r", flow_id=flow_id, status=status, trust_status=trust_status, since=since, until=until
     )
-    scope, scope_params = flow_filter(authz, "read:runs", "r.flow_id")
+    scope, scope_params = run_filter(authz, "r.flow_id")
     where = ["r.workspace_id = :ws", scope, *shared]
     params |= {"ws": ctx.workspace_id, "limit": limit, **scope_params}
     if conversation_id is not None:
@@ -5119,7 +5110,7 @@ async def list_runs(
         async with _tx(deps, ctx.workspace_id) as conn:
             rows = (
                 await conn.execute(
-                    text(runs_page_sql(where, _by_run_id(direction))),
+                    text(runs_page_sql(where, by_run_id(direction))),
                     params,
                 )
             ).all()
@@ -5359,8 +5350,8 @@ async def list_runs_grouped(
     filters, params = _studio_run_filters(
         "r", flow_id=flow_id, status=status, trust_status=trust_status, since=since, until=until
     )
-    run_scope, scope_params = flow_filter(authz, "read:runs", "r.flow_id")
-    conversation_scope, _ = flow_filter(authz, "read:runs", "c.flow_id")
+    run_scope, scope_params = run_filter(authz, "r.flow_id")
+    conversation_scope, _ = run_filter(authz, "c.flow_id")
     params |= {"ws": ctx.workspace_id, "limit": limit, **scope_params}
     run_where = ["r.workspace_id = :ws", "r.conversation_id IS NULL", run_scope, *filters]
     conversation_where = [

@@ -23,6 +23,8 @@ import { cn } from '../lib/ui/utils';
 import { AskChatHeader, AskEmptyState, FollowUpChips } from './AskChatParts';
 import { AskComposer } from './AskComposer';
 import { AskErrorCard } from './AskErrorCard';
+import { useAskReset } from './AskResetCard';
+import { AskSetupCard, ModerationNote, useAskReadiness } from './AskSetupCard';
 import { SLASH_COMMANDS, exactCommand, type SlashCommandName } from './commands';
 import { useAskConversation, useAskTranscript } from './useAskConversation';
 import { useStickToBottom } from './useStickToBottom';
@@ -68,6 +70,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
   }, [question]);
 
   const roster = assistant.data?.agents ?? [];
+  const reset = useAskReset(startFresh);
 
   const runCommand = (name: SlashCommandName) => {
     setDraft('');
@@ -82,6 +85,8 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
       setTopicsSignal((n) => n + 1);
     } else if (name === 'stop') {
       void stop();
+    } else if (name === 'reset') {
+      reset.open();
     }
   };
 
@@ -93,12 +98,14 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
       return;
     }
     setDraft('');
+    reset.clearNotice();
     stick();
     void post({ content: text });
   };
 
   const running = progress?.chatStatus === 'running' && activeRunId !== null;
   const { items, card, followUps } = useAskTranscript(progress?.messages, running);
+  const { readiness, blocked } = useAskReadiness(card !== null);
   const commands = useMemo(
     () => SLASH_COMMANDS.filter((command) => command.name !== 'stop' || running),
     [running],
@@ -122,6 +129,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
           startFresh();
           setFocusSignal((n) => n + 1);
         }}
+        onReset={reset.open}
         onClose={onClose}
       />
 
@@ -185,6 +193,7 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
               onRetry={() => void retry()}
             />
           )}
+          {reset.panel}
           {error && (
             <p role="alert" className="mt-3 text-sm text-danger-ink">
               {error}
@@ -209,23 +218,28 @@ export function AskChat({ question, page, context, onClose }: AskChatProps) {
             About: {context}
           </p>
         )}
-        <AskComposer
-          value={draft}
-          onChange={setDraft}
-          onSend={() => submit()}
-          onStop={() => void stop()}
-          onEditLast={
-            lastQuestion?.type === 'user' ? () => editLast(lastQuestion.content) : undefined
-          }
-          roster={roster}
-          commands={commands}
-          onCommand={runCommand}
-          placeholder={running ? 'Reply… it waits until Ask finishes' : 'Ask anything, or @ an agent'}
-          running={running}
-          pending={pending}
-          stopping={stopping}
-          focusSignal={focusSignal}
-        />
+        <ModerationNote readiness={readiness} />
+        {blocked && readiness ? (
+          <AskSetupCard readiness={readiness} />
+        ) : (
+          <AskComposer
+            value={draft}
+            onChange={setDraft}
+            onSend={() => submit()}
+            onStop={() => void stop()}
+            onEditLast={
+              lastQuestion?.type === 'user' ? () => editLast(lastQuestion.content) : undefined
+            }
+            roster={roster}
+            commands={commands}
+            onCommand={runCommand}
+            placeholder={running ? 'Reply… it waits until Ask finishes' : 'Ask anything, or @ an agent'}
+            running={running}
+            pending={pending}
+            stopping={stopping}
+            focusSignal={focusSignal}
+          />
+        )}
         <p className={cn('mt-1.5 px-2 text-center text-[11px] text-ink-3')}>
           Ask can make mistakes. Check what it does before you rely on it.
         </p>

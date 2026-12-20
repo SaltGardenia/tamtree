@@ -34,13 +34,12 @@ file packages/frontend/src/pages/flows/FlowEditorPage.tsx 2849
 file packages/frontend/src/pages/flows/FlowsPage.tsx 1866
 file packages/frontend/src/pages/knowledge/KnowledgeDetailPage.tsx 2237
 file packages/frontend/src/pages/knowledge/KnowledgeNewPage.tsx 1132
-file packages/frontend/src/pages/RunDetailPage.tsx 1716
+file packages/frontend/src/pages/RunDetailPage.tsx 1715
 file packages/frontend/src/pages/SettingsPage.tsx 1677
 file packages/frontend/src/pages/ToolsPage.tsx 1060
 file packages/server/tamtree_server/agents_api.py 2022
 file packages/server/tamtree_server/app_runtime_reconciler.py 1531
 file packages/server/tamtree_server/auth.py 1704
-file packages/server/tamtree_server/authz.py 1517
 file packages/server/tamtree_server/evals_api.py 1741
 file packages/server/tamtree_server/knowledge_api.py 2374
 file packages/server/tamtree_server/knowledge_ingest.py 1809

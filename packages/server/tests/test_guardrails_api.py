@@ -102,8 +102,36 @@ async def test_guardrail_judge_profile_round_trip(
     assert ok.json()["profile_name"] == "guard-judge"
     assert (await api.get("/api/guardrails/judge-profile")).json()["profile_name"] == "guard-judge"
 
+    assert ok.json()["status"] == "ok"
+
+    # Set but unable to run: the warning says so instead of skipping quietly.
+    async with admin_engine.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO model_profiles (workspace_id, name, provider, model)"
+                " VALUES (:ws, 'keyless-bedrock', 'bedrock', 'anthropic.claude')"
+            ),
+            {"ws": ws},
+        )
+    keyless = await api.put(
+        "/api/guardrails/judge-profile", json={"profile_name": "keyless-bedrock"}, headers=CSRF
+    )
+    assert keyless.json()["status"] == "missing_credential"
+    assert "skipped" in keyless.json()["message"]
+    async with admin_engine.begin() as conn:
+        await conn.execute(
+            text(
+                "DELETE FROM model_profiles WHERE workspace_id = :ws AND name = 'keyless-bedrock'"
+            ),
+            {"ws": ws},
+        )
+    deleted = (await api.get("/api/guardrails/judge-profile")).json()
+    assert deleted["status"] == "missing_profile"
+    assert deleted["profile_name"] == "keyless-bedrock"
+
     cleared = await api.put(
         "/api/guardrails/judge-profile", json={"profile_name": None}, headers=CSRF
     )
     assert cleared.status_code == 200
     assert (await api.get("/api/guardrails/judge-profile")).json()["profile_name"] is None
+    assert cleared.json()["status"] == "off"

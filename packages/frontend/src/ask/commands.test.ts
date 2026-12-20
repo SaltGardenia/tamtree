@@ -17,8 +17,10 @@ describe('slash commands', () => {
       'resume',
       'topics',
       'stop',
+      'reset',
     ]);
     expect(matchCommands('t', SLASH_COMMANDS).map((c) => c.name)).toEqual(['topics']);
+    expect(matchCommands('re', SLASH_COMMANDS).map((c) => c.name)).toEqual(['resume', 'reset']);
     expect(matchCommands('x', SLASH_COMMANDS)).toEqual([]);
   });
 

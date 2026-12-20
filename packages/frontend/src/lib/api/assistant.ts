@@ -62,6 +62,35 @@ export const patchAssistant = (
   > & { all_agents?: boolean; all_flows?: boolean },
 ) => api<Assistant>('/api/assistant', { method: 'PATCH', body });
 
+export interface AskReadiness {
+  ready: boolean;
+  chat: {
+    status: 'ok' | 'no_model' | 'missing_profile' | 'missing_credential' | 'failing';
+    profile: string | null;
+    message: string | null;
+  };
+  moderation: {
+    status: 'ok' | 'off' | 'missing_profile' | 'missing_credential';
+    profile: string | null;
+    message: string | null;
+  };
+  /** Chat models that would work now; picking one pins Ask's own model. */
+  choices: { name: string; provider: string; model: string }[];
+}
+
+/** Whether Ask can answer now, asked when it opens. */
+export const getAssistantReadiness = () => api<AskReadiness>('/api/assistant/readiness');
+
+export interface AssistantResetResult {
+  assistant: Assistant;
+  topics_deleted: number;
+}
+
+/** Start Ask over: default settings, and every agent forgets its earlier work
+ *  with you. `clear_topics` also deletes the topics (their runs stay). */
+export const resetAssistant = (body: { clear_topics: boolean }) =>
+  api<AssistantResetResult>('/api/assistant/reset', { method: 'POST', body });
+
 export interface AssistantSessionPage {
   items: AssistantSession[];
   next_cursor: string | null;

@@ -145,7 +145,8 @@ async def create_widget(
         await set_tenant(conn, ctx.workspace_id)
         flow = (
             await conn.execute(
-                text("SELECT flow_type FROM flows WHERE id = :id"), {"id": body.flow_id}
+                text("SELECT flow_type FROM flows f WHERE id = :id AND f.owner_kind IS NULL"),
+                {"id": body.flow_id},
             )
         ).first()
         if flow is None:

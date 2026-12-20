@@ -22,6 +22,7 @@ const MODEL_KEY: AskErrorAdvice = {
 
 const ADVICE: Record<string, AskErrorAdvice> = {
   'resource.model_access_denied': MODEL_KEY,
+  'workflow.model_request_rejected': MODEL_KEY,
   'resource.model_not_found': {
     ...MODEL_KEY,
     title: 'Ask cannot find its model',

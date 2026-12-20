@@ -102,10 +102,11 @@ class Result:
 
 def _studio_runs_page() -> str:
     from tamtree_server.authz import flow_filter
-    from tamtree_server.studio import _by_run_id, runs_page_sql
+    from tamtree_server.db.run_order import by_run_id
+    from tamtree_server.studio import runs_page_sql
 
     scope, _ = flow_filter(None, "read:runs", "r.flow_id")
-    return runs_page_sql(["r.workspace_id = :ws", scope], _by_run_id("DESC"))
+    return runs_page_sql(["r.workspace_id = :ws", scope], by_run_id("DESC"))
 
 
 def _run_detail() -> str:

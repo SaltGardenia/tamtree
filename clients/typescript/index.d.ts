@@ -2174,6 +2174,24 @@ export interface components {
             /** Updated At */
             updated_at?: string | null;
         };
+        /** AppliedUpdate */
+        AppliedUpdate: {
+            /** Flow Ids */
+            flow_ids: string[];
+            /** Package */
+            package: string;
+            /**
+             * Publish Errors
+             * @default {}
+             */
+            publish_errors: {
+                [key: string]: string;
+            };
+            /** Published */
+            published: string[];
+            /** Version */
+            version: string;
+        };
         /** ApplyProposal */
         ApplyProposal: {
             /**
@@ -2181,6 +2199,13 @@ export interface components {
              * @default false
              */
             force: boolean;
+        };
+        /** ApplyUpdatesOut */
+        ApplyUpdatesOut: {
+            /** Applied */
+            applied: components["schemas"]["AppliedUpdate"][];
+            /** Skipped */
+            skipped: components["schemas"]["SkippedUpdate"][];
         };
         /**
          * ApprovalOut
@@ -2231,6 +2256,15 @@ export interface components {
             items: components["schemas"]["ApprovalOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** AskReadiness */
+        AskReadiness: {
+            chat: components["schemas"]["ChatReadiness"];
+            /** Choices */
+            choices: components["schemas"]["ModelChoice"][];
+            moderation: components["schemas"]["ModerationReadiness"];
+            /** Ready */
+            ready: boolean;
         };
         /** AssetDeleteImpactOut */
         AssetDeleteImpactOut: {
@@ -2553,6 +2587,20 @@ export interface components {
             /** Tool Ids */
             tool_ids?: string[] | null;
         };
+        /** AssistantResetIn */
+        AssistantResetIn: {
+            /**
+             * Clear Topics
+             * @default false
+             */
+            clear_topics: boolean;
+        };
+        /** AssistantResetOut */
+        AssistantResetOut: {
+            assistant: components["schemas"]["AssistantOut"];
+            /** Topics Deleted */
+            topics_deleted: number;
+        };
         /** AssistantSessionOut */
         AssistantSessionOut: {
             /** Conversation Id */
@@ -2646,6 +2694,11 @@ export interface components {
             items: components["schemas"]["AuditEntryOut"][];
             /** Next Before */
             next_before: string | null;
+        };
+        /** AutoUpdateIn */
+        AutoUpdateIn: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** AvatarOut */
         AvatarOut: {
@@ -3094,6 +3147,18 @@ export interface components {
         ChangeProposalPage: {
             /** Items */
             items: components["schemas"]["ChangeProposalOut"][];
+        };
+        /** ChatReadiness */
+        ChatReadiness: {
+            /** Message */
+            message?: string | null;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_model" | "missing_profile" | "missing_credential" | "failing";
         };
         /** CheckIn */
         CheckIn: {
@@ -6216,6 +6281,23 @@ export interface components {
             /** Profile Name */
             profile_name: string | null;
         };
+        /**
+         * JudgeProfileStatusOut
+         * @description The judge setting, and whether it can run. A judge that is set but
+         *     cannot run (its profile deleted, or no key) is skipped on every check
+         *     that needs it, so the Trust page warns instead of staying quiet.
+         */
+        JudgeProfileStatusOut: {
+            /** Message */
+            message?: string | null;
+            /** Profile Name */
+            profile_name: string | null;
+            /**
+             * Status
+             * @default off
+             */
+            status: string;
+        };
         /** KbCreate */
         KbCreate: {
             /** Backing */
@@ -7127,6 +7209,15 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** ModelChoice */
+        ModelChoice: {
+            /** Model */
+            model: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string;
+        };
         /**
          * ModelCollectionCreate
          * @description No `slug`: it is derived from `name` and then frozen.
@@ -7414,6 +7505,18 @@ export interface components {
             capability: string;
             /** Slot */
             slot: string;
+        };
+        /** ModerationReadiness */
+        ModerationReadiness: {
+            /** Message */
+            message?: string | null;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "off" | "missing_profile" | "missing_credential";
         };
         /** NodeInstance */
         NodeInstance: {
@@ -9774,6 +9877,20 @@ export interface components {
             /** Content Md */
             content_md: string;
         };
+        /** SkippedUpdate */
+        SkippedUpdate: {
+            /** Flow Ids */
+            flow_ids: string[];
+            /** Message */
+            message?: string | null;
+            /** Package */
+            package: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "edited" | "needs_consent" | "failed";
+        };
         /** SlotNeedOut */
         SlotNeedOut: {
             /** Setup Url */
@@ -9820,6 +9937,15 @@ export interface components {
             name: string;
             /** Output Count */
             output_count: number;
+        };
+        /** StepChanges */
+        StepChanges: {
+            /** Added */
+            added: string[];
+            /** Changed */
+            changed: string[];
+            /** Removed */
+            removed: string[];
         };
         /**
          * StepContractOut
@@ -10467,11 +10593,9 @@ export interface components {
          * @description A run as the executions list sees it: `RunOut` plus the flow's name,
          *     how the run started, and how many steps have been recorded so far.
          *
-         *     The usage rollup is the run row's own, written by
-         *     `record_run_status` in the terminal transition — server truth beats summing
-         *     steps on the client, which would drift the moment steps are paginated. It
-         *     reads zero until the run ends, which is why the header falls back to the
-         *     step sum while a run is still going.
+         *     The usage rollup is the run row's own (`record_run_status`, terminal
+         *     transition): server truth, where a client-side sum drifts once steps page.
+         *     It reads zero until the run ends; the header falls back to the step sum.
          */
         StudioRunOut: {
             /** Completed At */
@@ -10496,6 +10620,11 @@ export interface components {
             flow_name: string;
             /** Flow Version */
             flow_version: number;
+            /**
+             * Generated Flow
+             * @default false
+             */
+            generated_flow: boolean;
             /** Id */
             id: string;
             /** Metadata */
@@ -10746,6 +10875,11 @@ export interface components {
             flow_name: string;
             /** Flow Version */
             flow_version: number;
+            /**
+             * Generated Flow
+             * @default false
+             */
+            generated_flow: boolean;
             /** Id */
             id: string;
             /** Metadata */
@@ -11072,6 +11206,67 @@ export interface components {
         TemplatePageOut: {
             /** Items */
             items: components["schemas"]["TemplateEntryOut"][];
+        };
+        /** TemplateUpdateIn */
+        TemplateUpdateIn: {
+            /**
+             * Acknowledged Grants
+             * @default false
+             */
+            acknowledged_grants: boolean;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "take" | "keep" | "copy";
+            /** Version */
+            version: string;
+        };
+        /**
+         * TemplateUpdateOut
+         * @description Whether a flow is a managed template copy, and what an update holds.
+         */
+        TemplateUpdateOut: {
+            /**
+             * Auto Update
+             * @default false
+             */
+            auto_update: boolean;
+            /** Available Version */
+            available_version?: string | null;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+            /** Flow Id */
+            flow_id: string;
+            /** Install Id */
+            install_id?: string | null;
+            /** Installed Version */
+            installed_version?: string | null;
+            /** Managed */
+            managed: boolean;
+            /** Package */
+            package?: string | null;
+            /** Status */
+            status: string;
+            theirs?: components["schemas"]["StepChanges"] | null;
+            yours?: components["schemas"]["StepChanges"] | null;
+        };
+        /** TemplateUpdatePage */
+        TemplateUpdatePage: {
+            /** Items */
+            items: components["schemas"]["TemplateUpdateOut"][];
+        };
+        /** TemplateUpdateResult */
+        TemplateUpdateResult: {
+            /** Action */
+            action: string;
+            /** Flow Id */
+            flow_id: string;
+            /** Install Id */
+            install_id?: string | null;
         };
         /**
          * TestDataSource

@@ -149,6 +149,8 @@ x-app-env: &app-env
   TAMTREE_ALLOW_WORKSPACE_CREATE: ${TAMTREE_ALLOW_WORKSPACE_CREATE:-true}
   # After the first account, sign-up needs an invite unless this is true.
   TAMTREE_ALLOW_OPEN_SIGNUP: ${TAMTREE_ALLOW_OPEN_SIGNUP:-false}
+  # Gallery templates a new workspace starts with; set it empty for none.
+  TAMTREE_STARTER_WORKFLOWS: ${TAMTREE_STARTER_WORKFLOWS-data-stamper,lead-qualifier,content-outline-crew}
   TAMTREE_INSTANCE_OPERATORS: ${TAMTREE_INSTANCE_OPERATORS:-}
   # Sign in with an identity provider (see .env.example). Empty: the provider is off,
   # or the setting keeps its default.

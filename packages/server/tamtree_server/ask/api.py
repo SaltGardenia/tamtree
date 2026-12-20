@@ -52,6 +52,7 @@ from tamtree_server.ask.crew import (
     mentioned,
     with_context,
 )
+from tamtree_server.ask.readiness import AskReadiness, ask_readiness
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, resolve_ref
 from tamtree_server.db.sql_like import like_contains
@@ -156,6 +157,16 @@ class AssistantMessageAccepted(BaseModel):
     message_id: str | None = None
     disposition: str | None = None
     session: AssistantSessionOut
+
+
+class AssistantResetIn(BaseModel):
+    #: Also delete every topic. Off: topics stay, and carry on with the reset Ask.
+    clear_topics: bool = False
+
+
+class AssistantResetOut(BaseModel):
+    assistant: AssistantOut
+    topics_deleted: int
 
 
 class AssistantEvalRunIn(BaseModel):
@@ -389,6 +400,17 @@ async def get_assistant(ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep) -> As
     return _assistant_out(row, agents, flows)
 
 
+@assistant_router.get("/readiness")
+async def get_assistant_readiness(ctx: WorkspaceDep, deps: DepsDep) -> AskReadiness:
+    """Whether Ask can answer now, asked when it opens (`ask/readiness.py`):
+    the model it would use, the moderation judge, and the chat models that
+    would work instead."""
+    user_id = _user_id(ctx)
+    async with _tx(deps, ctx.workspace_id) as conn:
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        return await ask_readiness(conn, ctx.workspace_id, assistant)
+
+
 @assistant_router.patch("")
 async def patch_assistant(
     body: AssistantPatch, ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep
@@ -561,6 +583,81 @@ async def post_session_message(
         message_id=accepted.message_id,
         disposition=accepted.disposition,
         session=_session_out(session),
+    )
+
+
+@assistant_router.post("/reset")
+async def reset_assistant(
+    body: AssistantResetIn, ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep
+) -> AssistantResetOut:
+    """Start Ask over, in place of deleting it (the flow routes cannot reach
+    an Ask flow). Settings go back to the defaults, and every agent forgets
+    its earlier work with this person: their member threads sit under the
+    flow id (`member_thread_id`), so the worker-only thread erase takes them
+    by that prefix. `clear_topics` also deletes the topics, whose threads go in
+    the same erase; their runs stay in Runs. The flow itself is kept, so no
+    run loses the flow it ran on. Refused while a turn is live."""
+    user_id = _user_id(ctx)
+    if deps.temporal_system is None:
+        raise ApiError(500, "internal", "resetting Ask is unavailable")
+    async with _tx(deps, ctx.workspace_id) as conn:
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        live = (
+            await conn.execute(
+                text(
+                    "SELECT count(*) FROM assistant_sessions s"
+                    " JOIN conversations c ON c.id = s.conversation_id"
+                    " WHERE s.assistant_id = :a AND c.current_workflow_id IS NOT NULL"
+                ),
+                {"a": assistant.id},
+            )
+        ).scalar_one()
+        if live:
+            raise ApiError(409, "conflict", "Ask is still working in a topic. Stop it, then reset.")
+        await conn.execute(
+            text(
+                "UPDATE assistants SET instructions = '', model_profile = NULL,"
+                " model_tier = NULL, agent_ids = NULL, tool_ids = NULL, updated_at = now()"
+                " WHERE id = :id AND workspace_id = :ws"
+            ),
+            {"id": assistant.id, "ws": ctx.workspace_id},
+        )
+        deleted: list[str] = []
+        if body.clear_topics:
+            deleted = [
+                str(r.conversation_id)
+                for r in await conn.execute(
+                    text(
+                        "DELETE FROM conversations c USING assistant_sessions s"
+                        " WHERE s.conversation_id = c.id AND s.assistant_id = :a"
+                        " RETURNING c.id AS conversation_id"
+                    ),
+                    {"a": assistant.id},
+                )
+            ]
+        assistant = await _ensure_assistant(conn, ctx.workspace_id, user_id)
+        agents, flows = await _sync_definition(conn, assistant, authz)
+        # Started inside the transaction: if Temporal refuses, nothing changed.
+        await _erase_threads(deps, ctx.workspace_id, [str(assistant.flow_id), *deleted])
+    return AssistantResetOut(
+        assistant=_assistant_out(assistant, agents, flows), topics_deleted=len(deleted)
+    )
+
+
+async def _erase_threads(deps: V1Deps, workspace_id: str, prefixes: list[str]) -> None:
+    """The privacy erase's worker-only slice, started and not awaited: it
+    deletes each thread named `prefix` and every one under `prefix/`, and
+    Temporal retries it until it has."""
+    from tamtree_engine.models import PrivacyEraseInput
+    from tamtree_engine.runtime import TQ_HEAVY
+    from tamtree_engine.workflows import PrivacyEraseWorkflow
+
+    assert deps.temporal_system is not None
+    await deps.temporal_system.start_workflow(
+        PrivacyEraseWorkflow.run,
+        PrivacyEraseInput(workspace_id=workspace_id, conversation_ids=prefixes),
+        id=f"ask-reset-{prefixes[0]}-{uuid7()}",
+        task_queue=TQ_HEAVY,
     )
 
 

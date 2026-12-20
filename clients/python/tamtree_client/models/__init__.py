@@ -39,11 +39,15 @@ from .app_requirement_out import AppRequirementOut
 from .app_runtime_channel_in import AppRuntimeChannelIn
 from .app_runtime_out import AppRuntimeOut
 from .app_runtime_out_isolation import AppRuntimeOutIsolation
+from .applied_update import AppliedUpdate
+from .applied_update_publish_errors import AppliedUpdatePublishErrors
 from .apply_proposal import ApplyProposal
+from .apply_updates_out import ApplyUpdatesOut
 from .approval_out import ApprovalOut
 from .approval_out_metadata_type_0 import ApprovalOutMetadataType0
 from .approval_out_pending_tool_type_0 import ApprovalOutPendingToolType0
 from .approval_page import ApprovalPage
+from .ask_readiness import AskReadiness
 from .asset_delete_impact_out import AssetDeleteImpactOut
 from .asset_facets_out import AssetFacetsOut
 from .asset_facets_out_sources import AssetFacetsOutSources
@@ -73,6 +77,8 @@ from .assistant_message_in_decision_type_0 import AssistantMessageInDecisionType
 from .assistant_message_in_edited_args_type_0 import AssistantMessageInEditedArgsType0
 from .assistant_out import AssistantOut
 from .assistant_patch import AssistantPatch
+from .assistant_reset_in import AssistantResetIn
+from .assistant_reset_out import AssistantResetOut
 from .assistant_session_out import AssistantSessionOut
 from .assistant_session_out_status import AssistantSessionOutStatus
 from .assistant_session_page import AssistantSessionPage
@@ -82,6 +88,7 @@ from .attachment_ref import AttachmentRef
 from .audit_entry_out import AuditEntryOut
 from .audit_entry_out_metadata import AuditEntryOutMetadata
 from .audit_page import AuditPage
+from .auto_update_in import AutoUpdateIn
 from .avatar_out import AvatarOut
 from .avatar_out_kind import AvatarOutKind
 from .aws_setup import AwsSetup
@@ -115,6 +122,8 @@ from .catalog_stats_out import CatalogStatsOut
 from .change_proposal_create import ChangeProposalCreate
 from .change_proposal_out import ChangeProposalOut
 from .change_proposal_page import ChangeProposalPage
+from .chat_readiness import ChatReadiness
+from .chat_readiness_status import ChatReadinessStatus
 from .check_in import CheckIn
 from .check_item import CheckItem
 from .check_out import CheckOut
@@ -392,6 +401,7 @@ from .item import Item
 from .item_binary_type_0 import ItemBinaryType0
 from .item_json import ItemJson
 from .judge_profile_out import JudgeProfileOut
+from .judge_profile_status_out import JudgeProfileStatusOut
 from .kb_create import KbCreate
 from .kb_create_backing_type_0 import KbCreateBackingType0
 from .kb_create_draft import KbCreateDraft
@@ -468,6 +478,7 @@ from .mfa_required_out import MfaRequiredOut
 from .mfa_status_out import MfaStatusOut
 from .mfa_verify_body import MfaVerifyBody
 from .missing_out import MissingOut
+from .model_choice import ModelChoice
 from .model_collection_create import ModelCollectionCreate
 from .model_collection_member_out import ModelCollectionMemberOut
 from .model_collection_members_in import ModelCollectionMembersIn
@@ -492,6 +503,8 @@ from .model_profile_update_aws_credential_type_0 import ModelProfileUpdateAwsCre
 from .model_profile_update_params_type_0 import ModelProfileUpdateParamsType0
 from .model_ref_out import ModelRefOut
 from .model_slot_out import ModelSlotOut
+from .moderation_readiness import ModerationReadiness
+from .moderation_readiness_status import ModerationReadinessStatus
 from .node_instance import NodeInstance
 from .node_instance_credentials import NodeInstanceCredentials
 from .node_instance_params import NodeInstanceParams
@@ -730,12 +743,15 @@ from .skill_version_detail_out import SkillVersionDetailOut
 from .skill_version_out import SkillVersionOut
 from .skill_version_page import SkillVersionPage
 from .skill_write_in import SkillWriteIn
+from .skipped_update import SkippedUpdate
+from .skipped_update_reason import SkippedUpdateReason
 from .slot_need_out import SlotNeedOut
 from .source_out import SourceOut
 from .stage_ref import StageRef
 from .stage_ref_params import StageRefParams
 from .stage_trace_out import StageTraceOut
 from .stage_trace_out_detail import StageTraceOutDetail
+from .step_changes import StepChanges
 from .step_contract_out import StepContractOut
 from .step_contract_out_json_schema import StepContractOutJsonSchema
 from .step_contract_out_provenance_type_0 import StepContractOutProvenanceType0
@@ -829,6 +845,11 @@ from .template_install_out import TemplateInstallOut
 from .template_install_out_bound import TemplateInstallOutBound
 from .template_install_out_flows import TemplateInstallOutFlows
 from .template_page_out import TemplatePageOut
+from .template_update_in import TemplateUpdateIn
+from .template_update_in_action import TemplateUpdateInAction
+from .template_update_out import TemplateUpdateOut
+from .template_update_page import TemplateUpdatePage
+from .template_update_result import TemplateUpdateResult
 from .test_connection_result import TestConnectionResult
 from .test_data_source import TestDataSource
 from .test_data_source_kind import TestDataSourceKind
@@ -947,7 +968,10 @@ __all__ = (
     "ApiKeyScopeHeldOutHeld",
     "ApiKeySelfOut",
     "AppIn",
+    "AppliedUpdate",
+    "AppliedUpdatePublishErrors",
     "ApplyProposal",
+    "ApplyUpdatesOut",
     "AppOut",
     "AppRequirementOut",
     "ApprovalOut",
@@ -957,6 +981,7 @@ __all__ = (
     "AppRuntimeChannelIn",
     "AppRuntimeOut",
     "AppRuntimeOutIsolation",
+    "AskReadiness",
     "AssetDeleteImpactOut",
     "AssetFacetsOut",
     "AssetFacetsOutSources",
@@ -986,6 +1011,8 @@ __all__ = (
     "AssistantMessageInEditedArgsType0",
     "AssistantOut",
     "AssistantPatch",
+    "AssistantResetIn",
+    "AssistantResetOut",
     "AssistantSessionOut",
     "AssistantSessionOutStatus",
     "AssistantSessionPage",
@@ -995,6 +1022,7 @@ __all__ = (
     "AuditEntryOut",
     "AuditEntryOutMetadata",
     "AuditPage",
+    "AutoUpdateIn",
     "AvatarOut",
     "AvatarOutKind",
     "AwsSetup",
@@ -1028,6 +1056,8 @@ __all__ = (
     "ChangeProposalCreate",
     "ChangeProposalOut",
     "ChangeProposalPage",
+    "ChatReadiness",
+    "ChatReadinessStatus",
     "CheckIn",
     "CheckItem",
     "ChecklistItemOut",
@@ -1305,6 +1335,7 @@ __all__ = (
     "ItemBinaryType0",
     "ItemJson",
     "JudgeProfileOut",
+    "JudgeProfileStatusOut",
     "KbCreate",
     "KbCreateBackingType0",
     "KbCreateDraft",
@@ -1381,6 +1412,7 @@ __all__ = (
     "MfaStatusOut",
     "MfaVerifyBody",
     "MissingOut",
+    "ModelChoice",
     "ModelCollectionCreate",
     "ModelCollectionMemberOut",
     "ModelCollectionMembersIn",
@@ -1405,6 +1437,8 @@ __all__ = (
     "ModelProfileUpdateParamsType0",
     "ModelRefOut",
     "ModelSlotOut",
+    "ModerationReadiness",
+    "ModerationReadinessStatus",
     "NodeInstance",
     "NodeInstanceCredentials",
     "NodeInstanceParams",
@@ -1641,12 +1675,15 @@ __all__ = (
     "SkillVersionOut",
     "SkillVersionPage",
     "SkillWriteIn",
+    "SkippedUpdate",
+    "SkippedUpdateReason",
     "SlotNeedOut",
     "SourceOut",
     "StageRef",
     "StageRefParams",
     "StageTraceOut",
     "StageTraceOutDetail",
+    "StepChanges",
     "StepContractOut",
     "StepContractOutJsonSchema",
     "StepContractOutProvenanceType0",
@@ -1738,6 +1775,11 @@ __all__ = (
     "TemplateInstallOutBound",
     "TemplateInstallOutFlows",
     "TemplatePageOut",
+    "TemplateUpdateIn",
+    "TemplateUpdateInAction",
+    "TemplateUpdateOut",
+    "TemplateUpdatePage",
+    "TemplateUpdateResult",
     "TestConnectionResult",
     "TestDataSource",
     "TestDataSourceKind",

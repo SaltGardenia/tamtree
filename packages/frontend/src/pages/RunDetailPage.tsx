@@ -1314,13 +1314,15 @@ export function RunDetailPage() {
                 Open conversation
               </Link>
             )}
-            <Link
-              to={`/flows/${run.flow_id}/edit?run=${run.id}`}
-              className={buttonClass({ variant: 'secondary' })}
-            >
-              <GitBranch className="h-4 w-4" aria-hidden />
-              Open workflow
-            </Link>
+            {!run.generated_flow && (
+              <Link
+                to={`/flows/${run.flow_id}/edit?run=${run.id}`}
+                className={buttonClass({ variant: 'secondary' })}
+              >
+                <GitBranch className="h-4 w-4" aria-hidden />
+                Open workflow
+              </Link>
+            )}
             {/* ** — the overflow goes before the primary, not after it.**
                 The prototype draws `⋯` last, hard against the edge;
                 `PageHeaderProps.actions` states the order the whole product
@@ -1641,12 +1643,9 @@ export function RunDetailPage() {
         /* The tile, from the same `/api/node-types` the names come from —
            one fetch, both halves of what a type knows. */
         manifestOf={(nodeType) => manifests.get(nodeType)}
-        /* The one navigating action. `?node=` is how a failed run's banner
-           already says "the problem is here", and `?run=` keeps the
-           editor pinned to *this* run rather than the flow's latest. */
-        onReveal={(nodeId) =>
-          void navigate(`/flows/${run.flow_id}/edit?run=${run.id}&node=${nodeId}`)
-        }
+        /* The one navigating action: `?node=` says "the problem is here", `?run=`
+           pins the editor to this run. Ask's runs have no editor. */
+        onReveal={run.generated_flow ? undefined : (nodeId) => void navigate(`/flows/${run.flow_id}/edit?run=${run.id}&node=${nodeId}`)}
         /* The per-step trace is now a **view** of the shared pane
            (`What the agent did`), not a block under it, which is what put it
            in the editor's drawer too. It shows on the rows that have internals

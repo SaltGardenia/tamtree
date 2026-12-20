@@ -270,6 +270,7 @@ export const RUN_STEP_PASS_SEP = ':';
 /** A run as the executions list sees it (server `StudioRunOut`). */
 export interface StudioRun extends RunOut {
   flow_name: string;
+  generated_flow?: boolean; // a run of Ask's generated flow: no editor to link to
   trigger_type: string;
   step_count: number;
   /** Rolled up onto the run row when it ends — zero until then. */
@@ -277,10 +278,9 @@ export interface StudioRun extends RunOut {
   tokens_out: number;
   total_cost_usd: number;
   /**
-   * Why `total_cost_usd` is what it is. A zero with `pinned_steps` replayed
-   * work paid for elsewhere; a zero with no `metered_steps` ran nothing that
-   * reports usage; `unpriced_steps` made calls nobody could price, so the total
-   * is a floor. Optional: absent on a server that predates them.
+   * Why `total_cost_usd` is what it is: `pinned_steps` replayed work paid for
+   * elsewhere; no `metered_steps` ran nothing metered; `unpriced_steps` made
+   * calls nobody could price (the total is a floor). Absent on older servers.
    */
   pinned_steps?: number;
   metered_steps?: number;

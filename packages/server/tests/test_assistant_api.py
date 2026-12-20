@@ -10,6 +10,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
+from typing import Any
 
 import httpx
 import pytest
@@ -291,3 +292,229 @@ async def test_a_member_talks_to_their_assistant_in_topics(
             "/api/assistant/sessions/not-a-uuid", json={"title": "x"}, headers=CSRF
         )
         assert bad.status_code == 404
+
+
+async def test_reset_ask_starts_over_and_erases_member_memory(
+    temporal_env: WorkflowEnvironment,
+    registry: PluginRegistry,
+    engine_role_engine: AsyncEngine,
+    app_engine: AsyncEngine,
+    admin_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reset replaces delete: defaults back, every member's thread under the
+    flow erased, topics kept unless asked, the flow and its runs untouched."""
+    import dataclasses
+
+    from tamtree_server.ask import api as ask_api
+
+    app, worker_ctx = _stack(
+        temporal_env,
+        registry,
+        engine_role_engine,
+        str(uuid.uuid4()),
+        AnswerImmediatelyRunner(),
+        auth=AuthDeps(db=app_engine, jwt_secret="assistant-reset-secret-0123456789abcdef"),
+    )
+    # The API as production runs it: `tamtree_app` (the worker keeps its role).
+    app.state.v1 = dataclasses.replace(
+        app.state.v1, db=app_engine, temporal_system=temporal_env.client
+    )
+    started: list[str] = []
+    real_erase = ask_api._erase_threads
+
+    async def recording_erase(deps: Any, workspace_id: str, prefixes: list[str]) -> None:
+        started.append(prefixes[0])
+        await real_erase(deps, workspace_id, prefixes)
+
+    monkeypatch.setattr(ask_api, "_erase_threads", recording_erase)
+    async with (
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as api,
+        create_worker(temporal_env.client, worker_ctx, TQ_CREW),
+    ):
+        register = await api.post(
+            "/api/auth/register",
+            json={
+                "name": "Reset Tester",
+                "email": f"reset-{uuid.uuid4().hex[:10]}@example.com",
+                "password": "correct horse ok",
+            },
+            headers=CSRF,
+        )
+        assert register.status_code == 201, register.text
+        patched = await api.patch(
+            "/api/assistant", json={"instructions": "Be terse.", "agent_ids": []}, headers=CSRF
+        )
+        flow_id = patched.json()["flow_id"]
+        session = (await api.post("/api/assistant/sessions", headers=CSRF)).json()
+        sent = await api.post(
+            f"/api/assistant/sessions/{session['id']}/message",
+            json={"content": "hello"},
+            headers=CSRF,
+        )
+        run_id = sent.json()["run_id"]
+        await temporal_env.client.get_workflow_handle(
+            f"conv-{session['conversation_id']}-{run_id}"
+        ).result()
+
+        # A live turn holds the reset off.
+        async with admin_engine.begin() as conn:
+            await conn.execute(
+                text("UPDATE conversations SET current_workflow_id = 'busy' WHERE id = :id"),
+                {"id": session["conversation_id"]},
+            )
+        busy = await api.post("/api/assistant/reset", json={}, headers=CSRF)
+        assert busy.status_code == 409, busy.text
+        async with admin_engine.begin() as conn:
+            await conn.execute(
+                text("UPDATE conversations SET current_workflow_id = NULL WHERE id = :id"),
+                {"id": session["conversation_id"]},
+            )
+
+        # Settings back to the defaults; topics kept; members' threads erased.
+        reset = await api.post("/api/assistant/reset", json={}, headers=CSRF)
+        assert reset.status_code == 200, reset.text
+        body = reset.json()
+        assert body["topics_deleted"] == 0
+        assert body["assistant"]["instructions"] == ""
+        assert body["assistant"]["agent_ids"] is None
+        assert body["assistant"]["flow_id"] == flow_id  # same flow: runs keep theirs
+        assert started == [flow_id]
+        topics = (await api.get("/api/assistant/sessions")).json()["items"]
+        assert [t["id"] for t in topics] == [session["id"]]
+
+        # With topics: they and their conversations go, the runs stay.
+        cleared = await api.post("/api/assistant/reset", json={"clear_topics": True}, headers=CSRF)
+        assert cleared.status_code == 200, cleared.text
+        assert cleared.json()["topics_deleted"] == 1
+        assert (await api.get("/api/assistant/sessions")).json()["items"] == []
+        assert started == [flow_id, flow_id]
+        async with admin_engine.begin() as conn:
+            gone = (
+                await conn.execute(
+                    text("SELECT count(*) FROM conversations WHERE id = :id"),
+                    {"id": session["conversation_id"]},
+                )
+            ).scalar_one()
+            run = (
+                await conn.execute(
+                    text("SELECT flow_id, conversation_id FROM runs WHERE id = :id"),
+                    {"id": run_id},
+                )
+            ).one()
+        assert gone == 0
+        assert str(run.flow_id) == flow_id and run.conversation_id is None
+
+
+async def test_readiness_says_why_ask_cannot_answer_and_what_would_work(
+    temporal_env: WorkflowEnvironment,
+    registry: PluginRegistry,
+    engine_role_engine: AsyncEngine,
+    app_engine: AsyncEngine,
+    admin_engine: AsyncEngine,
+) -> None:
+    """Asked when Ask opens: no model, a Bedrock model with no key, a model the
+    provider refused on the last turn, a broken moderation judge; and the chat
+    models that would work, one of which Ask can pin for itself."""
+    app, _ = _stack(
+        temporal_env,
+        registry,
+        engine_role_engine,
+        str(uuid.uuid4()),
+        AnswerImmediatelyRunner(),
+        auth=AuthDeps(db=app_engine, jwt_secret="assistant-ready-secret-0123456789abcdef"),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as api:
+        register = await api.post(
+            "/api/auth/register",
+            json={
+                "name": "Ready Tester",
+                "email": f"ready-{uuid.uuid4().hex[:10]}@example.com",
+                "password": "correct horse ok",
+            },
+            headers=CSRF,
+        )
+        assert register.status_code == 201, register.text
+        ws = str(register.json()["workspace_id"])
+
+        async def sql(statement: str, **params: Any) -> None:
+            async with admin_engine.begin() as conn:
+                await conn.execute(text(statement), {"ws": ws, **params})
+
+        async def ready() -> dict[str, Any]:
+            response = await api.get("/api/assistant/readiness")
+            assert response.status_code == 200, response.text
+            body: dict[str, Any] = response.json()
+            return body
+
+        await sql("DELETE FROM model_profiles WHERE workspace_id = :ws")
+        first = await ready()
+        assert first["ready"] is False and first["chat"]["status"] == "no_model"
+        assert first["moderation"]["status"] == "off"
+
+        # The production case: the default is Bedrock with no key of its own.
+        await sql(
+            "INSERT INTO model_profiles (workspace_id, name, provider, model, is_default)"
+            " VALUES (:ws, 'Bedrock_Haiku', 'bedrock', 'anthropic.claude-haiku', true)"
+        )
+        cred = str(uuid.uuid4())
+        await sql(
+            "INSERT INTO credentials (id, workspace_id, name, type, data_enc)"
+            " VALUES (:id, :ws, 'router key', 'api_key', '\\x00')",
+            id=cred,
+        )
+        await sql(
+            "INSERT INTO model_profiles (workspace_id, name, provider, model, credential_id)"
+            " VALUES (:ws, 'Router', 'openrouter', 'some/model', :cred)",
+            cred=cred,
+        )
+        await sql(
+            "UPDATE workspaces SET settings = settings ||"
+            ' \'{"guardrail_model_profile": "Bedrock_Haiku"}\'::jsonb WHERE id = :ws'
+        )
+        broken = await ready()
+        assert broken["chat"]["status"] == "missing_credential"
+        assert broken["chat"]["profile"] == "Bedrock_Haiku"
+        assert [c["name"] for c in broken["choices"]] == ["Router"]
+        assert broken["moderation"]["status"] == "missing_credential"
+        assert "skipped" in broken["moderation"]["message"]
+
+        # One click: Ask pins the working model for itself.
+        picked = await api.patch("/api/assistant", json={"model_profile": "Router"}, headers=CSRF)
+        assert picked.status_code == 200, picked.text
+        fine = await ready()
+        assert fine["ready"] is True and fine["chat"] == {
+            "status": "ok",
+            "profile": "Router",
+            "message": None,
+        }
+        assert fine["choices"] == []
+
+        # A refusal only a call can see: the last turn failed on the model.
+        flow_id = picked.json()["flow_id"]
+        await sql(
+            "INSERT INTO runs (id, workspace_id, flow_id, flow_version, status, trigger_type,"
+            " error) VALUES (:id, :ws, :flow, 0, 'failed', 'chat', CAST(:error AS jsonb))",
+            id=str(uuid.uuid4()),
+            flow=flow_id,
+            error=json.dumps(
+                {"code": "workflow.model_request_rejected", "message": "Bedrock said no"}
+            ),
+        )
+        failing = await ready()
+        assert failing["chat"]["status"] == "failing"
+        assert failing["chat"]["message"] == "Bedrock said no"
+        # Editing the profile clears it: the failure is older than the fix.
+        await sql(
+            "UPDATE model_profiles SET updated_at = now() + interval '1 second'"
+            " WHERE workspace_id = :ws AND name = 'Router'"
+        )
+        assert (await ready())["ready"] is True
+
+        # Pinned to a profile that was deleted.
+        await sql("DELETE FROM model_profiles WHERE workspace_id = :ws AND name = 'Router'")
+        gone = await ready()
+        assert gone["chat"]["status"] == "missing_profile"
+        assert gone["chat"]["profile"] == "Router"

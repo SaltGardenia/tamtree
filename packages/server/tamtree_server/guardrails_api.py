@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.guardrails import detector_tier
 
+from tamtree_server.ask.readiness import moderation_readiness
 from tamtree_server.audit import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
@@ -125,6 +126,16 @@ class GuardrailRuleUpsert(BaseModel):
 
 class JudgeProfileOut(BaseModel):
     profile_name: str | None
+
+
+class JudgeProfileStatusOut(JudgeProfileOut):
+    """The judge setting, and whether it can run. A judge that is set but
+    cannot run (its profile deleted, or no key) is skipped on every check
+    that needs it, so the Trust page warns instead of staying quiet."""
+
+    #: `ok` | `off` | `missing_profile` | `missing_credential`.
+    status: str = "off"
+    message: str | None = None
 
 
 class GuardrailEventOut(BaseModel):
@@ -368,24 +379,22 @@ async def list_guardrails(request: Request, ctx: WorkspaceDep, deps: DepsDep) ->
 # Declared before the parameterized /{detector} routes so "judge-profile"
 # never matches the path parameter.
 @guardrails_router.get("/judge-profile")
-async def get_judge_profile(ctx: WorkspaceDep, deps: DepsDep) -> JudgeProfileOut:
+async def get_judge_profile(ctx: WorkspaceDep, deps: DepsDep) -> JudgeProfileStatusOut:
     async with _tx(deps, ctx.workspace_id) as conn:
-        row = (
-            await conn.execute(
-                text(
-                    "SELECT settings->>:key AS profile_name FROM workspaces"
-                    " WHERE id = NULLIF(current_setting('app.workspace_id', true), '')::uuid"
-                ),
-                {"key": _JUDGE_SETTING},
-            )
-        ).first()
-    return JudgeProfileOut(profile_name=row.profile_name if row is not None else None)
+        return await _judge_status(conn, ctx.workspace_id)
+
+
+async def _judge_status(conn: AsyncConnection, workspace_id: str) -> JudgeProfileStatusOut:
+    judge = await moderation_readiness(conn, workspace_id)
+    return JudgeProfileStatusOut(
+        profile_name=judge.profile, status=judge.status, message=judge.message
+    )
 
 
 @guardrails_router.put("/judge-profile")
 async def put_judge_profile(
     body: JudgeProfileOut, ctx: WorkspaceDep, deps: DepsDep
-) -> JudgeProfileOut:
+) -> JudgeProfileStatusOut:
     """Set (or clear, with null) the workspace's guardrail judge profile."""
     async with _tx(deps, ctx.workspace_id) as conn:
         if body.profile_name:
@@ -417,7 +426,7 @@ async def put_judge_profile(
                 ),
                 {"key": _JUDGE_SETTING},
             )
-    return JudgeProfileOut(profile_name=body.profile_name or None)
+        return await _judge_status(conn, ctx.workspace_id)
 
 
 # Declared before the `/{detector}` route for the same path-precedence reason

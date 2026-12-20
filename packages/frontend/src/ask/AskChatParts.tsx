@@ -34,6 +34,7 @@ export function AskChatHeader({
   topicsSignal,
   onPick,
   onNew,
+  onReset,
   onClose,
 }: {
   session: AssistantSession | null;
@@ -41,6 +42,7 @@ export function AskChatHeader({
   topicsSignal: number;
   onPick: (topic: AssistantSession) => void;
   onNew: () => void;
+  onReset?: () => void;
   onClose?: () => void;
 }) {
   return (
@@ -51,6 +53,7 @@ export function AskChatHeader({
         disabled={pending}
         onPick={onPick}
         openSignal={topicsSignal}
+        onReset={onReset}
       />
       <button
         type="button"

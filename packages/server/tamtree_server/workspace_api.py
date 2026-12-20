@@ -48,6 +48,7 @@ from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.mfa import clear_second_factor
 from tamtree_server.profile import AvatarOut, avatar_out
 from tamtree_server.settings import Settings
+from tamtree_server.templates.starters import seed_starter_workflows
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 
 __all__ = ["workspace_router"]
@@ -388,6 +389,7 @@ async def create_workspace(
                 {"id": user_id},
             )
         ).one()
+    await seed_starter_workflows(request, workspace_id, user_id)  # once committed
     token = _mint_session(
         auth_deps, user_id=user_id, ws=workspace_id, role="owner", tv=int(user.token_version)
     )

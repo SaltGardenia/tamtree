@@ -55,6 +55,15 @@ ADDED_AFTER_BASELINE: dict[str, list[str]] = {
     # Ask: talking to your own assistant starts runs, like a Try-it chat.
     "GET /api/assistant": ["editor", "admin", "owner"],
     "PATCH /api/assistant": ["editor", "admin", "owner"],
+    "POST /api/assistant/reset": ["editor", "admin", "owner"],
+    "GET /api/assistant/readiness": ["editor", "admin", "owner"],
+    # Managed templates: reads are what any member sees; take, copy and apply
+    # re-import as an import does; auto-update decides what gets published.
+    "GET /api/flows/{flow_id}/template-update": list(FIXED_ROLES),
+    "GET /api/templates/updates": list(FIXED_ROLES),
+    "POST /api/flows/{flow_id}/template-update": ["editor", "admin", "owner"],
+    "POST /api/templates/updates/apply": ["editor", "admin", "owner"],
+    "PUT /api/templates/installs/{install_id}/auto-update": ["editor", "admin", "owner"],
     "GET /api/assistant/sessions": ["editor", "admin", "owner"],
     "POST /api/assistant/sessions": ["editor", "admin", "owner"],
     "PATCH /api/assistant/sessions/{session_id}": ["editor", "admin", "owner"],

@@ -283,7 +283,9 @@ export function RunDetailsFold({
           {/* `?history=` is the same kind of link as `?node=`: a URL that opens
               the editor on the thing being talked about, and survives being
               sent to whoever owns the workflow. */}
-          <RailLink to={`/flows/${run.flow_id}/edit?history=1`}>See version history →</RailLink>
+          {!run.generated_flow && (
+            <RailLink to={`/flows/${run.flow_id}/edit?history=1`}>See version history →</RailLink>
+          )}
         </Widget>
 
         <Widget icon={Clock} label="What started it">
@@ -296,9 +298,11 @@ export function RunDetailsFold({
         </Widget>
 
         <Widget icon={Link2} label="Related">
-          <RailLink to={`/flows/${run.flow_id}/edit?run=${run.id}`}>
-            The “{run.flow_name}” workflow →
-          </RailLink>
+          {!run.generated_flow && (
+            <RailLink to={`/flows/${run.flow_id}/edit?run=${run.id}`}>
+              The “{run.flow_name}” workflow →
+            </RailLink>
+          )}
           {traceLinks.length > 0 ? (
             traceLinks.map((link) => (
               /* The URL is built from an operator's connector preset — scheme-checked

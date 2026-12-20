@@ -19,8 +19,8 @@ section as the GitHub Release notes (see `RELEASING.md`).
   published agents by name; each agent remembers its own earlier work with
   you. Published flow tools you may run are available to it too. Ask knows
   which page you are on, so "why did this run fail?" needs no pasting. Its
-  turns are ordinary runs: they show in **Runs**, count against your budgets,
-  and ask for approval like any crew. The suggestion chips under the Trust
+  turns are ordinary runs: they show in **Runs** (to you and to admins only),
+  count against your budgets, and ask for approval like any crew. The suggestion chips under the Trust
   page's summary open Ask with their question typed in.
 - **Ask is clearer when things go wrong, and you can stop it.** Each message
   now shows once instead of twice. An empty topic offers a few starter
@@ -55,6 +55,51 @@ section as the GitHub Release notes (see `RELEASING.md`).
   run's page, "Why did it fail?" now gets a real answer, and a flow's page
   suggests questions about its recent runs. After a longer answer, Ask suggests
   two or three things you might ask next, as buttons that send in your words.
+- **Your Ask is yours alone.** Each person's Ask runs on a workflow Tamtree
+  builds for them and rebuilds before every message, so fixes reach everyone
+  with each release. That workflow is now out of reach of everything else: the
+  workflow pages and the API (`/v1/flows/{id}` and everything under it, MCP's
+  flow tools, replays, widgets, exports and new conversations) answer
+  `404 not found` for it, so nobody can open, edit, publish, run or delete
+  someone's Ask, and no API key can run it as a trusted caller. Ask's topics
+  open only for the person they belong to. Ask's runs show in **Runs**, named
+  "Ask" and without a link to an editor, only to the person they belong to and
+  to whoever may read the audit log (admins and owners by default). Everyone
+  else gets `404` for them, and the run lists, search and `/v1/runs` leave them
+  out. An API key sees them only with the `admin` scope, minted by an admin.
+  To start over, use **Reset Ask…** at the foot of the topic menu, or type
+  `/reset`: Ask's settings go back to the defaults and your agents forget
+  their earlier work with you. Tick **Also delete my topics** to remove them
+  too; their runs stay in **Runs** (`POST /api/assistant/reset`).
+- **Ask checks its model before you type.** When the model Ask would use is
+  missing, has no key (a Bedrock model needs its own AWS key or role), or
+  refused Ask's last message, a **Pick a model** card takes the place of the
+  typing box, offering the chat models that have a key: one click sets Ask's
+  own model, without changing the workspace default. A refusal such as
+  Bedrock rejecting a model now shows Ask's error card with a link to
+  **Models**, instead of a plain error. When the moderation model cannot run,
+  Ask says so above the typing box (`GET /api/assistant/readiness`).
+- **Gallery templates you installed now get updates.** When a new Tamtree
+  release ships a newer version of a gallery template you installed, the
+  workflow shows **Update available** next to its template name, with what the
+  update changes and what you changed. **Take update** writes the new version
+  as a draft (your current draft stays in draft history), **Keep mine** hides
+  that version, and **Install as copy** installs it alongside. The published
+  version keeps running until you publish. **Templates → Installed** lists
+  waiting updates: **Update all unedited** takes every update you never
+  changed, and **Publish updates automatically** also publishes them through
+  your usual publish checks (gates and approvals). An update that can reach new
+  endpoints or keys always asks first. Only templates installed from this
+  release on are tracked; reinstall an older one to get updates for it.
+- **New workspaces start with three example workflows.** Signing up, or
+  creating a workspace, installs the *Data stamper*, *Lead qualifier* and
+  *Content outline crew* gallery templates, so there is something to open and
+  run straight away. None needs a credential, and each is an ordinary install
+  you can edit or delete that gets gallery updates. Joining a workspace by
+  invite installs nothing. Choose different templates, or none, with
+  `TAMTREE_STARTER_WORKFLOWS` (comma-separated gallery names, empty for none;
+  `config.starterWorkflows` in the Helm chart). Existing workspaces are not
+  changed.
 - **`make eval-ask`** runs the Ask behaviour eval suite three times against your
   own Ask and prints each case's pass rate. It makes real model calls, so it
   needs a working model key, plus `make dev` and `make worker`.
@@ -105,6 +150,16 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Fixed
 
+- **The Trust page warns when your AI reviewer can't run.** A judge model
+  that was deleted, or that has no key, used to skip the deeper checks without
+  a word. The banner at the top of **Trust** now says the checks are skipped
+  and why, and offers a working model in one click.
+  `GET /api/guardrails/judge-profile` adds `status` and `message`.
+- **The PII guardrail no longer redacts app paths as secrets.** A path such as
+  `/runs/<run id>` or a run's storage key was read as a high-entropy key and
+  replaced with `[REDACTED:secret]`, so every question asked in Ask from a run
+  or workflow page showed "redacted 1 span(s): secret" and lost which page you
+  were on. Keys that contain a `/` are still redacted.
 - **Cancelling a workflow run now always ends it `cancelled`.** A cancel that
   arrived while a step was running, or just as the run reached an approval
   step, could end the run `failed` instead. Worse, if that step's error

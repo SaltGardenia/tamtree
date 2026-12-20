@@ -6,7 +6,7 @@
  */
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Check, ChevronDown, Loader2, MessageSquare, Search } from 'lucide-react';
+import { Check, ChevronDown, Loader2, MessageSquare, RotateCcw, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
@@ -24,6 +24,8 @@ export interface AskTopicMenuProps {
   onPick: (topic: AssistantSession) => void;
   /** Bumped to open the menu from outside (`/topics`). */
   openSignal?: number;
+  /** Offers "Reset Ask…" at the foot of the menu. */
+  onReset?: () => void;
 }
 
 type Group = { label: string; items: AssistantSession[] };
@@ -49,7 +51,7 @@ function timeLabel(iso: string): string {
   return daysAgo(iso) <= 0 ? formatTime(iso) : formatDayMonth(iso);
 }
 
-export function AskTopicMenu({ current, disabled, onPick, openSignal }: AskTopicMenuProps) {
+export function AskTopicMenu({ current, disabled, onPick, openSignal, onReset }: AskTopicMenuProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -186,6 +188,20 @@ export function AskTopicMenu({ current, disabled, onPick, openSignal }: AskTopic
               </button>
             )}
           </div>
+          {onReset && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onReset();
+              }}
+              className="flex items-center gap-2.5 border-t border-line px-3 py-2.5 text-left text-sm text-ink-2 hover:bg-hover hover:text-ink"
+            >
+              <RotateCcw className="size-4 shrink-0 text-ink-3" aria-hidden />
+              Reset Ask…
+            </button>
+          )}
         </div>
       )}
     </div>

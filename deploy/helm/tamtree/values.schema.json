@@ -172,6 +172,9 @@
         "allowOpenSignup": {
           "type": "boolean"
         },
+        "starterWorkflows": {
+          "type": "string"
+        },
         "instanceOperators": {
           "type": "string"
         },

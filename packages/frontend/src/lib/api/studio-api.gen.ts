@@ -705,6 +705,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Assistant Readiness
+         * @description Whether Ask can answer now, asked when it opens (`ask/readiness.py`):
+         *     the model it would use, the moderation judge, and the chat models that
+         *     would work instead.
+         */
+        get: operations["get_assistant_readiness_api_assistant_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Assistant
+         * @description Start Ask over, in place of deleting it (the flow routes cannot reach
+         *     an Ask flow). Settings go back to the defaults, and every agent forgets
+         *     its earlier work with this person: their member threads sit under the
+         *     flow id (`member_thread_id`), so the worker-only thread erase takes them
+         *     by that prefix. `clear_topics` also deletes the topics, whose threads go in
+         *     the same erase; their runs stay in Runs. The flow itself is kept, so no
+         *     run loses the flow it ran on. Refused while a turn is live.
+         */
+        post: operations["reset_assistant_api_assistant_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant/sessions": {
         parameters: {
             query?: never;
@@ -3188,6 +3236,32 @@ export interface paths {
          *     data, and "I'm done with this" has to mean it is gone.
          */
         delete: operations["stop_webhook_capture_api_flows__flow_id__steps__node_id__webhook_capture_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flows/{flow_id}/template-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Template Update
+         * @description Whether this flow is a managed template copy, and whether a newer
+         *     version waits, with what it changes and what was changed here.
+         */
+        get: operations["get_template_update_api_flows__flow_id__template_update_get"];
+        put?: never;
+        /**
+         * Act On Template Update
+         * @description Take the update (a new draft on this flow), keep this copy (dismiss
+         *     that version), or install the update as a copy.
+         */
+        post: operations["act_on_template_update_api_flows__flow_id__template_update_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5986,6 +6060,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates/installs/{install_id}/auto-update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Template Auto Update
+         * @description Whether "apply all" also publishes this install's updates.
+         */
+        put: operations["set_template_auto_update_api_templates_installs__install_id__auto_update_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/templates/origin/{kind}/{resource_id}": {
         parameters: {
             query?: never;
@@ -6055,6 +6149,49 @@ export interface paths {
          */
         put: operations["put_registry_config_api_templates_registry_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Template Updates
+         * @description Every managed flow with a newer version waiting (dismissed ones too,
+         *     so they can be found again).
+         */
+        get: operations["list_template_updates_api_templates_updates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/templates/updates/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Template Updates
+         * @description Take every waiting update whose install's flows are all unedited, and
+         *     publish them where the install has `auto_update`. An edited copy, or an
+         *     update that needs consent, is left for a person, and reported.
+         */
+        post: operations["apply_template_updates_api_templates_updates_apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7197,6 +7334,24 @@ export interface components {
             /** Updated At */
             updated_at?: string | null;
         };
+        /** AppliedUpdate */
+        AppliedUpdate: {
+            /** Flow Ids */
+            flow_ids: string[];
+            /** Package */
+            package: string;
+            /**
+             * Publish Errors
+             * @default {}
+             */
+            publish_errors: {
+                [key: string]: string;
+            };
+            /** Published */
+            published: string[];
+            /** Version */
+            version: string;
+        };
         /** ApplyProposal */
         ApplyProposal: {
             /**
@@ -7204,6 +7359,13 @@ export interface components {
              * @default false
              */
             force: boolean;
+        };
+        /** ApplyUpdatesOut */
+        ApplyUpdatesOut: {
+            /** Applied */
+            applied: components["schemas"]["AppliedUpdate"][];
+            /** Skipped */
+            skipped: components["schemas"]["SkippedUpdate"][];
         };
         /**
          * ApprovalOut
@@ -7254,6 +7416,15 @@ export interface components {
             items: components["schemas"]["ApprovalOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** AskReadiness */
+        AskReadiness: {
+            chat: components["schemas"]["ChatReadiness"];
+            /** Choices */
+            choices: components["schemas"]["ModelChoice"][];
+            moderation: components["schemas"]["ModerationReadiness"];
+            /** Ready */
+            ready: boolean;
         };
         /** AssetDeleteImpactOut */
         AssetDeleteImpactOut: {
@@ -7576,6 +7747,20 @@ export interface components {
             /** Tool Ids */
             tool_ids?: string[] | null;
         };
+        /** AssistantResetIn */
+        AssistantResetIn: {
+            /**
+             * Clear Topics
+             * @default false
+             */
+            clear_topics: boolean;
+        };
+        /** AssistantResetOut */
+        AssistantResetOut: {
+            assistant: components["schemas"]["AssistantOut"];
+            /** Topics Deleted */
+            topics_deleted: number;
+        };
         /** AssistantSessionOut */
         AssistantSessionOut: {
             /** Conversation Id */
@@ -7669,6 +7854,11 @@ export interface components {
             items: components["schemas"]["AuditEntryOut"][];
             /** Next Before */
             next_before: string | null;
+        };
+        /** AutoUpdateIn */
+        AutoUpdateIn: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** AvatarOut */
         AvatarOut: {
@@ -8117,6 +8307,18 @@ export interface components {
         ChangeProposalPage: {
             /** Items */
             items: components["schemas"]["ChangeProposalOut"][];
+        };
+        /** ChatReadiness */
+        ChatReadiness: {
+            /** Message */
+            message?: string | null;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_model" | "missing_profile" | "missing_credential" | "failing";
         };
         /** CheckIn */
         CheckIn: {
@@ -11239,6 +11441,23 @@ export interface components {
             /** Profile Name */
             profile_name: string | null;
         };
+        /**
+         * JudgeProfileStatusOut
+         * @description The judge setting, and whether it can run. A judge that is set but
+         *     cannot run (its profile deleted, or no key) is skipped on every check
+         *     that needs it, so the Trust page warns instead of staying quiet.
+         */
+        JudgeProfileStatusOut: {
+            /** Message */
+            message?: string | null;
+            /** Profile Name */
+            profile_name: string | null;
+            /**
+             * Status
+             * @default off
+             */
+            status: string;
+        };
         /** KbCreate */
         KbCreate: {
             /** Backing */
@@ -12150,6 +12369,15 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** ModelChoice */
+        ModelChoice: {
+            /** Model */
+            model: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string;
+        };
         /**
          * ModelCollectionCreate
          * @description No `slug`: it is derived from `name` and then frozen.
@@ -12437,6 +12665,18 @@ export interface components {
             capability: string;
             /** Slot */
             slot: string;
+        };
+        /** ModerationReadiness */
+        ModerationReadiness: {
+            /** Message */
+            message?: string | null;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "off" | "missing_profile" | "missing_credential";
         };
         /** NodeInstance */
         NodeInstance: {
@@ -14797,6 +15037,20 @@ export interface components {
             /** Content Md */
             content_md: string;
         };
+        /** SkippedUpdate */
+        SkippedUpdate: {
+            /** Flow Ids */
+            flow_ids: string[];
+            /** Message */
+            message?: string | null;
+            /** Package */
+            package: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "edited" | "needs_consent" | "failed";
+        };
         /** SlotNeedOut */
         SlotNeedOut: {
             /** Setup Url */
@@ -14843,6 +15097,15 @@ export interface components {
             name: string;
             /** Output Count */
             output_count: number;
+        };
+        /** StepChanges */
+        StepChanges: {
+            /** Added */
+            added: string[];
+            /** Changed */
+            changed: string[];
+            /** Removed */
+            removed: string[];
         };
         /**
          * StepContractOut
@@ -15490,11 +15753,9 @@ export interface components {
          * @description A run as the executions list sees it: `RunOut` plus the flow's name,
          *     how the run started, and how many steps have been recorded so far.
          *
-         *     The usage rollup is the run row's own, written by
-         *     `record_run_status` in the terminal transition — server truth beats summing
-         *     steps on the client, which would drift the moment steps are paginated. It
-         *     reads zero until the run ends, which is why the header falls back to the
-         *     step sum while a run is still going.
+         *     The usage rollup is the run row's own (`record_run_status`, terminal
+         *     transition): server truth, where a client-side sum drifts once steps page.
+         *     It reads zero until the run ends; the header falls back to the step sum.
          */
         StudioRunOut: {
             /** Completed At */
@@ -15519,6 +15780,11 @@ export interface components {
             flow_name: string;
             /** Flow Version */
             flow_version: number;
+            /**
+             * Generated Flow
+             * @default false
+             */
+            generated_flow: boolean;
             /** Id */
             id: string;
             /** Metadata */
@@ -15769,6 +16035,11 @@ export interface components {
             flow_name: string;
             /** Flow Version */
             flow_version: number;
+            /**
+             * Generated Flow
+             * @default false
+             */
+            generated_flow: boolean;
             /** Id */
             id: string;
             /** Metadata */
@@ -16095,6 +16366,67 @@ export interface components {
         TemplatePageOut: {
             /** Items */
             items: components["schemas"]["TemplateEntryOut"][];
+        };
+        /** TemplateUpdateIn */
+        TemplateUpdateIn: {
+            /**
+             * Acknowledged Grants
+             * @default false
+             */
+            acknowledged_grants: boolean;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "take" | "keep" | "copy";
+            /** Version */
+            version: string;
+        };
+        /**
+         * TemplateUpdateOut
+         * @description Whether a flow is a managed template copy, and what an update holds.
+         */
+        TemplateUpdateOut: {
+            /**
+             * Auto Update
+             * @default false
+             */
+            auto_update: boolean;
+            /** Available Version */
+            available_version?: string | null;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+            /** Flow Id */
+            flow_id: string;
+            /** Install Id */
+            install_id?: string | null;
+            /** Installed Version */
+            installed_version?: string | null;
+            /** Managed */
+            managed: boolean;
+            /** Package */
+            package?: string | null;
+            /** Status */
+            status: string;
+            theirs?: components["schemas"]["StepChanges"] | null;
+            yours?: components["schemas"]["StepChanges"] | null;
+        };
+        /** TemplateUpdatePage */
+        TemplateUpdatePage: {
+            /** Items */
+            items: components["schemas"]["TemplateUpdateOut"][];
+        };
+        /** TemplateUpdateResult */
+        TemplateUpdateResult: {
+            /** Action */
+            action: string;
+            /** Flow Id */
+            flow_id: string;
+            /** Install Id */
+            install_id?: string | null;
         };
         /**
          * TestDataSource
@@ -18477,6 +18809,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvalRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assistant_readiness_api_assistant_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskReadiness"];
+                };
+            };
+        };
+    };
+    reset_assistant_api_assistant_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantResetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantResetOut"];
                 };
             };
             /** @description Validation Error */
@@ -22645,6 +23030,72 @@ export interface operations {
             };
         };
     };
+    get_template_update_api_flows__flow_id__template_update_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    act_on_template_update_api_flows__flow_id__template_update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdateResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_flow_case_api_flows__flow_id__test_cases_post: {
         parameters: {
             query?: never;
@@ -23418,7 +23869,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JudgeProfileOut"];
+                    "application/json": components["schemas"]["JudgeProfileStatusOut"];
                 };
             };
         };
@@ -23442,7 +23893,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JudgeProfileOut"];
+                    "application/json": components["schemas"]["JudgeProfileStatusOut"];
                 };
             };
             /** @description Validation Error */
@@ -27388,6 +27839,41 @@ export interface operations {
             };
         };
     };
+    set_template_auto_update_api_templates_installs__install_id__auto_update_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                install_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoUpdateIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_origin_api_templates_origin__kind___resource_id__get: {
         parameters: {
             query?: never;
@@ -27502,6 +27988,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_template_updates_api_templates_updates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdatePage"];
+                };
+            };
+        };
+    };
+    apply_template_updates_api_templates_updates_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyUpdatesOut"];
                 };
             };
         };
