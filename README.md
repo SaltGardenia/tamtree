@@ -5,7 +5,8 @@
 <h1 align="center">Tamtree</h1>
 
 <p align="center">
-  <strong>Durable workflows and AI agent crews, with people in the loop. Self-hosted.</strong>
+  <strong>Self-hosted workflow automation for AI agents that need a person in the loop.</strong><br>
+  Durable runs, approvals, guardrails, evals and MCP, in a visual editor.
 </p>
 
 <p align="center">
@@ -14,6 +15,7 @@
   <a href="https://github.com/tamtree-ai/tamtree/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/tamtree-ai/tamtree/ci.yml?branch=main&label=CI"></a>
   <a href="#license"><img alt="License: FSL-1.1-ALv2, Apache-2.0 after two years" src="https://img.shields.io/badge/license-FSL--1.1--ALv2%20%E2%86%92%20Apache--2.0-blue"></a>
   <a href="https://github.com/tamtree-ai/tamtree/discussions"><img alt="GitHub Discussions" src="https://img.shields.io/github/discussions/tamtree-ai/tamtree"></a>
+  <a href="https://codespaces.new/tamtree-ai/tamtree?devcontainer_path=.devcontainer%2Ftry%2Fdevcontainer.json"><img alt="Try it in GitHub Codespaces" src="https://img.shields.io/badge/try%20it-Codespaces-181717?logo=github"></a>
 </p>
 
 <p align="center">
@@ -25,7 +27,7 @@
 </p>
 
 <p align="center">
-  <img alt="The Tamtree workflow editor. A refund workflow has classified a customer message with an AI step and is holding at an approval step, with Approve and Reject buttons below the canvas." src=".github/assets/readme/hero.png" width="900">
+  <img alt="A refund workflow runs in the Tamtree editor, stops at an approval step and waits. A person types a note and clicks Yes, approve, and the run finishes down the approved branch." src=".github/assets/readme/demo.gif" width="900">
 </p>
 
 **Tamtree** is an agent-first workflow orchestrator. Build pipelines and AI
@@ -35,6 +37,21 @@ product. Runs are durable: they survive restarts and can wait days for a
 webhook or an answer. Free to self-host, with nothing capped or locked.
 
 ## Quick start
+
+One command, if you have Docker with Compose v2:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/tamtree-ai/tamtree/main/deploy/install.sh | sh
+```
+
+It downloads the latest release into `./tamtree`, creates your settings file
+with two fresh secrets and starts Tamtree. Add `-s -- --local-ai` after `sh` to
+also run Ollama, so you can use AI models with no API key. Then open
+<http://localhost:8000/register>. Rather read before you run? The script is
+[deploy/install.sh](deploy/install.sh), and the steps below do the same thing
+by hand. No Docker? [Try it in GitHub Codespaces](https://codespaces.new/tamtree-ai/tamtree?devcontainer_path=.devcontainer%2Ftry%2Fdevcontainer.json).
+
+### Step by step
 
 You need **Docker with Compose v2** (`docker compose version`), `curl` and
 `openssl`, and about 4 GB of free memory. On Windows, run these in WSL or Git
@@ -106,8 +123,8 @@ source, see [Choose a setup](https://docs.tamtree.io/self-hosting/choose-a-setup
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img alt="A run of the refund workflow waiting for a person, with the request, Approve and Reject buttons, and the steps so far." src=".github/assets/readme/approval.png">
-      <p><b>People in the loop.</b> A run stops before a risky step and waits, for minutes or days, until someone approves or rejects it.</p>
+      <img alt="A refund desk workflow: an AI step classifies a customer message, a branch picks refunds, and the run waits at an approval step, with a PII check before the reply goes out." src=".github/assets/readme/hero.png">
+      <p><b>AI and people in one flow.</b> An AI step reads the request, a person approves the refund, and a guardrail checks the reply before it is sent. A run can wait for minutes or days.</p>
     </td>
     <td width="50%" valign="top">
       <img alt="The refund workflow after a finished run. Each step shows a green tick and how many items passed through it; the branches that did not run are greyed out." src=".github/assets/readme/run-canvas.png">
@@ -135,6 +152,10 @@ source, see [Choose a setup](https://docs.tamtree.io/self-hosting/choose-a-setup
 
 ## Why Tamtree
 
+Coming from n8n, Dify or Flowise? The editor will feel familiar: triggers,
+steps, branches, code steps and credentials. Tamtree is built for the part
+that gets hard once AI is in the loop.
+
 - **Runs that don't get lost.** Every workflow runs on
   [Temporal](https://temporal.io/), so a run survives restarts and deploys,
   and can wait days for a webhook or a person.
@@ -144,6 +165,9 @@ source, see [Choose a setup](https://docs.tamtree.io/self-hosting/choose-a-setup
   a version whose evaluation suite fails does not go live.
 - **MCP both ways.** Agents use MCP servers as tools, and Tamtree serves your
   flows to other agents as an MCP server.
+- **Agents ask before they act.** In a run something outside triggered (a
+  webhook, a chat message), an agent waits for approval before a tool with
+  side effects, unless you mark that tool safe.
 - **Yours to run.** Self-hosted, any model provider (local models included),
   nothing capped or locked.
 
