@@ -26,15 +26,13 @@ import {
   type ReactNode,
 } from 'react';
 
-import { CountChip, Label, LabelDefaultVariant, Slider, Switch, Timestamp } from '../../components/ui';
-import { FilterBuilder, type FilterMap } from '../../components/knowledge/FilterBuilder';
+import { CountChip, Label, LabelDefaultVariant, Switch } from '../../components/ui';
 import { CLOUD_FUNCTION_CONNECTION_MENU, CLOUD_FUNCTION_CONNECTIONS } from '../../lib/api/cloud-functions';
 import { codeDigest } from '../../lib/api/code';
 import { cn } from '../../lib/ui/utils';
 import { type CodeLanguage } from '../code/CodeEditor';
 import { CodeGenSection, useCodeGen } from '../code/CodeGenSection';
 import { DeclarativeNodeTest } from '../test-data/DeclarativeNodeTest';
-import { DigestActivity } from '../DigestActivity';
 import { CodeRunSection, codeRunSummary, useCodeRun, useSchemaInfer } from '../code/CodeRunSection';
 import { isKnowledgeBound } from '../knowledge-nodes';
 import { RECORD_SOURCE_CONNECTIONS } from '../../lib/api/records';
@@ -68,7 +66,6 @@ import {
 } from '../../components/fields/param-fields';
 import { ExpressionModeField } from './ExpressionModeField';
 import { shortFieldHint, partitionSettingsFields } from './field-hints';
-import { ModelPickerControl } from './ModelPickerControl';
 import { PanelField } from './PanelField';
 import { NetworkControl } from './NetworkControl';
 import { PackagesControl } from './PackagesControl';
@@ -76,6 +73,10 @@ import { AppPinRows, AppTierNotice } from './AppPinRows';
 import { AssetPickerRow } from './AssetPickerRow';
 import { CredentialSlotRow } from './CredentialSlotRow';
 import { KnowledgeTargetNotice } from './KnowledgeTargetNotice';
+import { AlphaSliderRow } from './AlphaSliderRow';
+import { FiltersRow } from './FiltersRow';
+import { ModelPickerRow } from './ModelPickerRow';
+import { TriggerActivity } from './TriggerActivity';
 import { previewLine, useExpressionPreview } from '../use-expression-preview';
 import { refKey } from './pill-types';
 import { upstreamPorts, type UpstreamRef } from './upstream-ref';
@@ -139,7 +140,6 @@ import { stepNeighbours } from '../steppanel/step-order';
 import { PanelScaleContext, usePanelScale } from '../steppanel/panel-scale';
 import { StepSummary } from '../steppanel/step-summary';
 import { tileFor } from '../canvas/tiles';
-import { TONE_DOT, healthBadge } from '../trigger-health';
 import { NodeSettingsSection } from './NodeSettingsSection';
 import { SchemaBuilder } from './SchemaBuilder';
 import { KeyValueEditor, KvModeTabs, type KvMode } from './KeyValueEditor';
@@ -609,170 +609,6 @@ function ExpressionControl({ value, upstreamNames, onChange, multiline }: Expres
   );
 }
 
-/** The AI steps' `model_profile` (+ optional `model_tier`) pair
- *  renders as one unified picker row; the tier row is suppressed by the panel.
- *  Detection is by param name — any node using the convention gets it. */
-function ModelPickerRow({
-  field,
-  profileValue,
-  tierValue,
-  hasTier,
-  onChange,
-}: {
-  field: ParamField;
-  profileValue: unknown;
-  tierValue: unknown;
-  hasTier: boolean;
-  onChange: (name: string, value: unknown) => void;
-}) {
-  return (
-    <PanelField
-      label={field.label}
-      hint={
-        hasTier
-          ? 'A collection tries its models in order, falling over to the next one when a provider fails. Picking a specific model pins it.'
-          : (field.description ?? 'Blank uses the workspace default.')
-      }
-    >
-      <ModelPickerControl
-        profileValue={profileValue}
-        tierValue={tierValue}
-        hasTier={hasTier}
-        onChange={onChange}
-      />
-    </PanelField>
-  );
-}
-
-/** The RAG node's `alpha` renders as the "Keywords ↔ Meaning"
- *  slider the playground and the KB's own retrieval card already use, rather
- *  than as the bare number box its `number` type would otherwise get.
- *
- *  A number between 0 and 1 is exactly the value nobody can guess the effect of
- *  by typing — the slider makes the two ends of the scale legible, which is the
- *  whole of BC's plain-language rule applied to one field. The manifest already
- *  labels it and already hides it outside hybrid mode
- *  (`display_options.show.mode`), so this row supplies presentation only.
- *
- *  `null` is a real value here and not merely "unset": it means *use the
- *  knowledge base's own balance*, so the row keeps a way back to it once the
- *  slider has been moved. */
-function AlphaSliderRow({
-  field,
-  value,
-  onInput,
-  onCommit,
-}: {
-  field: ParamField;
-  value: unknown;
-  onInput: (value: unknown) => void;
-  onCommit: () => void;
-}) {
-  const alpha = typeof value === 'number' ? value : null;
-  return (
-    <PanelField
-      label={field.label}
-      hint={field.description}
-      accessory={
-        alpha !== null && (
-          <button
-            type="button"
-            onClick={() => {
-              onInput(null);
-              onCommit();
-            }}
-            className="touch-target text-xs font-semibold text-brand-ink hover:underline"
-          >
-            Use the knowledge base&rsquo;s balance
-          </button>
-        )
-      }
-    >
-      <Slider
-        aria-label="Keywords to Meaning"
-        min={0}
-        max={1}
-        step={0.05}
-        value={[alpha ?? 0.5]}
-        onValueChange={([next]) => onInput(next)}
-        // A drag is one edit, not forty: the intermediate values update the
-        // draft live and the release records the single history entry, which is
-        // the same bargain the text fields strike on blur.
-        onValueCommit={onCommit}
-      />
-      <div className="flex justify-between text-xs text-ink-3">
-        <span>Keywords</span>
-        <span>
-          {alpha === null
-            ? 'Knowledge base default'
-            : `${Math.round(alpha * 100)}% meaning`}
-        </span>
-        <span>Meaning</span>
-      </div>
-    </PanelField>
-  );
-}
-
-/** The RAG node's `filters` renders as the same key/value builder
- *  the knowledge base's own retrieval card and the playground use, fed by that
- *  KB's real metadata keys.
- *
- *  The JSON editor stays reachable rather than being replaced. A filter is
- *  often the one thing in a flow that *should* come from upstream data —
- *  `{"customer": "{{ steps.lookup.id }}"}` — and a key/value builder cannot
- *  express an expression that produces the whole object. So the two modes are
- *  explicit: an object edits as rows, a string edits as text, and the toggle
- *  says which is which rather than leaving the author to discover that typing a
- *  brace made the rows disappear. */
-function FiltersRow({
-  field,
-  kbId,
-  value,
-  onChange,
-}: {
-  field: ParamField;
-  kbId: string | null;
-  value: unknown;
-  onChange: (name: string, value: unknown) => void;
-}) {
-  const asExpression = typeof value === 'string';
-  const filters =
-    !asExpression && value !== null && typeof value === 'object' && !Array.isArray(value)
-      ? (value as FilterMap)
-      : {};
-
-  return (
-    <PanelField
-      label={field.label}
-      hint={field.description}
-      accessory={
-        <button
-          type="button"
-          onClick={() => onChange('filters', asExpression ? {} : '')}
-          className="touch-target text-xs font-semibold text-brand-ink hover:underline"
-        >
-          {asExpression ? 'Use the filter builder' : 'Use an expression'}
-        </button>
-      }
-    >
-      {asExpression ? (
-        <JsonControl field={field} value={value} onChange={(next) => onChange('filters', next)} />
-      ) : (
-        <FilterBuilder
-          // Remounted per knowledge base: the builder seeds its rows once, and
-          // carrying another KB's half-typed keys across the switch would
-          // suggest fields this one has never had.
-          key={kbId ?? 'no-kb'}
-          value={filters}
-          onChange={(next) => onChange('filters', next)}
-          kbId={kbId}
-          idPrefix="node-filter"
-        />
-      )}
-    </PanelField>
-  );
-}
-
 /** The control for one param — label layout is chosen by the caller. */
 function FieldControlBody(props: FieldControlProps) {
   const { field } = props;
@@ -1128,42 +964,6 @@ function cardRuns(nodes: ReactNode[]): ReactNode[] {
   }
   flush();
   return out;
-}
-
-/** "Trigger activity" — the registered trigger's own report, shown
- *  under its params. Rendered only for a *registered* trigger: on a draft or a
- *  deactivated flow there is nothing true to say, and saying nothing beats a
- *  row of zeroes that reads like "it fired zero times". */
-function TriggerActivity({ health }: { health: TriggerHealth }) {
-  const badge = healthBadge(health);
-  return (
-    <section className="flex flex-col gap-2">
-      <hr className="border-line" />
-      <h3 className="text-sm font-[650] text-ink-2">Trigger activity</h3>
-      <p className="flex items-center gap-2 text-sm text-ink">
-        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', TONE_DOT[badge.tone])} />
-        <span className="font-[650]">{badge.label}</span>
-      </p>
-      <p className="text-sm text-ink-2">{badge.tooltip}</p>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-        <dt className="text-ink-3">Runs started</dt>
-        <dd className="text-ink-2">{health.fired_count}</dd>
-        {health.filtered_count > 0 && (
-          <>
-            <dt className="text-ink-3">Filtered out</dt>
-            <dd className="text-ink-2">{health.filtered_count}</dd>
-          </>
-        )}
-        {health.next_fire_at && (
-          <>
-            <dt className="text-ink-3">Next check</dt>
-            <dd className="text-ink-2"><Timestamp iso={health.next_fire_at} format="datetime" /></dd>
-          </>
-        )}
-      </dl>
-      {health.kind === 'digest' && <DigestActivity triggerId={health.trigger_id} />}
-    </section>
-  );
 }
 
 export interface ParamPanelProps {
