@@ -8,26 +8,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  ArrowUpRight,
-  CircleHelp,
-  Download,
   FileCode2,
   FlaskConical,
-  History,
-  LayoutDashboard,
-  Maximize2,
   MessageSquare,
-  Minimize2,
-  Moon,
-  MoreHorizontal,
   Pencil,
   Play,
   RotateCcw,
   RotateCw,
-  Settings,
-  Share2,
-  Sun,
-  Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunDrawerMode } from '../../editor/rundrawer/drawer-layout';
@@ -40,11 +27,6 @@ import { StopRunDialog } from '../../components/runs/StopRunDialog';
 import {
   Button,
   ConfirmDialog,
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
   Modal,
   Popover,
   PopoverContent,
@@ -53,7 +35,6 @@ import {
   Tooltip,
 } from '../../components/ui';
 import { useShellMode } from '../../layouts/AppShell';
-import { useTheme } from '../../lib/ui/theme';
 import { useRecordOpen } from '../../lib/api/search';
 import {
   AUTOSAVE_DEBOUNCE_MS,
@@ -62,7 +43,7 @@ import {
   SaveStatus,
   type SaveState,
 } from '../../editor/publish/SaveStatus';
-import { resetEditorLayout, useFocusMode } from '../../editor/editor-prefs';
+import { useFocusMode } from '../../editor/editor-prefs';
 import { trailCrumbs, type DrillInState, type TrailStep } from '../../editor/subflow/drill-in';
 import {
   cannotDryRun,
@@ -102,6 +83,7 @@ import { runAffordance } from '../../editor/run/run-affordance';
 import { testRunInput, triggerFixture } from '../../editor/test-data/test-data';
 import { showRunChip, toolbarLayout } from '../../editor/canvas/toolbar-layout';
 import { TestsMenu } from '../../editor/steppanel/CaseStrip';
+import { EditorOverflowMenu } from '../../editor/toolbar/EditorOverflowMenu';
 import { forgetStepData } from '../../editor/steppanel/flow-data';
 import { useTestWith } from '../../editor/test-data/use-test-with';
 import {
@@ -133,7 +115,6 @@ import { usePageHeader } from '../../layouts/AppShell';
 import { useRunStream } from '../../hooks/useRunStream';
 import { createAgent, deleteAgent } from '../../lib/api/agents';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
-import { DOCS_BASE } from '../../lib/docs';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
   activateFlow,
@@ -285,8 +266,6 @@ export function FlowEditorPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const { theme, toggle: toggleTheme } = useTheme();
-  const ThemeIcon = theme === 'dark' ? Sun : Moon;
   /* Focus mode is the landing state (user decision) and is remembered per
      flow, so a workflow you keep publishing can keep its toolbar while one you
      are drafting gets the whole screen. */
@@ -690,9 +669,6 @@ export function FlowEditorPage() {
   /* ⋯ → Tests… opens the tests menu, which has no button of its own in
      the draft. */
   const [testsOpen, setTestsOpen] = useState(false);
-  /* Set while ⋯ closes on Tests…: the menu hands focus back to ⋯ as it goes,
-     and the tests popover reads that as focus leaving it and shuts. */
-  const openingTests = useRef(false);
   /* The run panel's own run, being saved as a test case. */
   const [savingPanelRun, setSavingPanelRun] = useState<string | null>(null);
   const viewedDefinition = useQuery({
@@ -2065,138 +2041,21 @@ export function FlowEditorPage() {
             Restore to draft…
           </Button>
         )}
-        {/* History, Settings and the app header's theme/Help all land
-            here. Every one of them opens a dialog or a new tab, none is reached
-            more than a few times a session, and between them they were four
-            permanent slots in an eleven-slot bar. */}
         {toolbar.overflow && (
-        <Menu>
-          <Tooltip content={'More actions'}>
-            <MenuTrigger asChild>
-              <Button variant="ghost" size="sm" aria-label="More actions" className="px-1.5">
-                <MoreHorizontal className="h-4 w-4" aria-hidden />
-              </Button>
-            </MenuTrigger>
-          </Tooltip>
-          <MenuContent
-            onCloseAutoFocus={(event) => {
-              if (!openingTests.current) return;
-              openingTests.current = false;
-              event.preventDefault();
-            }}
-          >
-            {/* What this mode moved out of the bar. Version history
-                is otherwise the live chip's, where the versions are. */}
-            {toolbar.overflowAdds.includes('tests') && (
-              <MenuItem
-                icon={<FlaskConical className="h-4 w-4" />}
-                disabled={lockedOut}
-                onSelect={() => {
-                  openingTests.current = true;
-                  setTestsOpen(true);
-                }}
-              >
-                Tests…
-              </MenuItem>
-            )}
-            {toolbar.overflowAdds.includes('publish') && (
-              <MenuItem
-                icon={<Upload className="h-4 w-4" />}
-                disabled={publishBlocked || readOnlyView}
-                onSelect={startPublish}
-              >
-                Publish…
-              </MenuItem>
-            )}
-            {toolbar.overflowAdds.includes('version-history') && (
-              <MenuItem icon={<History className="h-4 w-4" />} onSelect={() => setHistoryOpen(true)}>
-                Version history…
-              </MenuItem>
-            )}
-            {toolbar.overflowAdds.includes('manage-tests') && ownSuite && (
-              <MenuItem
-                icon={<ArrowUpRight className="h-4 w-4" />}
-                onSelect={() => navigate(`/evals/${ownSuite.id}`)}
-              >
-                Manage tests
-              </MenuItem>
-            )}
-            {toolbar.overflowAdds.length > 0 && <MenuSeparator />}
-            <MenuItem
-              icon={<Settings className="h-4 w-4" />}
-              onSelect={() => setSettingsOpen(true)}
-            >
-              Workflow settings
-            </MenuItem>
-            {/* The catalog's own entry point. In the overflow
-                rather than the bar for the same reason as the rest of it —
-                you publish a workflow as a template once, not once a
-                session. */}
-            <MenuItem
-              icon={<Share2 className="h-4 w-4" />}
-              onSelect={() => setPublishOpen(true)}
-            >
-              Publish as template
-            </MenuItem>
-            {/* Moving a tested workflow to another
-                workspace (local → production) starts here, where the author
-                already is, rather than only from the Flows list. */}
-            <MenuItem
-              icon={<Download className="h-4 w-4" />}
-              onSelect={() => setExportOpen(true)}
-            >
-              Export…
-            </MenuItem>
-            <MenuSeparator />
-            {/* Both were in the app-shell header that was removed. They are global,
-                not editor actions, which is exactly why they belong in the
-                overflow rather than back in the bar. */}
-            <MenuItem icon={<ThemeIcon className="h-4 w-4" />} onSelect={() => toggleTheme()}>
-              {theme === 'dark' ? 'Light theme' : 'Dark theme'}
-            </MenuItem>
-            <MenuItem
-              icon={<CircleHelp className="h-4 w-4" />}
-              onSelect={() => window.open(DOCS_BASE, '_blank', 'noreferrer')}
-            >
-              Help &amp; docs
-            </MenuItem>
-            <MenuSeparator />
-            {/* Focus mode is the default, so this item is mostly the way
-                *back* — and the only discoverable one, since ⌘. is a keystroke
-                nobody has been taught. It stays in both renderings for that
-                reason. */}
-            <MenuItem
-              icon={
-                focusMode ? (
-                  <Minimize2 className="h-4 w-4" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" />
-                )
-              }
-              onSelect={toggleFocusMode}
-            >
-              <span className="flex-1">{focusMode ? 'Show the toolbar' : 'Focus mode'}</span>
-              <kbd className="rounded-sm border border-line-2 px-1 font-mono text-xs text-ink-3">
-                ⌘.
-              </kbd>
-            </MenuItem>
-            {/* Beneath focus mode, because both are "put the editor back
-                the way I can work in it" — and in the overflow rather than the
-                bar, because you press it on the day a dock ends up somewhere
-                you cannot drag it back from, and not otherwise.
-
-                Focus mode is pointedly *not* one of the things it resets: that
-                default is on, so a reset would hide the toolbar this item
-                lives on, and a control that removes itself when pressed is not
-                a way back from anything (`editor-prefs.ts`). */}
-            <MenuItem
-              icon={<LayoutDashboard className="h-4 w-4" />}
-              onSelect={() => resetEditorLayout()}
-            >
-              Reset layout
-            </MenuItem>
-          </MenuContent>
-        </Menu>
+          <EditorOverflowMenu
+            overflowAdds={toolbar.overflowAdds}
+            lockedOut={lockedOut}
+            publishDisabled={publishBlocked || readOnlyView}
+            onPublish={startPublish}
+            onOpenTests={() => setTestsOpen(true)}
+            onOpenHistory={() => setHistoryOpen(true)}
+            suiteId={ownSuite?.id ?? null}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onPublishTemplate={() => setPublishOpen(true)}
+            onExport={() => setExportOpen(true)}
+            focusMode={focusMode}
+            onToggleFocusMode={toggleFocusMode}
+          />
         )}
     </>
   );
