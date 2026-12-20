@@ -48,7 +48,7 @@ import { diffDefinitions } from '../../editor/history/diff';
 import { DiffList } from '../../editor/history/DiffList';
 import { EditLockBand } from '../../editor/publish/EditLockBand';
 import { StaleDraftBand } from '../../editor/publish/StaleDraftBand';
-import { lockFromRefusal, useEditLock } from '../../editor/publish/useEditLock';
+import { useEditLock } from '../../editor/publish/useEditLock';
 import { useCan } from '../../lib/session';
 import { LiveStatusChip } from '../../editor/run/LiveStatusChip';
 import { ModeChip } from '../../editor/ModeChip';
@@ -109,6 +109,7 @@ import { usePublish } from './use-publish';
 import { useDraftRestore } from './use-draft-restore';
 import { useDraftSave } from './use-draft-save';
 import { useChildDrafts } from './use-child-drafts';
+import { useWriteRefusal, type StaleDraft } from './use-write-refusal';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -207,12 +208,7 @@ export function FlowEditorPage() {
   const flowDataRef = useRef<StudioFlow | undefined>(undefined);
   flowDataRef.current = flowQuery.data;
   /* A save was refused because someone else wrote the draft since. */
-  const [staleDraft, setStaleDraft] = useState<{
-    revisionId: string | null;
-    changedBy: string | null;
-    changedAt: string | null;
-    source: string | null;
-  } | null>(null);
+  const [staleDraft, setStaleDraft] = useState<StaleDraft | null>(null);
   const staleRef = useRef(false);
   staleRef.current = staleDraft !== null;
   /* Which flow `draft.current` is a draft *of*. The page is not remounted on
@@ -496,42 +492,12 @@ export function FlowEditorPage() {
   /* Crew lint issues from the canvas — block Publish, and surface
      flow-level ones (e.g. "add an Agent") that have no node to chip. */
   const [lintIssues, setLintIssues] = useState<FlowLintIssue[]>([]);
-  /* The server's own refusal of a save or publish. Held in state rather
-     than read off `save.error` so dismissing it sticks — and so a *successful*
-     retry clears it, which is the only other way it should ever go away. */
-  const [refusal, setRefusal] = useState<unknown>(null);
-  /* A draft write refused with 423 means another tab holds the lock now —
-     the canvas goes read-only and names them, instead of showing an error. */
-  const markLockLost = editLock.markLost;
-  const onWriteError = useCallback(
-    (error: unknown) => {
-      if (error instanceof ApiError && error.status === 409 && error.code === 'stale_draft') {
-        if (autosaveTimer.current) {
-          clearTimeout(autosaveTimer.current);
-          autosaveTimer.current = null;
-        }
-        const detail = (error.detail ?? {}) as Record<string, string | null | undefined>;
-        setStaleDraft({
-          revisionId: detail.revision_id ?? null,
-          changedBy: detail.changed_by ?? null,
-          changedAt: detail.changed_at ?? null,
-          source: detail.source ?? null,
-        });
-        return;
-      }
-      const lock = lockFromRefusal(error);
-      if (lock) {
-        if (autosaveTimer.current) {
-          clearTimeout(autosaveTimer.current);
-          autosaveTimer.current = null;
-        }
-        markLockLost(lock);
-        return;
-      }
-      setRefusal(error);
-    },
-    [markLockLost],
-  );
+  /* A refused draft write (`use-write-refusal`). */
+  const { refusal, setRefusal, onWriteError } = useWriteRefusal({
+    autosaveTimer,
+    setStaleDraft,
+    markLockLost: editLock.markLost,
+  });
   /* The node an issue row asked the canvas to select. Separate from the `?node=`
      param so a link from a failed run and a click in this banner cannot fight
      over one value. */
