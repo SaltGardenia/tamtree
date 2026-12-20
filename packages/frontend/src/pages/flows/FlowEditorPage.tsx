@@ -54,7 +54,7 @@ import { LiveStatusChip } from '../../editor/run/LiveStatusChip';
 import { ModeChip } from '../../editor/ModeChip';
 import { liveTriggerNames } from '../../editor/live-triggers';
 import { draftChangeCount, PublishControls } from '../../editor/publish/PublishControls';
-import { activateAfterPublish, activationOnGateSettled, PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
+import { PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
 import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
 import {
   conversionEligibility,
@@ -62,7 +62,7 @@ import {
 } from '../../editor/conversion';
 import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
 import { FlowIssuesBanner } from '../../editor/FlowIssuesBanner';
-import { applyRunEvent, type RunProgress } from '../../editor/run/run';
+import type { RunProgress } from '../../editor/run/run';
 import { RunChip, runChipStatus } from '../../editor/run/RunChip';
 import { SaveRunAsCaseDialog } from '../../editor/publish/SaveRunAsCase';
 import { ViewedRunWithoutCanvas } from '../../editor/run/ViewedRunWithoutCanvas';
@@ -89,12 +89,9 @@ import type {
   VariableSpec,
 } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
-import { useRunStream } from '../../hooks/useRunStream';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
-  activateFlow,
-  deactivateFlow,
   getFlow,
   getAgentDrift,
   getFlowVersion,
@@ -102,13 +99,7 @@ import {
   getRun,
   getRunDefinition,
   listRuns,
-  publishFlow,
-  restoreDraftRevision,
-  restoreDraftStep,
-  restoreFlowVersion,
-  type PublishStatus,
   updateFlow,
-  waitingDigestItems,
   type StudioFlow,
 } from '../../lib/api/flows';
 import { getJudgeProfile, judgeUnusable } from '../../lib/api/guardrails';
@@ -118,6 +109,9 @@ import { starterDefinitionFor } from './FlowsPage';
 import { useGuidedComposition } from './use-guided-composition';
 import { useTestRun } from './use-test-run';
 import { useVersionView } from './use-version-view';
+import { useActiveRunStream } from './use-active-run-stream';
+import { usePublish } from './use-publish';
+import { useDraftRestore } from './use-draft-restore';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -199,12 +193,6 @@ export function FlowEditorPage() {
      dry-run in this session — the publish preflight names them. */
   const [onlyDryRun, setOnlyDryRun] = useState<string[]>([]);
   const [confirmDryRunOpen, setConfirmDryRunOpen] = useState(false);
-  /* Digest: turning off a flow whose digests hold items keeps them —
-     they go out on the next activation — and that is worth saying first. */
-  const [confirmDeactivate, setConfirmDeactivate] = useState<{
-    items: number;
-    digests: string[];
-  } | null>(null);
 
   const manifests = useMemo(
     () => new Map((manifestsQuery.data?.items ?? []).map((m) => [m.name, m])),
@@ -233,7 +221,8 @@ export function FlowEditorPage() {
   /* Which flow `draft.current` is a draft *of*. The page is not remounted on
      editor→editor navigation, so the ref can outlive its flow; anything that
      hands the draft back to a remounting canvas (leaving a viewed run)
-     must check it is this flow's. Synced from render, like `activeRunIdRef`. */
+     must check it is this flow's. Synced from render, like the active run id in
+     `use-active-run-stream`. */
   const flowIdRef = useRef(id);
   flowIdRef.current = id;
   const draftFlowId = useRef<string | null>(null);
@@ -256,7 +245,7 @@ export function FlowEditorPage() {
   /* Autosave's three moving parts, all refs so `onDefinitionChange` (a `[]`
      `useCallback`, defined once) always reads the latest value rather than
      whatever was in scope on mount. Synced from render further down, same
-     convention as `activeRunIdRef`. */
+     convention as the active run id in `use-active-run-stream`. */
   const isManagedByCodeRef = useRef(false);
   const saveMutateRef = useRef<(override: boolean) => void>(() => {});
   const savePendingRef = useRef(false);
@@ -619,47 +608,8 @@ export function FlowEditorPage() {
      param so a link from a failed run and a click in this banner cannot fight
      over one value. */
   const [issueFocusNodeId, setIssueFocusNodeId] = useState<string | null>(null);
-  const [activeRunId, setActiveRunId] = useState<string | null>(null);
-  const activeRunIdRef = useRef<string | null>(null);
-  activeRunIdRef.current = activeRunId;
-
-  useRunStream(activeRunId, {
-    onEvent: (data) => {
-      setProgress((current) => {
-        if (!current || current.runId !== activeRunIdRef.current) return current;
-        return applyRunEvent(current, data);
-      });
-      /* A gate parked, or was answered. The drawer's approval banner is
-         built from the persisted trace rather than from this frame, so
-         what the stream owes it is an invalidation and nothing more: the run
-         row's status moved, and so did the frame the banner reads. Both keys
-         are the ones `/runs/:id` uses, so a reader with both surfaces open
-         sees one answer. */
-      const name =
-        typeof data === 'object' && data !== null && 'event' in data
-          ? (data as { event?: unknown }).event
-          : undefined;
-      const runId = activeRunIdRef.current;
-      if (runId && (name === 'awaiting_human' || name === 'human_message')) {
-        void queryClient.invalidateQueries({ queryKey: ['run', runId] });
-        void queryClient.invalidateQueries({ queryKey: ['run-events', runId] });
-      }
-    },
-    onTerminal: () => setActiveRunId(null),
-    /* The editor followed the stream without ever asking whether it was
-       still there, so a run whose connection died at step 3 of 5 kept a tile
-       spinning and a clock ticking for as long as the tab stayed open — a
-       frozen run rendered as a live one, which is the one thing a run surface
-       must not do. Debounced in the hook (10s), so a routine reconnect never
-       reaches here. */
-    onConnectionChange: (live) => {
-      setProgress((current) =>
-        !current || current.runId !== activeRunIdRef.current
-          ? current
-          : { ...current, connection: live ? 'live' : 'lost' },
-      );
-    },
-  });
+  /* The stream of the run this editor started (`use-active-run-stream`). */
+  const setActiveRunId = useActiveRunStream(setProgress);
 
   const onFlowChanged = useCallback(
     (flow: StudioFlow) => {
@@ -747,62 +697,23 @@ export function FlowEditorPage() {
   saveMutateRef.current = save.mutate;
   savePendingRef.current = save.isPending;
 
-  /* Draft history: a restore is written by the server (which records it as its
-     own checkpoint, so the draft it replaces stays in history) and then handed
-     to the canvas as one ⌘Z entry (`restoredDraft`). Pending edits are saved
-     first, so the server restores into the draft on screen rather than one a
-     debounce behind it; a code-managed flow has no autosave to flush, and its
-     unsaved edits stay one ⌘Z away. */
-  const [restoredDraft, setRestoredDraft] = useState<{
-    definition: FlowDefinition;
-    nonce: number;
-  } | null>(null);
-  const applyRestore = useCallback(
-    async (write: (override: boolean) => Promise<StudioFlow>) => {
-      if (autosaveTimer.current) {
-        clearTimeout(autosaveTimer.current);
-        autosaveTimer.current = null;
-      }
-      if (dirty && !isManagedByCode) await save.mutateAsync(false);
-      const flow = await write(isManagedByCode);
-      adoptBase(flow);
-      setStaleDraft(null);
-      if (!flow.definition) return;
-      draft.current = flow.definition;
-      markPersisted(flow.definition);
-      setSavedAt(Date.now());
-      onFlowChanged(flow);
-      void queryClient.invalidateQueries({ queryKey: ['draft-revisions', id] });
-      setRestoredDraft((current) => ({
-        definition: flow.definition as FlowDefinition,
-        nonce: (current?.nonce ?? 0) + 1,
-      }));
-    },
-    [dirty, isManagedByCode, save, markPersisted, onFlowChanged, queryClient, id, adoptBase],
-  );
-  const onRestoreDraft = useCallback(
-    async (revisionId: string) => {
-      await applyRestore((override) => restoreDraftRevision(id, revisionId, override));
-      setHistoryOpen(false);
-    },
-    [applyRestore, id],
-  );
-  /* A published version into the draft, publishing
-     nothing — through the same flush-write-⌘Z path as a draft restore. */
-  const onRestoreVersion = useCallback(
-    (version: number) =>
-      applyRestore((override) => restoreFlowVersion(id, version, override)),
-    [applyRestore, id],
-  );
-  const restoreVersion = useMutation({
-    mutationFn: onRestoreVersion,
-    onSuccess: () => setRestoreAsk(null),
-  });
-  const onRestoreStep = useCallback(
-    (revisionId: string, nodeId: string) =>
-      applyRestore((override) => restoreDraftStep(id, revisionId, nodeId, override)),
-    [applyRestore, id],
-  );
+  /* Restoring into the draft (`use-draft-restore`). */
+  const { restoredDraft, onRestoreDraft, onRestoreVersion, restoreVersion, onRestoreStep } =
+    useDraftRestore({
+      flowId: id,
+      draft,
+      autosaveTimer,
+      dirty,
+      isManagedByCode,
+      save,
+      adoptBase,
+      markPersisted,
+      onFlowChanged,
+      setStaleDraft,
+      setSavedAt,
+      setHistoryOpen,
+      setRestoreAsk,
+    });
 
   const onSave = useCallback(() => {
     if (isManagedByCode) setConfirmSaveOpen(true);
@@ -855,86 +766,33 @@ export function FlowEditorPage() {
     [flowQuery.data, onSaveSettings],
   );
 
-  /* Publish asks "What changed?" last, after any warning has been
-     answered; the answer rides on a ref so every path into `publish` sends it. */
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [publishNote, setPublishNote] = useState('');
-  const publishNoteRef = useRef('');
-  /* The dialog's Activate answer, held while a promotion gate decides
-     whether the version goes live at all — `activateAfterPublish`'s
-     verdict, applied when the gate reports `published`. */
-  const activateOnGate = useRef<boolean | null>(null);
-  /* The variable is the dialog's Activate answer; only `onSuccess` reads it. */
-  const publish = useMutation<
-    { flow: StudioFlow; definitionAtPublish: FlowDefinition | null },
-    unknown,
-    boolean | null | void
-  >({
-    mutationFn: async () => {
-      // Publish what's on the canvas: persist the draft first. A deliberate
-      // publish of a code-managed flow overrides the guard (the banner is shown).
-      const definitionAtPublish = draft.current;
-      if (definitionAtPublish) {
-        adoptBase(
-          await updateFlow(id, {
-            definition: definitionAtPublish,
-            override_managed: flowQuery.data?.managed_by === 'code',
-            ...baseFor(),
-          }),
-        );
-      }
-      /* Children are persisted too, but **publishing stays the parent's own
-         action** — a child is published from its own editor. That is a real
-         semantic and not an omission: the frame previews the child's *draft*
-         while the engine runs its *published* version, which is what the frame
-         header's `Draft` chip is there to say. */
-      await saveChildren();
-      return { flow: await publishFlow(id, publishNoteRef.current), definitionAtPublish };
-    },
-    onSuccess: ({ flow, definitionAtPublish }, activate) => {
-      setRefusal(null);
-      setPublishNote('');
-      publishNoteRef.current = '';
-      markPersisted(definitionAtPublish);
-      onFlowChanged(flow);
-      const next = activateAfterPublish(activate ?? null, flow.is_active);
-      if (next === null) return;
-      /* A gated version isn't live yet — switching it on now would arm the
-         old version's triggers. Wait for the gate's verdict. */
-      if (flow.publish_status === 'pending_gate') activateOnGate.current = next;
-      else void onToggleActive(next);
-    },
-    onError: onWriteError,
+  /* Publish and the Active switch (`use-publish`). */
+  const {
+    publish,
+    publishWithNote,
+    noteOpen,
+    setNoteOpen,
+    publishNote,
+    setPublishNote,
+    toggleActive,
+    onToggleActive,
+    onPublishGateSettled,
+    confirmDeactivate,
+    setConfirmDeactivate,
+  } = usePublish({
+    flowId: id,
+    draft,
+    flowQuery,
+    baseFor,
+    adoptBase,
+    saveChildren,
+    markPersisted,
+    onFlowChanged,
+    onGateSettled,
+    setRefusal,
+    onWriteError,
+    toast,
   });
-
-  const toggleActive = useMutation({
-    mutationFn: (next: boolean) => (next ? activateFlow(id) : deactivateFlow(id)),
-    onSuccess: onFlowChanged,
-  });
-
-  /** Turning off asks first only when a digest is holding items; a failed
-   *  look-up never blocks the switch, it just skips the question. */
-  const onToggleActive = async (next: boolean) => {
-    if (!next) {
-      const waiting = await waitingDigestItems(id).catch(() => null);
-      if (waiting && waiting.items > 0) {
-        setConfirmDeactivate(waiting);
-        return;
-      }
-    }
-    toggleActive.mutate(next);
-  };
-
-  /** The gate settled: switch Active as the publish dialog asked, but only if
-   *  the version went live — a blocked one is not activated, and says so. */
-  const onPublishGateSettled = (status: PublishStatus['status'] | undefined) => {
-    onGateSettled();
-    const { next, notActivated } = activationOnGateSettled(activateOnGate.current, status);
-    activateOnGate.current = null;
-    if (next !== null) void onToggleActive(next);
-    if (notActivated)
-      toast('The promotion gate blocked this version, so the workflow was not activated.', 'error');
-  };
 
   const renameFlow = useMutation({
     mutationFn: (name: string) => updateFlow(id, { name }),
@@ -2158,11 +2016,7 @@ export function FlowEditorPage() {
         isActive={flow!.is_active}
         changeCount={changeCount}
         triggerNames={draftTriggers}
-        onPublish={(activate) => {
-          setNoteOpen(false);
-          publishNoteRef.current = publishNote;
-          publish.mutate(activate);
-        }}
+        onPublish={publishWithNote}
       />
       {/* The same question `/runs/:id` asks, in the same words. The
           editor's Stop now reaches runs this session did not start, and
