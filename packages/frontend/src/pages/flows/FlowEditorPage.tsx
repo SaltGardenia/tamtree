@@ -82,12 +82,7 @@ import {
 import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/run/use-editor-run';
 import { compileRows } from '../../editor/run/run-plan-rows';
 import { CanvasModeFrame, CanvasModeStrip, type CanvasMode } from '../../editor/canvas/CanvasModeStrip';
-import type {
-  FlowDefinition,
-  FlowSettings,
-  NodeManifest,
-  VariableSpec,
-} from '../../editor/types';
+import type { FlowDefinition, NodeManifest } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
@@ -112,6 +107,7 @@ import { useVersionView } from './use-version-view';
 import { useActiveRunStream } from './use-active-run-stream';
 import { usePublish } from './use-publish';
 import { useDraftRestore } from './use-draft-restore';
+import { useDraftSave } from './use-draft-save';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -633,11 +629,6 @@ export function FlowEditorPage() {
     void queryClient.invalidateQueries({ queryKey: ['flows'] });
   }, [queryClient, id]);
 
-  // Saving a hand-edit to a code-managed flow needs an explicit override. The
-  // Save button routes through a confirm dialog; other deliberate persistence
-  // paths (publish/run/settings) pass the override directly, with the banner
-  // already visible.
-  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const isManagedByCode = flowQuery.data?.managed_by === 'code';
   isManagedByCodeRef.current = isManagedByCode;
 
@@ -673,29 +664,27 @@ export function FlowEditorPage() {
     if ('draft_revision_id' in flow) baseRevisionRef.current = flow.draft_revision_id ?? null;
   }, []);
 
-  const save = useMutation({
-    mutationFn: async (override: boolean) => {
-      const definition = draft.current ?? flowQuery.data?.definition ?? undefined;
-      const flow = await updateFlow(
-        id,
-        definition ? { definition, override_managed: override, ...baseFor() } : {},
-      );
-      adoptBase(flow);
-      // Only once the parent is durable — see `saveChildren`.
-      await saveChildren();
-      return { flow, definition: definition ?? null };
-    },
-    onSuccess: ({ flow, definition }) => {
-      setRefusal(null);
-      setStaleDraft(null);
-      setSavedAt(Date.now());
-      markPersisted(definition);
-      onFlowChanged(flow);
-    },
-    onError: onWriteError,
-  });
-  saveMutateRef.current = save.mutate;
-  savePendingRef.current = save.isPending;
+  /* Saving the draft (`use-draft-save`). */
+  const { save, onSave, onSaveSettings, onDeclareVariable, confirmSaveOpen, setConfirmSaveOpen } =
+    useDraftSave({
+      flowId: id,
+      draft,
+      flowQuery,
+      isManagedByCode,
+      readOnlyView,
+      baseFor,
+      adoptBase,
+      saveChildren,
+      markPersisted,
+      onFlowChanged,
+      onWriteError,
+      setRefusal,
+      setStaleDraft,
+      setSavedAt,
+      setSettingsOpen,
+      saveMutateRef,
+      savePendingRef,
+    });
 
   /* Restoring into the draft (`use-draft-restore`). */
   const { restoredDraft, onRestoreDraft, onRestoreVersion, restoreVersion, onRestoreStep } =
@@ -714,57 +703,6 @@ export function FlowEditorPage() {
       setHistoryOpen,
       setRestoreAsk,
     });
-
-  const onSave = useCallback(() => {
-    if (isManagedByCode) setConfirmSaveOpen(true);
-    else save.mutate(false);
-  }, [isManagedByCode, save]);
-
-  /* ⌘S: save now, from anywhere in the editor — a text field included, since
-     the habit does not check where the caret is. The browser's own "save page"
-     is never what is meant here. A viewed run has nothing to save. */
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-      if (event.key.toLowerCase() !== 's') return;
-      event.preventDefault();
-      if (!readOnlyView && !save.isPending) onSave();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onSave, readOnlyView, save.isPending]);
-
-  const onSaveSettings = useCallback(
-    (settings: FlowSettings, variables: VariableSpec[]) => {
-      const base = draft.current ?? flowQuery.data?.definition;
-      if (base) draft.current = { ...base, settings, variables };
-      setSettingsOpen(false);
-      save.mutate(flowQuery.data?.managed_by === 'code');
-    },
-    [flowQuery.data, save],
-  );
-
-  /* Declaring a variable from the step that writes it. Deliberately
-     *the same edit* the settings dialog makes rather than a path of its own:
-     appending a `VariableSpec` to the draft and saving is all Flow settings
-     ever did, and a second route that wrote the draft differently is how the
-     two would come to disagree about what a declaration is. Settings keeps the
-     managing — retype, default, remove; it stops being the only door in.
-
-     Re-declaring an existing name is a no-op rather than a duplicate:
-     `validate_flow` refuses a flow that declares one twice, and the notice
-     that calls this only ever names something undeclared, so an arriving
-     duplicate is a double click. */
-  const onDeclareVariable = useCallback(
-    (spec: VariableSpec) => {
-      const base = draft.current ?? flowQuery.data?.definition;
-      if (!base) return;
-      const existing = base.variables ?? [];
-      if (existing.some((row) => row.name === spec.name)) return;
-      onSaveSettings(base.settings ?? {}, [...existing, spec]);
-    },
-    [flowQuery.data, onSaveSettings],
-  );
 
   /* Publish and the Active switch (`use-publish`). */
   const {
