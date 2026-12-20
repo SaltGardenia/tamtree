@@ -7,21 +7,14 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft,
-  FileCode2,
   FlaskConical,
-  MessageSquare,
   Pencil,
-  Play,
   RotateCcw,
-  RotateCw,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunDrawerMode } from '../../editor/rundrawer/drawer-layout';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import { TemplateOriginChip } from '../../components/TemplateOriginChip';
-import { TemplateUpdateChip } from '../../components/TemplateUpdateChip';
 import { ExportWorkflowDialog } from '../../components/templates/ExportWorkflowDialog';
 import { PublishTemplateModal } from '../../components/templates/PublishTemplateModal';
 import { StopRunDialog } from '../../components/runs/StopRunDialog';
@@ -29,11 +22,7 @@ import {
   Button,
   ConfirmDialog,
   Modal,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   useToast,
-  Tooltip,
 } from '../../components/ui';
 import { useShellMode } from '../../layouts/AppShell';
 import { useRecordOpen } from '../../lib/api/search';
@@ -69,10 +58,7 @@ import { activateAfterPublish, activationOnGateSettled, PublishNoteDialog } from
 import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
 import {
   conversionEligibility,
-  crewFromPipelineDefinition,
   oppositeKind,
-  pipelineFromCrewDefinition,
-  pipelineRunnerAgent,
 } from '../../editor/conversion';
 import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
 import { FlowIssuesBanner } from '../../editor/FlowIssuesBanner';
@@ -85,6 +71,7 @@ import { testRunInput, triggerFixture } from '../../editor/test-data/test-data';
 import { showRunChip, toolbarLayout } from '../../editor/canvas/toolbar-layout';
 import { TestsMenu } from '../../editor/steppanel/CaseStrip';
 import { EditorOverflowMenu } from '../../editor/toolbar/EditorOverflowMenu';
+import { ToolbarRunButton } from '../../editor/toolbar/ToolbarRunButton';
 import { forgetStepData } from '../../editor/steppanel/flow-data';
 import { useTestWith } from '../../editor/test-data/use-test-with';
 import { useRunPanel } from '../../editor/run/use-run-panel';
@@ -107,13 +94,11 @@ import type {
 } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
 import { useRunStream } from '../../hooks/useRunStream';
-import { createAgent, deleteAgent } from '../../lib/api/agents';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
   activateFlow,
   cancelRun,
-  createFlow,
   deactivateFlow,
   getFlow,
   getAgentDrift,
@@ -138,112 +123,9 @@ import { getJudgeProfile, judgeUnusable } from '../../lib/api/guardrails';
 import { listModelProfiles } from '../../lib/api/models';
 import { listPolicies } from '../../lib/api/policies';
 import { starterDefinitionFor } from './FlowsPage';
+import { useGuidedComposition } from './use-guided-composition';
+import { EditorIdentity } from './EditorIdentity';
 
-/** The editor title was read-only, so the only way to
- *  rename a flow was the settings-error-handler dialog or an out-of-band API
- *  call. Click to edit; Enter/blur commits a real change, Escape reverts. */
-function EditableFlowName({
-  name,
-  onRename,
-}: {
-  name: string;
-  onRename: (name: string) => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(name);
-
-  useEffect(() => {
-    if (!editing) setDraft(name);
-  }, [name, editing]);
-
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        aria-label="Rename workflow"
-        title="Rename"
-        className="max-w-[280px] truncate rounded px-1 text-base font-[650] text-ink hover:bg-surface-2"
-        onClick={() => setEditing(true)}
-      >
-        {name}
-      </button>
-    );
-  }
-
-  const commit = () => {
-    setEditing(false);
-    const trimmed = draft.trim();
-    if (trimmed && trimmed !== name) onRename(trimmed);
-  };
-
-  return (
-    <input
-      autoFocus
-      aria-label="Workflow name"
-      value={draft}
-      onFocus={(event) => event.target.select()}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          commit();
-        } else if (event.key === 'Escape') {
-          /* Claim the press, the same way Enter does. This field commits on
-             blur, and the editor's Escape chain (`editor/canvas/keyboard.ts`) blurs a
-             focused field as its first layer — so without this, an Escape
-             pressed to *revert* the name blurred the input, `onBlur` ran
-             `commit` on the closure's still-unreverted draft, and the revert
-             saved the very edit it was cancelling. */
-          event.preventDefault();
-          setDraft(name);
-          setEditing(false);
-        }
-      }}
-      className="max-w-[280px] rounded border border-line-2 bg-surface px-1.5 py-0.5 text-base font-[650] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
-    />
-  );
-}
-
-/**
- * "this workflow is managed by code", as a chip rather than a banner.
- *
- * It used to be a full-width warning strip, permanently on, above the canvas.
- * Two things were wrong with that. It is not an event — nothing just happened,
- * the flow has been code-managed since it was compiled — and a permanent alert
- * is one the reader stops seeing, which is the opposite of what a guard rail is
- * for. And it cost ~40px of canvas to shout a fact at the one person who
- * already knows it, forever.
- *
- * So: a chip beside the flow name (glanceable, permanent, cheap) with the
- * banner's full sentence one click away. Nothing is lost — the sentence that
- * actually matters, the one about `tamtree push` overwriting your edit, is also
- * repeated verbatim in the override-confirm dialog you must pass to save.
- */
-function CodeManagedChip() {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label="This workflow is managed by code — what that means"
-          className="flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-sm font-semibold text-warn-ink hover:opacity-80"
-        >
-          <FileCode2 className="h-3.5 w-3.5" aria-hidden />
-          Code-managed
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-[340px] p-3">
-        <p className="text-sm leading-snug text-ink-2">
-          This workflow is managed by code — the repository is its source of truth. Edit it in
-          code and run <code className="font-mono text-ink">tamtree push</code>. Saving here
-          overrides that, and the next push will overwrite your change.
-        </p>
-      </PopoverContent>
-    </Popover>
-  );
-}
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
 const EMPTY_TRAIL: readonly TrailStep[] = [];
@@ -1350,62 +1232,12 @@ export function FlowEditorPage() {
     },
   });
 
-  // Guided composition — crew → pipeline: a new pipeline that runs this crew as
-  // one step. Non-destructive; the original crew is untouched.
-  const composePipelineFromCrew = useMutation({
-    mutationFn: async () => {
-      const definition = pipelineFromCrewDefinition(id, manifests);
-      if (!definition) throw new Error('Node types are still loading — try again.');
-      return createFlow(`Run “${flow!.name}” as a step`, definition, 'pipeline');
-    },
-    onSuccess: (created) => {
-      setSettingsOpen(false);
-      void navigate(`/flows/${created.id}/edit`, {
-        state: { toast: `Created “${created.name}” — it runs this crew as one step.` },
-      });
-    },
-  });
-
-  // Guided composition — pipeline → crew: create a lead agent whose instructions
-  // name this pipeline for the run_pipeline tool, then a crew that references it.
-  const composeCrewFromPipeline = useMutation({
-    mutationFn: async () => {
-      // Agent names are unique per workspace (409 on collision), and the runner
-      // name is derived from the pipeline — composing the same pipeline twice, or
-      // a pre-existing same-named agent, would collide. Disambiguate on conflict.
-      const base = pipelineRunnerAgent(flow!.name, id);
-      const createLead = async () => {
-        for (let attempt = 1; attempt <= 25; attempt++) {
-          const name = attempt === 1 ? base.name : `${base.name} ${attempt}`;
-          try {
-            return await createAgent({ ...base, name });
-          } catch (error) {
-            if (error instanceof ApiError && error.status === 409) continue;
-            throw error;
-          }
-        }
-        throw new Error(`Couldn’t name a lead agent — “${base.name}” and its variants are taken.`);
-      };
-      const lead = await createLead();
-      try {
-        const definition = crewFromPipelineDefinition(lead.id, manifests);
-        if (!definition) throw new Error('Node types are still loading — try again.');
-        const crew = await createFlow(`${flow!.name} crew`, definition, 'crew');
-        return { crew, lead };
-      } catch (error) {
-        // Don't strand the just-created lead agent if the crew never lands.
-        await deleteAgent(lead.id).catch(() => {});
-        throw error;
-      }
-    },
-    onSuccess: ({ crew, lead }) => {
-      setSettingsOpen(false);
-      void navigate(`/flows/${crew.id}/edit`, {
-        state: {
-          toast: `Created crew “${crew.name}” with lead “${lead.name}” — it can run this pipeline.`,
-        },
-      });
-    },
+  /* Crew → pipeline and pipeline → crew, each a new flow (`use-guided-composition`). */
+  const { composePipelineFromCrew, composeCrewFromPipeline } = useGuidedComposition({
+    flowId: id,
+    flow: flowQuery.data,
+    manifests,
+    onComposed: () => setSettingsOpen(false),
   });
 
   if (flowQuery.isLoading || manifestsQuery.isLoading) {
@@ -1477,42 +1309,15 @@ export function FlowEditorPage() {
      hiding it would not. Building them as three consts rather than two toolbars
      is what guarantees the two states cannot drift apart. */
   const identityCluster = (
-    <>
-      {/* The app-shell header row is gone on this route, so the way out
-          comes back here. It is the crumb that header used to carry, not a new
-          control — the shell's own `pageHeader.back` link in the same words. */}
-      <Link
-        to="/flows"
-        title="Back to workflows"
-        className="flex shrink-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
-        onClick={(event) => {
-          if (dirty && !window.confirm('Leave without saving your changes?')) event.preventDefault();
-        }}
-      >
-        <ArrowLeft className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />
-        <span className="max-md:sr-only">Workflows</span>
-      </Link>
-      <span className="h-5 w-px shrink-0 bg-line" aria-hidden />
-      <EditableFlowName name={flow!.name} onRename={(name) => renameFlow.mutate(name)} />
-      <span
-        className={
-          flow!.flow_type === 'crew'
-            ? 'shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-sm font-semibold text-brand-ink'
-            : 'shrink-0 rounded-full bg-running-soft px-2 py-0.5 text-sm font-semibold text-running-ink'
-        }
-      >
-        {flow!.flow_type === 'crew' ? 'AI crew' : 'Step-by-step'}
-      </span>
-      <TemplateOriginChip kind="Flow" resourceId={id} />
-      <TemplateUpdateChip flowId={id} />
-      {isManagedByCode && <CodeManagedChip />}
-      {/* No crew hint sentence: the chip to its left already says "AI crew". */}
-      {flowLevelLint.map((issue) => (
-        <span key={issue.message} className="truncate text-sm font-medium text-warn-ink">
-          ⚠ {issue.message}
-        </span>
-      ))}
-    </>
+    <EditorIdentity
+      flowId={id}
+      name={flow!.name}
+      flowType={flow!.flow_type}
+      dirty={dirty}
+      isManagedByCode={isManagedByCode}
+      flowLevelLint={flowLevelLint}
+      onRename={(name) => renameFlow.mutate(name)}
+    />
   );
 
   /* Run state. Its own cluster because in focus mode it belongs with the
@@ -1830,51 +1635,18 @@ export function FlowEditorPage() {
             split button is for. A crew has no test run, so it gets the plain
             button and no menu. */}
         {(toolbar.primary === 'plan-run' || toolbar.primary === 'plan-rerun' || toolbar.primary === 'try-crew') && (
-        <div className="flex shrink-0 items-center gap-1">
-          <Tooltip
-            content={
-              affordance.kind !== 'test_run'
-                ? affordance.label
-                : flow!.published_version > 0
-                  ? `Plan a run of the draft, not the live v${flow!.published_version}`
-                  : 'Plan a run of the draft'
-            }
-          >
-          {/* Run… opens the run panel, and closes it while it is
-              open; the panel's own button is the one that runs.: while
-              the panel is open it steps back to an outline, so the panel's
-              run button is the only filled one on screen. */}
-          <Button
-            size="sm"
-            data-testid="toolbar-run"
-            variant={affordance.kind === 'test_run' && runPanel ? 'run' : undefined}
-            onClick={() =>
-              affordance.kind === 'test_chat'
-                ? testChatShown
-                  ? setChatHideSignal((signal) => signal + 1)
-                  : setChatFocusSignal((signal) => signal + 1)
-                : runPanel?.entry === 'run'
-                  ? setRunPanel(null)
-                  : openRunPanel('run')
-            }
-            disabled={!affordance.enabled || lockedOut}
-            aria-pressed={affordance.kind === 'test_run' ? runPanel?.entry === 'run' : testChatShown}
-            /* An outlined play, because this only plans the run — the
-               filled play is the panel's own button, which runs it. */
-            icon={
-              affordance.kind !== 'test_run' ? (
-                <MessageSquare className="h-4 w-4" aria-hidden />
-              ) : affordance.label === 'Plan re-run' ? (
-                <RotateCw className="h-4 w-4" aria-hidden />
-              ) : (
-                <Play className="h-4 w-4" aria-hidden />
-              )
-            }
-          >
-            {affordance.label}
-          </Button>
-          </Tooltip>
-        </div>
+          <ToolbarRunButton
+            affordance={affordance}
+            publishedVersion={flow!.published_version}
+            lockedOut={lockedOut}
+            panelOpen={Boolean(runPanel)}
+            panelOnRun={runPanel?.entry === 'run'}
+            testChatShown={testChatShown}
+            onOpenPanel={() => openRunPanel('run')}
+            onClosePanel={() => setRunPanel(null)}
+            onFocusChat={() => setChatFocusSignal((signal) => signal + 1)}
+            onHideChat={() => setChatHideSignal((signal) => signal + 1)}
+          />
         )}
         {toolbar.primary === 'edit-with-data' && (
           <Button

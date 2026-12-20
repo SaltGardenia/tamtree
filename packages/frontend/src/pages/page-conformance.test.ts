@@ -445,7 +445,7 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/params/ParamPanel.tsx',
     'src/editor/chat/ChatBubbles.tsx',
     'src/pages/agents/AgentDetailPage.tsx',
-    'src/pages/flows/FlowEditorPage.tsx',
+    'src/pages/flows/EditorIdentity.tsx',
     'src/pages/knowledge/KnowledgeDetailPage.tsx',
     'src/pages/mcp/McpServerDetailPage.tsx',
     'src/pages/ToolDetailDrawer.tsx',
