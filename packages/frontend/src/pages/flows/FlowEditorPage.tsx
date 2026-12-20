@@ -14,7 +14,6 @@ import { ExportWorkflowDialog } from '../../components/templates/ExportWorkflowD
 import { PublishTemplateModal } from '../../components/templates/PublishTemplateModal';
 import { StopRunDialog } from '../../components/runs/StopRunDialog';
 import {
-  Button,
   ConfirmDialog,
   Modal,
   useToast,
@@ -100,6 +99,7 @@ import { EditorRunCluster } from './EditorRunCluster';
 import { EditorActions } from './EditorActions';
 import { EditorStatusCluster } from './EditorStatusCluster';
 import { EditorCanvasOverlay } from './EditorCanvasOverlay';
+import { EditorConfirmDialogs } from './EditorConfirmDialogs';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
@@ -1603,102 +1603,42 @@ export function FlowEditorPage() {
           }}
         />
       )}
-      <Modal
-        isOpen={confirmSaveOpen}
-        onClose={() => setConfirmSaveOpen(false)}
-        title="Override code-managed workflow?"
-        description="This workflow is compiled from a code project — the repository is its source of truth. Saving your hand-edit here will be overwritten the next time someone runs tamtree push."
-        maxWidth={460}
-        footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmSaveOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setConfirmSaveOpen(false);
-                save.mutate(true);
-              }}
-            >
-              Override and save
-            </Button>
-          </>
-        }
-      />
-      <Modal
-        isOpen={confirmDeactivate !== null}
-        onClose={() => setConfirmDeactivate(null)}
-        title="Turn off this workflow?"
-        description={
-          confirmDeactivate
-            ? `${confirmDeactivate.items} item${confirmDeactivate.items === 1 ? ' is' : 's are'} waiting in digest ${confirmDeactivate.digests.join(', ')}. They will be released when you turn this workflow back on.`
-            : undefined
-        }
-        maxWidth={460}
-        footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmDeactivate(null)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setConfirmDeactivate(null);
-                toggleActive.mutate(false);
-              }}
-            >
-              Turn off
-            </Button>
-          </>
-        }
-      />
-      <Modal
-        isOpen={confirmDryRunOpen}
-        onClose={() => setConfirmDryRunOpen(false)}
-        title="Publish steps that were only ever dry-run?"
-        description={`${onlyDryRun.join(', ')} ${onlyDryRun.length === 1 ? 'sends' : 'send'}, charges or writes, and in this session ${onlyDryRun.length === 1 ? 'it was' : 'they were'} only ever tested as a dry run. Once published, ${onlyDryRun.length === 1 ? 'it runs' : 'they run'} for real.`}
-        maxWidth={460}
-        footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmDryRunOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setConfirmDryRunOpen(false);
-                if (mandatoryDependsOnUnusableJudge) setConfirmPublishOpen(true);
-                else setNoteOpen(true);
-              }}
-            >
-              Publish anyway
-            </Button>
-          </>
-        }
-      />
-      <Modal
-        isOpen={confirmPublishOpen}
-        onClose={() => setConfirmPublishOpen(false)}
-        title="Publish without a working AI reviewer?"
-        description={`This workspace has mandatory policies, but the AI reviewer${judgeQuery.data?.profile_name ? ` ("${judgeQuery.data.profile_name}")` : ''} can't produce real verdicts right now — those checks will report errors instead of catching anything. Fix this on the Trust page, or publish anyway.`}
-        maxWidth={460}
-        footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmPublishOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setConfirmPublishOpen(false);
-                setNoteOpen(true);
-              }}
-            >
-              Publish anyway
-            </Button>
-          </>
-        }
+      <EditorConfirmDialogs
+        overrideSave={{
+          open: confirmSaveOpen,
+          onCancel: () => setConfirmSaveOpen(false),
+          onConfirm: () => {
+            setConfirmSaveOpen(false);
+            save.mutate(true);
+          },
+        }}
+        deactivate={{
+          waiting: confirmDeactivate,
+          onCancel: () => setConfirmDeactivate(null),
+          onConfirm: () => {
+            setConfirmDeactivate(null);
+            toggleActive.mutate(false);
+          },
+        }}
+        dryRun={{
+          open: confirmDryRunOpen,
+          steps: onlyDryRun,
+          onCancel: () => setConfirmDryRunOpen(false),
+          onConfirm: () => {
+            setConfirmDryRunOpen(false);
+            if (mandatoryDependsOnUnusableJudge) setConfirmPublishOpen(true);
+            else setNoteOpen(true);
+          },
+        }}
+        noReviewer={{
+          open: confirmPublishOpen,
+          profileName: judgeQuery.data?.profile_name ?? null,
+          onCancel: () => setConfirmPublishOpen(false),
+          onConfirm: () => {
+            setConfirmPublishOpen(false);
+            setNoteOpen(true);
+          },
+        }}
       />
       <PublishNoteDialog
         isOpen={noteOpen}
