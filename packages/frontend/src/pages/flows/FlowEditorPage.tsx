@@ -54,7 +54,7 @@ import { LiveStatusChip } from '../../editor/run/LiveStatusChip';
 import { ModeChip } from '../../editor/ModeChip';
 import { liveTriggerNames } from '../../editor/live-triggers';
 import { draftChangeCount, PublishControls } from '../../editor/publish/PublishControls';
-import { activateAfterPublish, activationOnGateSettled, PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
+import { PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
 import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
 import {
   conversionEligibility,
@@ -92,8 +92,6 @@ import { usePageHeader } from '../../layouts/AppShell';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
-  activateFlow,
-  deactivateFlow,
   getFlow,
   getAgentDrift,
   getFlowVersion,
@@ -101,13 +99,10 @@ import {
   getRun,
   getRunDefinition,
   listRuns,
-  publishFlow,
   restoreDraftRevision,
   restoreDraftStep,
   restoreFlowVersion,
-  type PublishStatus,
   updateFlow,
-  waitingDigestItems,
   type StudioFlow,
 } from '../../lib/api/flows';
 import { getJudgeProfile, judgeUnusable } from '../../lib/api/guardrails';
@@ -118,6 +113,7 @@ import { useGuidedComposition } from './use-guided-composition';
 import { useTestRun } from './use-test-run';
 import { useVersionView } from './use-version-view';
 import { useActiveRunStream } from './use-active-run-stream';
+import { usePublish } from './use-publish';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -199,12 +195,6 @@ export function FlowEditorPage() {
      dry-run in this session — the publish preflight names them. */
   const [onlyDryRun, setOnlyDryRun] = useState<string[]>([]);
   const [confirmDryRunOpen, setConfirmDryRunOpen] = useState(false);
-  /* Digest: turning off a flow whose digests hold items keeps them —
-     they go out on the next activation — and that is worth saying first. */
-  const [confirmDeactivate, setConfirmDeactivate] = useState<{
-    items: number;
-    digests: string[];
-  } | null>(null);
 
   const manifests = useMemo(
     () => new Map((manifestsQuery.data?.items ?? []).map((m) => [m.name, m])),
@@ -817,86 +807,33 @@ export function FlowEditorPage() {
     [flowQuery.data, onSaveSettings],
   );
 
-  /* Publish asks "What changed?" last, after any warning has been
-     answered; the answer rides on a ref so every path into `publish` sends it. */
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [publishNote, setPublishNote] = useState('');
-  const publishNoteRef = useRef('');
-  /* The dialog's Activate answer, held while a promotion gate decides
-     whether the version goes live at all — `activateAfterPublish`'s
-     verdict, applied when the gate reports `published`. */
-  const activateOnGate = useRef<boolean | null>(null);
-  /* The variable is the dialog's Activate answer; only `onSuccess` reads it. */
-  const publish = useMutation<
-    { flow: StudioFlow; definitionAtPublish: FlowDefinition | null },
-    unknown,
-    boolean | null | void
-  >({
-    mutationFn: async () => {
-      // Publish what's on the canvas: persist the draft first. A deliberate
-      // publish of a code-managed flow overrides the guard (the banner is shown).
-      const definitionAtPublish = draft.current;
-      if (definitionAtPublish) {
-        adoptBase(
-          await updateFlow(id, {
-            definition: definitionAtPublish,
-            override_managed: flowQuery.data?.managed_by === 'code',
-            ...baseFor(),
-          }),
-        );
-      }
-      /* Children are persisted too, but **publishing stays the parent's own
-         action** — a child is published from its own editor. That is a real
-         semantic and not an omission: the frame previews the child's *draft*
-         while the engine runs its *published* version, which is what the frame
-         header's `Draft` chip is there to say. */
-      await saveChildren();
-      return { flow: await publishFlow(id, publishNoteRef.current), definitionAtPublish };
-    },
-    onSuccess: ({ flow, definitionAtPublish }, activate) => {
-      setRefusal(null);
-      setPublishNote('');
-      publishNoteRef.current = '';
-      markPersisted(definitionAtPublish);
-      onFlowChanged(flow);
-      const next = activateAfterPublish(activate ?? null, flow.is_active);
-      if (next === null) return;
-      /* A gated version isn't live yet — switching it on now would arm the
-         old version's triggers. Wait for the gate's verdict. */
-      if (flow.publish_status === 'pending_gate') activateOnGate.current = next;
-      else void onToggleActive(next);
-    },
-    onError: onWriteError,
+  /* Publish and the Active switch (`use-publish`). */
+  const {
+    publish,
+    publishWithNote,
+    noteOpen,
+    setNoteOpen,
+    publishNote,
+    setPublishNote,
+    toggleActive,
+    onToggleActive,
+    onPublishGateSettled,
+    confirmDeactivate,
+    setConfirmDeactivate,
+  } = usePublish({
+    flowId: id,
+    draft,
+    flowQuery,
+    baseFor,
+    adoptBase,
+    saveChildren,
+    markPersisted,
+    onFlowChanged,
+    onGateSettled,
+    setRefusal,
+    onWriteError,
+    toast,
   });
-
-  const toggleActive = useMutation({
-    mutationFn: (next: boolean) => (next ? activateFlow(id) : deactivateFlow(id)),
-    onSuccess: onFlowChanged,
-  });
-
-  /** Turning off asks first only when a digest is holding items; a failed
-   *  look-up never blocks the switch, it just skips the question. */
-  const onToggleActive = async (next: boolean) => {
-    if (!next) {
-      const waiting = await waitingDigestItems(id).catch(() => null);
-      if (waiting && waiting.items > 0) {
-        setConfirmDeactivate(waiting);
-        return;
-      }
-    }
-    toggleActive.mutate(next);
-  };
-
-  /** The gate settled: switch Active as the publish dialog asked, but only if
-   *  the version went live — a blocked one is not activated, and says so. */
-  const onPublishGateSettled = (status: PublishStatus['status'] | undefined) => {
-    onGateSettled();
-    const { next, notActivated } = activationOnGateSettled(activateOnGate.current, status);
-    activateOnGate.current = null;
-    if (next !== null) void onToggleActive(next);
-    if (notActivated)
-      toast('The promotion gate blocked this version, so the workflow was not activated.', 'error');
-  };
 
   const renameFlow = useMutation({
     mutationFn: (name: string) => updateFlow(id, { name }),
@@ -2120,11 +2057,7 @@ export function FlowEditorPage() {
         isActive={flow!.is_active}
         changeCount={changeCount}
         triggerNames={draftTriggers}
-        onPublish={(activate) => {
-          setNoteOpen(false);
-          publishNoteRef.current = publishNote;
-          publish.mutate(activate);
-        }}
+        onPublish={publishWithNote}
       />
       {/* The same question `/runs/:id` asks, in the same words. The
           editor's Stop now reaches runs this session did not start, and
