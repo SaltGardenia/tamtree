@@ -128,6 +128,7 @@ from tamtree_server.code_run import (
     variable_defaults,
 )
 from tamtree_server.crew_member_agents import materialize_blank_members
+from tamtree_server.db.run_order import by_run_id
 from tamtree_server.db.sql_like import like_contains
 from tamtree_server.declarative_extensions import declarative_trigger_specs_on
 from tamtree_server.deps import workspace_tx
@@ -198,6 +199,7 @@ from tamtree_server.step_test import (
     ancestor_ids,
     stage_step_test,
 )
+from tamtree_server.system_flows.runs import run_filter
 from tamtree_server.telemetry import run_trace_id_hex
 from tamtree_server.triggers import (
     TRIGGER_NODE_KINDS,
@@ -5030,17 +5032,6 @@ def runs_page_sql(where: list[str], order: str, *, sort_key: str | None = None) 
     )
 
 
-def _by_run_id(direction: str) -> str:
-    """The executions list's default order. `workspace_id` is pinned by
-    equality, so leading with it changes nothing in the result; it is there
-    so the order is `runs_workspace_id_id_idx`'s and only that index serves it
-    without a sort. Ordered by `id` alone, the planner prefers walking the
-    primary key and filtering by workspace — fine for a busy tenant, and for
-    a quiet one with old history a walk through every newer run of every
-    other tenant."""
-    return f" ORDER BY r.workspace_id {direction}, r.id {direction} LIMIT :limit"
-
-
 def _run_order(order: str) -> tuple[str, bool]:
     """`order` as `(key, descending)`: `-cost` is the most expensive first.
     An unknown key is a 422, never a silently unsorted list."""
@@ -5105,7 +5096,7 @@ async def list_runs(
     shared, params = _studio_run_filters(
         "r", flow_id=flow_id, status=status, trust_status=trust_status, since=since, until=until
     )
-    scope, scope_params = flow_filter(authz, "read:runs", "r.flow_id")
+    scope, scope_params = run_filter(authz, "r.flow_id")
     where = ["r.workspace_id = :ws", scope, *shared]
     params |= {"ws": ctx.workspace_id, "limit": limit, **scope_params}
     if conversation_id is not None:
@@ -5119,7 +5110,7 @@ async def list_runs(
         async with _tx(deps, ctx.workspace_id) as conn:
             rows = (
                 await conn.execute(
-                    text(runs_page_sql(where, _by_run_id(direction))),
+                    text(runs_page_sql(where, by_run_id(direction))),
                     params,
                 )
             ).all()
@@ -5359,8 +5350,8 @@ async def list_runs_grouped(
     filters, params = _studio_run_filters(
         "r", flow_id=flow_id, status=status, trust_status=trust_status, since=since, until=until
     )
-    run_scope, scope_params = flow_filter(authz, "read:runs", "r.flow_id")
-    conversation_scope, _ = flow_filter(authz, "read:runs", "c.flow_id")
+    run_scope, scope_params = run_filter(authz, "r.flow_id")
+    conversation_scope, _ = run_filter(authz, "c.flow_id")
     params |= {"ws": ctx.workspace_id, "limit": limit, **scope_params}
     run_where = ["r.workspace_id = :ws", "r.conversation_id IS NULL", run_scope, *filters]
     conversation_where = [

@@ -1425,10 +1425,10 @@ _METADATA_FILTER_PREFIX = "metadata."
 
 
 def _scope_runs(authz: "Authz | None", where: list[str], params: dict[str, Any]) -> None:
-    """authz: narrow a `/v1` run listing to the key's projects."""
-    from tamtree_server.authz import flow_filter
+    """authz: narrow a `/v1` run listing to the key's projects (`run_filter`)."""
+    from tamtree_server.system_flows.runs import run_filter
 
-    clause, scope_params = flow_filter(authz, "read:runs", "runs.flow_id")
+    clause, scope_params = run_filter(authz, "runs.flow_id")
     where.append(clause)
     params.update(scope_params)
 

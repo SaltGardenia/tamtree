@@ -19,8 +19,8 @@ section as the GitHub Release notes (see `RELEASING.md`).
   published agents by name; each agent remembers its own earlier work with
   you. Published flow tools you may run are available to it too. Ask knows
   which page you are on, so "why did this run fail?" needs no pasting. Its
-  turns are ordinary runs: they show in **Runs**, count against your budgets,
-  and ask for approval like any crew. The suggestion chips under the Trust
+  turns are ordinary runs: they show in **Runs** (to you and to admins only),
+  count against your budgets, and ask for approval like any crew. The suggestion chips under the Trust
   page's summary open Ask with their question typed in.
 - **Ask is clearer when things go wrong, and you can stop it.** Each message
   now shows once instead of twice. An empty topic offers a few starter
@@ -62,12 +62,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
   flow tools, replays, widgets, exports and new conversations) answer
   `404 not found` for it, so nobody can open, edit, publish, run or delete
   someone's Ask, and no API key can run it as a trusted caller. Ask's topics
-  open only for the person they belong to. Ask's runs still show in **Runs**,
-  named "Ask", without a link to an editor. To start over, use **Reset Ask…**
-  at the foot of the topic menu, or type `/reset`: Ask's settings go back to
-  the defaults and your agents forget their earlier work with you. Tick **Also
-  delete my topics** to remove them too; their runs stay in **Runs**
-  (`POST /api/assistant/reset`).
+  open only for the person they belong to. Ask's runs show in **Runs**, named
+  "Ask" and without a link to an editor, only to the person they belong to and
+  to whoever may read the audit log (admins and owners by default). Everyone
+  else gets `404` for them, and the run lists, search and `/v1/runs` leave them
+  out. An API key sees them only with the `admin` scope, minted by an admin.
+  To start over, use **Reset Ask…** at the foot of the topic menu, or type
+  `/reset`: Ask's settings go back to the defaults and your agents forget
+  their earlier work with you. Tick **Also delete my topics** to remove them
+  too; their runs stay in **Runs** (`POST /api/assistant/reset`).
 - **Ask checks its model before you type.** When the model Ask would use is
   missing, has no key (a Bedrock model needs its own AWS key or role), or
   refused Ask's last message, a **Pick a model** card takes the place of the

@@ -28,13 +28,15 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_server.api_errors import ApiError
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.deps import base_deps
+from tamtree_server.system_flows.runs import may_see_run
 
 #: SQL for "a flow the workspace wrote", over a `flows` row aliased `f`.
 WORKSPACE_FLOW = "f.owner_kind IS NULL"
 
 #: Routes that start a new run from an existing one. A run of a generated
 #: flow is refused there; the other `run_id` routes act on the run itself
-#: (read it, stop it, answer its approval), which Ask's own drawer needs.
+#: (read it, stop it, answer its approval), which Ask's own drawer needs, so
+#: there only another member's run is refused (`runs.may_see_run`).
 RERUN_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "/v1/runs/{run_id}/replay"),
@@ -43,7 +45,10 @@ RERUN_ROUTES: frozenset[tuple[str, str]] = frozenset(
 )
 
 _FLOW_SQL = text("SELECT f.owner_kind FROM flows f WHERE f.id = :id")
-_RUN_SQL = text("SELECT f.owner_kind FROM runs r JOIN flows f ON f.id = r.flow_id WHERE r.id = :id")
+_RUN_SQL = text(
+    "SELECT f.owner_kind, a.user_id FROM runs r JOIN flows f ON f.id = r.flow_id"
+    " LEFT JOIN assistants a ON a.flow_id = f.id WHERE r.id = :id"
+)
 # A topic of a generated flow belongs to the member whose assistant it is.
 _CONVERSATION_SQL = text(
     "SELECT f.owner_kind, a.user_id FROM conversations c JOIN flows f ON f.id = c.flow_id"
@@ -66,20 +71,27 @@ async def check_route(
     request: Request, workspace_id: str, principal: str | None, template: str
 ) -> None:
     """Refuse a request whose path names a generated flow, one of its runs
-    (on a re-run route) or another person's Ask topic. `principal` is the
-    caller (`user:<id>` for a member); `None` when no one is signed in."""
+    (on a re-run route), another person's Ask run or another person's Ask
+    topic. `principal` is the caller (`user:<id>` for a member); `None` when
+    no one is signed in."""
     params = request.path_params
     flow_id = _uuid(params.get("flow_id"))
     conversation_id = _uuid(params.get("conversation_id"))
-    run_id = _uuid(params.get("run_id")) if (request.method, template) in RERUN_ROUTES else None
+    run_id = _uuid(params.get("run_id"))
     if flow_id is None and conversation_id is None and run_id is None:
         return
     async with base_deps(request).db.begin() as conn:
         await set_tenant(conn, workspace_id)
         if flow_id is not None and await _generated(conn, _FLOW_SQL, flow_id):
             raise _not_found("flow", params["flow_id"])
-        if run_id is not None and await _generated(conn, _RUN_SQL, run_id):
-            raise _not_found("run", params["run_id"])
+        if run_id is not None:
+            run = (await conn.execute(_RUN_SQL, {"id": run_id})).first()
+            if run is not None and run.owner_kind is not None:
+                rerun = (request.method, template) in RERUN_ROUTES
+                owner = str(run.user_id) if run.user_id else None
+                authz = getattr(request.state, "authz", None)
+                if rerun or not may_see_run(authz, principal, run.owner_kind, owner):
+                    raise _not_found("run", params["run_id"])
         if conversation_id is not None:
             row = (await conn.execute(_CONVERSATION_SQL, {"id": conversation_id})).first()
             owner = f"user:{row.user_id}" if row is not None and row.user_id else None

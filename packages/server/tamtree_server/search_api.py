@@ -48,6 +48,7 @@ from tamtree_server.authz import Authz, AuthzDep, ListScope
 from tamtree_server.db.sql_like import like_escape
 from tamtree_server.db.tenant import tenant_tx as _tx
 from tamtree_server.search_index import SEARCH_KINDS
+from tamtree_server.system_flows.runs import visible_runs_sql
 from tamtree_server.v1 import ApiError, DepsDep
 
 __all__ = [
@@ -202,7 +203,8 @@ _RUN_COLUMNS = """
        r.id::text AS id, r.status::text AS status, r.trigger_type::text AS trigger_type,
        r.started_at, r.completed_at, r.created_at, r.total_cost_usd,
        split_part(r.error->>'message', E'\n', 1) AS error,
-       f.id::text AS flow_id, f.name AS flow_name"""
+       f.id::text AS flow_id,
+       CASE WHEN f.owner_kind IS NULL THEN f.name ELSE 'Ask' END AS flow_name"""
 
 _RUNS_SQL = """
 SELECT {columns},
@@ -325,6 +327,8 @@ async def _runs(
     run_scope, params = _scope_clause(
         authz.list_scope("read:runs"), "fo.project_id", "run_projects"
     )
+    mine, mine_params = visible_runs_sql(authz, "r.flow_id")
+    run_scope, params = f"({run_scope}) AND {mine}", params | mine_params
     args: dict[str, Any] = {
         "ws": authz.ctx.workspace_id,
         "limit": limit,
@@ -588,6 +592,8 @@ async def _visible(conn: AsyncConnection, authz: Authz, kind: str, entity_id: st
         if not authz.can("read:runs"):
             return False
         scope, params = _scope_clause(authz.list_scope("read:runs"), "fo.project_id", "p")
+        mine, mine_params = visible_runs_sql(authz, "r.flow_id")
+        scope, params = f"({scope}) AND {mine}", params | mine_params
         sql, args = _VISIBLE_RUN_SQL.format(run_scope=scope), {"ws": ws, "id": entity_id}
     else:
         if not _allowed(authz, [kind]):

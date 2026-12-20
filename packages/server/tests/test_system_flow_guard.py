@@ -9,10 +9,16 @@ route gate of both surfaces. This suite keeps it total:
 2. **Enforcement.** Every mounted `/api` and `/v1` route with a `{flow_id}`
    answers 404 for an Ask flow, a replay of an Ask run is refused, and an Ask
    topic is reachable only by its owner, on `/api`.
+3. **Ask runs are private.** Every `/api` `{run_id}` route answers 404 to a
+   member who neither owns the run nor may read the audit log, and the run
+   lists and search leave it out for them (`system_flows.runs`). Every run
+   listing in the package applies that filter.
 """
 
+import ast
 import uuid
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -29,6 +35,7 @@ from tamtree_plugin_sdk.groups import GROUP_NODES
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.system_flows.guard import RERUN_ROUTES
+from tamtree_server.system_flows.runs import run_filter, visible_runs_sql
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment
 
@@ -117,7 +124,9 @@ def registry() -> PluginRegistry:
     return reg
 
 
-async def _second_member(admin: AsyncEngine, app: FastAPI, workspace_id: str) -> httpx.AsyncClient:
+async def _second_member(
+    admin: AsyncEngine, app: FastAPI, workspace_id: str, role: str = "owner"
+) -> httpx.AsyncClient:
     email = f"guard-other-{uuid.uuid4().hex[:10]}@example.com"
     password = "other member pass ok"
     async with admin.begin() as conn:
@@ -133,9 +142,9 @@ async def _second_member(admin: AsyncEngine, app: FastAPI, workspace_id: str) ->
         await conn.execute(
             text(
                 "INSERT INTO workspace_memberships (workspace_id, user_id, role)"
-                " VALUES (:ws, :user, 'owner')"
+                " VALUES (:ws, :user, :role)"
             ),
-            {"ws": workspace_id, "user": str(user_id)},
+            {"ws": workspace_id, "user": str(user_id), "role": role},
         )
     client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
     login = await client.post(
@@ -204,6 +213,7 @@ async def test_generated_flows_are_out_of_reach_of_the_generic_routes(
         )
         v1 = httpx.AsyncClient(transport=httpx.ASGITransport(app=v1_app), base_url="http://test")
         other = await _second_member(admin_engine, app, workspace_id)
+        editor = await _second_member(admin_engine, app, workspace_id, role="editor")
         try:
             failures: list[str] = []
 
@@ -236,6 +246,12 @@ async def test_generated_flows_are_out_of_reach_of_the_generic_routes(
             await expect_404(other, "POST", f"/api/conversations/{conversation_id}/message", topic)
             await expect_404(v1, "GET", f"/v1/conversations/{conversation_id}", topic)
             await expect_404(v1, "POST", f"/v1/conversations/{conversation_id}/message", topic)
+            # Another member's Ask run: every `/api` run route refuses an
+            # editor (`other`, an owner, may read the audit log).
+            for method, path_format in sorted(_keys(app, "run_id")):
+                if path_format.startswith("/api/"):
+                    path = _fill(path_format, run_id=run_id, conversation_id=conversation_id)
+                    await expect_404(editor, method, path, f"run {run_id}")
             # No new way in through a body: a conversation, widget or export.
             for path, payload in (
                 ("/api/conversations", {"flow_id": ask_flow}),
@@ -258,6 +274,84 @@ async def test_generated_flows_are_out_of_reach_of_the_generic_routes(
             assert again["flow_id"] == ask_flow
             topics = (await api.get("/api/assistant/sessions")).json()["items"]
             assert [t["id"] for t in topics] == [session["id"]]
+
+            # The run lists and search: the owner and an admin see the Ask
+            # run, an editor does not.
+            for client, sees in ((api, True), (other, True), (editor, False)):
+                assert await _lists_run(client, run_id, conversation_id) == {
+                    "runs": sees,
+                    "grouped": sees,
+                    "search": sees,
+                }
+            assert (await other.get(f"/api/runs/{run_id}")).status_code == 200
+            assert (await api.get(f"/api/runs/{run_id}")).json()["flow_name"] == "Ask"
         finally:
             await v1.aclose()
             await other.aclose()
+            await editor.aclose()
+
+
+async def _lists_run(
+    client: httpx.AsyncClient, run_id: str, conversation_id: str
+) -> dict[str, bool]:
+    runs = (await client.get("/api/runs")).json()["items"]
+    grouped = (await client.get("/api/runs/grouped")).json()["items"]
+    search = (await client.get("/api/search", params={"q": run_id[:13], "kinds": "run"})).json()
+    return {
+        "runs": any(item["id"] == run_id for item in runs),
+        "grouped": any(
+            (item.get("run") or {}).get("id") == run_id
+            or (item.get("conversation") or {}).get("conversation_id") == conversation_id
+            for item in grouped
+        ),
+        "search": any(hit["id"] == run_id for group in search["groups"] for hit in group["items"]),
+    }
+
+
+# -- every run listing hides another member's Ask runs ------------------------------
+
+_PACKAGE = Path(__file__).resolve().parents[1] / "tamtree_server"
+
+#: Functions that read `read:runs` rows but list no runs of a generated flow.
+_NOT_RUN_LISTINGS = frozenset(
+    {
+        ("v1_evals.py", "list_suites_v1"),  # eval suites, which never hold an Ask flow
+        ("search_api.py", "_live_details"),  # live run counts of workflows the caller found
+        ("search_api.py", "list_recent"),  # the caller's own recently opened runs
+    }
+)
+
+
+def _reads_runs(node: ast.AST) -> bool:
+    for call in ast.walk(node):
+        if not isinstance(call, ast.Call):
+            continue
+        name = getattr(call.func, "id", None) or getattr(call.func, "attr", None)
+        if name in {"flow_filter", "list_scope"} and any(
+            isinstance(arg, ast.Constant) and arg.value == "read:runs" for arg in call.args
+        ):
+            return True
+    return False
+
+
+def _hides_ask_runs(node: ast.AST) -> bool:
+    return any(
+        isinstance(call, ast.Call)
+        and (getattr(call.func, "id", None) or getattr(call.func, "attr", None))
+        in {run_filter.__name__, visible_runs_sql.__name__}
+        for call in ast.walk(node)
+    )
+
+
+def test_every_run_listing_hides_other_members_ask_runs() -> None:
+    missing: list[str] = []
+    for path in sorted(_PACKAGE.rglob("*.py")):
+        tree = ast.parse(path.read_text())
+        for func in ast.walk(tree):
+            if not isinstance(func, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            if (path.name, func.name) in _NOT_RUN_LISTINGS:
+                continue
+            if _reads_runs(func) and not _hides_ask_runs(func):
+                missing.append(f"{path.relative_to(_PACKAGE)}:{func.lineno} {func.name}")
+    assert not missing, f"scope run listings with system_flows.runs.run_filter: {missing}"
