@@ -43,10 +43,6 @@ import { liveTriggerNames } from '../../editor/live-triggers';
 import { draftChangeCount } from '../../editor/publish/PublishControls';
 import { PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
 import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
-import {
-  conversionEligibility,
-  oppositeKind,
-} from '../../editor/conversion';
 import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
 import type { RunProgress } from '../../editor/run/run';
 import { runChipStatus } from '../../editor/run/RunChip';
@@ -83,8 +79,7 @@ import {
 import { getJudgeProfile, judgeUnusable } from '../../lib/api/guardrails';
 import { listModelProfiles } from '../../lib/api/models';
 import { listPolicies } from '../../lib/api/policies';
-import { starterDefinitionFor } from './FlowsPage';
-import { useGuidedComposition } from './use-guided-composition';
+import { useFlowConversion } from './use-flow-conversion';
 import { useTestRun } from './use-test-run';
 import { useVersionView } from './use-version-view';
 import { useActiveRunStream } from './use-active-run-stream';
@@ -730,40 +725,19 @@ export function FlowEditorPage() {
     resetCancel: cancelTestRun.reset,
   });
 
-  // Type conversion. A still-empty flow switches type by swapping in
-  // the opposite starter; the server re-derives flow_type + task_queue from the
-  // posted definition, so the canvas must re-mount to pick up the new starter
-  // (keyed by flow_type below). Any error-handler choice carries over.
-  const changeType = useMutation({
-    mutationFn: () => {
-      const base = draft.current ?? editorDefinition;
-      const next = oppositeKind(flow!.flow_type);
-      const definition: FlowDefinition = {
-        ...starterDefinitionFor(next, manifests),
-        ...(base?.settings ? { settings: base.settings } : {}),
-      };
-      return updateFlow(id, { definition, ...baseFor() });
-    },
-    onSuccess: (updated) => {
-      adoptBase(updated);
-      draft.current = null;
-      // The canvas re-mounts on the new flow_type (keyed below), so its next
-      // emission is a fresh mount echo — let `onDefinitionChange` reseed the
-      // baseline from *that* rather than from `updated.definition` directly
-      // (same normalization mismatch `seededRef` exists to avoid).
-      seededRef.current = false;
-      setDirty(false);
-      setSettingsOpen(false);
-      onFlowChanged(updated);
-    },
-  });
-
-  /* Crew → pipeline and pipeline → crew, each a new flow (`use-guided-composition`). */
-  const { composePipelineFromCrew, composeCrewFromPipeline } = useGuidedComposition({
+  /* Flow settings' type conversion and guided composition (`use-flow-conversion`). */
+  const { conversionFor } = useFlowConversion({
     flowId: id,
     flow: flowQuery.data,
     manifests,
-    onComposed: () => setSettingsOpen(false),
+    draft,
+    editorDefinition,
+    baseFor,
+    adoptBase,
+    seededRef,
+    setDirty,
+    setSettingsOpen,
+    onFlowChanged,
   });
 
   if (flowQuery.isLoading || manifestsQuery.isLoading) {
@@ -1553,20 +1527,7 @@ export function FlowEditorPage() {
           variables={(draft.current ?? editorDefinition)?.variables}
           onClose={() => setSettingsOpen(false)}
           onSave={onSaveSettings}
-          conversion={{
-            flowType: flow!.flow_type,
-            eligibility: conversionEligibility(draft.current ?? editorDefinition),
-            published: flow!.published_version > 0,
-            pending:
-              changeType.isPending ||
-              composePipelineFromCrew.isPending ||
-              composeCrewFromPipeline.isPending,
-            onChangeType: () => changeType.mutate(),
-            onCompose: () =>
-              flow!.flow_type === 'crew'
-                ? composePipelineFromCrew.mutate()
-                : composeCrewFromPipeline.mutate(),
-          }}
+          conversion={conversionFor(flow!, editorDefinition)}
         />
       )}
       <EditorConfirmDialogs
