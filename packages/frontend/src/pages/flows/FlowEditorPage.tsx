@@ -62,7 +62,7 @@ import {
 } from '../../editor/conversion';
 import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
 import { FlowIssuesBanner } from '../../editor/FlowIssuesBanner';
-import { applyRunEvent, type RunProgress } from '../../editor/run/run';
+import type { RunProgress } from '../../editor/run/run';
 import { RunChip, runChipStatus } from '../../editor/run/RunChip';
 import { SaveRunAsCaseDialog } from '../../editor/publish/SaveRunAsCase';
 import { ViewedRunWithoutCanvas } from '../../editor/run/ViewedRunWithoutCanvas';
@@ -89,7 +89,6 @@ import type {
   VariableSpec,
 } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
-import { useRunStream } from '../../hooks/useRunStream';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
@@ -118,6 +117,7 @@ import { starterDefinitionFor } from './FlowsPage';
 import { useGuidedComposition } from './use-guided-composition';
 import { useTestRun } from './use-test-run';
 import { useVersionView } from './use-version-view';
+import { useActiveRunStream } from './use-active-run-stream';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -233,7 +233,8 @@ export function FlowEditorPage() {
   /* Which flow `draft.current` is a draft *of*. The page is not remounted on
      editor→editor navigation, so the ref can outlive its flow; anything that
      hands the draft back to a remounting canvas (leaving a viewed run)
-     must check it is this flow's. Synced from render, like `activeRunIdRef`. */
+     must check it is this flow's. Synced from render, like the active run id in
+     `use-active-run-stream`. */
   const flowIdRef = useRef(id);
   flowIdRef.current = id;
   const draftFlowId = useRef<string | null>(null);
@@ -256,7 +257,7 @@ export function FlowEditorPage() {
   /* Autosave's three moving parts, all refs so `onDefinitionChange` (a `[]`
      `useCallback`, defined once) always reads the latest value rather than
      whatever was in scope on mount. Synced from render further down, same
-     convention as `activeRunIdRef`. */
+     convention as the active run id in `use-active-run-stream`. */
   const isManagedByCodeRef = useRef(false);
   const saveMutateRef = useRef<(override: boolean) => void>(() => {});
   const savePendingRef = useRef(false);
@@ -619,47 +620,8 @@ export function FlowEditorPage() {
      param so a link from a failed run and a click in this banner cannot fight
      over one value. */
   const [issueFocusNodeId, setIssueFocusNodeId] = useState<string | null>(null);
-  const [activeRunId, setActiveRunId] = useState<string | null>(null);
-  const activeRunIdRef = useRef<string | null>(null);
-  activeRunIdRef.current = activeRunId;
-
-  useRunStream(activeRunId, {
-    onEvent: (data) => {
-      setProgress((current) => {
-        if (!current || current.runId !== activeRunIdRef.current) return current;
-        return applyRunEvent(current, data);
-      });
-      /* A gate parked, or was answered. The drawer's approval banner is
-         built from the persisted trace rather than from this frame, so
-         what the stream owes it is an invalidation and nothing more: the run
-         row's status moved, and so did the frame the banner reads. Both keys
-         are the ones `/runs/:id` uses, so a reader with both surfaces open
-         sees one answer. */
-      const name =
-        typeof data === 'object' && data !== null && 'event' in data
-          ? (data as { event?: unknown }).event
-          : undefined;
-      const runId = activeRunIdRef.current;
-      if (runId && (name === 'awaiting_human' || name === 'human_message')) {
-        void queryClient.invalidateQueries({ queryKey: ['run', runId] });
-        void queryClient.invalidateQueries({ queryKey: ['run-events', runId] });
-      }
-    },
-    onTerminal: () => setActiveRunId(null),
-    /* The editor followed the stream without ever asking whether it was
-       still there, so a run whose connection died at step 3 of 5 kept a tile
-       spinning and a clock ticking for as long as the tab stayed open — a
-       frozen run rendered as a live one, which is the one thing a run surface
-       must not do. Debounced in the hook (10s), so a routine reconnect never
-       reaches here. */
-    onConnectionChange: (live) => {
-      setProgress((current) =>
-        !current || current.runId !== activeRunIdRef.current
-          ? current
-          : { ...current, connection: live ? 'live' : 'lost' },
-      );
-    },
-  });
+  /* The stream of the run this editor started (`use-active-run-stream`). */
+  const setActiveRunId = useActiveRunStream(setProgress);
 
   const onFlowChanged = useCallback(
     (flow: StudioFlow) => {
