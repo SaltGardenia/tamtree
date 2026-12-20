@@ -25,12 +25,10 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router';
 
-import { CountChip, Label, LabelDefaultVariant, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Switch, noticeBox, Timestamp } from '../../components/ui';
+import { CountChip, Label, LabelDefaultVariant, Slider, Switch, Timestamp } from '../../components/ui';
 import { FilterBuilder, type FilterMap } from '../../components/knowledge/FilterBuilder';
 import { CLOUD_FUNCTION_CONNECTION_MENU, CLOUD_FUNCTION_CONNECTIONS } from '../../lib/api/cloud-functions';
-import { listKnowledgeBases } from '../../lib/api/knowledge';
 import { codeDigest } from '../../lib/api/code';
 import { cn } from '../../lib/ui/utils';
 import { type CodeLanguage } from '../code/CodeEditor';
@@ -39,10 +37,6 @@ import { DeclarativeNodeTest } from '../test-data/DeclarativeNodeTest';
 import { DigestActivity } from '../DigestActivity';
 import { CodeRunSection, codeRunSummary, useCodeRun, useSchemaInfer } from '../code/CodeRunSection';
 import { isKnowledgeBound } from '../knowledge-nodes';
-import { assetKindLabel, listAssets } from '../../lib/api/assets';
-import { getAppRuntime } from '../../lib/api/app-runtime';
-import { listAppVersions, listApps } from '../../lib/api/apps';
-import { listCredentialTypes } from '../../lib/api/credentials';
 import { RECORD_SOURCE_CONNECTIONS } from '../../lib/api/records';
 import type { FieldPreview, StepContract, TriggerHealth } from '../../lib/api/flows';
 import { AgentReferenceControl, NewAgentDefaultsContext, useAgentName } from '../members/AgentReferenceControl';
@@ -78,6 +72,10 @@ import { ModelPickerControl } from './ModelPickerControl';
 import { PanelField } from './PanelField';
 import { NetworkControl } from './NetworkControl';
 import { PackagesControl } from './PackagesControl';
+import { AppPinRows, AppTierNotice } from './AppPinRows';
+import { AssetPickerRow } from './AssetPickerRow';
+import { CredentialSlotRow } from './CredentialSlotRow';
+import { KnowledgeTargetNotice } from './KnowledgeTargetNotice';
 import { previewLine, useExpressionPreview } from '../use-expression-preview';
 import { refKey } from './pill-types';
 import { upstreamPorts, type UpstreamRef } from './upstream-ref';
@@ -163,7 +161,6 @@ import {
 import { groupParams, orderSetup } from './param-groups';
 import type { NodeRunState } from '../run/run';
 import type {
-  CredentialRequirement,
   NodeInstance,
   NodeManifest,
   NodeSettings,
@@ -574,293 +571,6 @@ function FieldControl(props: FieldControlProps) {
         />
       );
   }
-}
-
-/** One manifest-level credential slot (`NodeManifest.credentials`): a
- *  labelled dropdown of the workspace credentials matching the slot's type,
- *  bound into `NodeInstance.credentials[type]` by the canvas. */
-function CredentialSlotRow({
-  requirement,
-  value,
-  onChange,
-}: {
-  requirement: CredentialRequirement;
-  value: string | null;
-  onChange: (credentialId: string) => void;
-}) {
-  const types = useQuery({ queryKey: ['credential-types'], queryFn: listCredentialTypes });
-  const label =
-    types.data?.items.find((entry) => entry.type === requirement.type)?.display_name ??
-    requirement.type;
-
-  return (
-    <PanelField label={label} required={requirement.required ?? true}>
-      <CredentialControl
-        value={value}
-        onChange={(next) => onChange(String(next))}
-        credentialType={requirement.type}
-        label={label}
-      />
-    </PanelField>
-  );
-}
-
-/** Load Asset picker: the node's `asset_id` param renders as a dropdown
- *  of the workspace library — "use our logo in this flow" is a click, not an id
- *  paste. Same shape as the credential picker; the `name` field below stays for
- *  loading by name or an expression. */
-function AssetPickerRow({
-  field,
-  value,
-  onChange,
-}: {
-  field: ParamField;
-  value: unknown;
-  onChange: (name: string, value: unknown) => void;
-}) {
-  const assets = useQuery({ queryKey: ['assets', { limit: 500 }], queryFn: () => listAssets({ limit: 500 }) });
-  const items = assets.data?.items ?? [];
-  const selectedId = value == null ? '' : String(value);
-
-  return (
-    <PanelField label={field.label} required={field.required}>
-      <Select value={selectedId || undefined} onValueChange={(next) => onChange('asset_id', next)}>
-        <SelectTrigger aria-label={field.label}>
-          <SelectValue placeholder="Choose an asset" />
-        </SelectTrigger>
-        <SelectContent>
-          {items.map((asset) => (
-            <SelectItem key={asset.id} value={asset.id}>
-              {asset.name} ({assetKindLabel(asset.kind)})
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <p className="text-sm text-ink-3">
-        {items.length === 0 && 'Nothing in your library yet. '}
-        <Link to="/assets" className="font-semibold text-brand-ink hover:underline">
-          Open the Asset Library →
-        </Link>
-      </p>
-    </PanelField>
-  );
-}
-
-/** App node: the pin — App, version, entrypoint — as three
- *  dependent pickers rather than three ids typed by hand.
- *
- *  Dependent is the whole reason this is a component and not three manifest
- *  fields: the versions belong to the chosen App and the entrypoints belong to
- *  the chosen version, and the `load_options_method` registry's loaders take no
- *  arguments, so it can populate the first and neither of the others.
- *
- *  **The upgrade prompt lives here**. A pin does not follow the App —
- *  that is what stops a merge to main from changing a live flow — so a newer
- *  version is offered as a sentence with a button, never applied. Moving is one
- *  click and it is the author's click.
- */
-function AppPinRows({
-  values,
-  onChange,
-}: {
-  values: Record<string, unknown>;
-  onChange: (name: string, value: unknown) => void;
-}) {
-  const apps = useQuery({ queryKey: ['apps'], queryFn: listApps });
-  const appId = typeof values.app_id === 'string' ? values.app_id : '';
-  const versions = useQuery({
-    queryKey: ['app-versions', appId],
-    queryFn: () => listAppVersions(appId),
-    enabled: Boolean(appId),
-  });
-  const rows = versions.data ?? [];
-  const pinned = values.app_version == null ? '' : String(values.app_version);
-  const selected = rows.find((row) => String(row.version) === pinned) ?? null;
-  const newest = rows[0] ?? null; // the API returns newest first
-  const entrypoint = typeof values.entrypoint === 'string' ? values.entrypoint : '';
-  const offered = selected?.entrypoints ?? [];
-
-  /* Choosing an App abandons a version and an entrypoint that belonged to a
-     different App — keeping them would leave a pin that reads as configured
-     and resolves to nothing at save. */
-  const chooseApp = (next: string) => {
-    onChange('app_id', next);
-    onChange('app_version', '');
-    onChange('entrypoint', '');
-  };
-  const chooseVersion = (next: string) => {
-    onChange('app_version', next);
-    const version = rows.find((row) => String(row.version) === next);
-    if (entrypoint && version && !version.entrypoints.includes(entrypoint)) {
-      onChange('entrypoint', '');
-    }
-  };
-
-  /* Three rows of the card, not one: each picker is a param of its own. */
-  return (
-    <>
-      <PanelField label="App">
-        <Select value={appId || undefined} onValueChange={chooseApp}>
-          <SelectTrigger aria-label="App">
-            <SelectValue placeholder="Choose an App" />
-          </SelectTrigger>
-          <SelectContent>
-            {(apps.data ?? []).map((app) => (
-              <SelectItem key={app.id} value={app.id}>
-                {app.name} ({app.slug})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {apps.data?.length === 0 && (
-          <p className="text-sm text-ink-3">
-            No Apps published yet. An App is published from your terminal or your CI —
-            <code className="px-1 font-mono">tamtree publish</code>— and this step runs one of
-            its entrypoints.
-          </p>
-        )}
-      </PanelField>
-
-      <PanelField label="Version">
-        <Select
-          value={pinned || undefined}
-          onValueChange={chooseVersion}
-          disabled={!appId || rows.length === 0}
-        >
-          <SelectTrigger aria-label="Version">
-            <SelectValue placeholder={appId ? 'Choose a version' : 'Choose an App first'} />
-          </SelectTrigger>
-          <SelectContent>
-            {rows.map((row) => (
-              <SelectItem key={row.id} value={String(row.version)}>
-                v{row.version}
-                {row.label ? ` · ${row.label}` : ''}
-                {row.status === 'ready' ? '' : ` · ${row.status}`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {appId && !versions.isPending && rows.length === 0 && (
-          <p className="text-sm text-ink-3">
-            This App has no published versions yet, so there is nothing to pin.
-          </p>
-        )}
-        {pinned && !versions.isPending && rows.length > 0 && !selected && (
-          <p className="text-sm text-warn-ink">
-            Version {pinned} is not in this App any more — choose one that is.
-          </p>
-        )}
-        {selected?.status === 'failed' && (
-          <p className="text-sm text-warn-ink">
-            v{selected.version} failed to build, so it can never run. Publish a new version.
-          </p>
-        )}
-        {selected && (selected.status === 'pending' || selected.status === 'building') && (
-          <p className="text-sm text-ink-3">
-            v{selected.version} is still building. You can save this step now; it runs once the
-            build finishes.
-          </p>
-        )}
-        {selected && newest && newest.version > selected.version && (
-          <p className={cn('flex flex-wrap items-center gap-1.5 rounded-btn border px-2.5 py-1.5 text-sm text-ink-2', noticeBox('info'))}>
-            v{newest.version} is available. This step stays on v{selected.version} until you move
-            it.
-            <button
-              type="button"
-              className="touch-target rounded-btn border border-line-2 px-2 py-0.5 font-semibold text-ink-2 hover:bg-surface-2"
-              onClick={() => chooseVersion(String(newest.version))}
-            >
-              Move to v{newest.version}
-            </button>
-          </p>
-        )}
-      </PanelField>
-
-      <PanelField label="Entrypoint">
-        <Select
-          value={entrypoint || undefined}
-          onValueChange={(next) => onChange('entrypoint', next)}
-          disabled={offered.length === 0}
-        >
-          <SelectTrigger aria-label="Entrypoint">
-            <SelectValue placeholder={selected ? 'Choose an entrypoint' : 'Choose a version first'} />
-          </SelectTrigger>
-          <SelectContent>
-            {offered.map((name) => (
-              <SelectItem key={name} value={name}>
-                {name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {selected && entrypoint && !offered.includes(entrypoint) && (
-          <p className="text-sm text-warn-ink">
-            v{selected.version} has no <span className="font-mono">{entrypoint}</span> — it offers{' '}
-            {offered.join(', ')}.
-          </p>
-        )}
-      </PanelField>
-    </>
-  );
-}
-
-/** The App Runtime tier, said in the one place an author meets it.
- *
- *  The server already refuses an App step at publish on a workspace without the
- *  entitlement, and a 403 arriving after ten steps have been wired is the worst
- *  moment to learn it. Deliberately not a disabled panel: what is configured
- *  here stays configured, because a plan can change and re-typing a pin
- *  afterwards would be a second punishment for the same state. */
-function AppTierNotice() {
-  const runtime = useQuery({ queryKey: ['app-runtime'], queryFn: getAppRuntime });
-  if (runtime.isPending || runtime.data?.entitled !== false) return null;
-  return (
-    <p className="rounded-btn bg-surface-2 px-3 py-2 text-sm text-ink-2">
-      App steps run in your workspace’s own App Runtime, which this plan doesn’t include. You can
-      configure this step, but the flow won’t publish until the App Runtime is on.
-    </p>
-  );
-}
-
-/** "Indexes into <knowledge base>" — or "Searches" — above a
- *  KB-bound step's fields, with a link into the base.
- *
- *  Resolved from the same list the `kb_id` dropdown is fed by, so the two can
- *  never disagree, and rendered as a link because the next question after
- *  "which one?" is always "what is in it?".
- *
- *  Three states, all of them said plainly rather than left blank: no knowledge
- *  base chosen, one chosen that the list does not contain (deleted, or an
- *  expression this panel cannot resolve), and the ordinary case. A silent gap
- *  would read as "still loading" for as long as the author kept looking — which
- *  is exactly why the canvas card, read at a glance rather than configured,
- *  makes the opposite choice and shows nothing until it knows. */
-function KnowledgeTargetNotice({ nodeType, kbId }: { nodeType: string; kbId: string | null }) {
-  const bases = useQuery({ queryKey: ['knowledge-bases'], queryFn: listKnowledgeBases });
-  const name = bases.data?.items.find((kb) => kb.id === kbId)?.name;
-  const writes = nodeType === 'tamtree.knowledge_upsert';
-
-  return (
-    <p className="rounded-btn bg-surface-2 px-3 py-2 text-sm text-ink-2">
-      {!kbId ? (
-        writes
-          ? 'Choose a knowledge base — it decides how the text is split and which embedding model is used.'
-          : 'Choose a knowledge base to search.'
-      ) : name ? (
-        <>
-          {writes ? 'Indexes into' : 'Searches'}{' '}
-          <Link to={`/knowledge/${kbId}`} className="font-semibold text-brand-ink hover:underline">
-            {name}
-          </Link>
-          .
-        </>
-      ) : bases.isPending ? (
-        `${writes ? 'Indexes into' : 'Searches'} the knowledge base below.`
-      ) : (
-        'This knowledge base is no longer in your workspace — choose another one.'
-      )}
-    </p>
-  );
 }
 
 interface ExpressionControlProps extends FieldControlProps {
