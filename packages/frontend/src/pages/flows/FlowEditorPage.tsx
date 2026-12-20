@@ -60,7 +60,7 @@ import {
 } from '../../lib/api/evals';
 import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/run/use-editor-run';
 import { compileRows } from '../../editor/run/run-plan-rows';
-import { CanvasModeFrame, CanvasModeStrip, type CanvasMode } from '../../editor/canvas/CanvasModeStrip';
+import { CanvasModeFrame, CanvasModeStrip } from '../../editor/canvas/CanvasModeStrip';
 import type { FlowDefinition, NodeManifest } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
@@ -95,6 +95,7 @@ import { EditorStatusCluster } from './EditorStatusCluster';
 import { EditorCanvasOverlay } from './EditorCanvasOverlay';
 import { EditorConfirmDialogs } from './EditorConfirmDialogs';
 import { RestoreVersionConfirm, type RestoreAsk } from './RestoreVersionConfirm';
+import { canvasState } from './editor-canvas-state';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
@@ -843,8 +844,8 @@ export function FlowEditorPage() {
      and edits don't re-render the page, so the count is as fresh as the last
      render — a save landing (`savedAt`, the refreshed flow) is one, so between
      keystroke and autosave it can trail by a debounce. */
-  const draftForCount =
-    draft.current && draftFlowId.current === id ? draft.current : flowQuery.data?.definition;
+  const ownDraft = draft.current && draftFlowId.current === id ? draft.current : null;
+  const draftForCount = ownDraft ?? flowQuery.data?.definition;
   const changeCount =
     liveVersion.data?.definition && draftForCount
       ? draftChangeCount(diffDefinitions(liveVersion.data.definition, draftForCount)) +
@@ -858,84 +859,29 @@ export function FlowEditorPage() {
   /* And the ones the next publish puts live — the draft's. */
   const draftTriggers = liveTriggerNames(draftForCount, manifests);
 
-  /* On a run's data, how far the draft has moved from what the run
-     executed (steps only — "N steps differ"), and which version it was, when
-     it was one (a draft run's snapshot has no version to start from).: a
-     crew run asks the same question from its one view — "what did I change
-     since this crew ran?" is the first thing a regression needs. */
-  const ranDefinition =
-    editorRun.mode === 'edit'
-      ? runDataDefinition.data
-      : viewing && crewFlow
-        ? viewedDefinition.data
-        : undefined;
-  const runDiff =
-    ranDefinition && draftForCount ? diffDefinitions(ranDefinition.definition, draftForCount) : null;
-  const runStepsDiffer = runDiff
-    ? runDiff.nodesAdded.length + runDiff.nodesRemoved.length + runDiff.nodesChanged.length
-    : null;
-  const runVersion = ranDefinition?.source === 'version' ? ranDefinition.flow_version : null;
-
-  /* What the chip says the viewed run ran — a published version by number,
-     else the draft as it was snapshotted. Unknown until the definition loads. */
-  const viewedVersionLabel = viewedDefinition.data
-    ? viewedDefinition.data.source === 'version'
-      ? `v${viewedDefinition.data.flow_version}`
-      : 'draft'
-    : '';
-  /* Which canvas this is, said on the canvas (`CanvasModeStrip`). */
+  /* Which canvas this is, and what a mounting canvas starts from
+     (`editor-canvas-state`). */
   const viewedVersionData = viewedVersion.data;
-  const canvasMode: CanvasMode = viewingVersion
-    ? {
-        kind: 'version-view',
-        version: viewedVersionNumber as number,
-        publishedAt: viewedVersionData?.published_at ?? null,
-        publishedBy: viewedVersionData?.published_by_name ?? null,
-      }
-    : viewing
-    ? {
-        kind: 'run-view',
-        runLabel: `Run #${shortRunId(editorRun.runId as string)}`,
-        version: viewedVersionLabel,
-        ...(crewFlow ? { crew: true, stepsDiffer: runStepsDiffer } : {}),
-      }
-    : editorRun.mode === 'edit' && editorRun.runId
-      ? {
-          kind: 'run-data',
-          runLabel: `Run #${shortRunId(editorRun.runId)}`,
-          /* What the run executed, off its own record (the definition
-             query only loads while viewing). */
-          version: pinnedRun.data
-            ? pinnedRun.data.flow_version > 0
-              ? `v${pinnedRun.data.flow_version}`
-              : 'draft'
-            : '',
-          stepsDiffer: runStepsDiffer,
-        }
-      : testWith.kind === 'case'
-        ? {
-            kind: 'case',
-            caseName:
-              flowSuites.data?.own?.cases.find((testCase) => testCase.id === testWith.caseId)?.name ||
-              'Test case',
-          }
-        : { kind: 'draft' };
-
-  /* What a mounting canvas starts from. Viewing: the run's own definition. Not
-     viewing: the draft as edited when there is one for *this* flow — leaving a
-     viewed run remounts the canvas, and seeding it from the server would throw
-     away unsaved edits — else what the server holds. */
-  const canvasDefinition: FlowDefinition | null = viewingVersion
-    ? viewedVersionData
-      ? { ...viewedVersionData.definition, flow_type: flow!.flow_type }
-      : null
-    : viewing
-    ? viewedDefinition.data
-      ? { ...viewedDefinition.data.definition, flow_type: flow!.flow_type }
-      : null
-    : draft.current && draftFlowId.current === id
-      ? { ...draft.current, flow_type: flow!.flow_type }
-      : editorDefinition;
+  const { runDiff, runStepsDiffer, runVersion, canvasMode, canvasDefinition } = canvasState({
+    flowType: flow!.flow_type,
+    runMode: editorRun.mode,
+    runId: editorRun.runId,
+    viewing,
+    viewingVersion,
+    viewedVersionNumber,
+    viewedVersion: viewedVersionData,
+    runDataDefinition: runDataDefinition.data,
+    viewedDefinition: viewedDefinition.data,
+    pinnedRun: pinnedRun.data,
+    caseName:
+      testWith.kind === 'case'
+        ? flowSuites.data?.own?.cases.find((testCase) => testCase.id === testWith.caseId)?.name ||
+          'Test case'
+        : null,
+    ownDraft,
+    draftForCount,
+    editorDefinition,
+  });
   /* A callback that writes the draft, or starts a run from it, is withheld
      while a run is viewed. The canvas refuses edits too (`readOnly`); this is
      the half that guarantees the run's graph never reaches the draft. */
