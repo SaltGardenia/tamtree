@@ -10,11 +10,8 @@ import {
   ArrowLeft,
   FileCode2,
   FlaskConical,
-  MessageSquare,
   Pencil,
-  Play,
   RotateCcw,
-  RotateCw,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunDrawerMode } from '../../editor/rundrawer/drawer-layout';
@@ -33,7 +30,6 @@ import {
   PopoverContent,
   PopoverTrigger,
   useToast,
-  Tooltip,
 } from '../../components/ui';
 import { useShellMode } from '../../layouts/AppShell';
 import { useRecordOpen } from '../../lib/api/search';
@@ -69,10 +65,7 @@ import { activateAfterPublish, activationOnGateSettled, PublishNoteDialog } from
 import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
 import {
   conversionEligibility,
-  crewFromPipelineDefinition,
   oppositeKind,
-  pipelineFromCrewDefinition,
-  pipelineRunnerAgent,
 } from '../../editor/conversion';
 import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
 import { FlowIssuesBanner } from '../../editor/FlowIssuesBanner';
@@ -85,6 +78,7 @@ import { testRunInput, triggerFixture } from '../../editor/test-data/test-data';
 import { showRunChip, toolbarLayout } from '../../editor/canvas/toolbar-layout';
 import { TestsMenu } from '../../editor/steppanel/CaseStrip';
 import { EditorOverflowMenu } from '../../editor/toolbar/EditorOverflowMenu';
+import { ToolbarRunButton } from '../../editor/toolbar/ToolbarRunButton';
 import { forgetStepData } from '../../editor/steppanel/flow-data';
 import { useTestWith } from '../../editor/test-data/use-test-with';
 import { useRunPanel } from '../../editor/run/use-run-panel';
@@ -107,13 +101,11 @@ import type {
 } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
 import { useRunStream } from '../../hooks/useRunStream';
-import { createAgent, deleteAgent } from '../../lib/api/agents';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
   activateFlow,
   cancelRun,
-  createFlow,
   deactivateFlow,
   getFlow,
   getAgentDrift,
@@ -138,6 +130,7 @@ import { getJudgeProfile, judgeUnusable } from '../../lib/api/guardrails';
 import { listModelProfiles } from '../../lib/api/models';
 import { listPolicies } from '../../lib/api/policies';
 import { starterDefinitionFor } from './FlowsPage';
+import { useGuidedComposition } from './use-guided-composition';
 
 /** The editor title was read-only, so the only way to
  *  rename a flow was the settings-error-handler dialog or an out-of-band API
@@ -1350,62 +1343,12 @@ export function FlowEditorPage() {
     },
   });
 
-  // Guided composition — crew → pipeline: a new pipeline that runs this crew as
-  // one step. Non-destructive; the original crew is untouched.
-  const composePipelineFromCrew = useMutation({
-    mutationFn: async () => {
-      const definition = pipelineFromCrewDefinition(id, manifests);
-      if (!definition) throw new Error('Node types are still loading — try again.');
-      return createFlow(`Run “${flow!.name}” as a step`, definition, 'pipeline');
-    },
-    onSuccess: (created) => {
-      setSettingsOpen(false);
-      void navigate(`/flows/${created.id}/edit`, {
-        state: { toast: `Created “${created.name}” — it runs this crew as one step.` },
-      });
-    },
-  });
-
-  // Guided composition — pipeline → crew: create a lead agent whose instructions
-  // name this pipeline for the run_pipeline tool, then a crew that references it.
-  const composeCrewFromPipeline = useMutation({
-    mutationFn: async () => {
-      // Agent names are unique per workspace (409 on collision), and the runner
-      // name is derived from the pipeline — composing the same pipeline twice, or
-      // a pre-existing same-named agent, would collide. Disambiguate on conflict.
-      const base = pipelineRunnerAgent(flow!.name, id);
-      const createLead = async () => {
-        for (let attempt = 1; attempt <= 25; attempt++) {
-          const name = attempt === 1 ? base.name : `${base.name} ${attempt}`;
-          try {
-            return await createAgent({ ...base, name });
-          } catch (error) {
-            if (error instanceof ApiError && error.status === 409) continue;
-            throw error;
-          }
-        }
-        throw new Error(`Couldn’t name a lead agent — “${base.name}” and its variants are taken.`);
-      };
-      const lead = await createLead();
-      try {
-        const definition = crewFromPipelineDefinition(lead.id, manifests);
-        if (!definition) throw new Error('Node types are still loading — try again.');
-        const crew = await createFlow(`${flow!.name} crew`, definition, 'crew');
-        return { crew, lead };
-      } catch (error) {
-        // Don't strand the just-created lead agent if the crew never lands.
-        await deleteAgent(lead.id).catch(() => {});
-        throw error;
-      }
-    },
-    onSuccess: ({ crew, lead }) => {
-      setSettingsOpen(false);
-      void navigate(`/flows/${crew.id}/edit`, {
-        state: {
-          toast: `Created crew “${crew.name}” with lead “${lead.name}” — it can run this pipeline.`,
-        },
-      });
-    },
+  /* Crew → pipeline and pipeline → crew, each a new flow (`use-guided-composition`). */
+  const { composePipelineFromCrew, composeCrewFromPipeline } = useGuidedComposition({
+    flowId: id,
+    flow: flowQuery.data,
+    manifests,
+    onComposed: () => setSettingsOpen(false),
   });
 
   if (flowQuery.isLoading || manifestsQuery.isLoading) {
@@ -1830,51 +1773,18 @@ export function FlowEditorPage() {
             split button is for. A crew has no test run, so it gets the plain
             button and no menu. */}
         {(toolbar.primary === 'plan-run' || toolbar.primary === 'plan-rerun' || toolbar.primary === 'try-crew') && (
-        <div className="flex shrink-0 items-center gap-1">
-          <Tooltip
-            content={
-              affordance.kind !== 'test_run'
-                ? affordance.label
-                : flow!.published_version > 0
-                  ? `Plan a run of the draft, not the live v${flow!.published_version}`
-                  : 'Plan a run of the draft'
-            }
-          >
-          {/* Run… opens the run panel, and closes it while it is
-              open; the panel's own button is the one that runs.: while
-              the panel is open it steps back to an outline, so the panel's
-              run button is the only filled one on screen. */}
-          <Button
-            size="sm"
-            data-testid="toolbar-run"
-            variant={affordance.kind === 'test_run' && runPanel ? 'run' : undefined}
-            onClick={() =>
-              affordance.kind === 'test_chat'
-                ? testChatShown
-                  ? setChatHideSignal((signal) => signal + 1)
-                  : setChatFocusSignal((signal) => signal + 1)
-                : runPanel?.entry === 'run'
-                  ? setRunPanel(null)
-                  : openRunPanel('run')
-            }
-            disabled={!affordance.enabled || lockedOut}
-            aria-pressed={affordance.kind === 'test_run' ? runPanel?.entry === 'run' : testChatShown}
-            /* An outlined play, because this only plans the run — the
-               filled play is the panel's own button, which runs it. */
-            icon={
-              affordance.kind !== 'test_run' ? (
-                <MessageSquare className="h-4 w-4" aria-hidden />
-              ) : affordance.label === 'Plan re-run' ? (
-                <RotateCw className="h-4 w-4" aria-hidden />
-              ) : (
-                <Play className="h-4 w-4" aria-hidden />
-              )
-            }
-          >
-            {affordance.label}
-          </Button>
-          </Tooltip>
-        </div>
+          <ToolbarRunButton
+            affordance={affordance}
+            publishedVersion={flow!.published_version}
+            lockedOut={lockedOut}
+            panelOpen={Boolean(runPanel)}
+            panelOnRun={runPanel?.entry === 'run'}
+            testChatShown={testChatShown}
+            onOpenPanel={() => openRunPanel('run')}
+            onClosePanel={() => setRunPanel(null)}
+            onFocusChat={() => setChatFocusSignal((signal) => signal + 1)}
+            onHideChat={() => setChatHideSignal((signal) => signal + 1)}
+          />
         )}
         {toolbar.primary === 'edit-with-data' && (
           <Button
