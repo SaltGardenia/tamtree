@@ -27,6 +27,10 @@ test('Ask opens from the corner and keeps its topics', async ({ page }) => {
   await expect(drawer).toBeVisible();
   await expect(bubble).toBeHidden(); // steps aside while the drawer is open
 
+  // Opening picks the latest topic back up; Enter waits until it has loaded.
+  await expect(drawer.getByRole('button', { name: /^Topic:/ })).toBeEnabled({ timeout: 15_000 });
+  // A fresh topic, whatever was open before, so its title comes from this message.
+  await drawer.getByRole('button', { name: 'New chat' }).click();
   const box = drawer.getByRole('textbox', { name: 'Your question' });
   await box.fill('@');
   const agents = drawer.getByRole('option');
