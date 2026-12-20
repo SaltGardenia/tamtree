@@ -520,7 +520,7 @@ const ALLOW: Record<string, string[]> = {
      a box that happens to be tinted rather than a callout, and each is one
      entry away from being reviewed rather than assumed. */
   'banner-edge': [
-    'src/editor/canvas/FlowCanvas.tsx',
+    'src/editor/canvas/CanvasRunDrawer.tsx',
     'src/editor/steppanel/StepCard.tsx',
     'src/pages/SettingsPage.tsx',
   ],
