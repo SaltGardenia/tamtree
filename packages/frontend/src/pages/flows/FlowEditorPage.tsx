@@ -63,7 +63,7 @@ import {
 import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
 import { FlowIssuesBanner } from '../../editor/FlowIssuesBanner';
 import type { RunProgress } from '../../editor/run/run';
-import { RunChip, runChipStatus } from '../../editor/run/RunChip';
+import { runChipStatus } from '../../editor/run/RunChip';
 import { SaveRunAsCaseDialog } from '../../editor/publish/SaveRunAsCase';
 import { ViewedRunWithoutCanvas } from '../../editor/run/ViewedRunWithoutCanvas';
 import { runAffordance } from '../../editor/run/run-affordance';
@@ -111,6 +111,7 @@ import { useDraftSave } from './use-draft-save';
 import { useChildDrafts } from './use-child-drafts';
 import { useWriteRefusal, type StaleDraft } from './use-write-refusal';
 import { EditorIdentity } from './EditorIdentity';
+import { EditorRunCluster } from './EditorRunCluster';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
@@ -984,54 +985,43 @@ export function FlowEditorPage() {
   const draftOnly = <T,>(callback: T | undefined): T | undefined =>
     readOnlyView || lockedOut ? undefined : callback;
 
+  /* The toolbar's run chip and Stop (`EditorRunCluster`). */
   const runCluster = (
-    <>
-      {(progress || pinnedRun.data || run.isError) &&
+    <EditorRunCluster
+      chipVisible={
+        Boolean(progress || pinnedRun.data || run.isError) &&
         showRunChip(canvasMode.kind, {
           inFlight: isRunInFlight(editorRun.live?.status ?? pinnedRun.data?.status),
           triggerError: run.isError,
-        }) && (
-        <RunChip
-          progress={editorRun.live}
-          sending={sendSteps.sending}
-          run={pinnedRun.data ?? null}
-          isLatest={Boolean(editorRun.runId) && editorRun.runId === latestRunId}
-          onClear={editorRun.runId ? () => editorRun.clear() : undefined}
-          /* No Edit with this data / View as it ran here: a pinned run always
-             has the canvas mode strip, whose switch does both in one click. */
-          onSaveAsCase={canSaveRunAsCase ? () => setSavingRunAsCase(true) : undefined}
-          /* The draft, on this run's data — `?run=` is the Test with
-             selection, which the run mutation reads. It pins the new run in
-             edit mode, since it is a run of the draft. Offered on the draft
-             with the run's data as well as while viewing. */
-          onRerun={
-            editorRun.runId && affordance.kind === 'test_run' && !lockedOut && !run.isPending && !running
-              ? () => {
-                  // The draft runs, on this run's data, through the panel.
-                  editorRun.setMode('edit');
-                  openRunPanel('run');
-                }
-              : undefined
-          }
-          triggerError={run.isError ? runTriggerErrorMessage(run.error) : null}
-        />
-      )}
-      {stoppableRunId && isRunInFlight(stoppableStatus) && (
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={stopping}
-          /* Confirmed, not fired on the click. A bare ghost button is
-             defensible for a run you started ten seconds ago and is not for
-             one a schedule or a teammate started — and this control now
-             reaches both. The copy is the run detail page's, which already
-             spells out the Temporal semantics. */
-          onClick={() => setConfirmingStop(true)}
-        >
-          {stopping ? 'Stopping…' : 'Stop'}
-        </Button>
-      )}
-    </>
+        })
+      }
+      chip={{
+        progress: editorRun.live,
+        sending: sendSteps.sending,
+        run: pinnedRun.data ?? null,
+        isLatest: Boolean(editorRun.runId) && editorRun.runId === latestRunId,
+        onClear: editorRun.runId ? () => editorRun.clear() : undefined,
+        /* No Edit with this data / View as it ran here: a pinned run always
+           has the canvas mode strip, whose switch does both in one click. */
+        onSaveAsCase: canSaveRunAsCase ? () => setSavingRunAsCase(true) : undefined,
+        /* The draft, on this run's data — `?run=` is the Test with
+           selection, which the run mutation reads. It pins the new run in
+           edit mode, since it is a run of the draft. Offered on the draft
+           with the run's data as well as while viewing. */
+        onRerun:
+          editorRun.runId && affordance.kind === 'test_run' && !lockedOut && !run.isPending && !running
+            ? () => {
+                // The draft runs, on this run's data, through the panel.
+                editorRun.setMode('edit');
+                openRunPanel('run');
+              }
+            : undefined,
+        triggerError: run.isError ? runTriggerErrorMessage(run.error) : null,
+      }}
+      stopVisible={Boolean(stoppableRunId) && isRunInFlight(stoppableStatus)}
+      stopping={stopping}
+      onStop={() => setConfirmingStop(true)}
+    />
   );
 
   /* What the bar shows in this canvas mode — the design guide's table,
