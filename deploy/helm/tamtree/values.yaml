@@ -100,6 +100,9 @@ config:
   # Sign-up without an invite is open only for the instance's first
   # account. true lets anyone who can reach the instance make a workspace.
   allowOpenSignup: false
+  # Gallery templates a new workspace starts with, comma-separated. "" for
+  # none.
+  starterWorkflows: "data-stamper,lead-qualifier,content-outline-crew"
   # Base URL for resume and test-capture links when webhooks have their
   # own host (ingress.webhookHost). Empty: publicUrl.
   webhookPublicUrl: ""

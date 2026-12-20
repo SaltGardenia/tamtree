@@ -21,6 +21,9 @@ from testcontainers.redis import RedisContainer
 # allows only for its first account by default. The closed default has its own
 # tests (`test_signup_closed.py`), which set the setting explicitly.
 os.environ.setdefault("TAMTREE_ALLOW_OPEN_SIGNUP", "true")
+# A new workspace starts with gallery templates by default; most tests expect an
+# empty one. `test_starter_workflows.py` turns them on.
+os.environ.setdefault("TAMTREE_STARTER_WORKFLOWS", "")
 
 MIGRATIONS_DIR = Path(tamtree_server.__file__).parent / "migrations"
 APP_ROLE_PASSWORD = "app-test-password"  # test-container-only

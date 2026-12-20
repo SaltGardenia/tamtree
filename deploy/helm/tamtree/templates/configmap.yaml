@@ -33,6 +33,7 @@ data:
   TAMTREE_ALLOW_WORKSPACE_CREATE: {{ .Values.config.allowWorkspaceCreate | quote }}
   # After the first account, sign-up without an invite is refused unless true.
   TAMTREE_ALLOW_OPEN_SIGNUP: {{ .Values.config.allowOpenSignup | quote }}
+  TAMTREE_STARTER_WORKFLOWS: {{ .Values.config.starterWorkflows | quote }}
   TAMTREE_INSTANCE_OPERATORS: {{ .Values.config.instanceOperators | quote }}
   TAMTREE_WEBHOOK_PUBLIC_URL: {{ .Values.config.webhookPublicUrl | quote }}
   TAMTREE_DB_POOL_SIZE: {{ .Values.config.db.poolSize | quote }}

@@ -91,6 +91,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
   your usual publish checks (gates and approvals). An update that can reach new
   endpoints or keys always asks first. Only templates installed from this
   release on are tracked; reinstall an older one to get updates for it.
+- **New workspaces start with three example workflows.** Signing up, or
+  creating a workspace, installs the *Data stamper*, *Lead qualifier* and
+  *Content outline crew* gallery templates, so there is something to open and
+  run straight away. None needs a credential, and each is an ordinary install
+  you can edit or delete that gets gallery updates. Joining a workspace by
+  invite installs nothing. Choose different templates, or none, with
+  `TAMTREE_STARTER_WORKFLOWS` (comma-separated gallery names, empty for none;
+  `config.starterWorkflows` in the Helm chart). Existing workspaces are not
+  changed.
 - **`make eval-ask`** runs the Ask behaviour eval suite three times against your
   own Ask and prints each case's pass rate. It makes real model calls, so it
   needs a working model key, plus `make dev` and `make worker`.

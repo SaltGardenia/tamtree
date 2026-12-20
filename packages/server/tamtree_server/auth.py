@@ -1099,16 +1099,11 @@ async def register(body: RegisterBody, request: Request, response: Response) -> 
                 # creating one (a failed redeem rolls the user INSERT back).
                 invite = await _redeem_and_join(conn, body.invite_token, str(row.id), body.email)
                 workspace_id, role = invite.workspace_id, invite.role
-                workspace_name = str(
-                    (
-                        await conn.execute(
-                            text("SELECT name FROM workspaces WHERE id = :id"),
-                            {"id": workspace_id},
-                        )
+                workspace_name = (
+                    await conn.execute(
+                        text("SELECT name FROM workspaces WHERE id = :id"), {"id": workspace_id}
                     )
-                    .one()
-                    .name
-                )
+                ).scalar_one()
                 # A new account lands in the workspace it just joined.
                 await conn.execute(
                     text("UPDATE users SET last_workspace_id = :ws WHERE id = :id"),
@@ -1117,9 +1112,12 @@ async def register(body: RegisterBody, request: Request, response: Response) -> 
             else:
                 workspace_name = f"{body.name}'s workspace"
                 workspace_id, _ = await _create_workspace(conn, workspace_name, str(row.id))
-                role = "owner"
     except IntegrityError as error:
         raise ApiError(409, "conflict", "An account with this email already exists") from error
+    if body.invite_token is None:  # a new workspace: its starter workflows, once committed
+        from tamtree_server.templates.starters import seed_starter_workflows
+
+        await seed_starter_workflows(request, workspace_id, str(row.id))
     token = _mint_session(
         deps, user_id=str(row.id), ws=workspace_id, role=role, tv=row.token_version
     )

@@ -534,6 +534,12 @@ class Settings(BaseSettings):
     # unless the operator opts in here (and `allow_workspace_create` is on).
     # Members still create workspaces through `POST /api/workspaces`.
     allow_open_signup: bool = Field(default=False, validation_alias="TAMTREE_ALLOW_OPEN_SIGNUP")
+    # Gallery templates a new workspace starts with, comma-separated; empty
+    # for none (`templates/starters.py`).
+    starter_workflows: str = Field(
+        default="data-stamper,lead-qualifier,content-outline-crew",
+        validation_alias="TAMTREE_STARTER_WORKFLOWS",
+    )
     # Who may declare the instance's plugin set (`declare:plugins`, an
     # instance-wide act). Owners of the first workspace always may; these
     # emails (comma-separated) may too, as owners of any workspace.
