@@ -22,11 +22,9 @@ class StudioRunOut:
     """A run as the executions list sees it: `RunOut` plus the flow's name,
     how the run started, and how many steps have been recorded so far.
 
-    The usage rollup is the run row's own, written by
-    `record_run_status` in the terminal transition — server truth beats summing
-    steps on the client, which would drift the moment steps are paginated. It
-    reads zero until the run ends, which is why the header falls back to the
-    step sum while a run is still going.
+    The usage rollup is the run row's own (`record_run_status`, terminal
+    transition): server truth, where a client-side sum drifts once steps page.
+    It reads zero until the run ends; the header falls back to the step sum.
 
         Attributes:
             completed_at (Union[None, datetime.datetime]):
@@ -48,6 +46,7 @@ class StudioRunOut:
             conversation_id (Union[None, Unset, str]):
             end_user_id (Union[None, Unset, str]):
             error_details (Union['ErrorDetailsOut', None, Unset]):
+            generated_flow (Union[Unset, bool]):  Default: False.
             metadata (Union['StudioRunOutMetadataType0', None, Unset]):
             metered_steps (Union[Unset, int]):  Default: 0.
             output_ref (Union[None, Unset, str]):
@@ -78,6 +77,7 @@ class StudioRunOut:
     conversation_id: Union[None, Unset, str] = UNSET
     end_user_id: Union[None, Unset, str] = UNSET
     error_details: Union["ErrorDetailsOut", None, Unset] = UNSET
+    generated_flow: Union[Unset, bool] = False
     metadata: Union["StudioRunOutMetadataType0", None, Unset] = UNSET
     metered_steps: Union[Unset, int] = 0
     output_ref: Union[None, Unset, str] = UNSET
@@ -158,6 +158,8 @@ class StudioRunOut:
         else:
             error_details = self.error_details
 
+        generated_flow = self.generated_flow
+
         metadata: Union[None, Unset, dict[str, Any]]
         if isinstance(self.metadata, Unset):
             metadata = UNSET
@@ -230,6 +232,8 @@ class StudioRunOut:
             field_dict["end_user_id"] = end_user_id
         if error_details is not UNSET:
             field_dict["error_details"] = error_details
+        if generated_flow is not UNSET:
+            field_dict["generated_flow"] = generated_flow
         if metadata is not UNSET:
             field_dict["metadata"] = metadata
         if metered_steps is not UNSET:
@@ -365,6 +369,8 @@ class StudioRunOut:
 
         error_details = _parse_error_details(d.pop("error_details", UNSET))
 
+        generated_flow = d.pop("generated_flow", UNSET)
+
         def _parse_metadata(data: object) -> Union["StudioRunOutMetadataType0", None, Unset]:
             if data is None:
                 return data
@@ -453,6 +459,7 @@ class StudioRunOut:
             conversation_id=conversation_id,
             end_user_id=end_user_id,
             error_details=error_details,
+            generated_flow=generated_flow,
             metadata=metadata,
             metered_steps=metered_steps,
             output_ref=output_ref,

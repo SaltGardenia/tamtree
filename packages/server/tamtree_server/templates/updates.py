@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 import uuid
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
@@ -42,6 +42,15 @@ from tamtree_server.authz import AuthzDep
 from tamtree_server.deps import V1Deps, base_deps
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.templates.bases import HASH_SQL, step_changes
+
+
+class FlowPublisher(Protocol):
+    """`studio.publish_flow`. The composition root (`app.py`) puts it on
+    `app.state.flow_publisher`, so this module imports no route module
+    (`test_studio_v1_importers`)."""
+
+    async def __call__(self, flow_id: str, ctx: Any, deps: Any, authz: Any) -> Any: ...
+
 
 template_updates_router = APIRouter(prefix="/api", dependencies=[Depends(require_workspace)])
 
@@ -280,8 +289,11 @@ async def act_on_template_update(
     if body.action == "keep":
         async with _tx(deps, ctx.workspace_id) as conn:
             await conn.execute(
-                text("UPDATE template_installs SET dismissed_version = :v WHERE id = :id"),
-                {"v": body.version, "id": row.install_id},
+                text(
+                    "UPDATE template_installs SET dismissed_version = :v"
+                    " WHERE id = :id AND workspace_id = :ws"
+                ),
+                {"v": body.version, "id": row.install_id, "ws": ctx.workspace_id},
             )
         return TemplateUpdateResult(action="keep", flow_id=flow_id, install_id=str(row.install_id))
     mode: Literal["install", "promote"] = "promote" if body.action == "take" else "install"
@@ -310,8 +322,7 @@ async def apply_template_updates(
     """Take every waiting update whose install's flows are all unedited, and
     publish them where the install has `auto_update`. An edited copy, or an
     update that needs consent, is left for a person, and reported."""
-    from tamtree_server.studio import publish_flow
-
+    publish_flow: FlowPublisher = request.app.state.flow_publisher
     deps = base_deps(request)
     async with _tx(deps, ctx.workspace_id) as conn:
         rows = await _managed_rows(conn)
@@ -374,9 +385,10 @@ async def set_template_auto_update(
             await conn.execute(
                 text(
                     "UPDATE template_installs SET auto_update = :on"
-                    " WHERE id = :id AND source_kind = 'gallery' RETURNING id"
+                    " WHERE id = :id AND workspace_id = :ws AND source_kind = 'gallery'"
+                    " RETURNING id"
                 ),
-                {"on": body.enabled, "id": install_id},
+                {"on": body.enabled, "id": install_id, "ws": ctx.workspace_id},
             )
         ).first()
     if updated is None:

@@ -2038,6 +2038,48 @@
         "title": "AppRuntimeOut",
         "type": "object"
       },
+      "AppliedUpdate": {
+        "properties": {
+          "flow_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flow Ids",
+            "type": "array"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "publish_errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Publish Errors",
+            "type": "object"
+          },
+          "published": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Published",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package",
+          "version",
+          "flow_ids",
+          "published"
+        ],
+        "title": "AppliedUpdate",
+        "type": "object"
+      },
       "ApplyProposal": {
         "properties": {
           "force": {
@@ -2047,6 +2089,30 @@
           }
         },
         "title": "ApplyProposal",
+        "type": "object"
+      },
+      "ApplyUpdatesOut": {
+        "properties": {
+          "applied": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedUpdate"
+            },
+            "title": "Applied",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedUpdate"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "applied",
+          "skipped"
+        ],
+        "title": "ApplyUpdatesOut",
         "type": "object"
       },
       "ApprovalOut": {
@@ -2249,6 +2315,35 @@
           "next_cursor"
         ],
         "title": "ApprovalPage",
+        "type": "object"
+      },
+      "AskReadiness": {
+        "properties": {
+          "chat": {
+            "$ref": "#/components/schemas/ChatReadiness"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/ModelChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "moderation": {
+            "$ref": "#/components/schemas/ModerationReadiness"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "chat",
+          "moderation",
+          "choices"
+        ],
+        "title": "AskReadiness",
         "type": "object"
       },
       "AssetDeleteImpactOut": {
@@ -3208,6 +3303,34 @@
         "title": "AssistantPatch",
         "type": "object"
       },
+      "AssistantResetIn": {
+        "properties": {
+          "clear_topics": {
+            "default": false,
+            "title": "Clear Topics",
+            "type": "boolean"
+          }
+        },
+        "title": "AssistantResetIn",
+        "type": "object"
+      },
+      "AssistantResetOut": {
+        "properties": {
+          "assistant": {
+            "$ref": "#/components/schemas/AssistantOut"
+          },
+          "topics_deleted": {
+            "title": "Topics Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assistant",
+          "topics_deleted"
+        ],
+        "title": "AssistantResetOut",
+        "type": "object"
+      },
       "AssistantSessionOut": {
         "properties": {
           "conversation_id": {
@@ -3462,6 +3585,19 @@
           "next_before"
         ],
         "title": "AuditPage",
+        "type": "object"
+      },
+      "AutoUpdateIn": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "AutoUpdateIn",
         "type": "object"
       },
       "AvatarOut": {
@@ -4781,6 +4917,48 @@
           "items"
         ],
         "title": "ChangeProposalPage",
+        "type": "object"
+      },
+      "ChatReadiness": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "no_model",
+              "missing_profile",
+              "missing_credential",
+              "failing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ChatReadiness",
         "type": "object"
       },
       "CheckIn": {
@@ -12537,6 +12715,43 @@
         "title": "JudgeProfileOut",
         "type": "object"
       },
+      "JudgeProfileStatusOut": {
+        "description": "The judge setting, and whether it can run. A judge that is set but\ncannot run (its profile deleted, or no key) is skipped on every check\nthat needs it, so the Trust page warns instead of staying quiet.",
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "profile_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Name"
+          },
+          "status": {
+            "default": "off",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile_name"
+        ],
+        "title": "JudgeProfileStatusOut",
+        "type": "object"
+      },
       "KbCreate": {
         "properties": {
           "backing": {
@@ -15180,6 +15395,29 @@
         "title": "MissingOut",
         "type": "object"
       },
+      "ModelChoice": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "provider",
+          "model"
+        ],
+        "title": "ModelChoice",
+        "type": "object"
+      },
       "ModelCollectionCreate": {
         "description": "No `slug`: it is derived from `name` and then frozen.",
         "properties": {
@@ -15935,6 +16173,47 @@
           "capability"
         ],
         "title": "ModelSlotOut",
+        "type": "object"
+      },
+      "ModerationReadiness": {
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "off",
+              "missing_profile",
+              "missing_credential"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ModerationReadiness",
         "type": "object"
       },
       "NodeInstance": {
@@ -21398,6 +21677,48 @@
         "title": "SkillWriteIn",
         "type": "object"
       },
+      "SkippedUpdate": {
+        "properties": {
+          "flow_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flow Ids",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "edited",
+              "needs_consent",
+              "failed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package",
+          "reason",
+          "flow_ids"
+        ],
+        "title": "SkippedUpdate",
+        "type": "object"
+      },
       "SlotNeedOut": {
         "properties": {
           "setup_url": {
@@ -21516,6 +21837,38 @@
           "detail"
         ],
         "title": "StageTraceOut",
+        "type": "object"
+      },
+      "StepChanges": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "removed",
+          "changed"
+        ],
+        "title": "StepChanges",
         "type": "object"
       },
       "StepContractOut": {
@@ -23036,7 +23389,7 @@
         "type": "object"
       },
       "StudioRunOut": {
-        "description": "A run as the executions list sees it: `RunOut` plus the flow's name,\nhow the run started, and how many steps have been recorded so far.\n\nThe usage rollup is the run row's own, written by\n`record_run_status` in the terminal transition \u2014 server truth beats summing\nsteps on the client, which would drift the moment steps are paginated. It\nreads zero until the run ends, which is why the header falls back to the\nstep sum while a run is still going.",
+        "description": "A run as the executions list sees it: `RunOut` plus the flow's name,\nhow the run started, and how many steps have been recorded so far.\n\nThe usage rollup is the run row's own (`record_run_status`, terminal\ntransition): server truth, where a client-side sum drifts once steps page.\nIt reads zero until the run ends; the header falls back to the step sum.",
         "properties": {
           "completed_at": {
             "anyOf": [
@@ -23110,6 +23463,11 @@
           "flow_version": {
             "title": "Flow Version",
             "type": "integer"
+          },
+          "generated_flow": {
+            "default": false,
+            "title": "Generated Flow",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -23811,6 +24169,11 @@
           "flow_version": {
             "title": "Flow Version",
             "type": "integer"
+          },
+          "generated_flow": {
+            "default": false,
+            "title": "Generated Flow",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -24709,6 +25072,177 @@
           "items"
         ],
         "title": "TemplatePageOut",
+        "type": "object"
+      },
+      "TemplateUpdateIn": {
+        "properties": {
+          "acknowledged_grants": {
+            "default": false,
+            "title": "Acknowledged Grants",
+            "type": "boolean"
+          },
+          "action": {
+            "enum": [
+              "take",
+              "keep",
+              "copy"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "version"
+        ],
+        "title": "TemplateUpdateIn",
+        "type": "object"
+      },
+      "TemplateUpdateOut": {
+        "description": "Whether a flow is a managed template copy, and what an update holds.",
+        "properties": {
+          "auto_update": {
+            "default": false,
+            "title": "Auto Update",
+            "type": "boolean"
+          },
+          "available_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Version"
+          },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "flow_id": {
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "install_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Id"
+          },
+          "installed_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed Version"
+          },
+          "managed": {
+            "title": "Managed",
+            "type": "boolean"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "theirs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepChanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "yours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepChanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "managed",
+          "status",
+          "flow_id"
+        ],
+        "title": "TemplateUpdateOut",
+        "type": "object"
+      },
+      "TemplateUpdatePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateUpdateOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TemplateUpdatePage",
+        "type": "object"
+      },
+      "TemplateUpdateResult": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "flow_id": {
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "install_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Id"
+          }
+        },
+        "required": [
+          "action",
+          "flow_id"
+        ],
+        "title": "TemplateUpdateResult",
         "type": "object"
       },
       "TestDataSource": {

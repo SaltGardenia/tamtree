@@ -33,11 +33,9 @@ class StudioConversationGroupOut:
             latest (StudioRunOut): A run as the executions list sees it: `RunOut` plus the flow's name,
                 how the run started, and how many steps have been recorded so far.
 
-                The usage rollup is the run row's own, written by
-                `record_run_status` in the terminal transition — server truth beats summing
-                steps on the client, which would drift the moment steps are paginated. It
-                reads zero until the run ends, which is why the header falls back to the
-                step sum while a run is still going.
+                The usage rollup is the run row's own (`record_run_status`, terminal
+                transition): server truth, where a client-side sum drifts once steps page.
+                It reads zero until the run ends; the header falls back to the step sum.
             matching_turns (int):
             tokens_in (int):
             tokens_out (int):

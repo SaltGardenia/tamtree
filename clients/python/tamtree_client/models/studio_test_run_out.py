@@ -44,6 +44,7 @@ class StudioTestRunOut:
             conversation_id (Union[None, Unset, str]):
             end_user_id (Union[None, Unset, str]):
             error_details (Union['ErrorDetailsOut', None, Unset]):
+            generated_flow (Union[Unset, bool]):  Default: False.
             metadata (Union['StudioTestRunOutMetadataType0', None, Unset]):
             metered_steps (Union[Unset, int]):  Default: 0.
             output_ref (Union[None, Unset, str]):
@@ -75,6 +76,7 @@ class StudioTestRunOut:
     conversation_id: Union[None, Unset, str] = UNSET
     end_user_id: Union[None, Unset, str] = UNSET
     error_details: Union["ErrorDetailsOut", None, Unset] = UNSET
+    generated_flow: Union[Unset, bool] = False
     metadata: Union["StudioTestRunOutMetadataType0", None, Unset] = UNSET
     metered_steps: Union[Unset, int] = 0
     output_ref: Union[None, Unset, str] = UNSET
@@ -156,6 +158,8 @@ class StudioTestRunOut:
         else:
             error_details = self.error_details
 
+        generated_flow = self.generated_flow
+
         metadata: Union[None, Unset, dict[str, Any]]
         if isinstance(self.metadata, Unset):
             metadata = UNSET
@@ -235,6 +239,8 @@ class StudioTestRunOut:
             field_dict["end_user_id"] = end_user_id
         if error_details is not UNSET:
             field_dict["error_details"] = error_details
+        if generated_flow is not UNSET:
+            field_dict["generated_flow"] = generated_flow
         if metadata is not UNSET:
             field_dict["metadata"] = metadata
         if metered_steps is not UNSET:
@@ -373,6 +379,8 @@ class StudioTestRunOut:
 
         error_details = _parse_error_details(d.pop("error_details", UNSET))
 
+        generated_flow = d.pop("generated_flow", UNSET)
+
         def _parse_metadata(data: object) -> Union["StudioTestRunOutMetadataType0", None, Unset]:
             if data is None:
                 return data
@@ -468,6 +476,7 @@ class StudioTestRunOut:
             conversation_id=conversation_id,
             end_user_id=end_user_id,
             error_details=error_details,
+            generated_flow=generated_flow,
             metadata=metadata,
             metered_steps=metered_steps,
             output_ref=output_ref,

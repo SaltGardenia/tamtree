@@ -110,7 +110,7 @@ from tamtree_server.records_api import records_router
 from tamtree_server.resume_route import resume_router
 from tamtree_server.search_api import search_router
 from tamtree_server.settings import Settings
-from tamtree_server.studio import studio_flows_router
+from tamtree_server.studio import publish_flow, studio_flows_router
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
 from tamtree_server.turn_try_api import turn_try_router
 from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
@@ -776,6 +776,7 @@ def _include_studio_routers(app: FastAPI) -> None:
     # Ask hands its messages to the conversation routing every chat uses;
     # wired here, the composition root, so `ask.api` imports no route module.
     app.state.assistant_message_poster = _assistant_message_poster
+    app.state.flow_publisher = publish_flow  # `templates.updates.FlowPublisher`
     for router in studio_routers:
         app.include_router(router, dependencies=[Depends(enforce_studio_authz)])
     # Which edition is running: any signed-in member may ask, so it sits outside
