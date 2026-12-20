@@ -43,7 +43,7 @@
   "src/pages/EvalsPage.tsx": 360,
   "src/pages/flows/FlowCaseEditor.tsx": 384,
   "src/pages/flows/FlowCasesSection.tsx": 263,
-  "src/pages/flows/FlowEditorPage.tsx": 1921,
+  "src/pages/flows/FlowEditorPage.tsx": 1714,
   "src/pages/flows/FlowsPage.tsx": 597,
   "src/pages/knowledge/KnowledgeDetailPage.tsx": 471,
   "src/pages/knowledge/KnowledgeNewPage.tsx": 850,
