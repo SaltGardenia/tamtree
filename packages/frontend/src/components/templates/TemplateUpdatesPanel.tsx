@@ -18,7 +18,7 @@ import {
   setTemplateAutoUpdate,
   type ApplyUpdatesResult,
 } from '../../lib/api/template-updates';
-import { Button } from '../ui';
+import { Button, Checkbox } from '../ui';
 
 const SKIP_REASONS: Record<ApplyUpdatesResult['skipped'][number]['reason'], string> = {
   edited: 'changed here, so review it in the editor',
@@ -86,17 +86,14 @@ export function TemplateUpdatesPanel() {
             )}
             <span className="min-w-0 flex-1 truncate text-ink-3">{describeChanges(item.theirs)}</span>
             {item.install_id && (
-              <label className="flex items-center gap-1.5 text-ink-2">
-                <input
-                  type="checkbox"
-                  checked={item.auto_update}
-                  disabled={auto.isPending}
-                  onChange={(event) =>
-                    auto.mutate({ installId: item.install_id!, enabled: event.target.checked })
-                  }
-                />
-                Publish updates automatically
-              </label>
+              <Checkbox
+                label="Publish updates automatically"
+                checked={item.auto_update}
+                disabled={auto.isPending}
+                onChange={(event) =>
+                  auto.mutate({ installId: item.install_id!, enabled: event.target.checked })
+                }
+              />
             )}
           </li>
         ))}
