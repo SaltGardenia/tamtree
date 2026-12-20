@@ -7,18 +7,14 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft,
-  FileCode2,
   FlaskConical,
   Pencil,
   RotateCcw,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunDrawerMode } from '../../editor/rundrawer/drawer-layout';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import { TemplateOriginChip } from '../../components/TemplateOriginChip';
-import { TemplateUpdateChip } from '../../components/TemplateUpdateChip';
 import { ExportWorkflowDialog } from '../../components/templates/ExportWorkflowDialog';
 import { PublishTemplateModal } from '../../components/templates/PublishTemplateModal';
 import { StopRunDialog } from '../../components/runs/StopRunDialog';
@@ -26,9 +22,6 @@ import {
   Button,
   ConfirmDialog,
   Modal,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   useToast,
 } from '../../components/ui';
 import { useShellMode } from '../../layouts/AppShell';
@@ -131,112 +124,8 @@ import { listModelProfiles } from '../../lib/api/models';
 import { listPolicies } from '../../lib/api/policies';
 import { starterDefinitionFor } from './FlowsPage';
 import { useGuidedComposition } from './use-guided-composition';
+import { EditorIdentity } from './EditorIdentity';
 
-/** The editor title was read-only, so the only way to
- *  rename a flow was the settings-error-handler dialog or an out-of-band API
- *  call. Click to edit; Enter/blur commits a real change, Escape reverts. */
-function EditableFlowName({
-  name,
-  onRename,
-}: {
-  name: string;
-  onRename: (name: string) => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(name);
-
-  useEffect(() => {
-    if (!editing) setDraft(name);
-  }, [name, editing]);
-
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        aria-label="Rename workflow"
-        title="Rename"
-        className="max-w-[280px] truncate rounded px-1 text-base font-[650] text-ink hover:bg-surface-2"
-        onClick={() => setEditing(true)}
-      >
-        {name}
-      </button>
-    );
-  }
-
-  const commit = () => {
-    setEditing(false);
-    const trimmed = draft.trim();
-    if (trimmed && trimmed !== name) onRename(trimmed);
-  };
-
-  return (
-    <input
-      autoFocus
-      aria-label="Workflow name"
-      value={draft}
-      onFocus={(event) => event.target.select()}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          commit();
-        } else if (event.key === 'Escape') {
-          /* Claim the press, the same way Enter does. This field commits on
-             blur, and the editor's Escape chain (`editor/canvas/keyboard.ts`) blurs a
-             focused field as its first layer — so without this, an Escape
-             pressed to *revert* the name blurred the input, `onBlur` ran
-             `commit` on the closure's still-unreverted draft, and the revert
-             saved the very edit it was cancelling. */
-          event.preventDefault();
-          setDraft(name);
-          setEditing(false);
-        }
-      }}
-      className="max-w-[280px] rounded border border-line-2 bg-surface px-1.5 py-0.5 text-base font-[650] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
-    />
-  );
-}
-
-/**
- * "this workflow is managed by code", as a chip rather than a banner.
- *
- * It used to be a full-width warning strip, permanently on, above the canvas.
- * Two things were wrong with that. It is not an event — nothing just happened,
- * the flow has been code-managed since it was compiled — and a permanent alert
- * is one the reader stops seeing, which is the opposite of what a guard rail is
- * for. And it cost ~40px of canvas to shout a fact at the one person who
- * already knows it, forever.
- *
- * So: a chip beside the flow name (glanceable, permanent, cheap) with the
- * banner's full sentence one click away. Nothing is lost — the sentence that
- * actually matters, the one about `tamtree push` overwriting your edit, is also
- * repeated verbatim in the override-confirm dialog you must pass to save.
- */
-function CodeManagedChip() {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label="This workflow is managed by code — what that means"
-          className="flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-sm font-semibold text-warn-ink hover:opacity-80"
-        >
-          <FileCode2 className="h-3.5 w-3.5" aria-hidden />
-          Code-managed
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-[340px] p-3">
-        <p className="text-sm leading-snug text-ink-2">
-          This workflow is managed by code — the repository is its source of truth. Edit it in
-          code and run <code className="font-mono text-ink">tamtree push</code>. Saving here
-          overrides that, and the next push will overwrite your change.
-        </p>
-      </PopoverContent>
-    </Popover>
-  );
-}
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
 const EMPTY_TRAIL: readonly TrailStep[] = [];
@@ -1420,42 +1309,15 @@ export function FlowEditorPage() {
      hiding it would not. Building them as three consts rather than two toolbars
      is what guarantees the two states cannot drift apart. */
   const identityCluster = (
-    <>
-      {/* The app-shell header row is gone on this route, so the way out
-          comes back here. It is the crumb that header used to carry, not a new
-          control — the shell's own `pageHeader.back` link in the same words. */}
-      <Link
-        to="/flows"
-        title="Back to workflows"
-        className="flex shrink-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
-        onClick={(event) => {
-          if (dirty && !window.confirm('Leave without saving your changes?')) event.preventDefault();
-        }}
-      >
-        <ArrowLeft className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />
-        <span className="max-md:sr-only">Workflows</span>
-      </Link>
-      <span className="h-5 w-px shrink-0 bg-line" aria-hidden />
-      <EditableFlowName name={flow!.name} onRename={(name) => renameFlow.mutate(name)} />
-      <span
-        className={
-          flow!.flow_type === 'crew'
-            ? 'shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-sm font-semibold text-brand-ink'
-            : 'shrink-0 rounded-full bg-running-soft px-2 py-0.5 text-sm font-semibold text-running-ink'
-        }
-      >
-        {flow!.flow_type === 'crew' ? 'AI crew' : 'Step-by-step'}
-      </span>
-      <TemplateOriginChip kind="Flow" resourceId={id} />
-      <TemplateUpdateChip flowId={id} />
-      {isManagedByCode && <CodeManagedChip />}
-      {/* No crew hint sentence: the chip to its left already says "AI crew". */}
-      {flowLevelLint.map((issue) => (
-        <span key={issue.message} className="truncate text-sm font-medium text-warn-ink">
-          ⚠ {issue.message}
-        </span>
-      ))}
-    </>
+    <EditorIdentity
+      flowId={id}
+      name={flow!.name}
+      flowType={flow!.flow_type}
+      dirty={dirty}
+      isManagedByCode={isManagedByCode}
+      flowLevelLint={flowLevelLint}
+      onRename={(name) => renameFlow.mutate(name)}
+    />
   );
 
   /* Run state. Its own cluster because in focus mode it belongs with the
