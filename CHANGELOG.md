@@ -12,6 +12,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Added
 
+- **Install with one command.** `curl -fsSL
+  https://raw.githubusercontent.com/tamtree-ai/tamtree/main/deploy/install.sh | sh`
+  downloads the latest release into `./tamtree`, creates `.env` with two fresh
+  secrets (never replacing an existing one) and starts Tamtree. `--local-ai`
+  also runs Ollama, `--version` picks a release, and `--no-start` stops after
+  setting up. Running it again upgrades in place.
+- **Try Tamtree in GitHub Codespaces**, with nothing to install: the README's
+  Codespaces button starts the latest release in your browser.
 - **Ask: your own assistant, on every page.** A round button in the
   bottom-right corner opens Ask anywhere in Studio except the workflow canvas.
   Ask answers in topics: **New topic** (or type `/new`) starts a fresh one,
