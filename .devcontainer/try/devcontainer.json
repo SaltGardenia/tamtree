@@ -1,0 +1,21 @@
+{
+  // "Try Tamtree" in GitHub Codespaces: runs the latest release image with
+  // Docker Compose, exactly as deploy/install.sh does on a laptop. It does not
+  // build from this checkout; it is for trying the product, not developing it.
+  "name": "Try Tamtree",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "postCreateCommand": "sh .devcontainer/try/setup.sh",
+  "postStartCommand": "cd \"$HOME/try/tamtree/deploy/docker\" && docker compose up -d --wait",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Tamtree", "onAutoForward": "openBrowser" },
+    "8001": { "label": "Webhooks", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": [".devcontainer/try/README.md"] }
+  }
+}
