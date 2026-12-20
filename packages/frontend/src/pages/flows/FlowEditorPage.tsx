@@ -40,7 +40,7 @@ import {
   sendingSteps,
 } from '../../editor/run/send-plan';
 import { FLOAT_TOP_CLASS } from '../../editor/steppanel/inspector-layout';
-import { FlowCanvas, type ChildDraft } from '../../editor/canvas/FlowCanvas';
+import { FlowCanvas } from '../../editor/canvas/FlowCanvas';
 import { FlowSettingsDialog } from '../../editor/FlowSettingsDialog';
 import { cn } from '../../lib/ui/utils';
 import { GateStatusBanner } from '../../editor/run/GateStatusBanner';
@@ -82,12 +82,7 @@ import {
 import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/run/use-editor-run';
 import { compileRows } from '../../editor/run/run-plan-rows';
 import { CanvasModeFrame, CanvasModeStrip, type CanvasMode } from '../../editor/canvas/CanvasModeStrip';
-import type {
-  FlowDefinition,
-  FlowSettings,
-  NodeManifest,
-  VariableSpec,
-} from '../../editor/types';
+import type { FlowDefinition, NodeManifest } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
 import { parseFlowIssues } from '../../lib/flows/flow-issues';
@@ -112,6 +107,8 @@ import { useVersionView } from './use-version-view';
 import { useActiveRunStream } from './use-active-run-stream';
 import { usePublish } from './use-publish';
 import { useDraftRestore } from './use-draft-restore';
+import { useDraftSave } from './use-draft-save';
+import { useChildDrafts } from './use-child-drafts';
 import { EditorIdentity } from './EditorIdentity';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
@@ -308,76 +305,9 @@ export function FlowEditorPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  /* The drafts of every child flow edited inside this canvas that the
-     server does not have yet. A ref for the same reason `draft` is one — it
-     changes per edit and nothing here re-renders on it — plus a count in state,
-     because the save status *does* need to say how many documents are waiting. */
-  const childDrafts = useRef<readonly ChildDraft[]>([]);
-  const [childDraftCount, setChildDraftCount] = useState(0);
-  const onChildDraftsChange = useCallback((drafts: readonly ChildDraft[]) => {
-    childDrafts.current = drafts;
-    setChildDraftCount(drafts.length);
-  }, []);
-  /* Which children reached the server, handed back to the canvas so it can clear
-     their dirty flags. A nonce because the same set can save twice. */
-  const [savedChildren, setSavedChildren] = useState<{ ids: readonly string[]; nonce: number }>({
-    ids: [],
-    nonce: 0,
-  });
-
-  /**
-   * Persist every dirty child, after the parent.
-   *
-   * **The parent goes first, and its refusal stops everything.** A save that
-   * wrote three children and then hit a code-managed parent would leave the
-   * author with changes half on the server and no way to reason about which —
-   * the worst outcome available here. So this only ever runs once the parent's
-   * own `PUT` has resolved.
-   *
-   * `override_managed` is per document: a child can be code-managed while its
-   * parent is not, and that child refuses on its own terms. A refusal names the
-   * flow, because with several documents in flight "save failed" is
-   * unactionable.
-   *
-   * Children are saved in sequence rather than in parallel. It is a handful of
-   * requests, and a sequence means the first refusal is reported against the
-   * right flow with the earlier ones already durable.
-   */
-  const saveChildren = useCallback(async (): Promise<string[]> => {
-    const pending = childDrafts.current;
-    setRefusedChild(null);
-    if (pending.length === 0) return [];
-    const saved: string[] = [];
-    for (const child of pending) {
-      try {
-        await updateFlow(child.flowId, { definition: child.definition });
-        saved.push(child.flowId);
-        /* The key the canvas's own `useQueries` reads and the one a drill-in
-           would read, so a stale child cannot survive its own save. */
-        void queryClient.invalidateQueries({ queryKey: ['flow', child.flowId] });
-      } catch (error) {
-        setSavedChildren((current) => ({ ids: saved, nonce: current.nonce + 1 }));
-        /* The original error is rethrown untouched, so the existing refusal
-           banner still finds its structured issues; which flow it was about
-           travels alongside rather than wrapped around it. */
-        setRefusedChild(child.name);
-        /* A child someone else is editing refuses this tab (423). That is
-           the child's lock, not this canvas's — say so as a refusal rather
-           than turning the whole parent read-only. */
-        const childLock = lockFromRefusal(error);
-        if (childLock) {
-          throw new ApiError(409, {
-            code: 'child_locked',
-            message: `${childLock.holder?.name || 'Someone'} is editing “${child.name}” — its changes here weren’t saved.`,
-          });
-        }
-        throw error;
-      }
-    }
-    setSavedChildren((current) => ({ ids: saved, nonce: current.nonce + 1 }));
-    void queryClient.invalidateQueries({ queryKey: ['flows'] });
-    return saved;
-  }, [queryClient]);
+  /* Child flows edited inside this canvas, and their save (`use-child-drafts`). */
+  const { childDraftCount, onChildDraftsChange, savedChildren, saveChildren, refusedChild } =
+    useChildDrafts();
 
   const [progress, setProgress] = useState<RunProgress | null>(null);
   /* Which execution this editor is showing, from `?run=`. The canvas calls
@@ -602,8 +532,6 @@ export function FlowEditorPage() {
     },
     [markLockLost],
   );
-  /** Which *child* flow a refused save was about, when it was not the parent. */
-  const [refusedChild, setRefusedChild] = useState<string | null>(null);
   /* The node an issue row asked the canvas to select. Separate from the `?node=`
      param so a link from a failed run and a click in this banner cannot fight
      over one value. */
@@ -633,11 +561,6 @@ export function FlowEditorPage() {
     void queryClient.invalidateQueries({ queryKey: ['flows'] });
   }, [queryClient, id]);
 
-  // Saving a hand-edit to a code-managed flow needs an explicit override. The
-  // Save button routes through a confirm dialog; other deliberate persistence
-  // paths (publish/run/settings) pass the override directly, with the banner
-  // already visible.
-  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const isManagedByCode = flowQuery.data?.managed_by === 'code';
   isManagedByCodeRef.current = isManagedByCode;
 
@@ -673,29 +596,27 @@ export function FlowEditorPage() {
     if ('draft_revision_id' in flow) baseRevisionRef.current = flow.draft_revision_id ?? null;
   }, []);
 
-  const save = useMutation({
-    mutationFn: async (override: boolean) => {
-      const definition = draft.current ?? flowQuery.data?.definition ?? undefined;
-      const flow = await updateFlow(
-        id,
-        definition ? { definition, override_managed: override, ...baseFor() } : {},
-      );
-      adoptBase(flow);
-      // Only once the parent is durable — see `saveChildren`.
-      await saveChildren();
-      return { flow, definition: definition ?? null };
-    },
-    onSuccess: ({ flow, definition }) => {
-      setRefusal(null);
-      setStaleDraft(null);
-      setSavedAt(Date.now());
-      markPersisted(definition);
-      onFlowChanged(flow);
-    },
-    onError: onWriteError,
-  });
-  saveMutateRef.current = save.mutate;
-  savePendingRef.current = save.isPending;
+  /* Saving the draft (`use-draft-save`). */
+  const { save, onSave, onSaveSettings, onDeclareVariable, confirmSaveOpen, setConfirmSaveOpen } =
+    useDraftSave({
+      flowId: id,
+      draft,
+      flowQuery,
+      isManagedByCode,
+      readOnlyView,
+      baseFor,
+      adoptBase,
+      saveChildren,
+      markPersisted,
+      onFlowChanged,
+      onWriteError,
+      setRefusal,
+      setStaleDraft,
+      setSavedAt,
+      setSettingsOpen,
+      saveMutateRef,
+      savePendingRef,
+    });
 
   /* Restoring into the draft (`use-draft-restore`). */
   const { restoredDraft, onRestoreDraft, onRestoreVersion, restoreVersion, onRestoreStep } =
@@ -714,57 +635,6 @@ export function FlowEditorPage() {
       setHistoryOpen,
       setRestoreAsk,
     });
-
-  const onSave = useCallback(() => {
-    if (isManagedByCode) setConfirmSaveOpen(true);
-    else save.mutate(false);
-  }, [isManagedByCode, save]);
-
-  /* ⌘S: save now, from anywhere in the editor — a text field included, since
-     the habit does not check where the caret is. The browser's own "save page"
-     is never what is meant here. A viewed run has nothing to save. */
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-      if (event.key.toLowerCase() !== 's') return;
-      event.preventDefault();
-      if (!readOnlyView && !save.isPending) onSave();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onSave, readOnlyView, save.isPending]);
-
-  const onSaveSettings = useCallback(
-    (settings: FlowSettings, variables: VariableSpec[]) => {
-      const base = draft.current ?? flowQuery.data?.definition;
-      if (base) draft.current = { ...base, settings, variables };
-      setSettingsOpen(false);
-      save.mutate(flowQuery.data?.managed_by === 'code');
-    },
-    [flowQuery.data, save],
-  );
-
-  /* Declaring a variable from the step that writes it. Deliberately
-     *the same edit* the settings dialog makes rather than a path of its own:
-     appending a `VariableSpec` to the draft and saving is all Flow settings
-     ever did, and a second route that wrote the draft differently is how the
-     two would come to disagree about what a declaration is. Settings keeps the
-     managing — retype, default, remove; it stops being the only door in.
-
-     Re-declaring an existing name is a no-op rather than a duplicate:
-     `validate_flow` refuses a flow that declares one twice, and the notice
-     that calls this only ever names something undeclared, so an arriving
-     duplicate is a double click. */
-  const onDeclareVariable = useCallback(
-    (spec: VariableSpec) => {
-      const base = draft.current ?? flowQuery.data?.definition;
-      if (!base) return;
-      const existing = base.variables ?? [];
-      if (existing.some((row) => row.name === spec.name)) return;
-      onSaveSettings(base.settings ?? {}, [...existing, spec]);
-    },
-    [flowQuery.data, onSaveSettings],
-  );
 
   /* Publish and the Active switch (`use-publish`). */
   const {
