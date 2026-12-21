@@ -71,7 +71,12 @@ from tamtree_server.db import (
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
 from tamtree_server.flows.change_proposals_api import change_proposals_router
+from tamtree_server.flows.drafts_api import drafts_router
+from tamtree_server.flows.step_code_api import step_code_router
 from tamtree_server.flows.studio import publish_flow, studio_flows_router
+from tamtree_server.flows.test_run_api import test_run_router
+from tamtree_server.flows.triggers_api import triggers_router
+from tamtree_server.flows.versions_api import versions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
@@ -96,6 +101,8 @@ from tamtree_server.plugins.extensions_api import extensions_router
 from tamtree_server.plugins.plugin_set import record_plugin_set_boot
 from tamtree_server.plugins.plugin_set_api import plugin_set_router
 from tamtree_server.records.api import records_router
+from tamtree_server.runs.api import runs_router
+from tamtree_server.runs.conversations_api import conversations_router
 from tamtree_server.runs.resume_route import resume_router
 from tamtree_server.settings import Settings
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
@@ -717,6 +724,14 @@ def _include_studio_routers(app: FastAPI) -> None:
     studio_routers = [
         studio_router,
         studio_flows_router,
+        # split out of studio_flows_router (L9), in the order they were declared there
+        triggers_router,
+        versions_router,
+        drafts_router,
+        test_run_router,
+        step_code_router,
+        runs_router,
+        conversations_router,
         personas_router,  # personas CRUD
         policies_router,  # policies CRUD
         code_egress_router,  # workspace Code-node egress policy

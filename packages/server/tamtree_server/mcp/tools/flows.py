@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from tamtree_server.flows.studio import DraftRevisionPage
+from tamtree_server.flows.drafts_api import DraftRevisionPage
 from tamtree_server.mcp.registry import Params, mcp_tool
 from tamtree_server.v1 import FlowOut, FlowPage, FlowPublishOut
 from tamtree_server.v1_authoring import (
