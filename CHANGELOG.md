@@ -159,7 +159,8 @@ section as the GitHub Release notes (see `RELEASING.md`).
   move into folders, loggers named after their module change with them, for
   example `tamtree_server.guardrails.api` instead of
   `tamtree_server.guardrails_api`. Moved so far: `records/`, `workspace_assets/`,
-  `guardrails/`. Update any log filter that names one.
+  `guardrails/`, `cli/` (`contexts`), `skills/`, `webhooks/`. Update any log
+  filter that names one.
 
 ### Fixed
 
