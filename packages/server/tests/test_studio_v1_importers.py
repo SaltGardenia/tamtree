@@ -112,8 +112,8 @@ def importers() -> dict[str, set[str]]:
             elif isinstance(node, ast.ImportFrom) and node.module:
                 if node.module in TARGETS:
                     hits = {node.module}
-                elif node.module == "tamtree_server":
-                    hits = {f"tamtree_server.{alias.name}" for alias in node.names} & TARGETS
+                else:  # `from tamtree_server import v1`, `from tamtree_server.flows import studio`
+                    hits = {f"{node.module}.{alias.name}" for alias in node.names} & TARGETS
             if hits:
                 found.setdefault(name, set()).update(hits)
     return found
