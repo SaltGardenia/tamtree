@@ -92,7 +92,7 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.flows.triggers_api": {"tamtree_server.v1"},
     "tamtree_server.flows.versions_api": {"tamtree_server.v1"},
     "tamtree_server.flows.drafts_api": {"tamtree_server.v1"},
-    "tamtree_server.flows.test_run_api": {"tamtree_server.v1"},
+    "tamtree_server.flows.draft_test_api": {"tamtree_server.v1"},
     "tamtree_server.flows.step_code_api": {"tamtree_server.v1"},
     "tamtree_server.runs.api": {"tamtree_server.v1"},
     "tamtree_server.runs.conversations_api": {"tamtree_server.v1"},

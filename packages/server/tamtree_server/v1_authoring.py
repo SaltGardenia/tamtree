@@ -487,7 +487,7 @@ async def test_run_flow(
     and concurrency gates as any run. Returns at once with the run id and the
     plan (which steps run, which are pinned or recorded, which are dry); poll
     `GET /v1/runs/{id}` and `…/steps` for the result."""
-    from tamtree_server.flows.test_run_api import StudioTestRunIn, test_run
+    from tamtree_server.flows.draft_test_api import StudioTestRunIn, test_run
 
     body = body or TestRunIn()
     studio_body = StudioTestRunIn(

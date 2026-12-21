@@ -10,7 +10,7 @@ module with its own router that `app.py` mounts after this one:
 - `triggers_api`: triggers, digests, schedule preview, poll samples.
 - `versions_api`: versions, agent drift, promotion gates.
 - `drafts_api`: the edit lock and draft history.
-- `test_run_api`: test runs, the run plan, previews, test step.
+- `draft_test_api`: test runs, the run plan, previews, test step.
 - `step_code_api`: a step's packages, contract, webhook capture, code tools.
 - `runs.api`, `runs.conversations_api`: the run views, SSE, conversations.
 

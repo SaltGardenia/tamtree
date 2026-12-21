@@ -71,10 +71,10 @@ from tamtree_server.db import (
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
 from tamtree_server.flows.change_proposals_api import change_proposals_router
+from tamtree_server.flows.draft_test_api import draft_test_router
 from tamtree_server.flows.drafts_api import drafts_router
 from tamtree_server.flows.step_code_api import step_code_router
 from tamtree_server.flows.studio import publish_flow, studio_flows_router
-from tamtree_server.flows.test_run_api import test_run_router
 from tamtree_server.flows.triggers_api import triggers_router
 from tamtree_server.flows.versions_api import versions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
@@ -728,7 +728,7 @@ def _include_studio_routers(app: FastAPI) -> None:
         triggers_router,
         versions_router,
         drafts_router,
-        test_run_router,
+        draft_test_router,
         step_code_router,
         runs_router,
         conversations_router,

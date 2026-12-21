@@ -170,7 +170,7 @@ section as the GitHub Release notes (see `RELEASING.md`).
   gone: import `tamtree_server.mcp.server`.
   The Studio flow routes left `tamtree_server.flows.studio` for one module per
   resource (`flows.triggers_api`, `flows.versions_api`, `flows.drafts_api`,
-  `flows.test_run_api`, `flows.step_code_api`, `runs.api`,
+  `flows.draft_test_api`, `flows.step_code_api`, `runs.api`,
   `runs.conversations_api`), and log under those names.
 
 ### Fixed

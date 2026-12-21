@@ -84,7 +84,7 @@ from tamtree_server.v1 import (
     validate_definition_for_workspace,
 )
 
-test_run_router = APIRouter(prefix="/api", dependencies=[Depends(require_workspace)])
+draft_test_router = APIRouter(prefix="/api", dependencies=[Depends(require_workspace)])
 
 _tx = workspace_tx
 
@@ -356,7 +356,7 @@ async def _plan_test_run(
     return options, plan, steps, (blocked, starts)
 
 
-@test_run_router.post("/flows/{flow_id}/run-plan")
+@draft_test_router.post("/flows/{flow_id}/run-plan")
 async def run_plan(
     flow_id: str, ctx: WorkspaceDep, deps: DepsDep, body: StudioTestRunIn | None = None
 ) -> StudioRunPlanOut:
@@ -376,7 +376,7 @@ async def run_plan(
     return StudioRunPlanOut(plan=steps, blocked=blocked, starts=starts)
 
 
-@test_run_router.post("/flows/{flow_id}/test-run", status_code=202)
+@draft_test_router.post("/flows/{flow_id}/test-run", status_code=202)
 async def test_run(
     flow_id: str,
     ctx: WorkspaceDep,
@@ -487,7 +487,7 @@ async def test_run(
 # -- Live expression preview -------------------------------
 
 
-@test_run_router.post("/flows/{flow_id}/nodes/{node_id}/preview")
+@draft_test_router.post("/flows/{flow_id}/nodes/{node_id}/preview")
 async def preview_expressions(
     flow_id: str, node_id: str, body: PreviewIn, ctx: WorkspaceDep, deps: DepsDep
 ) -> PreviewOut:
@@ -562,7 +562,7 @@ async def _test_step_trigger_items(
 # -- Ephemeral Test step -----------------------------------
 
 
-@test_run_router.post("/flows/{flow_id}/nodes/{node_id}/test-step")
+@draft_test_router.post("/flows/{flow_id}/nodes/{node_id}/test-step")
 async def test_step(  # noqa: C901
     flow_id: str,
     node_id: str,
