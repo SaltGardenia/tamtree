@@ -110,7 +110,7 @@ from tamtree_server.workspaces.application import EXTENSION_API_PREFIX
 _McpEndpoint = Callable[..., Awaitable[None]]
 _mcp_http_endpoint: _McpEndpoint | None = None
 try:
-    from tamtree_server.mcp_server import mcp_http_endpoint as _loaded_mcp_http_endpoint
+    from tamtree_server.mcp.server import mcp_http_endpoint as _loaded_mcp_http_endpoint
 
     _mcp_http_endpoint = _loaded_mcp_http_endpoint
 except ModuleNotFoundError:  # kernel-only boot — no `mcp` SDK installed

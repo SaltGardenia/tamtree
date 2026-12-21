@@ -129,7 +129,7 @@ from tamtree_server.workspaces.privacy_api import privacy_router
 _McpLifespan = Callable[[FastAPI], AbstractAsyncContextManager[None]]
 _mcp_lifespan_impl: _McpLifespan | None = None
 try:
-    from tamtree_server.mcp_server import mcp_lifespan as _loaded_mcp_lifespan
+    from tamtree_server.mcp.server import mcp_lifespan as _loaded_mcp_lifespan
 
     _mcp_lifespan_impl = _loaded_mcp_lifespan
 except ModuleNotFoundError:  # kernel-only boot
