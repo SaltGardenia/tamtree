@@ -7,7 +7,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from tamtree_server import auth
-from tamtree_server.v1 import ApiError
+from tamtree_server.v1.api import ApiError
 
 from .test_workspace_api import CSRF, _client, _email, _invite, _register, owner, ws_app
 

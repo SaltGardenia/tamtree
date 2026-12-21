@@ -98,7 +98,7 @@ from tamtree_server.templates.workspace_templates import (
     publish_workspace_template,
     template_slug,
 )
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["gallery_dir", "templates_router"]
 

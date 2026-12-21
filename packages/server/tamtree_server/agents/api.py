@@ -49,7 +49,7 @@ from tamtree_server.keyset import PageLimit, keyset
 from tamtree_server.models.cost_bands import cost_band_columns
 from tamtree_server.settings import Settings
 from tamtree_server.tools.builtin import code_run_hint, resolve_search_setup, search_setup_hint
-from tamtree_server.v1 import ApiError, DepsDep
+from tamtree_server.v1.api import ApiError, DepsDep
 
 if TYPE_CHECKING:
     from tamtree_ai.crew.agent_overrides import AgentVersionIds

@@ -52,7 +52,7 @@ from tamtree_server.profile import PROFILE_COLUMNS, ProfileFields, profile_from_
 from tamtree_server.ratelimit import KeyLimits
 from tamtree_server.settings import Settings
 from tamtree_server.telemetry import record_soft_failure
-from tamtree_server.v1 import ApiError
+from tamtree_server.v1.api import ApiError
 
 __all__ = [
     "VISITOR_TTL_S",

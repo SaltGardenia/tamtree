@@ -38,7 +38,7 @@ from tamtree_server.runs.triggers import (
     preview_schedule_times,
     trigger_config_payload,
 )
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     check_budget,

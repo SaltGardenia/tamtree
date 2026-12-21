@@ -39,7 +39,7 @@ from tamtree_server.profile import (
     profile_from_row,
     valid_timezone,
 )
-from tamtree_server.v1 import ApiError, DepsDep
+from tamtree_server.v1.api import ApiError, DepsDep
 from tamtree_server.workspaces.email_settings_api import EMAIL_RE, smtp_provider
 
 __all__ = ["account_router"]

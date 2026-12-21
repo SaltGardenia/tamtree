@@ -27,7 +27,7 @@ from tamtree_server.skills.provenance import (
     repo_directory,
     upsert_source_ref,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 

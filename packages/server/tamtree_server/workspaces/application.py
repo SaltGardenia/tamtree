@@ -6,7 +6,7 @@ the answer. The API app, the worker and the CLI all ask here, so they cannot
 disagree. Everything is a no-op when none is installed.
 
 A worker imports this module at boot, so it imports nothing the worker's import
-budget excludes (`tamtree_server.auth`, `tamtree_server.v1`): the one route that
+budget excludes (`tamtree_server.auth`, `tamtree_server.v1.api`): the one route that
 needs a session, `GET /api/edition`, lives in `edition_api`.
 """
 

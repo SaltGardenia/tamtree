@@ -62,7 +62,7 @@ from tamtree_server.models.usage_ledger import (
 from tamtree_server.models.usage_ledger import node_id as node_id_for
 from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     V1Deps,

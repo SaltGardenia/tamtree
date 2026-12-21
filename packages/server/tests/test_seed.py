@@ -28,7 +28,7 @@ from tamtree_server.templates.seed import (
     flow_corpus_dir,
     seed_dev,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 

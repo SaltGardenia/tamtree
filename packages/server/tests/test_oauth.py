@@ -23,7 +23,7 @@ from tamtree_server.credentials.envelope import configure as configure_credentia
 from tamtree_server.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.oauth import load_oauth_state, oauth_status, parse_token_response
 from tamtree_server.oauth_api import assert_response_has_no_oauth_secrets
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 ROOT_KEY = b"\x09" * 32

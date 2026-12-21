@@ -93,8 +93,8 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # `app.workspace_id` first, and the table has FORCE RLS, so an id-only
         # predicate cannot reach another tenant's row.
         ("knowledge/vector_store_connections.py", "vector_store_connections"),
-        ("v1.py", "conversations"),
-        ("v1.py", "flows"),
+        ("v1/api.py", "conversations"),
+        ("v1/api.py", "flows"),
         ("webhooks/widgets_api.py", "widgets"),
         ("workspaces/api.py", "workspace_invites"),
     }

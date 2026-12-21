@@ -16,7 +16,7 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.v1 import ApiError, V1Deps
+from tamtree_server.v1.api import ApiError, V1Deps
 from tamtree_server.workspace_assets import api as assets_api
 from tamtree_server.workspace_assets.api import _content_disposition, _read_capped
 from tamtree_server.workspace_assets.service import AssetGroup, AssetRecord

@@ -40,7 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.v1 import ApiError, DepsDep
+from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["model_collections_router"]
 

@@ -30,7 +30,7 @@ from tamtree_server.knowledge.search_api import (
     run_search,
 )
 from tamtree_server.knowledge.search_index import SEARCH_KINDS
-from tamtree_server.v1 import ApiError, V1Deps
+from tamtree_server.v1.api import ApiError, V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 

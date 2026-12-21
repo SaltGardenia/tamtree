@@ -45,7 +45,7 @@ from tamtree_server.runs.callback_delivery import (
     verify,
 )
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     V1AuthDep,

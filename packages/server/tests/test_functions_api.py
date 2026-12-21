@@ -30,7 +30,7 @@ from tamtree_server.credentials import functions_api
 from tamtree_server.credentials import setup_aws as credential_setup_aws
 from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 ROLE = "arn:aws:iam::123456789012:role/tamtree-functions"

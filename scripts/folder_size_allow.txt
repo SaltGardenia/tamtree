@@ -42,4 +42,4 @@ file packages/server/tamtree_server/knowledge/api.py 2374
 file packages/server/tamtree_server/knowledge/ingest.py 1809
 file packages/server/tamtree_server/plugins/scaffold_extension.py 2031
 file packages/server/tamtree_server/templates/api.py 2553
-file packages/server/tamtree_server/v1.py 2929
+file packages/server/tamtree_server/v1/api.py 2929

@@ -20,7 +20,7 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps, generate_invite_token
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 JWT_SECRET = "workspace-lifecycle-test-secret-0"
 CSRF = {"X-Tamtree-Client": "studio"}

@@ -27,7 +27,7 @@ from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.ext.api import V1AuthDep, scope
 from tamtree_server.permissions import CORE_API_SCOPES, api_scopes
-from tamtree_server.v1 import V1_SCOPES, V1Deps
+from tamtree_server.v1.api import V1_SCOPES, V1Deps
 from tamtree_server.workspaces import application
 from tamtree_testkit.application import (
     FakeApplicationExtension,

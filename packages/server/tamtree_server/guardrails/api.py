@@ -43,7 +43,7 @@ from tamtree_server.guardrails.gateway import (
 )
 from tamtree_server.guardrails.seeding import SUITE_NAME, seed_guardrail_case
 from tamtree_server.keyset import decode_cursor, encode_cursor
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 logger = logging.getLogger(__name__)
 

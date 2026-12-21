@@ -42,7 +42,7 @@ from tamtree_server.keyset import (
 from tamtree_server.runs.events import run_sse_frames
 from tamtree_server.system_flows.runs import run_filter
 from tamtree_server.telemetry import run_trace_id_hex
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     DEFAULT_PAGE_LIMIT,
     EVENTS_DEFAULT_LIMIT,
     EVENTS_MAX_LIMIT,

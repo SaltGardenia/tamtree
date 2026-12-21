@@ -37,7 +37,7 @@ from tamtree_server.flows.studio_shared import (
     _restore_draft,
     _session_user_id,
 )
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     DEFAULT_PAGE_LIMIT,
     ApiError,
     DepsDep,

@@ -18,7 +18,7 @@ from tamtree_server.permissions import (
     freeze,
     register_permissions,
 )
-from tamtree_server.v1 import V1_SCOPES
+from tamtree_server.v1.api import V1_SCOPES
 
 SNAPSHOT = json.loads((Path(__file__).parent / "fixtures" / "authz_snapshot.json").read_text())
 

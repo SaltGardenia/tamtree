@@ -49,7 +49,7 @@ from tamtree_server.mfa import clear_second_factor
 from tamtree_server.profile import AvatarOut, avatar_out
 from tamtree_server.settings import Settings
 from tamtree_server.templates.starters import seed_starter_workflows
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["workspace_router"]
 

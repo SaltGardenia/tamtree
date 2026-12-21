@@ -29,7 +29,7 @@ from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.templates import api as templates_api
 from tamtree_server.templates import updates
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 SLUG = "data-stamper"

@@ -11,14 +11,14 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from tamtree_server.mcp.registry import Params, mcp_tool
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApprovalPage,
     RunOut,
     RunOutputOut,
     RunPage,
     StepPage,
 )
-from tamtree_server.v1_authoring import AssetMetaPage
+from tamtree_server.v1.authoring import AssetMetaPage
 
 RunStatus = Literal["queued", "running", "awaiting_human", "succeeded", "failed", "cancelled"]
 

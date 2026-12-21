@@ -315,7 +315,7 @@ _PACKAGE = Path(__file__).resolve().parents[1] / "tamtree_server"
 #: Functions that read `read:runs` rows but list no runs of a generated flow.
 _NOT_RUN_LISTINGS = frozenset(
     {
-        ("v1_evals.py", "list_suites_v1"),  # eval suites, which never hold an Ask flow
+        ("v1/evals.py", "list_suites_v1"),  # eval suites, which never hold an Ask flow
         (
             "knowledge/search_api.py",
             "_live_details",

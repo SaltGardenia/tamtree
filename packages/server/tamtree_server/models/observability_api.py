@@ -31,7 +31,7 @@ from tamtree_server.runs.run_events import (
     RETENTION_SETTING,
 )
 from tamtree_server.telemetry import export_status, otel_content_enabled, send_test_span
-from tamtree_server.v1 import DepsDep
+from tamtree_server.v1.api import DepsDep
 
 __all__ = ["observability_router"]
 

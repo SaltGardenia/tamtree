@@ -37,7 +37,7 @@ from tamtree_server.evals.api import (
 )
 from tamtree_server.evals.runs import EVAL_RUN_COLUMNS, EvalRunOut
 from tamtree_server.evals.runs import eval_run_out as _eval_run_out
-from tamtree_server.v1 import ApiError, DepsDep, V1AuthzDep, check_budget, scope
+from tamtree_server.v1.api import ApiError, DepsDep, V1AuthzDep, check_budget, scope
 
 __all__ = ["evals_v1_router"]
 

@@ -46,7 +46,7 @@ from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.runs.concurrency import concurrency_exceeded
 from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, V1Deps, check_budget
+from tamtree_server.v1.api import ApiError, V1Deps, check_budget
 
 __all__ = [
     "GENERATOR_FLOW_ENV",

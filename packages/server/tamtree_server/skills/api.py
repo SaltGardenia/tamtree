@@ -46,7 +46,7 @@ from tamtree_server.skills.upstream import (
     ls_remote,
 )
 from tamtree_server.skills.upstream import redact as redact_upstream
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["skills_router"]
 

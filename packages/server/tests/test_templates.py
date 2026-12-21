@@ -33,7 +33,7 @@ from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.templates.api import gallery_dir
 from tamtree_server.templates.package_io import load_package_dir
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import api_memory_backing, install_memory_store
 from temporalio.client import Client as TemporalClient
 

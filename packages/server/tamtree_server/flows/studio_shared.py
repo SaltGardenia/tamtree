@@ -37,7 +37,7 @@ from tamtree_server.flows.edit_lock import (
 )
 from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     V1Deps,
     _check_skill_attachments,

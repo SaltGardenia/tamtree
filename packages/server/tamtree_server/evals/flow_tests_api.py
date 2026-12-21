@@ -40,7 +40,7 @@ from tamtree_server.evals.api import (
     seed_case_from_run,
 )
 from tamtree_server.evals.case_template import case_template, template_filename
-from tamtree_server.v1 import ApiError, DepsDep
+from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["ensure_flow_suite", "flow_tests_router"]
 

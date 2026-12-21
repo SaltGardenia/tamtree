@@ -69,7 +69,7 @@ from tamtree_server.permissions import (
     register_permissions,
 )
 from tamtree_server.system_flows.guard import check_route
-from tamtree_server.v1 import ApiError
+from tamtree_server.v1.api import ApiError
 
 __all__ = [
     "PATH_PARAMS",

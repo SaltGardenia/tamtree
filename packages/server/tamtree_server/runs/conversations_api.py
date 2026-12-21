@@ -29,7 +29,7 @@ from tamtree_server.runs.api import (
     _studio_run_out,
     _uuid_param,
 )
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     ConversationCreate,
     ConversationMessageAccepted,

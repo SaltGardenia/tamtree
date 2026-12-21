@@ -30,7 +30,7 @@ from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.authz import ROUTE_TABLE, STUDIO_AUTHZ_EXEMPT
 from tamtree_server.permissions import ANY_MEMBER, ROLE_PERMISSIONS
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 ROLES = ("viewer", "editor", "admin", "owner")

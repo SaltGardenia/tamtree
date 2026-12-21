@@ -25,7 +25,7 @@ from tamtree_server.auth import (
 )
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.mfa import RECOVERY_CODE_COUNT, TOTP_PERIOD_S, match_totp, totp_code
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 JWT_SECRET = "mfa-test-secret-0123456789abcdef"
 CSRF = {"X-Tamtree-Client": "studio"}

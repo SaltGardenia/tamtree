@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import FlowDefinition
 from tamtree_kernel.flowdef import NodeInstance
-from tamtree_server.v1 import ApiError, _check_app_attachment
+from tamtree_server.v1.api import ApiError, _check_app_attachment
 
 MANIFEST = '{"name": "pricing", "language": "python", "entrypoints": ["price_order"]}'
 

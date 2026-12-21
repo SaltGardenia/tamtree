@@ -57,7 +57,7 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.code.packages import dispatch_resolution
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1AuthDep, V1Deps, _audit_ctx, scope
+from tamtree_server.v1.api import ApiError, DepsDep, V1AuthDep, V1Deps, _audit_ctx, scope
 
 logger = logging.getLogger(__name__)
 

@@ -32,7 +32,7 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import RESOURCE_TYPES, Authz, AuthzDep, ResourceRef
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.permissions import CATALOGUE, FIXED_ROLES, ROLE_PERMISSIONS
-from tamtree_server.v1 import DepsDep
+from tamtree_server.v1.api import DepsDep
 
 __all__ = ["authz_router"]
 

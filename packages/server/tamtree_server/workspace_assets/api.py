@@ -34,7 +34,7 @@ from tamtree_engine.assets import KEEP_TAG, LIVE
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     DEFAULT_PAGE_LIMIT,
     ApiError,
     DepsDep,

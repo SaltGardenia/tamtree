@@ -20,7 +20,7 @@ from tamtree_server.credentials.envelope import configure as configure_credentia
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.mailer import MailError, SmtpConfig, build_message, vet_address
 from tamtree_server.profile import Preferences
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio", "Origin": "http://studio.test"}
 PASSWORD = "correct horse ok"

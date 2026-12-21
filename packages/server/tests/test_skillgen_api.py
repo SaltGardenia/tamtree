@@ -28,7 +28,7 @@ from tamtree_server.skills.gen_gateway import (
     SkillGenerateIn,
     SkillGenerator,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.client import Client as TemporalClient
 
 from .test_budgets_api import _insert_usage
@@ -472,7 +472,7 @@ async def test_a_generator_run_that_never_finishes_times_out(
         temporal.finish = False
         deps = cast(V1Deps, ws_app.state.v1)
         generator = SkillGenerator(deps, flow_id=flow_id, poll_interval_s=0.01, poll_timeout_s=0.03)
-        from tamtree_server.v1 import ApiError
+        from tamtree_server.v1.api import ApiError
 
         with pytest.raises(ApiError) as caught:
             await generator.generate(workspace_id, SkillGenerateIn(prompt="refunds"))

@@ -106,9 +106,9 @@ from tamtree_server.runs.conversations_api import conversations_router
 from tamtree_server.runs.resume_route import resume_router
 from tamtree_server.settings import Settings
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
-from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
-from tamtree_server.v1 import router as v1_router
-from tamtree_server.v1_authoring import authoring_v1_router
+from tamtree_server.v1.api import ApiError, V1Deps, extension_openapi, rate_limit_headers
+from tamtree_server.v1.api import router as v1_router
+from tamtree_server.v1.authoring import authoring_v1_router
 
 # The webhook role is its own app now; both names stay importable from here.
 from tamtree_server.webhooks.app import create_webhook_app as create_webhook_app
@@ -164,7 +164,7 @@ try:
         feedback_v1_router,
     )
     from tamtree_server.evals.flow_tests_api import flow_tests_router
-    from tamtree_server.v1_evals import evals_v1_router
+    from tamtree_server.v1.evals import evals_v1_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     evals_router = None  # type: ignore[assignment]
     flow_tests_router = None  # type: ignore[assignment]
@@ -655,7 +655,7 @@ async def _assistant_message_poster(
     ctx: Any,
 ) -> Any:
     """`ask.api.MessagePoster`: `/api/conversations/{id}/message`'s handler."""
-    from tamtree_server.v1 import MessageIn, post_conversation_message
+    from tamtree_server.v1.api import MessageIn, post_conversation_message
 
     return await post_conversation_message(
         conversation_id,

@@ -44,7 +44,7 @@ from tamtree_server.credentials.api import _provider
 from tamtree_server.credentials.setup_aws import AwsPurpose, aws_role_setup, role_template
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep
+from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["aws_setup_router", "functions_router"]
 

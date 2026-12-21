@@ -27,7 +27,7 @@ from tamtree_server.callbacks import HttpOutputDeliverer, sign, verify
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.runs.callback_delivery import _aad
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.exceptions import ApplicationError
 
 from .test_v1_app_surface import _headers, _register, _seed_listed_run, _seed_published_flow

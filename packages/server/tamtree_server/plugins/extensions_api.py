@@ -55,7 +55,7 @@ from tamtree_server.plugins.scaffold_extension import (
     scaffold_command,
 )
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["extensions_router", "family_group"]
 

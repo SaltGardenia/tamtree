@@ -20,7 +20,7 @@ from tamtree_kernel.hooks import AuditEntry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.ext import EXT_VERSION
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from tamtree_server.workspaces import application
 from tamtree_testkit.application import (
     FakeApplicationExtension,
@@ -37,7 +37,7 @@ def test_what_a_worker_imports_at_boot_stays_inside_its_budget() -> None:
     probe = (
         "import sys, tamtree_server.workspaces.application,"
         " tamtree_server.db.extension_migrations\n"
-        "banned = ['tamtree_server.auth', 'tamtree_server.v1', 'alembic', 'litellm', 'boto3']\n"
+        "banned = ['tamtree_server.auth', 'tamtree_server.v1.api', 'alembic', 'litellm', 'boto3']\n"
         "print(','.join(m for m in banned if m in sys.modules))"
     )
     loaded = subprocess.run(

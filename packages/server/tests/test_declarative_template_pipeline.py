@@ -282,7 +282,7 @@ async def test_a_flow_naming_a_node_nobody_installs_is_refused(
     app_engine: AsyncEngine,
 ) -> None:
     """The overlay widens the catalog; it does not make it permissive."""
-    from tamtree_server.v1 import ApiError
+    from tamtree_server.v1.api import ApiError
 
     workspace_id = await _workspace(app_engine, "tplnodemissing")
     package = TemplatePackage(

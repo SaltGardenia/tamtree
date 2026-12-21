@@ -37,7 +37,7 @@ from tamtree_server.flows.provider import PostgresFlowProvider
 from tamtree_server.ratelimit import KeyRateLimiter
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.api.enums.v1 import EventType
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment

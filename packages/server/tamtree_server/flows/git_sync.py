@@ -927,7 +927,7 @@ async def _upsert_flow(
     report: SyncReport,
 ) -> None:
     from tamtree_server.flows.studio_shared import _flow_routing
-    from tamtree_server.v1 import _check_skill_attachments, _validate_definition
+    from tamtree_server.v1.api import _check_skill_attachments, _validate_definition
 
     name = flow.metadata.name
     try:

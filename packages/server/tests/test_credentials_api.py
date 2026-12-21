@@ -17,7 +17,7 @@ from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import _NONCE_BYTES, _VERSION_LEGACY, EnvelopeCrypto, _seal
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 ROOT_KEY = b"\x09" * 32

@@ -15,7 +15,7 @@ flow's triggers). With gates it lands `pending_gate` with one staged
 **after its transaction commits** so the tamtree-system `PromotionWorkflow`
 never races an uncommitted candidate row.
 
-Layering: this module deliberately imports the `tamtree_server.v1` helpers at
+Layering: this module deliberately imports the `tamtree_server.v1.api` helpers at
 call time (the `attach_checks` precedent) so `v1.py` can import it at module
 level without a cycle.
 """
@@ -141,7 +141,7 @@ async def stage_publish(
     the definition reaches must be one they may run; a trigger or schedule
     has no principal, so this publish-time check is their gate."""
     # Call-time import: these helpers live in v1.py, which imports this module.
-    from tamtree_server.v1 import (
+    from tamtree_server.v1.api import (
         ApiError,
         FlowValidationApiError,
         _check_skill_attachments,
@@ -288,7 +288,7 @@ async def dispatch_promotion(temporal_system: TemporalClient | None, staged: Sta
     """Start the `PromotionWorkflow` for a gated publish. Call after the
     staging transaction commits. No-op for an ungated (already activated)
     publish."""
-    from tamtree_server.v1 import ApiError
+    from tamtree_server.v1.api import ApiError
 
     if staged.status != "pending_gate":
         return

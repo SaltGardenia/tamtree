@@ -30,7 +30,7 @@ from tamtree_server.agents.conversation_queue import (
     start_routed_turn,
 )
 from tamtree_server.api_errors import ApiError
-from tamtree_server.v1 import V1Deps, route_conversation_message
+from tamtree_server.v1.api import V1Deps, route_conversation_message
 from temporalio.client import (
     Client,
     WorkflowUpdateFailedError,

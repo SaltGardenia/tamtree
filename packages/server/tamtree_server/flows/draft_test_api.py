@@ -73,7 +73,7 @@ from tamtree_server.runs.plan import (
     start_gates,
 )
 from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     V1Deps,

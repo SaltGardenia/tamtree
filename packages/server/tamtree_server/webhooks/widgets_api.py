@@ -21,7 +21,7 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import AuthzDep, flow_filter, require_on, resolve_ref
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["widgets_router"]
 

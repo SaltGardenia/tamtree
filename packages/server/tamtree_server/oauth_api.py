@@ -23,7 +23,7 @@ from tamtree_server.oauth import (
     store_oauth_state,
 )
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["oauth_router"]
 

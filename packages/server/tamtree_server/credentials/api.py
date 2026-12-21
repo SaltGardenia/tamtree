@@ -38,7 +38,7 @@ from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.oauth import oauth_status
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["credentials_router"]
 

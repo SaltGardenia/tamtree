@@ -37,7 +37,7 @@ from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.templates.api import _RESOURCE_KIND_FIELDS, _known_kind
 from tamtree_server.templates.package_io import InstallResult
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store
 
 CSRF = {"X-Tamtree-Client": "studio"}

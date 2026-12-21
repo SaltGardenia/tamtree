@@ -104,7 +104,7 @@ from tamtree_server.runs.triggers import (
     deregister_flow_triggers,
     register_flow_triggers,
 )
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     FlowPublishIn,

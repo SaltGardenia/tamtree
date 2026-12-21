@@ -51,7 +51,7 @@ from tamtree_server.plugins.scaffold_extension import (
     render_plugin_scaffold,
 )
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store
 
 CSRF = {"X-Tamtree-Client": "studio"}

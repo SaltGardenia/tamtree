@@ -45,7 +45,7 @@ from tamtree_server.plugins.plugin_set import (
     refuse_unallowed_distributions,
     render_requirements_file,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 _TEST_HASHER = PasswordHasher(time_cost=1, memory_cost=8 * 1024, parallelism=1)

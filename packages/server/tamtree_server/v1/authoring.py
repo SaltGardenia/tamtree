@@ -32,7 +32,7 @@ from tamtree_server.audit.writer import record_audit
 from tamtree_server.flows.drafts_api import DraftRevisionPage
 from tamtree_server.keys_api import KeyList
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     FlowOut,

@@ -20,7 +20,7 @@ from tamtree_server.profile import (
     parse_preferences,
     valid_timezone,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 JWT_SECRET = "x" * 32
 CSRF = {"X-Tamtree-Client": "studio"}

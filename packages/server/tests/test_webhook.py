@@ -29,7 +29,7 @@ from tamtree_server.flows.provider import PostgresFlowProvider
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.runs.triggers import register_flow_triggers
-from tamtree_server.v1 import ApiError, V1Deps
+from tamtree_server.v1.api import ApiError, V1Deps
 from tamtree_server.webhooks.ingress import (
     MAX_RESPONSE_BYTES,
     RESPOND_NODE_TYPE,

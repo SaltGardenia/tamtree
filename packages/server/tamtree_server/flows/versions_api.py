@@ -37,7 +37,7 @@ from tamtree_server.flows.studio_shared import (
 )
 from tamtree_server.flows.version_cleanup import apply_version_cleanup, plan_version_cleanup
 from tamtree_server.runs.cascade import RunsDeleted, reclaim_run_objects
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
 )

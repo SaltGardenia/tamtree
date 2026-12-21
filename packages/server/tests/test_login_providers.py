@@ -30,7 +30,7 @@ from tamtree_server.login_providers import (
 )
 from tamtree_server.mfa import TOTP_PERIOD_S, totp_code
 from tamtree_server.settings import Settings
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 JWT_SECRET = "providers-test-secret-0123456789ab"
 CSRF = {"X-Tamtree-Client": "studio"}

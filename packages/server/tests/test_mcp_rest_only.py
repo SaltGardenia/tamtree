@@ -40,8 +40,8 @@ FORBIDDEN_PREFIXES = (
 #: API modules whose pydantic models describe a tool's input and output.
 MODEL_MODULES = frozenset(
     {
-        "tamtree_server.v1",
-        "tamtree_server.v1_authoring",
+        "tamtree_server.v1.api",
+        "tamtree_server.v1.authoring",
         "tamtree_server.flows.studio",
         "tamtree_server.flows.drafts_api",
         "tamtree_server.keys_api",

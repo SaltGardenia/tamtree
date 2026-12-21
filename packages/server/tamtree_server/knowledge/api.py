@@ -67,7 +67,7 @@ from tamtree_server.store_health import (
     host_breakers,
     host_budget,
 )
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["knowledge_router"]
 

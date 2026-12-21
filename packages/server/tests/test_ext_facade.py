@@ -5,7 +5,7 @@ import importlib
 import re
 
 import pytest
-from tamtree_server import auth, authz, deps, ext, telemetry, v1
+from tamtree_server import auth, authz, deps, ext, telemetry
 from tamtree_server.audit import writer as audit
 from tamtree_server.db import tenant
 from tamtree_server.ext import api as ext_api
@@ -15,6 +15,7 @@ from tamtree_server.ext import db as ext_db
 from tamtree_server.ext import egress as ext_egress
 from tamtree_server.ext import telemetry as ext_telemetry
 from tamtree_server.ext import temporal as ext_temporal
+from tamtree_server.v1 import api as v1
 
 MODULES = ("api", "audit", "auth", "db", "egress", "telemetry", "temporal")
 

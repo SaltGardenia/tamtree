@@ -30,7 +30,7 @@ from tamtree_server.knowledge.retrieval import (
     KnowledgeBaseNotFoundError,
     KnowledgeRetrievalService,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import (
     MEMORY_STORE,
     InMemoryVectorStore,
