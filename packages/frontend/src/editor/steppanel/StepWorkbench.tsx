@@ -14,15 +14,8 @@
  *   items, duration and cost.
  */
 
-import {
-  PanelLeftClose,
-  PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
-} from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { noticeBox } from '../../components/ui';
-import { cn } from '../../lib/ui/utils';
 import type { CaseScope } from '../test-data/TestWithMenu';
 import type { VariableSpec } from '../types';
 import { InsertTargetProvider } from './insert-target';
@@ -31,8 +24,7 @@ import type { PinnedData } from '../types';
 import type { InboundSource } from './MergeInputsCard';
 import type { UpstreamRef } from '../params/upstream-ref';
 import { useTestWith } from '../test-data/use-test-with';
-import { AgentActions } from './AgentActions';
-import { CaseControls, useCaseMock } from './CaseControls';
+import { useCaseMock } from './CaseControls';
 import type { RunChange } from '../publish/staleness';
 import type { SendPlanSteps } from '../run/send-plan';
 import { RunBannerSlotContext } from './run-banner-slot';
@@ -43,12 +35,12 @@ import { testWithSource, useTestStep } from './use-test-step';
 import { useWorkbenchInput } from './use-workbench-input';
 import { useWorkbenchOutput } from './use-workbench-output';
 import type { Rail } from './step-rail';
-import { type PaneId, PANE_SPINE_PX, shapeDelta } from './workbench-layout';
+import { type PaneId, shapeDelta } from './workbench-layout';
 import { WorkbenchBar } from './WorkbenchBar';
+import { Pane } from './WorkbenchPane';
+import { InputStaleNotice, WorkbenchOutputControls } from './WorkbenchPaneExtras';
 import { InputPane, InsertTargetState, useInputCatalog } from './WorkbenchInputPane';
 import { OutputPane } from './WorkbenchOutputPane';
-
-const PANE_LABEL: Record<PaneId, string> = { input: 'Input', settings: 'Settings', output: 'Output' };
 
 /** Settings is the pane you work in, so it takes the larger share: the side
  *  panes are what you read from and what you check. */
@@ -185,7 +177,7 @@ export function StepWorkbench({
     rail,
     flowData,
   });
-  const { attempts, attemptIndex, setAttemptIndex, shown, staleRun, output, hasOutput } = useWorkbenchOutput({
+  const { attempts, shown, staleRun, output, hasOutput, recording, attempt } = useWorkbenchOutput({
     flowId,
     nodeId,
     runId,
@@ -197,6 +189,8 @@ export function StepWorkbench({
     changedSinceRun,
     inputStale,
     runChange,
+    paramDefaults,
+    onRestoreConfig,
   });
   // 5.4: where ParamPanel portals its run banner; absent while Output is collapsed.
   const [bannerSlot, setBannerSlot] = useState<HTMLElement | null>(null);
@@ -324,18 +318,11 @@ export function StepWorkbench({
           {pane === 'input' ? (
             <>
             {inputStale && !carried && (
-              <div className={`mb-2 flex items-center justify-between gap-2 rounded-btn border ${noticeBox('warn')} px-2 py-1.5 text-xs text-warn-ink`} data-testid="input-stale">
-                <span>⟳ A step before this one changed since this run.</span>
-                {onRefreshInput && input.source && (
-                  <button
-                    type="button"
-                    className="font-[650] underline"
-                    onClick={() => onRefreshInput(input.source!.id)}
-                  >
-                    Refresh input
-                  </button>
-                )}
-              </div>
+              <InputStaleNotice
+                onRefresh={
+                  onRefreshInput && input.source ? () => onRefreshInput(input.source!.id) : undefined
+                }
+              />
             )}
             <InputPane
               items={input.items}
@@ -383,9 +370,7 @@ export function StepWorkbench({
               delta={shapeDelta(input.items, output.ports.main ?? [])}
               controls={
                 flowId ? (
-                  <>
-                  <div className="min-w-0 flex-1">
-                  <CaseControls
+                  <WorkbenchOutputControls
                     flowId={flowId}
                     nodeId={nodeId}
                     selection={selection}
@@ -393,12 +378,6 @@ export function StepWorkbench({
                     ports={output.ports}
                     params={params}
                     paramDefaults={paramDefaults}
-                  />
-                  </div>
-                  <AgentActions
-                    flowId={flowId}
-                    nodeId={nodeId}
-                    params={params ?? {}}
                     inputItems={input.items as unknown as Array<Record<string, unknown>>}
                     output={Object.values(output.ports)[0]?.map((item) => item.json) ?? null}
                     sent={output.sent}
@@ -406,7 +385,6 @@ export function StepWorkbench({
                     getDefinition={getDefinition}
                     onAccept={onRestoreConfig}
                   />
-                  </>
                 ) : null
               }
               nextStep={
@@ -418,29 +396,8 @@ export function StepWorkbench({
               onTest={flowId ? () => test.mutate('dry_run') : undefined}
               testing={test.isPending}
               sourceLabel={testWith.label}
-              recording={
-                caseMock?.replay === false && caseMock.recorded
-                  ? {
-                      caseName: caseMockCase?.name || 'the test case',
-                      ports: { [caseMock.port]: caseMock.items },
-                      config: caseMock.recorded.params,
-                      defaults: paramDefaults ?? {},
-                    }
-                  : null
-              }
-              attempt={
-                shown
-                  ? {
-                      current: shown,
-                      previous: attempts[attemptIndex + 1],
-                      onRestore: onRestoreConfig ? () => onRestoreConfig(shown.config) : undefined,
-                      index: attemptIndex,
-                      total: attempts.length,
-                      onOlder: () => setAttemptIndex(Math.min(attemptIndex + 1, attempts.length - 1)),
-                      onNewer: () => setAttemptIndex(Math.max(attemptIndex - 1, 0)),
-                    }
-                  : null
-              }
+              recording={recording}
+              attempt={attempt}
             />
             </>
           )}
@@ -453,103 +410,5 @@ export function StepWorkbench({
     </RunBannerSlotContext.Provider>
     </InsertTargetProvider>
     </FlowDataContext.Provider>
-  );
-}
-
-function Pane({
-  id,
-  open,
-  summary,
-  badge,
-  onToggle,
-  grow,
-  headerState,
-  source,
-  children,
-}: {
-  id: PaneId;
-  open: boolean;
-  summary: string;
-  /** A side pane's count, beside its title. */
-  badge?: string;
-  onToggle: () => void;
-  grow: number;
-  /** A state the pane's header takes on — Input's "Inserting into …". */
-  headerState?: ReactNode;
-  /** Where the pane's data comes from, beside its title ("from topic"). */
-  source?: string;
-  children: ReactNode;
-}) {
-  const shortcut = id === 'input' ? '⌘1' : id === 'settings' ? '⌘2' : '⌘3';
-  // Each side pane folds toward its own edge, and its spine opens away from
-  // it: one icon pair per side, so the arrow always points where the pane goes.
-  const OpenIcon = id === 'output' ? PanelRightOpen : PanelLeftOpen;
-  const CloseIcon = id === 'output' ? PanelRightClose : PanelLeftClose;
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={onToggle}
-        data-testid={`workbench-spine-${id}`}
-        title={`Show ${PANE_LABEL[id]} (${shortcut})`}
-        style={{ width: PANE_SPINE_PX }}
-        className="pointer-events-auto flex h-full shrink-0 flex-col items-center gap-3 rounded-lg border border-line-2 bg-nested py-3 text-xs font-[650] text-ink-2 transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
-      >
-        <OpenIcon className="size-4" aria-hidden />
-        <span className="[writing-mode:vertical-rl]">{PANE_LABEL[id]}</span>
-        {summary && <span className="font-[500] text-ink-3 [writing-mode:vertical-rl]">{summary}</span>}
-      </button>
-    );
-  }
-  const side = id !== 'settings';
-  return (
-    <section
-      aria-label={PANE_LABEL[id]}
-      data-testid={`workbench-pane-${id}`}
-      style={{ flexGrow: grow, flexBasis: 0 }}
-      className={cn(
-        'pointer-events-auto flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-lg',
-        // The side panes are read from: recessed, flat, a step back from the
-        // tray. Settings is worked in: the one raised, white surface, so the
-        // eye lands there first.
-        // Floors that fit the 1100 px editor: 2 × 200 + 300, gaps and gutter.
-        side ? 'min-w-[200px] border border-line-2 bg-nested' : 'min-w-[300px] shadow-pop',
-      )}
-    >
-      {side && (
-        // A pane title reads as a title (16px/600), not as one more 13px
-        // label in a drawer full of them.
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line-2 pl-4 pr-2">
-          <h3 className="flex min-w-0 items-center gap-2 text-lg font-semibold text-ink">
-            {PANE_LABEL[id]}
-            {badge && (
-              <span
-                className="truncate rounded-full bg-surface-2 px-2 py-px text-xs font-[600] text-ink-3"
-                data-testid={`pane-badge-${id}`}
-                title={/^\d+$/.test(badge) ? `${badge} item${badge === '1' ? '' : 's'}` : undefined}
-              >
-                {badge}
-              </span>
-            )}
-            {source && (
-              <span className="min-w-0 truncate text-sm font-normal text-ink-3" data-testid={`pane-source-${id}`}>
-                from <span className="font-[650] text-ink-2">{source}</span>
-              </span>
-            )}
-          </h3>
-          {headerState && <div className="ml-auto min-w-0">{headerState}</div>}
-          <button
-            type="button"
-            onClick={onToggle}
-            title={`Collapse ${PANE_LABEL[id]} (${shortcut})`}
-            aria-label={`Collapse ${PANE_LABEL[id]}`}
-            className="touch-target flex size-[30px] items-center justify-center rounded-btn text-ink-2 hover:bg-surface-2 hover:text-ink"
-          >
-            <CloseIcon className="size-4" aria-hidden />
-          </button>
-        </header>
-      )}
-      <div className={cn('@container/pane min-h-0 flex-1', side && 'overflow-auto p-4')}>{children}</div>
-    </section>
   );
 }

@@ -31,7 +31,7 @@
   "src/editor/steppanel/CodePane.tsx": 232,
   "src/editor/steppanel/CodeWorkspace.tsx": 260,
   "src/editor/steppanel/DataStrip.tsx": 270,
-  "src/editor/steppanel/StepWorkbench.tsx": 315,
+  "src/editor/steppanel/StepWorkbench.tsx": 280,
   "src/editor/steppanel/WorkbenchOutputPane.tsx": 249,
   "src/layouts/AppShell.tsx": 269,
   "src/layouts/GlobalSearch.tsx": 292,
