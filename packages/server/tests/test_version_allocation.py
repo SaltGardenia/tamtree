@@ -16,7 +16,7 @@ ALLOWED = {
     "apps/api.py": "a read (latest version for a list), not an allocation",
     "templates/seed.py": "dev/demo seeding, one process, before anyone can edit",
     "flows/version_cleanup.py": "reads the newest versions to decide what to keep",
-    "flows/studio.py": "reads a flow's latest version to compare against its draft",
+    "flows/versions_api.py": "reads a flow's latest version to compare against its draft",
 }
 
 _MAX_VERSION = re.compile(r"max\(\s*version\s*\)", re.IGNORECASE)
