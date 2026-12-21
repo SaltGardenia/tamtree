@@ -12261,7 +12261,7 @@ export interface components {
             ok: boolean;
         };
         /** TestConnectionResult */
-        tamtree_server__credentials_api__TestConnectionResult: {
+        tamtree_server__credentials__api__TestConnectionResult: {
             /** Latency Ms */
             latency_ms: number;
             /** Message */

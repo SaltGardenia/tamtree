@@ -17421,7 +17421,7 @@ export interface components {
             ok: boolean;
         };
         /** TestConnectionResult */
-        tamtree_server__credentials_api__TestConnectionResult: {
+        tamtree_server__credentials__api__TestConnectionResult: {
             /** Latency Ms */
             latency_ms: number;
             /** Message */
@@ -20587,7 +20587,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["tamtree_server__credentials_api__TestConnectionResult"];
+                    "application/json": components["schemas"]["tamtree_server__credentials__api__TestConnectionResult"];
                 };
             };
             /** @description Validation Error */
