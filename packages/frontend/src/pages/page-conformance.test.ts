@@ -456,7 +456,8 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/chat/ChatBubbles.tsx',
     'src/pages/agents/AgentDetailPage.tsx',
     'src/pages/flows/EditorIdentity.tsx',
-    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    // The hidden file picker behind Re-upload…, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/KnowledgeDocumentsTable.tsx',
     // The add-document form and settings sections, moved out of KnowledgeDetailPage.
     'src/pages/knowledge/AddDocumentForm.tsx',
     'src/pages/knowledge/KnowledgeSettings.tsx',

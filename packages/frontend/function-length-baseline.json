@@ -47,7 +47,6 @@
   "src/pages/flows/FlowEditorPage.tsx": 1071,
   "src/pages/flows/FlowsPage.tsx": 597,
   "src/pages/knowledge/AddDocumentForm.tsx": 362,
-  "src/pages/knowledge/KnowledgeDetailPage.tsx": 471,
   "src/pages/knowledge/KnowledgeNewPage.tsx": 850,
   "src/pages/knowledge/KnowledgePage.tsx": 376,
   "src/pages/mcp/McpServerDetailPage.tsx": 426,

@@ -2,15 +2,19 @@
  *  storage, preparation and retrieval. Moved out of `KnowledgeDetailPage`. */
 
 import { useQuery } from '@tanstack/react-query';
+import { Database, RefreshCw, Scissors, Search, Wand2, Workflow } from 'lucide-react';
 import { FilterBuilder } from '../../components/knowledge/FilterBuilder';
 import {
   EmbeddingProfileSelect,
   WORKSPACE_DEFAULT,
 } from '../../components/knowledge/EmbeddingProfileSelect';
+import { PipelineSettings } from '../../components/knowledge/PipelineSettings';
 import { RerankProfileSelect } from '../../components/knowledge/RerankProfileSelect';
 import {
+  Disclosure,
   Input,
   Label,
+  Section,
   Select,
   SelectContent,
   SelectItem,
@@ -592,5 +596,101 @@ export function RetrievalSettings({
         <FilterableFields kbId={kb.id} />
       </div>
     </div>
+  );
+}
+
+/** The page's settings, one section each, editing the one draft: pipeline,
+ *  retrieval, splitting, storage and embedding, sync, and preparation under
+ *  Advanced. Moved out of `KnowledgeDetailPage`. */
+export function KnowledgeSettingsSections({
+  kb,
+  draft,
+  edit,
+}: {
+  kb: KnowledgeBase;
+  draft: SettingsDraft;
+  edit: (patch: Partial<SettingsDraft>) => void;
+}) {
+  return (
+    <>
+    <Section
+      density="page"
+      icon={Workflow}
+      title="Pipeline"
+      description="What happens to each document on its way in, and to each question before it is searched. Ingest changes apply the next time a document is read — use Re-index for everything already here."
+    >
+      <div className="p-5">
+        <PipelineSettings
+          kb={kb}
+          value={{
+            pipeline: draft.pipeline,
+            query: draft.query_pipeline,
+            restricted: draft.restricted,
+          }}
+          onChange={(next) =>
+            edit({
+              pipeline: next.pipeline,
+              query_pipeline: next.query,
+              restricted: Boolean(next.restricted),
+            })
+          }
+        />
+      </div>
+    </Section>
+
+    <Section
+      density="page"
+      icon={Search}
+      title="Retrieval"
+      description="How agents search this knowledge base by default. Takes effect on the next search — they can still override it per call."
+    >
+      <RetrievalSettings kb={kb} draft={draft} onChange={edit} />
+    </Section>
+
+    <Section
+      density="page"
+      icon={Scissors}
+      title="Splitting"
+      description="How documents are cut into pieces before indexing. Applies the next time each document is re-read — use Re-index to apply it to everything already here."
+    >
+      <SplitSettings kb={kb} draft={draft} onChange={edit} />
+    </Section>
+
+    <Section
+      density="page"
+      icon={Database}
+      title="Storage & embedding"
+      description="What turns text into vectors, and where those vectors live. Both are identity: changing either means the existing vectors no longer match, so re-index after saving."
+    >
+      <EmbeddingSettings kb={kb} draft={draft} onChange={edit} />
+    </Section>
+
+    <Section
+      density="page"
+      icon={RefreshCw}
+      title="Sync"
+      description="Documents that came from a web page or another system can be fetched again on a schedule. Uploaded files are left alone — there is nowhere to re-read them from."
+    >
+      <SyncSettings kb={kb} draft={draft} onChange={edit} />
+    </Section>
+
+    {/* Advanced last and collapsed: preparation rewrites content before
+        it is indexed, which most bases never need, and it must not
+        compete for attention with the settings that do. */}
+    <Disclosure
+      icon={Wand2}
+      title="Advanced settings"
+      description="You usually don’t need to touch these."
+    >
+      <Section
+        density="compact"
+        icon={Wand2}
+        title="Prepare content"
+        description="Applied when a document is read, before it is split. Takes effect the next time each document is re-read."
+      >
+        <PrepSettings kb={kb} draft={draft} onChange={edit} />
+      </Section>
+    </Disclosure>
+    </>
   );
 }

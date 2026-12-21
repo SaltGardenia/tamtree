@@ -9,19 +9,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BookOpen,
-  Database,
   FileText,
   MoreHorizontal,
   Plus,
   RefreshCw,
-  Scissors,
-  Search,
   Trash2,
-  Upload,
-  Wand2,
-  Workflow,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { SearchPlayground } from '../../components/knowledge/SearchPlayground';
 import {
@@ -32,7 +26,6 @@ import {
   DETAIL_PAGE_FRAME_STICKY,
   DETAIL_PAGE_WRAPPER,
   DETAIL_RAIL_SCROLLING,
-  Disclosure,
   EmptyState,
   IdentityTile,
   Menu,
@@ -47,62 +40,29 @@ import {
   Section,
   Skeleton,
   StickyActionBar,
-  Table,
-  Td,
-  Th,
   Tooltip,
-  Tr,
-  useToast,
 } from '../../components/ui';
-import { useLeaveGuard, usePageHeader } from '../../layouts/AppShell';
+import { usePageHeader } from '../../layouts/AppShell';
 import { KnowledgeIndexedWith } from './KnowledgeRail';
 import { TemplateOriginChip } from '../../components/TemplateOriginChip';
-import { PipelineSettings } from '../../components/knowledge/PipelineSettings';
 import {
-  createDocument,
-  deleteDocument,
   deleteKnowledgeBase,
-  documentLabel,
   documentsRefetchInterval,
   ingestActivityLabel,
-  type KbDocument,
   type KnowledgeBase,
   lastSyncedLabel,
   listDocuments,
   listIndexingRuns,
   listKnowledgeBases,
   reindexKnowledgeBase,
-  reingestDocument,
   syncKnowledgeBase,
-  updateDocument,
-  updateKnowledgeBase,
-  uploadToKnowledge,
 } from '../../lib/api/knowledge';
 import { cn } from '../../lib/ui/utils';
-import {
-  DocumentProvenance,
-  DocumentStatusCell,
-  IndexingRunsPanel,
-  orderDocuments,
-  statusClass,
-  TagsCell,
-} from './KnowledgeDocuments';
-import {
-  dirtySections,
-  draftFromKb,
-  draftIsValid,
-  patchFromDraft,
-  type SettingsDraft,
-} from './knowledge-draft';
+import { IndexingRunsPanel } from './KnowledgeDocuments';
 import { AddDocumentForm } from './AddDocumentForm';
-import {
-  EmbeddingSettings,
-  PrepSettings,
-  RetrievalSettings,
-  SplitSettings,
-  StorageName,
-  SyncSettings,
-} from './KnowledgeSettings';
+import { KnowledgeDocumentsTable } from './KnowledgeDocumentsTable';
+import { useKbSettingsDraft } from './use-kb-settings-draft';
+import { KnowledgeSettingsSections, StorageName } from './KnowledgeSettings';
 
 /* The frame, wrapper and grid were private constants here — the same three
    measurements as the exports, hoisted for the same good reason (the skeleton
@@ -159,7 +119,6 @@ export function KnowledgeDetailPage() {
 
 function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const documents = useQuery({
     queryKey: ['kb-documents', kb.id],
     queryFn: () => listDocuments(kb.id),
@@ -175,68 +134,6 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
   };
 
   const [adding, setAdding] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [confirmingDoc, setConfirmingDoc] = useState<KbDocument | null>(null);
-  const { toast } = useToast();
-
-  // One draft for every setting on the page, replacing six independent
-  // cards each with its own Save. Re-seeded whenever the stored record changes
-  // — after a save, and after a poll brings back a base someone else edited —
-  // but never while there are unsaved edits to lose.
-  const [draft, setDraft] = useState<SettingsDraft>(() => draftFromKb(kb));
-  const storedSignature = JSON.stringify(draftFromKb(kb));
-  const [seededFrom, setSeededFrom] = useState(storedSignature);
-  if (storedSignature !== seededFrom && dirtySections(kb, draft).length === 0) {
-    setSeededFrom(storedSignature);
-    setDraft(draftFromKb(kb));
-  }
-  const edit = (patch: Partial<SettingsDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
-
-  const reingest = useMutation({
-    mutationFn: (docId: string) => reingestDocument(kb.id, docId),
-    onSuccess: invalidate,
-  });
-  const retag = useMutation({
-    mutationFn: ({ docId, tags }: { docId: string; tags: string[] }) =>
-      updateDocument(kb.id, docId, { tags }),
-    onSuccess: invalidate,
-  });
-  const removeDoc = useMutation({
-    mutationFn: (docId: string) => deleteDocument(kb.id, docId),
-    onSuccess: invalidate,
-  });
-  // An uploaded document whose original was deleted after indexing
-  // cannot be re-read after a model or pipeline change. Re-uploading adds
-  // the file again, with the same tags, and removes the stale row.
-  const reuploadInput = useRef<HTMLInputElement>(null);
-  const [reuploading, setReuploading] = useState<KbDocument | null>(null);
-  const reupload = useMutation({
-    mutationFn: async ({ doc, file }: { doc: KbDocument; file: File }) => {
-      const body = await uploadToKnowledge(file);
-      await createDocument(kb.id, { ...body, tags: doc.tags });
-      await deleteDocument(kb.id, doc.id);
-    },
-    onSettled: () => {
-      setReuploading(null);
-      invalidate();
-    },
-  });
-  const reindex = useMutation({
-    mutationFn: () => reindexKnowledgeBase(kb.id),
-    onSuccess: invalidate,
-  });
-  const syncNow = useMutation({
-    mutationFn: () => syncKnowledgeBase(kb.id),
-    onSuccess: invalidate,
-  });
-  const removeKb = useMutation({
-    mutationFn: () => deleteKnowledgeBase(kb.id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
-      navigate('/knowledge');
-    },
-  });
-
   const docs = documents.data?.items ?? [];
   // Only ask when something in this base actually came from a pipeline.
   // A KB filled by uploads would otherwise pay for a join on every visit to
@@ -251,31 +148,10 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
   const runs = indexingRuns.data?.items ?? [];
   const runById = new Map(runs.map((run) => [run.run_id, run]));
 
-  const draftDirty = dirtySections(kb, draft);
-  const dirty = draftDirty.length > 0;
-  const valid = draftIsValid(draft);
-
-  const save = useMutation({
-    mutationFn: () => updateKnowledgeBase(kb.id, patchFromDraft(kb, draft)),
-    onSuccess: () => {
-      invalidate();
-      toast('Saved.', 'success');
-    },
-    onError: () => toast('Couldn’t save these settings.', 'error'),
-  });
-
-  // The shell reads this at click time; the listener covers reload and close.
-  const guardLeave = dirty
-    ? () => window.confirm('You have unsaved changes. Leave anyway?')
-    : null;
-
-  useLeaveGuard(guardLeave);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  const { draft, edit, discard, draftDirty, dirty, valid, save, guardLeave } = useKbSettingsDraft(
+    kb,
+    invalidate,
+  );
 
   return (
     <div className={DETAIL_PAGE_FRAME_STICKY}>
@@ -305,71 +181,15 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
           }
           lede={kb.description || undefined}
           actions={
-            <>
-              {/* Ordered by how often they are wanted and how much they
-                  cost. Sync is the everyday one and is nearly free when nothing
-                  changed; re-index rebuilds every vector, so it sits in the
-                  overflow beside the destructive one. */}
-              <Button
-                variant="ghost"
-                disabled={syncNow.isPending || docs.length === 0}
-                onClick={() => syncNow.mutate()}
-                icon={<RefreshCw className="h-4 w-4" aria-hidden />}
-              >
-                {syncNow.isPending ? 'Checking…' : 'Sync now'}
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => setAdding((open) => !open)}
-                icon={<Plus className="h-4 w-4" aria-hidden />}
-              >
-                Add documents
-              </Button>
-              <Menu>
-                <Tooltip content={`More actions for ${kb.name}`}>
-                  <MenuTrigger aria-label={`More actions for ${kb.name}`}>
-                    <MoreHorizontal size={15} aria-hidden />
-                  </MenuTrigger>
-                </Tooltip>
-                <MenuContent>
-                  <MenuItem
-                    icon={<RefreshCw className="h-4 w-4" aria-hidden />}
-                    disabled={reindex.isPending || docs.length === 0}
-                    onSelect={() => reindex.mutate()}
-                  >
-                    Re-index everything
-                  </MenuItem>
-                  <MenuSeparator />
-                  <MenuItem
-                    danger
-                    icon={<Trash2 className="h-4 w-4" aria-hidden />}
-                    disabled={removeKb.isPending}
-                    onSelect={() => setConfirming(true)}
-                  >
-                    Delete
-                  </MenuItem>
-                </MenuContent>
-              </Menu>
-              {/* Last in the cluster, and `disabled` rather than absent while
-                  the form is clean — a save button that appears when you touch
-                  a field is one you cannot find before you touch one. */}
-              <Button disabled={!dirty || save.isPending || !valid} onClick={() => save.mutate()}>
-                {save.isPending ? 'Saving…' : 'Save'}
-              </Button>
-            </>
+            <KbHeaderActions
+              kb={kb}
+              docCount={docs.length}
+              invalidate={invalidate}
+              onAdd={() => setAdding((open) => !open)}
+              canSave={dirty && valid}
+              save={save}
+            />
           }
-        />
-
-        <input
-          ref={reuploadInput}
-          type="file"
-          className="hidden"
-          aria-label="Choose the file to re-upload"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file && reuploading) reupload.mutate({ doc: reuploading, file });
-          }}
         />
 
         {kb.backing === null && (
@@ -431,191 +251,10 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
                   />
                 </div>
               )}
-              {docs.length > 0 && (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <thead>
-                      <Tr>
-                        <Th>Document</Th>
-                        <Th>Tags</Th>
-                        <Th fit>Status</Th>
-                        <Th fit>Chunks</Th>
-                        <Th fit />
-                      </Tr>
-                    </thead>
-                    <tbody>
-                      {orderDocuments(docs).map(({ doc, isChild }) => (
-                        <Tr key={doc.id}>
-                          <Td
-                            className={cn('max-w-[16rem] text-ink', isChild && 'pl-9')}
-                            title={doc.uri}
-                          >
-                            <span className="block truncate">
-                              {/* A crawled page sits under the crawl that found
-                                  it. Indented rather than in a collapsible
-                                  group: 25 rows is a list worth reading, and a
-                                  group that has to be opened hides exactly the
-                                  per-page status the crawl exists to give. */}
-                              {isChild && <span className="text-ink-3">↳ </span>}
-                              {documentLabel(doc)}
-                            </span>
-                            {/* The uri stays visible under a real title: the
-                                title says what the document is, the uri says
-                                which file it came from. */}
-                            {doc.title && doc.uri && doc.title !== doc.uri && (
-                              <span className="block truncate text-xs text-ink-3">
-                                {doc.uri}
-                              </span>
-                            )}
-                            <DocumentProvenance
-                              doc={doc}
-                              run={doc.run_id ? runById.get(doc.run_id) : undefined}
-                            />
-                          </Td>
-                          <Td className="max-w-[12rem]">
-                            <TagsCell
-                              tags={doc.tags}
-                              disabled={retag.isPending}
-                              onChange={(tags) => retag.mutate({ docId: doc.id, tags })}
-                            />
-                          </Td>
-                          <Td fit className={cn('font-medium', statusClass(doc.status))}>
-                            <DocumentStatusCell doc={doc} />
-                          </Td>
-                          <Td fit className="text-ink-2 tabular-nums">{doc.chunk_count}</Td>
-                          <Td fit numeric>
-                            <Menu>
-                              <Tooltip content={`Actions for ${documentLabel(doc)}`}>
-                                <MenuTrigger
-                                  aria-label={`Actions for ${documentLabel(doc)}`}
-                                  className="rounded-btn p-1.5 text-ink-3 hover:bg-hover hover:text-ink"
-                                >
-                                  <MoreHorizontal size={15} aria-hidden />
-                                </MenuTrigger>
-                              </Tooltip>
-                              <MenuContent>
-                                {/* An upload with its file still in Assets
-                                    re-ingests from there, even after it was
-                                    flagged — the file may have been restored. */}
-                                {(doc.status !== 'needs_reupload' || doc.asset_id) && (
-                                  <MenuItem
-                                    icon={<RefreshCw className="h-4 w-4" aria-hidden />}
-                                    disabled={reingest.isPending}
-                                    onSelect={() => reingest.mutate(doc.id)}
-                                  >
-                                    Re-ingest
-                                  </MenuItem>
-                                )}
-                                {doc.status === 'needs_reupload' && (
-                                  <MenuItem
-                                    icon={<Upload className="h-4 w-4" aria-hidden />}
-                                    disabled={reupload.isPending}
-                                    onSelect={() => {
-                                      setReuploading(doc);
-                                      reuploadInput.current?.click();
-                                    }}
-                                  >
-                                    Re-upload…
-                                  </MenuItem>
-                                )}
-                                <MenuSeparator />
-                                <MenuItem
-                                  danger
-                                  icon={<Trash2 className="h-4 w-4" aria-hidden />}
-                                  disabled={removeDoc.isPending}
-                                  onSelect={() => setConfirmingDoc(doc)}
-                                >
-                                  Remove
-                                </MenuItem>
-                              </MenuContent>
-                            </Menu>
-                          </Td>
-                        </Tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
+              <KnowledgeDocumentsTable kbId={kb.id} docs={docs} runById={runById} invalidate={invalidate} />
             </Section>
 
-            <Section
-              density="page"
-              icon={Workflow}
-              title="Pipeline"
-              description="What happens to each document on its way in, and to each question before it is searched. Ingest changes apply the next time a document is read — use Re-index for everything already here."
-            >
-              <div className="p-5">
-                <PipelineSettings
-                  kb={kb}
-                  value={{
-                    pipeline: draft.pipeline,
-                    query: draft.query_pipeline,
-                    restricted: draft.restricted,
-                  }}
-                  onChange={(next) =>
-                    edit({
-                      pipeline: next.pipeline,
-                      query_pipeline: next.query,
-                      restricted: Boolean(next.restricted),
-                    })
-                  }
-                />
-              </div>
-            </Section>
-
-            <Section
-              density="page"
-              icon={Search}
-              title="Retrieval"
-              description="How agents search this knowledge base by default. Takes effect on the next search — they can still override it per call."
-            >
-              <RetrievalSettings kb={kb} draft={draft} onChange={edit} />
-            </Section>
-
-            <Section
-              density="page"
-              icon={Scissors}
-              title="Splitting"
-              description="How documents are cut into pieces before indexing. Applies the next time each document is re-read — use Re-index to apply it to everything already here."
-            >
-              <SplitSettings kb={kb} draft={draft} onChange={edit} />
-            </Section>
-
-            <Section
-              density="page"
-              icon={Database}
-              title="Storage & embedding"
-              description="What turns text into vectors, and where those vectors live. Both are identity: changing either means the existing vectors no longer match, so re-index after saving."
-            >
-              <EmbeddingSettings kb={kb} draft={draft} onChange={edit} />
-            </Section>
-
-            <Section
-              density="page"
-              icon={RefreshCw}
-              title="Sync"
-              description="Documents that came from a web page or another system can be fetched again on a schedule. Uploaded files are left alone — there is nowhere to re-read them from."
-            >
-              <SyncSettings kb={kb} draft={draft} onChange={edit} />
-            </Section>
-
-            {/* Advanced last and collapsed: preparation rewrites content before
-                it is indexed, which most bases never need, and it must not
-                compete for attention with the settings that do. */}
-            <Disclosure
-              icon={Wand2}
-              title="Advanced settings"
-              description="You usually don’t need to touch these."
-            >
-              <Section
-                density="compact"
-                icon={Wand2}
-                title="Prepare content"
-                description="Applied when a document is read, before it is split. Takes effect the next time each document is re-read."
-              >
-                <PrepSettings kb={kb} draft={draft} onChange={edit} />
-              </Section>
-            </Disclosure>
+            <KnowledgeSettingsSections kb={kb} draft={draft} edit={edit} />
           </div>
 
           <div className={DETAIL_RAIL_SCROLLING}>
@@ -643,40 +282,120 @@ function KnowledgeBaseDetail({ kb }: { kb: KnowledgeBase }) {
           <Button
             variant="ghost"
             disabled={save.isPending}
-            onClick={() => setDraft(draftFromKb(kb))}
+            onClick={discard}
           >
             Discard
           </Button>
         }
       />
-
-      <ConfirmDialog
-        isOpen={confirming}
-        title={`Delete “${kb.name}”?`}
-        description="Its documents and everything indexed from them are removed. Agents attached to it lose access immediately."
-        confirmLabel="Delete"
-        danger
-        isConfirming={removeKb.isPending}
-        onClose={() => setConfirming(false)}
-        onConfirm={() => {
-          setConfirming(false);
-          removeKb.mutate();
-        }}
-      />
-
-      <ConfirmDialog
-        isOpen={confirmingDoc !== null}
-        title={`Remove “${confirmingDoc ? documentLabel(confirmingDoc) : ''}”?`}
-        description="Everything indexed from it is removed too. The original file or page is untouched."
-        confirmLabel="Remove"
-        danger
-        isConfirming={removeDoc.isPending}
-        onClose={() => setConfirmingDoc(null)}
-        onConfirm={() => {
-          if (confirmingDoc) removeDoc.mutate(confirmingDoc.id);
-          setConfirmingDoc(null);
-        }}
-      />
     </div>
+  );
+}
+
+/** The page header's actions: Sync now, Add documents, the overflow menu
+ *  (Re-index, Delete with its confirm) and Save. Moved out of
+ *  `KnowledgeBaseDetail`. */
+function KbHeaderActions({
+  kb,
+  docCount,
+  invalidate,
+  onAdd,
+  canSave,
+  save,
+}: {
+  kb: KnowledgeBase;
+  docCount: number;
+  invalidate: () => void;
+  onAdd: () => void;
+  /** Edited, and every edit in range. */
+  canSave: boolean;
+  save: { isPending: boolean; mutate: () => void };
+}) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+
+  const reindex = useMutation({
+    mutationFn: () => reindexKnowledgeBase(kb.id),
+    onSuccess: invalidate,
+  });
+  const syncNow = useMutation({
+    mutationFn: () => syncKnowledgeBase(kb.id),
+    onSuccess: invalidate,
+  });
+  const removeKb = useMutation({
+    mutationFn: () => deleteKnowledgeBase(kb.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+      navigate('/knowledge');
+    },
+  });
+
+  return (
+    <>
+      {/* Ordered by how often they are wanted and how much they
+          cost. Sync is the everyday one and is nearly free when nothing
+          changed; re-index rebuilds every vector, so it sits in the
+          overflow beside the destructive one. */}
+      <Button
+        variant="ghost"
+        disabled={syncNow.isPending || docCount === 0}
+        onClick={() => syncNow.mutate()}
+        icon={<RefreshCw className="h-4 w-4" aria-hidden />}
+      >
+        {syncNow.isPending ? 'Checking…' : 'Sync now'}
+      </Button>
+      <Button
+        variant="ghost"
+        onClick={onAdd}
+        icon={<Plus className="h-4 w-4" aria-hidden />}
+      >
+        Add documents
+      </Button>
+      <Menu>
+        <Tooltip content={`More actions for ${kb.name}`}>
+          <MenuTrigger aria-label={`More actions for ${kb.name}`}>
+            <MoreHorizontal size={15} aria-hidden />
+          </MenuTrigger>
+        </Tooltip>
+        <MenuContent>
+          <MenuItem
+            icon={<RefreshCw className="h-4 w-4" aria-hidden />}
+            disabled={reindex.isPending || docCount === 0}
+            onSelect={() => reindex.mutate()}
+          >
+            Re-index everything
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem
+            danger
+            icon={<Trash2 className="h-4 w-4" aria-hidden />}
+            disabled={removeKb.isPending}
+            onSelect={() => setConfirming(true)}
+          >
+            Delete
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      {/* Last in the cluster, and `disabled` rather than absent while
+          the form is clean — a save button that appears when you touch
+          a field is one you cannot find before you touch one. */}
+      <Button disabled={!canSave || save.isPending} onClick={() => save.mutate()}>
+        {save.isPending ? 'Saving…' : 'Save'}
+      </Button>
+    <ConfirmDialog
+      isOpen={confirming}
+      title={`Delete “${kb.name}”?`}
+      description="Its documents and everything indexed from them are removed. Agents attached to it lose access immediately."
+      confirmLabel="Delete"
+      danger
+      isConfirming={removeKb.isPending}
+      onClose={() => setConfirming(false)}
+      onConfirm={() => {
+        setConfirming(false);
+        removeKb.mutate();
+      }}
+    />
+    </>
   );
 }
