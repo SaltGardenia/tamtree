@@ -421,7 +421,8 @@ const ALLOW: Record<string, string[]> = {
     'src/components/fields/param-fields.tsx',
     'src/components/skills/SkillImportDialog.tsx',
     'src/editor/code/CodeGenSection.tsx',
-    'src/editor/params/ParamPanel.tsx',
+    // The step's note, in the Advanced card moved out of ParamPanel.
+    'src/editor/params/AdvancedSettingsCard.tsx',
     'src/editor/params/FieldRow.tsx',
     'src/editor/chat/HumanCards.tsx',
     // The add-document form and settings sections, moved out of KnowledgeDetailPage.

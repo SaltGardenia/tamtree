@@ -11,10 +11,9 @@
  * every edit up via `onChange`; the canvas owns the draft state.
  */
 
-import { Settings2, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import {
   useCallback,
-  isValidElement,
   useMemo,
   useRef,
   useState,
@@ -31,24 +30,18 @@ import { isKnowledgeBound } from '../knowledge-nodes';
 import type { TriggerHealth } from '../../lib/api/flows';
 import { NewAgentDefaultsContext, useAgentName } from '../members/AgentReferenceControl';
 import { NEUTRAL_AGENT_INSTRUCTIONS } from '../members/create-agent-in-place';
-import { CompactSettingsList } from './CompactSettingsList';
 import { FieldRow, SettingFieldRow } from './FieldRow';
 import { codeFieldProps } from './code-field-props';
+import { AdvancedSettingsCard } from './AdvancedSettingsCard';
+import { cardRuns } from './card-runs';
+import { StepCards } from './StepCards';
 import { credentialSlots } from './credential-slots';
-import { KvCardAccessory } from './KvCardAccessory';
-import { StepSettingsGroup } from './StepSettingsGroup';
+import { dataNodeField, type NodeFieldContext, runtimeNodeField } from './node-field-rows';
 import { KeyValueParamField } from './KeyValueParamField';
 import { useCodeErrorMarker } from './use-code-error-marker';
 import { useCodeSources } from './use-code-sources';
 import { useCodeWorkspace } from './use-code-workspace';
 import { usePanelContracts } from './use-panel-contracts';
-import {
-  AnswerShapeField,
-  CrewLeadAgentField,
-  CrewLeadFacetCards,
-  CrewMembersField,
-} from '../members/CrewLeadFields';
-import { CONTROL_CLASS } from './controls';
 // The reusable half of the param renderers lives in `components/fields` so the
 // extension config form uses these exact controls rather than a second
 // implementation of the same `ParamField` vocabulary. Re-exported below because
@@ -57,17 +50,10 @@ import {
   isFieldVisible,
   parseJsonParam,
 } from '../../components/fields/param-fields';
-import { shortFieldHint, partitionSettingsFields } from './field-hints';
-import { PanelField } from './PanelField';
-import { NetworkControl } from './NetworkControl';
-import { PackagesControl } from './PackagesControl';
-import { AppPinRows, AppTierNotice } from './AppPinRows';
-import { AssetPickerRow } from './AssetPickerRow';
+import { partitionSettingsFields } from './field-hints';
+import { AppTierNotice } from './AppPinRows';
 import { CredentialSlotRow } from './CredentialSlotRow';
 import { KnowledgeTargetNotice } from './KnowledgeTargetNotice';
-import { AlphaSliderRow } from './AlphaSliderRow';
-import { FiltersRow } from './FiltersRow';
-import { ModelPickerRow } from './ModelPickerRow';
 import { TriggerActivity } from './TriggerActivity';
 import { useExpressionPreview } from '../use-expression-preview';
 import type { UpstreamRef } from './upstream-ref';
@@ -81,31 +67,12 @@ import {
   scheduleTriggerProblems,
   VARIABLE_ASSIGNMENTS_PARAM,
 } from '../flow-lint';
-import { BranchesCard } from '../steppanel/BranchesCard';
-import { NextRunsCard } from '../steppanel/NextRunsCard';
-import { claimCardFields, planCards, summarizeCard } from '../steppanel/card-inventory';
+import { claimCardFields, planCards } from '../steppanel/card-inventory';
 import { accessorAffix, inputAccessor } from '../steppanel/code-accessors';
-import {
-  CloudConnectionRow,
-  DescribeFunctionRow,
-  LambdaFunctionRow,
-  missingInputs,
-  useDescribeFunction,
-} from '../steppanel/CloudFunctionFields';
-import {
-  RECORD_COLUMN_PARAMS,
-  RECORDS_NODE_TYPES,
-  RecordColumnRow,
-  RecordConditionsRow,
-  RecordOrderRow,
-  RecordsListRow,
-  RecordsPreview,
-  recordsCredentialId,
-  recordsPreviewSummary,
-  useRecordsInspection,
-} from '../steppanel/RecordsFields';
+import { CloudConnectionRow, useDescribeFunction } from '../steppanel/CloudFunctionFields';
+import { RECORDS_NODE_TYPES, recordsCredentialId, useRecordsInspection } from '../steppanel/RecordsFields';
 import { CLOUD_FUNCTION_TYPE, cloudConnectionId, useCloudCallConfirm } from '../steppanel/cloud-call-confirm';
-import { MergeInputsCard, type InboundSource } from '../steppanel/MergeInputsCard';
+import { type InboundSource } from '../steppanel/MergeInputsCard';
 import { CodeWorkspace } from '../steppanel/CodeWorkspace';
 import { TriggerDataStrip } from '../steppanel/DataStrip';
 import { TriggerPurposeCard } from '../steppanel/TriggerPurposeCard';
@@ -113,7 +80,7 @@ import { InsertDockSlotProvider } from '../insertpicker/dock-slot';
 import { InsertTargetProvider } from '../steppanel/insert-target';
 import { ReadOnlyBand, ReadOnlyProvider, useReadOnlyGuard } from '../steppanel/read-only';
 import { useTestWith } from '../test-data/use-test-with';
-import { CardBadge, CompactEmpty, StepCard } from '../steppanel/StepCard';
+import { CompactEmpty } from '../steppanel/StepCard';
 import { ProposedEditCard } from '../steppanel/ProposedEditCard';
 import type { NodeEdit } from '../composer/proposal';
 import { StepPanelFooter } from '../steppanel/StepPanelFooter';
@@ -124,17 +91,14 @@ import { stepNeighbours } from '../steppanel/step-order';
 import { PanelScaleContext } from '../steppanel/panel-scale';
 import { StepSummary } from '../steppanel/step-summary';
 import { tileFor } from '../canvas/tiles';
-import { NodeSettingsSection } from './NodeSettingsSection';
 import { SchemaBuilder } from './SchemaBuilder';
 import type { KvMode } from './KeyValueEditor';
 import { keyValueParam } from './key-value-params';
-import { OVERRIDE_BASE_VERSIONS, withoutBaseVersions } from '../members/member-capabilities';
 import {
   AGENT_PIN_PARAM,
   LEAD_OVERRIDES_PARAM,
   MEMBERS_PARAM,
   NEW_AGENT_PARAM,
-  type MemberRecord,
 } from '../members/members-projection';
 import { groupParams, orderSetup } from './param-groups';
 import type { NodeRunState } from '../run/run';
@@ -216,69 +180,6 @@ function revealParamField(root: HTMLElement | null, name: string): void {
     ?.focus({ preventScroll: true });
 }
 
-
-/** The field types whose control draws its own frame, so `FieldRow` renders
- *  them bare rather than as a card row. */
-const SELF_FRAMED_TYPES = new Set(['notice', 'code']);
-
-/** The panel's bespoke params that render as card rows (`PanelField` /
- *  `CompactSettingRow`) and so belong inside a card, not between two. A
- *  function, not a constant: some of these are declared further down. */
-const cardRowComponents = (): ReadonlySet<unknown> =>
-  new Set<unknown>([
-    SettingFieldRow,
-    CredentialSlotRow,
-    CloudConnectionRow,
-    CrewLeadAgentField,
-    ModelPickerRow,
-    FiltersRow,
-    AlphaSliderRow,
-    AppPinRows,
-    AssetPickerRow,
-    LambdaFunctionRow,
-    NetworkControl,
-    PackagesControl,
-    RecordsListRow,
-    RecordColumnRow,
-    RecordConditionsRow,
-    RecordOrderRow,
-  ]);
-
-function isCardRow(node: ReactNode): boolean {
-  if (!isValidElement<{ field?: ParamField }>(node)) return false;
-  if (node.type === FieldRow) return !SELF_FRAMED_TYPES.has(node.props.field!.type);
-  return cardRowComponents().has(node.type);
-}
-
-/** One card per run of param rows. Every section reads the same way as the
- *  crew lead's Limits: rows in a bordered card, divided by hairlines. A field
- *  that draws its own frame — a key/value editor, a schema builder, a picker
- *  row, the Code pane — ends the run and stands between cards, so no card ever
- *  wraps a second frame. */
-function cardRuns(nodes: ReactNode[]): ReactNode[] {
-  const out: ReactNode[] = [];
-  let run: ReactNode[] = [];
-  const flush = () => {
-    if (run.length === 0) return;
-    const first = run[0];
-    out.push(
-      <CompactSettingsList key={`card:${isValidElement(first) ? first.key : out.length}`}>
-        {run}
-      </CompactSettingsList>,
-    );
-    run = [];
-  };
-  for (const node of nodes) {
-    if (node === null || node === undefined || node === false) continue;
-    if (isCardRow(node)) run.push(node);
-    else {
-      flush();
-      out.push(node);
-    }
-  }
-  flush();
-  return out;
-}
 
 export interface ParamPanelProps {
   instance: NodeInstance | null;
@@ -856,171 +757,35 @@ export function ParamPanel({
     codeErrorMarker,
     codeRevealLineRef,
   });
-  const renderField = (field: ParamField) =>
-
-            isCrewLead && field.name === 'agent_id' ? (
-              <CrewLeadAgentField
-                key={`${instance.id}:${field.name}`}
-                value={values.agent_id ?? null}
-                onChange={(next) => {
-                  onChange('agent_id', next);
-                  /* The overrides' stamps are the old agent's version
-                     numbers; another agent's mean nothing (setAgentPatch). */
-                  const overrides = values[LEAD_OVERRIDES_PARAM];
-                  if (overrides && typeof overrides === 'object' && OVERRIDE_BASE_VERSIONS in overrides) {
-                    onChange(LEAD_OVERRIDES_PARAM, withoutBaseVersions(overrides as MemberRecord));
-                  }
-                }}
-                description={shortFieldHint(field)}
-              />
-            ) : isCrewLead && field.name === 'output_schema' ? (
-              <AnswerShapeField
-                key={`${instance.id}:${field.name}`}
-                value={values.output_schema ?? null}
-                onChange={(next) => onChange('output_schema', next)}
-              />
-            ) : hasModelPicker && field.name === 'model_profile' ? (
-              <ModelPickerRow
-                key={`${instance.id}:${field.name}`}
-                field={field}
-                profileValue={values.model_profile ?? ''}
-                tierValue={values.model_tier ?? ''}
-                hasTier={hasModelTier}
-                onChange={onChange}
-              />
-            ) : isKnowledgeSearch && field.name === 'filters' ? (
-              <FiltersRow
-                key={`${instance.id}:${field.name}`}
-                field={field}
-                kbId={typeof values.kb_id === 'string' ? values.kb_id : null}
-                value={values.filters ?? field.default ?? null}
-                onChange={onChange}
-              />
-            ) : isRecordsStep && field.name === 'location' ? (
-              <RecordsListRow
-                key={`${instance.id}:${field.name}`}
-                label={field.label}
-                value={values.location}
-                inspection={records.data}
-                credentialId={recordsCredential}
-                onChange={(next) => onChange('location', next)}
-              />
-            ) : isRecordsStep && field.name === 'filters' ? (
-              <RecordConditionsRow
-                key={`${instance.id}:${field.name}`}
-                label={field.label}
-                columns={recordColumns}
-                value={values.filters}
-                onChange={(next) => (onInput ?? onChange)('filters', next)}
-                expression={{
-                  ...pillSources,
-                  flowId,
-                  wantsDock: true,
-                  overlayHost,
-                  onDockOpenChange: onInsertDockOpenChange,
-                }}
-              />
-            ) : isRecordsStep && field.name === 'sort' ? (
-              <RecordOrderRow
-                key={`${instance.id}:${field.name}`}
-                label={field.label}
-                columns={recordColumns}
-                value={values.sort}
-                onChange={(next) => onChange('sort', next)}
-              />
-            ) : isRecordsStep && RECORD_COLUMN_PARAMS.has(field.name) ? (
-              <RecordColumnRow
-                key={`${instance.id}:${field.name}`}
-                label={field.label}
-                description={field.description}
-                required={field.required}
-                columns={recordColumns}
-                value={values[field.name]}
-                onChange={(next) => onChange(field.name, next)}
-              />
-            ) : isKnowledgeSearch && field.name === 'alpha' ? (
-              <AlphaSliderRow
-                key={`${instance.id}:${field.name}`}
-                field={field}
-                value={values.alpha ?? field.default ?? null}
-                onInput={(value) => (onInput ?? onChange)('alpha', value)}
-                onCommit={() => onCommit?.()}
-              />
-            ) : isAppNode && field.name === 'app_id' ? (
-              <AppPinRows key={`${instance.id}:app-pin`} values={values} onChange={onChange} />
-            ) : isAppNode && (field.name === 'app_version' || field.name === 'entrypoint') ? (
-              // Rendered by `AppPinRows` above, which needs all three together.
-              null
-            ) : isCloudFunction && cloudProvider === 'aws_lambda' && field.name === 'function' ? (
-              <LambdaFunctionRow
-                key={`${instance.id}:${field.name}`}
-                label={field.label}
-                required={field.required}
-                region={
-                  typeof values.region === 'string' && values.region && !values.region.includes('{{')
-                    ? values.region
-                    : null
-                }
-                credentialId={
-                  cloudSlotTypes
-                    .map((type) => instance.credentials[type])
-                    .find((id): id is string => Boolean(id)) ?? null
-                }
-                value={typeof values.function === 'string' ? values.function : ''}
-                onChange={(name) => onChange('function', name)}
-              />
-            ) : isLoadAsset && field.name === 'asset_id' ? (
-              <AssetPickerRow
-                key={`${instance.id}:${field.name}`}
-                field={field}
-                value={values.asset_id ?? ''}
-                onChange={onChange}
-              />
-            ) : isCodeNode && field.name === 'language' ? (
-              // Design spec: rendered inline in the Code card's own
-              // header (`CodePane`'s `onLanguageChange`), not as an ordinary
-              // field below the editor — see `CodePane`'s own comment on why
-              // that used to be a second row wearing the header's clothes.
-              null
-            ) : usesNetworkControl && field.name === 'network_hosts' ? null : usesNetworkControl && // rendered inside the network section
-              field.name === 'network' ? (
-              <NetworkControl
-                key={`${instance.id}:${field.name}`}
-                field={field}
-                level={typeof values.network === 'string' ? values.network : 'off'}
-                hosts={values.network_hosts}
-                onChange={onChange}
-                isAppNode={isAppNode}
-              />
-            ) : isCodeNode && field.name === 'packages' ? (
-              <PackagesControl
-                key={`${instance.id}:${field.name}`}
-                field={field}
-                value={values.packages}
-                language={values.language === 'javascript' ? 'javascript' : 'python'}
-                flowId={flowId}
-                nodeId={instance.id}
-                onChange={(next) => onChange('packages', next)}
-              />
-            ) : isCloudFunction && field.name === 'input_schema' && field.type === 'json' ? (
-              // The function's own answer fills this and the returned
-              // shape below, so the button sits above the first of them.
-              <div key={`${instance.id}:${field.name}`} className="flex flex-col gap-3">
-                <DescribeFunctionRow
-                  state={describe.state}
-                  canAsk={describe.canAsk}
-                  onAsk={() => describe.ask(true)}
-                  missing={missingInputs(values.input_schema, values.input_data)}
-                />
-                <SchemaBuilder
-                  label={field.label}
-                  description={field.description}
-                  required={field.required}
-                  value={values[field.name] ?? field.default ?? null}
-                  onChange={(next) => onChange(field.name, next)}
-                />
-              </div>
-            ) : SCHEMA_PARAMS.has(field.name) && field.type === 'json' ? (
+  const fieldCtx: NodeFieldContext = {
+    instance,
+    values,
+    flowId,
+    onChange,
+    onInput,
+    onCommit,
+    isCrewLead,
+    hasModelPicker,
+    hasModelTier,
+    isKnowledgeSearch,
+    isRecordsStep,
+    records,
+    recordsCredential,
+    recordColumns,
+    isAppNode,
+    isCloudFunction,
+    cloudProvider,
+    cloudSlotTypes,
+    isLoadAsset,
+    isCodeNode,
+    usesNetworkControl,
+    describe,
+    expression: { ...pillSources, overlayHost, onDockOpenChange: onInsertDockOpenChange },
+  };
+  const renderField = (field: ParamField) => {
+    const nodeRow = dataNodeField(field, fieldCtx) ?? runtimeNodeField(field, fieldCtx);
+    if (nodeRow !== undefined) return nodeRow;
+    return SCHEMA_PARAMS.has(field.name) && field.type === 'json' ? (
               // The params whose payoff is entirely downstream —
               // what a trigger sends, and what a Code node produces — are what
               // let every later step offer real fields before anything runs.
@@ -1095,6 +860,7 @@ export function ParamPanel({
                 onCommit={onCommit}
               />
             );
+  };
 
   const renderSettingField = (field: ParamField) => (
     <SettingFieldRow
@@ -1332,183 +1098,33 @@ export function ParamPanel({
               the inventory decides the whole order; a card dropped in after
               the loop would always be last, whether or not that is where it
               belongs. */}
-          {(() => {
-          const renderCard = ({ spec, fields }: (typeof plan.cards)[number]) => {
-            if (spec.extra === 'agent-facets') {
-              // One agent card, the member panel's — Based on, then the
-              // six sections a line each, over `overrides`.
-              const held = partitionSettingsFields(fields, manifest.name);
-              return (
-                <StepCard key={`${instance.id}:agent-facets`} title={spec.title} icon={spec.icon}>
-                  {renderSection(held.primary, held.settings)}
-                  <CrewLeadFacetCards
-                    agentId={values.agent_id ?? null}
-                    value={values[LEAD_OVERRIDES_PARAM]}
-                    onInput={(next) => (onInput ?? onChange)(LEAD_OVERRIDES_PARAM, next)}
-                    onChange={(next) => onChange(LEAD_OVERRIDES_PARAM, next)}
-                    onCommit={onCommit ?? (() => {})}
-                    readOnly={readOnly}
-                    /* Both params in one handler, so one undo step. */
-                    onSavedAsAgent={(agentId) => {
-                      onChange('agent_id', agentId);
-                      onChange(LEAD_OVERRIDES_PARAM, {});
-                    }}
-                    crewName={flowName}
-                  />
-                </StepCard>
-              );
-            }
-            if (spec.extra === 'crew-members') {
-              // Members are tiles only on a crew canvas; elsewhere, no card.
-              if (!membersOnCanvas) return null;
-              return (
-                <StepCard key={`${instance.id}:crew-members`} title={spec.title} icon={spec.icon}>
-                  <CrewMembersField
-                    instance={instance}
-                    onSelectStep={onSelectStep}
-                    onAddMember={readOnly ? undefined : onAddMember}
-                  />
-                </StepCard>
-              );
-            }
-            if (spec.extra === 'branches') {
-              return (
-                <BranchesCard
-                  key={`${instance.id}:branches`}
-                  title={spec.title}
-                  nodeId={instance.id}
-                  outputs={manifest.outputs ?? []}
-                  runId={runId}
-                />
-              );
-            }
-            if (spec.extra === 'records-preview') {
-              return (
-                <StepCard
-                  key={`${instance.id}:records-preview`}
-                  title={spec.title}
-                  icon={spec.icon}
-                  description={recordsPreviewSummary(records.data, manifest.name) ?? undefined}
-                >
-                  <RecordsPreview
-                    inspection={records.data}
-                    isFetching={records.isFetching}
-                    enabled={records.enabled}
-                    nodeType={manifest.name}
-                  />
-                </StepCard>
-              );
-            }
-            if (spec.extra === 'next-runs') {
-              return (
-                <NextRunsCard
-                  key={`${instance.id}:next-runs`}
-                  title={spec.title}
-                  flowId={flowId}
-                  cron={typeof values.cron === 'string' ? values.cron : ''}
-                  timezone={typeof values.timezone === 'string' && values.timezone ? values.timezone : null}
-                  invalid={Boolean(scheduleProblems.cron || scheduleProblems.timezone)}
-                />
-              );
-            }
-            if (spec.extra === 'merge-inputs') {
-              return (
-                <MergeInputsCard
-                  key={`${instance.id}:inputs`}
-                  title={spec.title}
-                  inputs={manifest.inputs ?? []}
-                  sources={inboundSources}
-                  runId={runId}
-                  pinnedData={pinnedData}
-                />
-              );
-            }
-            // Each card partitions its own: a boolean or a number is still a
-            // compact settings row, inside the card it belongs to.
-            const held = partitionSettingsFields(fields, manifest.name);
-            /* C-B4 — the whole of "shorten the panel without tabs". A collapsed
-               card costs one line instead of a section, and that trade is only
-               honest if its header says what is behind it: a count for "is
-               there anything in there", a dot for "do I owe this step
-               something". Without them the panel is not shorter, it is the same
-               panel with the information moved behind a click — which is the
-               charge the tab bar was removed for. */
-            const summary = summarizeCard(fields, values);
-            // Design spec: a per-card value summary — "math (stdlib)",
-            // "10s · no network" — replaces the static `description` line
-            // when the card has one; the count drops out of `CardBadge` at
-            // the same time, since the summary text already answers "is
-            // there anything in here" with more than a number. A card with
-            // no `summary` (every non-Code entry, today) keeps exactly the
-            // count-and-dot behaviour this had before.
-            const valueSummary = spec.summary?.(values) ?? null;
-            const kvCardField = fields.find(
-              (field) => cardHostedKv.has(field.name) && keyValueParam(manifest.name, field.name),
-            );
-            const kvCardSpec = kvCardField
-              ? keyValueParam(manifest.name, kvCardField.name)
-              : null;
-            const settingsGroup = isCodeNode && spec.collapsible;
-            const codeCard = isCodeNode && fields.some((field) => field.type === 'code');
-            return (
-              <StepCard
-                key={`${instance.id}:card:${spec.title}`}
-                title={spec.title}
-                icon={spec.icon}
-                description={valueSummary ?? spec.description}
-                headless={codeCard}
-                collapsible={spec.collapsible}
-                group={settingsGroup ? 'code-step-settings' : undefined}
-                defaultOpen={Boolean(spec.openWhenFilled) && (summary.count ?? 0) > 0}
-                accessory={
-                  codeCard ? undefined : kvCardField ? (
-                    <KvCardAccessory
-                      field={kvCardField}
-                      spec={kvCardSpec!}
-                      value={values[kvCardField.name] ?? kvCardField.default ?? null}
-                      mode={kvMode(kvCardField.name)}
-                      onModeChange={(next) =>
-                        setKvModes((current) => ({ ...current, [kvCardField.name]: next }))
-                      }
-                    />
-                  ) : spec.collapsible ? (
-                    <CardBadge
-                      count={valueSummary != null ? null : summary.count}
-                      needsAttention={summary.needsAttention}
-                    />
-                  ) : undefined
-                }
-              >
-                {isCloudFunction && holdsProvider(held.primary)
-                  ? cardRuns([
-                      ...renderSection(held.primary.filter((field) => field.name === 'provider')),
-                      cloudConnectionRow,
-                      ...renderSection(
-                        held.primary.filter((field) => field.name !== 'provider'),
-                        held.settings,
-                      ),
-                    ])
-                  : renderSection(held.primary, held.settings, spec.settingsFirst)}
-              </StepCard>
-            );
-          };
-          /* The Code step's reference cards (Output shape, Packages, Limits)
-             read as one joined list under a "Step settings" label, so the
-             first thing on the panel is the code and everything else is one
-             line each until asked for. */
-          const isSettingsCard = (entry: (typeof plan.cards)[number]) =>
-            isCodeNode && Boolean(entry.spec.collapsible);
-          const lead = plan.cards.filter((entry) => !isSettingsCard(entry));
-          const settings = plan.cards.filter(isSettingsCard);
-          return (
-            <>
-              {lead.map(renderCard)}
-              {settings.length > 0 && (
-                <StepSettingsGroup>{settings.map(renderCard)}</StepSettingsGroup>
-              )}
-            </>
-          );
-          })()}
+          <StepCards
+            cards={plan.cards}
+            instance={instance}
+            manifest={manifest}
+            renderSection={renderSection}
+            flowId={flowId}
+            flowName={flowName}
+            runId={runId}
+            pinnedData={pinnedData}
+            readOnly={readOnly}
+            membersOnCanvas={membersOnCanvas}
+            onSelectStep={onSelectStep}
+            onAddMember={onAddMember}
+            onChange={onChange}
+            onInput={onInput}
+            onCommit={onCommit}
+            records={records}
+            scheduleProblems={scheduleProblems}
+            inboundSources={inboundSources}
+            cardHostedKv={cardHostedKv}
+            kvMode={kvMode}
+            onKvModeChange={(name, next) => setKvModes((current) => ({ ...current, [name]: next }))}
+            isCodeNode={isCodeNode}
+            isCloudFunction={isCloudFunction}
+            holdsProvider={holdsProvider}
+            cloudConnectionRow={cloudConnectionRow}
+          />
 
           {setupPrimary.length === 0 &&
           setupSettings.length === 0 &&
@@ -1563,56 +1179,17 @@ export function ParamPanel({
               Closed by default and last in the scroll: it is the content you go
               looking for, never the content you land on. */}
           {hasAdvanced && (
-            <StepCard
-              title={isCrewLead ? 'If the crew fails' : 'Error handling & retries'}
-              icon={Settings2}
-              description={
-                isCrewLead
-                  ? "A failed crew runs the flow's error workflow, set in Flow settings."
-                  : 'What happens when this step fails, and how it is annotated.'
-              }
-              collapsible
-            >
-              {renderSection(advancedPrimary, advancedSettings)}
-              {/* A crew lead is never dispatched as a step, so per-step
-                  retries and on-error never apply to it; its failures go to
-                  the flow's error workflow instead. */}
-              {isCrewLead
-                ? onEditVariables && (
-                    <button
-                      type="button"
-                      className="touch-target self-start rounded-btn border border-line-2 px-2.5 py-1.5 text-sm font-semibold text-ink-2 hover:bg-surface-2"
-                      onClick={onEditVariables}
-                    >
-                      Flow settings
-                    </button>
-                  )
-                : onSettingsChange && (
-                    <NodeSettingsSection settings={instance.settings} onChange={onSettingsChange} />
-                  )}
-              {onNoteInput && (
-                <CompactSettingsList>
-                  <PanelField
-                    label="Note"
-                    htmlFor="node-note"
-                    hint="Shown on the tile as a badge — for the next person, not the engine."
-                  >
-                    <textarea
-                      id="node-note"
-                      rows={3}
-                      className={cn(CONTROL_CLASS, 'leading-relaxed')}
-                      placeholder="Why this step exists, what to check before changing it…"
-                      value={instance.note ?? ''}
-                      onChange={(event) =>
-                        onNoteInput(event.target.value === '' ? null : event.target.value)
-                      }
-                      onBlur={onNoteCommit}
-                      disabled={readOnly}
-                    />
-                  </PanelField>
-                </CompactSettingsList>
-              )}
-            </StepCard>
+            <AdvancedSettingsCard
+              isCrewLead={isCrewLead}
+              fields={renderSection(advancedPrimary, advancedSettings)}
+              settings={instance.settings}
+              onSettingsChange={onSettingsChange}
+              onEditVariables={onEditVariables}
+              note={instance.note}
+              onNoteInput={onNoteInput}
+              onNoteCommit={onNoteCommit}
+              readOnly={readOnly}
+            />
           )}
         </div>
       </InsertDockSlotProvider>
