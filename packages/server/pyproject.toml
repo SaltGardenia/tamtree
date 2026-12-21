@@ -12,7 +12,7 @@ dependencies = [
     "fastapi>=0.139.0",
     "httpx",
     # OS keyring for CLI-context API keys (MIT). Optional at runtime —
-    # tamtree_server.contexts lazy-imports it and falls back to a 0600 file.
+    # tamtree_server.cli.contexts lazy-imports it and falls back to a 0600 file.
     "keyring>=25",
     "opentelemetry-sdk>=1.30",
     "opentelemetry-exporter-otlp-proto-http>=1.30",

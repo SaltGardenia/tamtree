@@ -26402,7 +26402,7 @@
       "UpdateImportOut": {
         "properties": {
           "skill": {
-            "$ref": "#/components/schemas/tamtree_server__skills_api__SkillOut"
+            "$ref": "#/components/schemas/tamtree_server__skills__api__SkillOut"
           },
           "updated": {
             "title": "Updated",
@@ -27741,7 +27741,7 @@
         "title": "TestConnectionResult",
         "type": "object"
       },
-      "tamtree_server__skills_api__SkillImportOut": {
+      "tamtree_server__skills__api__SkillImportOut": {
         "properties": {
           "created": {
             "items": {
@@ -27752,7 +27752,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/tamtree_server__skills_api__SkillOut"
+              "$ref": "#/components/schemas/tamtree_server__skills__api__SkillOut"
             },
             "title": "Items",
             "type": "array"
@@ -27773,7 +27773,7 @@
         "title": "SkillImportOut",
         "type": "object"
       },
-      "tamtree_server__skills_api__SkillOut": {
+      "tamtree_server__skills__api__SkillOut": {
         "properties": {
           "attached_agents": {
             "default": 0,
@@ -27851,11 +27851,11 @@
         "title": "SkillOut",
         "type": "object"
       },
-      "tamtree_server__skills_api__SkillPage": {
+      "tamtree_server__skills__api__SkillPage": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/tamtree_server__skills_api__SkillOut"
+              "$ref": "#/components/schemas/tamtree_server__skills__api__SkillOut"
             },
             "title": "Items",
             "type": "array"

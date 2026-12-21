@@ -46,7 +46,7 @@ from tamtree_server.authz import AuthzDep
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.seed import default_examples_dir
 from tamtree_server.settings import Settings
-from tamtree_server.skills_api import _dispatch_skill_scan
+from tamtree_server.skills.api import _dispatch_skill_scan
 from tamtree_server.template_catalog import (
     DerivedCatalog,
     Shape,

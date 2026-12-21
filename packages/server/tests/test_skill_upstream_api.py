@@ -23,7 +23,7 @@ from tamtree_nodes.skills import GitSkillSource
 from tamtree_plugin_sdk.extensions import SkillDocument
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.skill_upstream import UpstreamError, ls_remote
+from tamtree_server.skills.upstream import UpstreamError, ls_remote
 from tamtree_server.v1 import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}

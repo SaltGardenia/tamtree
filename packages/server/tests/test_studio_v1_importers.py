@@ -20,7 +20,7 @@ import tamtree_server
 SERVER = Path(tamtree_server.__file__).parent
 TARGETS = frozenset({"tamtree_server.studio", "tamtree_server.v1"})
 #: Composition roots: they mount the routers, which is their job.
-ROOTS = frozenset({"tamtree_server.app", "tamtree_server.webhook_app", "tamtree_server.cli"})
+ROOTS = frozenset({"tamtree_server.app", "tamtree_server.webhooks.app", "tamtree_server.cli"})
 
 #: Today's importers (2026-11-19) and what each imports. Only ever remove.
 ALLOWED: dict[str, set[str]] = {
@@ -72,8 +72,8 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.records.api": {"tamtree_server.v1"},
     "tamtree_server.search_api": {"tamtree_server.v1"},
     "tamtree_server.seed": {"tamtree_server.v1"},
-    "tamtree_server.skillgen_gateway": {"tamtree_server.v1"},
-    "tamtree_server.skills_api": {"tamtree_server.v1"},
+    "tamtree_server.skills.gen_gateway": {"tamtree_server.v1"},
+    "tamtree_server.skills.api": {"tamtree_server.v1"},
     "tamtree_server.sync_api": {"tamtree_server.v1"},
     "tamtree_server.templates.install": {"tamtree_server.studio", "tamtree_server.v1"},
     "tamtree_server.templates_api": {"tamtree_server.v1"},
@@ -82,8 +82,8 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.v1_authoring": {"tamtree_server.studio", "tamtree_server.v1"},
     "tamtree_server.v1_evals": {"tamtree_server.v1"},
     "tamtree_server.vector_store_connections": {"tamtree_server.v1"},
-    "tamtree_server.widget_runtime": {"tamtree_server.v1"},
-    "tamtree_server.widgets_api": {"tamtree_server.v1"},
+    "tamtree_server.webhooks.widget_runtime": {"tamtree_server.v1"},
+    "tamtree_server.webhooks.widgets_api": {"tamtree_server.v1"},
     "tamtree_server.workspace_api": {"tamtree_server.v1"},
 }
 

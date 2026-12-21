@@ -38,7 +38,7 @@ def _app_client(args: "argparse.Namespace") -> "httpx.Client":
     """
     import httpx
 
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     ctx = contexts.resolve(getattr(args, "context", None))
     return httpx.Client(

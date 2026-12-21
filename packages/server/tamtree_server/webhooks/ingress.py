@@ -42,7 +42,7 @@ from tamtree_server.events import TERMINAL_EVENTS
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
 from tamtree_server.runstore import CREW_TRIGGER_REFUSED, write_trigger_state
 from tamtree_server.settings import Settings
-from tamtree_server.webhook_capture import parse_body, record_delivery
+from tamtree_server.webhooks.capture import parse_body, record_delivery
 
 __all__ = ["webhook_router"]
 

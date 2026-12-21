@@ -142,7 +142,7 @@ def _eval_run(args: "argparse.Namespace") -> int:
 
     import httpx
 
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     ctx = contexts.resolve(args.context)
     headers = {"Authorization": f"Bearer {ctx.api_key}"}
@@ -176,7 +176,7 @@ def _replay(args: "argparse.Namespace") -> int:
 
     import httpx
 
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     ctx = contexts.resolve(args.context)
     headers = {"Authorization": f"Bearer {ctx.api_key}"}

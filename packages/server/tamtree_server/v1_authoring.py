@@ -751,7 +751,7 @@ def _skill(studio_skill: Any) -> SkillOut:
 
 @authoring_v1_router.get("/skills", dependencies=[scope("read:workspace", partial="shared")])
 async def list_skills_v1(deps: DepsDep, context: V1AuthDep) -> SkillPage:
-    from tamtree_server.skills_api import list_skills
+    from tamtree_server.skills.api import list_skills
 
     page = await list_skills(ctx=_ctx(deps, context), deps=deps)
     return SkillPage(items=[_skill(item) for item in page.items])
@@ -759,7 +759,7 @@ async def list_skills_v1(deps: DepsDep, context: V1AuthDep) -> SkillPage:
 
 @authoring_v1_router.get("/skills/{skill_id}", dependencies=[scope("read:workspace")])
 async def get_skill_v1(skill_id: str, deps: DepsDep, context: V1AuthDep) -> SkillOut:
-    from tamtree_server.skills_api import list_skills
+    from tamtree_server.skills.api import list_skills
 
     page = await list_skills(ctx=_ctx(deps, context), deps=deps)
     found = next((s for s in page.items if s.id == skill_id), None)
@@ -792,7 +792,7 @@ async def _audit_skill(
 async def create_skill_v1(body: SkillWriteIn, deps: DepsDep, context: V1AuthDep) -> SkillOut:
     """Create a skill from its markdown. It is scanned and quarantined exactly
     as a studio-made one is; an agent can attach it once the scan passes."""
-    from tamtree_server.skills_api import SkillCreate, create_skill
+    from tamtree_server.skills.api import SkillCreate, create_skill
 
     created = _skill(
         await create_skill(
@@ -808,7 +808,7 @@ async def update_skill_v1(
     skill_id: str, body: SkillWriteIn, deps: DepsDep, context: V1AuthDep
 ) -> SkillOut:
     """A new version of the skill (the old one stays in its history)."""
-    from tamtree_server.skills_api import SkillUpdate, update_skill
+    from tamtree_server.skills.api import SkillUpdate, update_skill
 
     updated = _skill(
         await update_skill(
@@ -835,7 +835,7 @@ async def import_skills_v1(
 ) -> SkillImportOut:
     """Import skills from a source (v1: a git repository). Every document goes
     through the same scan and quarantine as a hand-made skill."""
-    from tamtree_server.skills_api import SkillImportBody, import_skills_from_source
+    from tamtree_server.skills.api import SkillImportBody, import_skills_from_source
 
     imported = await import_skills_from_source(
         SkillImportBody(**body.model_dump()), _ctx(deps, context), deps

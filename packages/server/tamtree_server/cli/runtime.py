@@ -285,8 +285,8 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.runstore import PostgresPluginGate, PostgresRunStore
     from tamtree_server.search_index import PgSearchIndexMaintainer
     from tamtree_server.settings import Settings
-    from tamtree_server.skillresolver import PostgresSkillResolver
-    from tamtree_server.skillscan_gateway import PgSkillScanGateway
+    from tamtree_server.skills.resolver import PostgresSkillResolver
+    from tamtree_server.skills.scan_gateway import PgSkillScanGateway
     from tamtree_server.stranded_runs import PgStrandedRunScanner
     from tamtree_server.tool_runtime_wiring import build_tool_runtime
 

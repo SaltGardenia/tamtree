@@ -46,3 +46,12 @@ c0871324f88fe0afb345c59a43915259bb6f8023
 
 # refactor(server): move the guardrails and policies modules into guardrails/ (G1, move)
 46de0d8b0837297431df4541a818da7f81c3c1ae
+
+# refactor(server): move contexts into cli/ (G1, move)
+8671a0a6ca34b1300595c1ecbc438181753355f3
+
+# refactor(server): move the skills modules into skills/ (G1, move)
+9e665a12e6874a3b2f4973db5458582117bdab98
+
+# refactor(server): move the webhook and widget modules into webhooks/ (G1, move)
+57805450445adbfdb91cf89ad6d25bdae940633c

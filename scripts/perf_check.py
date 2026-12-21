@@ -124,7 +124,7 @@ def _end_users_page() -> str:
 
 
 def _widget_open() -> str:
-    from tamtree_server.widget_runtime import LATEST_CONVERSATION_SQL
+    from tamtree_server.webhooks.widget_runtime import LATEST_CONVERSATION_SQL
 
     return LATEST_CONVERSATION_SQL
 

@@ -71,8 +71,8 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("publishing.py", "flows"),
         ("runstore.py", "conversations"),
         ("seed.py", "agents"),
-        ("skills_api.py", "skills"),
-        ("skillscan_gateway.py", "skill_versions"),
+        ("skills/api.py", "skills"),
+        ("skills/scan_gateway.py", "skill_versions"),
         ("studio.py", "flows"),
         # workflow-promote: promote-mode updates of an existing flow,
         # eval suite or knowledge base, inside `install_template_package`'s
@@ -93,7 +93,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("vector_store_connections.py", "vector_store_connections"),
         ("v1.py", "conversations"),
         ("v1.py", "flows"),
-        ("widgets_api.py", "widgets"),
+        ("webhooks/widgets_api.py", "widgets"),
         ("workspace_api.py", "workspace_invites"),
     }
 )
