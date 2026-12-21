@@ -181,7 +181,7 @@ def _inject_transport(monkeypatch: pytest.MonkeyPatch, transport: httpx.MockTran
 def test_cli_diff_targets_named_context(
     cfg: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tamtree_server.git_sync import snapshot_to_zip
+    from tamtree_server.flows.git_sync import snapshot_to_zip
 
     main(["login", "http://prod.test", "--key", "ttk_prod", "--context", "prod"])
     # current is 'prod'; add a second context to prove --context selects, not current.

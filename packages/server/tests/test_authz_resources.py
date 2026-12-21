@@ -368,7 +368,7 @@ async def test_the_check_route_answers_per_resource(scoped: dict[str, Any]) -> N
 
 def test_referenced_flows_walks_every_kind_of_reference() -> None:
     from tamtree_kernel import FlowDefinition
-    from tamtree_server.flow_refs import ERROR_FLOW, referenced_agents, referenced_flows
+    from tamtree_server.flows.refs import ERROR_FLOW, referenced_agents, referenced_flows
 
     definition = FlowDefinition.model_validate(
         {

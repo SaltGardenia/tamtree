@@ -47,7 +47,8 @@ from tamtree_kernel.declarative_node_spec import DeclarativeNodeSpec
 from tamtree_kernel.knowledge_source_spec import KnowledgeSourceSpec
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 
-from tamtree_server.draft_history import record_draft_revision
+from tamtree_server.flows.draft_history import record_draft_revision
+from tamtree_server.flows.versioning import lock_parent, next_version
 from tamtree_server.plugins.declarative import (
     DeclarativeExtensionClash,
     SpecVersionError,
@@ -61,7 +62,6 @@ from tamtree_server.templates.package_io import (
     _resource_yaml,
     _safe_member_path,
 )
-from tamtree_server.versioning import lock_parent, next_version
 
 # Layout. Skills are raw SKILL.md (already markdown); every other kind
 # is a `apiVersion/kind/metadata/spec` YAML envelope. Personas + knowledge are
@@ -926,7 +926,7 @@ async def _upsert_flow(
     credentials: dict[str, str],
     report: SyncReport,
 ) -> None:
-    from tamtree_server.studio import _flow_routing
+    from tamtree_server.flows.studio import _flow_routing
     from tamtree_server.v1 import _check_skill_attachments, _validate_definition
 
     name = flow.metadata.name

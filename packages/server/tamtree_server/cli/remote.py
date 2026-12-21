@@ -136,7 +136,7 @@ def _sync(args: "argparse.Namespace") -> int:
                 return 0
 
             if args.sync_command == "diff":
-                from tamtree_server.git_sync import compute_sync_diff, parse_snapshot_zip
+                from tamtree_server.flows.git_sync import compute_sync_diff, parse_snapshot_zip
 
                 source = Path(args.dir)
                 local = _local_snapshot(source)

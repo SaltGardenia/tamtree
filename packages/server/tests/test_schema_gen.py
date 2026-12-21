@@ -9,7 +9,7 @@ are where the rules live.
 
 import json
 
-from tamtree_server.schema_gen import (
+from tamtree_server.flows.schema_gen import (
     MAX_CODE_CHARS,
     build_schema_messages,
     parse_schema_reply,

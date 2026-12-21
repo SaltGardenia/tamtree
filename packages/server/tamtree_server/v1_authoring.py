@@ -29,9 +29,9 @@ from tamtree_kernel import FlowDefinition
 from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.audit.writer import record_audit
+from tamtree_server.flows.studio import DraftRevisionPage
 from tamtree_server.keys_api import KeyList
 from tamtree_server.settings import Settings
-from tamtree_server.studio import DraftRevisionPage
 from tamtree_server.v1 import (
     ApiError,
     DepsDep,
@@ -326,7 +326,7 @@ async def patch_flow_node(
     nothing goes live until someone publishes."""
     from pydantic import ValidationError
 
-    from tamtree_server.draft_history import check_draft_base, record_draft_revision
+    from tamtree_server.flows.draft_history import check_draft_base, record_draft_revision
 
     async with _tx(deps) as conn:
         await _fetch_flow(conn, flow_id)
@@ -412,7 +412,7 @@ async def list_flow_drafts(
     cursor: str | None = None,
 ) -> DraftRevisionPage:
     """The draft's checkpoints, newest first."""
-    from tamtree_server.studio import list_draft_revisions
+    from tamtree_server.flows.studio import list_draft_revisions
 
     return await list_draft_revisions(
         flow_id=flow_id, ctx=_ctx(deps, context), deps=deps, limit=limit, cursor=cursor
@@ -427,7 +427,7 @@ async def restore_flow_draft(
 ) -> FlowOut:
     """Put a revision's whole draft back. The restore is itself a revision, so
     it can be undone; it never publishes."""
-    from tamtree_server.studio import DraftRestoreIn, restore_draft_revision
+    from tamtree_server.flows.studio import DraftRestoreIn, restore_draft_revision
 
     await restore_draft_revision(
         flow_id=flow_id,
@@ -486,7 +486,7 @@ async def test_run_flow(
     and concurrency gates as any run. Returns at once with the run id and the
     plan (which steps run, which are pinned or recorded, which are dry); poll
     `GET /v1/runs/{id}` and `…/steps` for the result."""
-    from tamtree_server.studio import StudioTestRunIn, test_run
+    from tamtree_server.flows.studio import StudioTestRunIn, test_run
 
     body = body or TestRunIn()
     studio_body = StudioTestRunIn(

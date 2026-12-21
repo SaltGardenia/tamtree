@@ -9,7 +9,7 @@ from typing import Any, cast
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.flowprovider import PostgresFlowProvider, _as_flow_uuid
+from tamtree_server.flows.provider import PostgresFlowProvider, _as_flow_uuid
 
 FLOW_ID = "6f1b2c3d-4e5f-4a6b-8c9d-0e1f2a3b4c5d"
 
@@ -113,7 +113,7 @@ async def test_a_published_version_is_read_once_and_each_load_is_its_own_copy(
     """A published `(flow, version)` never changes, so every step after the
     first loads it from the provider's cache. Each load is a fresh object:
     a caller changing its definition cannot change the next caller's."""
-    import tamtree_server.flowprovider as module
+    import tamtree_server.flows.provider as module
 
     async def no_tenant(conn: Any, workspace_id: str) -> None:
         return None

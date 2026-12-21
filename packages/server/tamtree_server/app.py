@@ -53,7 +53,6 @@ from tamtree_server.auth import (
 from tamtree_server.authz import RoleTablePolicy, enforce_studio_authz
 from tamtree_server.authz_api import authz_router
 from tamtree_server.callbacks import callbacks_v1_router
-from tamtree_server.change_proposals_api import change_proposals_router
 from tamtree_server.code.egress_api import code_egress_router
 from tamtree_server.credentials.api import credentials_router
 from tamtree_server.credentials.envelope import configure as configure_credentials
@@ -71,6 +70,8 @@ from tamtree_server.db import (
     resolve_default_workspace,
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
+from tamtree_server.flows.change_proposals_api import change_proposals_router
+from tamtree_server.flows.studio import publish_flow, studio_flows_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
@@ -97,7 +98,6 @@ from tamtree_server.plugins.plugin_set_api import plugin_set_router
 from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router
 from tamtree_server.settings import Settings
-from tamtree_server.studio import publish_flow, studio_flows_router
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
 from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
 from tamtree_server.v1 import router as v1_router
@@ -170,7 +170,7 @@ try:
     # Git-sync and template packages parse/scan skill
     # markdown via `tamtree_ai` (skillmd/skillscan); the kernel environment
     # boots without that plugin, so these surfaces mount only when present.
-    from tamtree_server.sync_api import sync_router
+    from tamtree_server.flows.sync_api import sync_router
     from tamtree_server.templates.api import templates_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     sync_router = None  # type: ignore[assignment]

@@ -18,7 +18,7 @@ from pathlib import Path
 import tamtree_server
 
 SERVER = Path(tamtree_server.__file__).parent
-TARGETS = frozenset({"tamtree_server.studio", "tamtree_server.v1"})
+TARGETS = frozenset({"tamtree_server.flows.studio", "tamtree_server.v1"})
 #: Composition roots: they mount the routers, which is their job.
 ROOTS = frozenset({"tamtree_server.app", "tamtree_server.webhooks.app", "tamtree_server.cli"})
 
@@ -26,7 +26,7 @@ ROOTS = frozenset({"tamtree_server.app", "tamtree_server.webhooks.app", "tamtree
 ALLOWED: dict[str, set[str]] = {
     "tamtree_server.account_api": {"tamtree_server.v1"},
     "tamtree_server.agents.api": {"tamtree_server.v1"},
-    "tamtree_server.app": {"tamtree_server.studio", "tamtree_server.v1"},
+    "tamtree_server.app": {"tamtree_server.flows.studio", "tamtree_server.v1"},
     "tamtree_server.apps.runtime_api": {"tamtree_server.v1"},
     "tamtree_server.apps.api": {"tamtree_server.v1"},
     "tamtree_server.workspace_assets.api": {"tamtree_server.v1"},
@@ -36,12 +36,12 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.authz_api": {"tamtree_server.v1"},
     "tamtree_server.models.budgets_api": {"tamtree_server.v1"},
     "tamtree_server.callbacks": {"tamtree_server.v1"},
-    "tamtree_server.change_proposals_api": {"tamtree_server.v1"},
+    "tamtree_server.flows.change_proposals_api": {"tamtree_server.v1"},
     "tamtree_server.code.egress_api": {"tamtree_server.v1"},
     "tamtree_server.agents.composer_api": {"tamtree_server.v1"},
     "tamtree_server.credentials.api": {"tamtree_server.v1"},
-    "tamtree_server.draft_history": {"tamtree_server.v1"},
-    "tamtree_server.edit_lock": {"tamtree_server.v1"},
+    "tamtree_server.flows.draft_history": {"tamtree_server.v1"},
+    "tamtree_server.flows.edit_lock": {"tamtree_server.v1"},
     "tamtree_server.workspaces.email_settings_api": {"tamtree_server.v1"},
     "tamtree_server.workspaces.endusers_api": {"tamtree_server.v1"},
     "tamtree_server.evals.api": {"tamtree_server.v1"},
@@ -49,15 +49,15 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.evals.feedback_api": {"tamtree_server.v1"},
     # Split out of evals.api (L9, 2026-12-21): the same `v1.DepsDep` import, not a new use.
     "tamtree_server.evals.flow_tests_api": {"tamtree_server.v1"},
-    "tamtree_server.flow_refs": {"tamtree_server.v1"},
+    "tamtree_server.flows.refs": {"tamtree_server.v1"},
     "tamtree_server.credentials.functions_api": {"tamtree_server.v1"},
-    "tamtree_server.git_sync": {"tamtree_server.studio", "tamtree_server.v1"},
+    "tamtree_server.flows.git_sync": {"tamtree_server.flows.studio", "tamtree_server.v1"},
     "tamtree_server.guardrails.api": {"tamtree_server.v1"},
     "tamtree_server.models.insights_api": {"tamtree_server.v1"},
     "tamtree_server.keys_api": {"tamtree_server.v1"},
     "tamtree_server.knowledge.api": {"tamtree_server.v1"},
     "tamtree_server.mcp.tools.catalog": {"tamtree_server.v1"},
-    "tamtree_server.mcp.tools.flows": {"tamtree_server.studio", "tamtree_server.v1"},
+    "tamtree_server.mcp.tools.flows": {"tamtree_server.flows.studio", "tamtree_server.v1"},
     "tamtree_server.mcp.tools.runs": {"tamtree_server.v1"},
     "tamtree_server.agents.memories_api": {"tamtree_server.v1"},
     "tamtree_server.models.collections_api": {"tamtree_server.v1"},
@@ -70,18 +70,18 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.plugins.api": {"tamtree_server.v1"},
     "tamtree_server.guardrails.policies_api": {"tamtree_server.v1"},
     "tamtree_server.workspaces.privacy_api": {"tamtree_server.v1"},
-    "tamtree_server.publishing": {"tamtree_server.v1"},
+    "tamtree_server.flows.publishing": {"tamtree_server.v1"},
     "tamtree_server.records.api": {"tamtree_server.v1"},
     "tamtree_server.knowledge.search_api": {"tamtree_server.v1"},
     "tamtree_server.templates.seed": {"tamtree_server.v1"},
     "tamtree_server.skills.gen_gateway": {"tamtree_server.v1"},
     "tamtree_server.skills.api": {"tamtree_server.v1"},
-    "tamtree_server.sync_api": {"tamtree_server.v1"},
-    "tamtree_server.templates.install": {"tamtree_server.studio", "tamtree_server.v1"},
+    "tamtree_server.flows.sync_api": {"tamtree_server.v1"},
+    "tamtree_server.templates.install": {"tamtree_server.flows.studio", "tamtree_server.v1"},
     "tamtree_server.templates.api": {"tamtree_server.v1"},
     "tamtree_server.tools.api": {"tamtree_server.v1"},
     "tamtree_server.agents.turn_try_api": {"tamtree_server.v1"},
-    "tamtree_server.v1_authoring": {"tamtree_server.studio", "tamtree_server.v1"},
+    "tamtree_server.v1_authoring": {"tamtree_server.flows.studio", "tamtree_server.v1"},
     "tamtree_server.v1_evals": {"tamtree_server.v1"},
     "tamtree_server.knowledge.vector_store_connections": {"tamtree_server.v1"},
     "tamtree_server.webhooks.widget_runtime": {"tamtree_server.v1"},

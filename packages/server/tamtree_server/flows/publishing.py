@@ -168,7 +168,7 @@ async def stage_publish(
     await validate_definition_for_workspace(
         definition, registry, engine=db, workspace_id=workspace_id
     )
-    from tamtree_server.flow_refs import check_flow_references
+    from tamtree_server.flows.refs import check_flow_references
 
     await check_flow_references(conn, authz, definition)
     # Publish only — a draft may still be choosing its agents.

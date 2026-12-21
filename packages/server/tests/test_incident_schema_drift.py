@@ -46,7 +46,7 @@ from tamtree_server.db.preflight import (
 )
 from tamtree_server.errorstore import PostgresErrorReporter
 from tamtree_server.events import RedisRunEventStream
-from tamtree_server.flowprovider import PostgresFlowProvider
+from tamtree_server.flows.provider import PostgresFlowProvider
 from tamtree_server.runstore import PostgresRunStore
 from tamtree_server.v1 import V1Deps
 from temporalio.client import WorkflowFailureError

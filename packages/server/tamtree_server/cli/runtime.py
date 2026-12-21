@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from tamtree_kernel import PluginRegistry
 
     from tamtree_server.crypto import EnvelopeCrypto
+    from tamtree_server.flows.promotion_gateway import PgPromotionGateway
     from tamtree_server.models.resolver import PostgresModelResolver
-    from tamtree_server.promotiongateway import PgPromotionGateway
     from tamtree_server.runevents import PersistentRunEventSink, PgTraceStore
     from tamtree_server.settings import Settings
 
@@ -114,7 +114,7 @@ def _promotion_gateway(
     from tamtree_engine.temporal import connect as _temporal_connect
     from temporalio.client import Client
 
-    from tamtree_server.promotiongateway import PgPromotionGateway
+    from tamtree_server.flows.promotion_gateway import PgPromotionGateway
 
     async def _promotion_runs_client() -> Client:
         # Trigger re-registration on an active-flow publish lands schedules in
@@ -272,7 +272,7 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.digests import PostgresDigestStore
     from tamtree_server.errorstore import PostgresErrorReporter
     from tamtree_server.evals.gateway import PgEvalGateway
-    from tamtree_server.flowprovider import PostgresFlowProvider
+    from tamtree_server.flows.provider import PostgresFlowProvider
     from tamtree_server.guardrails.gateway import PgGuardrailGateway
     from tamtree_server.knowledge.indexing import EngineIndexer, KnowledgeIndexService
     from tamtree_server.knowledge.ingest import PostgresKbStore, ServerIngestor

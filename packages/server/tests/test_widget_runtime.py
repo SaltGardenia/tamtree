@@ -34,7 +34,7 @@ from tamtree_server.agents.conversation_queue import crew_workflow_id
 from tamtree_server.app import create_app
 from tamtree_server.auth import mint_visitor_token
 from tamtree_server.events import RedisRunEventStream
-from tamtree_server.flowprovider import PostgresFlowProvider
+from tamtree_server.flows.provider import PostgresFlowProvider
 from tamtree_server.ratelimit import KeyRateLimiter
 from tamtree_server.runstore import PostgresRunStore
 from tamtree_server.v1 import V1Deps

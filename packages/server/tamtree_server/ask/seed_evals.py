@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.flows.versioning import lock_parent, next_version
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run
 from tamtree_server.templates.seed import (
     DEV_WORKSPACE_SLUG,
@@ -33,7 +34,6 @@ from tamtree_server.templates.seed import (
     _lookup_id,
 )
 from tamtree_server.tools.dev import DEV_ACTION_ENTRYPOINT, DEV_INBOX_ENTRYPOINT
-from tamtree_server.versioning import lock_parent, next_version
 
 __all__ = [
     "AGENTS",

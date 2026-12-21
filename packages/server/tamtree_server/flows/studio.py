@@ -98,15 +98,6 @@ from tamtree_server.authz import (
     require_on,
     resolve_ref,
 )
-from tamtree_server.bench_agent import (
-    ExplainIn,
-    ExplainOut,
-    ProposeIn,
-    ProposeOut,
-    explain_messages,
-    parse_proposal,
-    propose_messages,
-)
 from tamtree_server.child_flows import unpublished_child_flows, unpublished_children_message
 from tamtree_server.code.gen import (
     CodeGenIn,
@@ -138,8 +129,19 @@ from tamtree_server.digests import (
     resume_digest_workflows,
     waiting_digest_keys,
 )
-from tamtree_server.draft_history import DraftSource, check_draft_base, record_draft_revision
-from tamtree_server.edit_lock import (
+from tamtree_server.evals.case_fixture import fixture_mocks, fixture_overrides, load_case_fixture
+from tamtree_server.events import run_sse_frames
+from tamtree_server.flows.bench_agent import (
+    ExplainIn,
+    ExplainOut,
+    ProposeIn,
+    ProposeOut,
+    explain_messages,
+    parse_proposal,
+    propose_messages,
+)
+from tamtree_server.flows.draft_history import DraftSource, check_draft_base, record_draft_revision
+from tamtree_server.flows.edit_lock import (
     SESSION_HEADER,
     EditLock,
     acquire_edit_lock,
@@ -148,11 +150,30 @@ from tamtree_server.edit_lock import (
     release_edit_lock,
     take_over_edit_lock,
 )
-from tamtree_server.evals.case_fixture import fixture_mocks, fixture_overrides, load_case_fixture
-from tamtree_server.events import run_sse_frames
-from tamtree_server.expression_preview import PreviewIn, PreviewOut, preview_fields
-from tamtree_server.expression_preview import item_json as preview_item_json
-from tamtree_server.flow_refs import check_flow_references
+from tamtree_server.flows.expression_preview import PreviewIn, PreviewOut, preview_fields
+from tamtree_server.flows.expression_preview import item_json as preview_item_json
+from tamtree_server.flows.publishing import dispatch_promotion, stage_publish
+from tamtree_server.flows.refs import check_flow_references
+from tamtree_server.flows.schema_gen import (
+    SchemaGenIn,
+    SchemaGenOut,
+    build_schema_messages,
+    parse_schema_reply,
+)
+from tamtree_server.flows.step_contract import (
+    StepContractOut,
+    observed_items,
+    resolve_step_contract,
+)
+from tamtree_server.flows.step_test import (
+    EPHEMERAL_ROLES,
+    StepTestIn,
+    StepTestOut,
+    StepTestStepOut,
+    ancestor_ids,
+    stage_step_test,
+)
+from tamtree_server.flows.version_cleanup import apply_version_cleanup, plan_version_cleanup
 from tamtree_server.guardrails.trust import TRUST_STATUSES
 from tamtree_server.keyset import (
     after_predicate,
@@ -170,7 +191,6 @@ from tamtree_server.models.usage_ledger import (
 )
 from tamtree_server.models.usage_ledger import node_id as node_id_for
 from tamtree_server.plugins.declarative import declarative_trigger_specs_on
-from tamtree_server.publishing import dispatch_promotion, stage_publish
 from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
 from tamtree_server.run_cascade import RunsDeleted, reclaim_run_objects
@@ -186,26 +206,7 @@ from tamtree_server.run_plan import (
     start_gate,
     start_gates,
 )
-from tamtree_server.schema_gen import (
-    SchemaGenIn,
-    SchemaGenOut,
-    build_schema_messages,
-    parse_schema_reply,
-)
 from tamtree_server.settings import Settings
-from tamtree_server.step_contract import (
-    StepContractOut,
-    observed_items,
-    resolve_step_contract,
-)
-from tamtree_server.step_test import (
-    EPHEMERAL_ROLES,
-    StepTestIn,
-    StepTestOut,
-    StepTestStepOut,
-    ancestor_ids,
-    stage_step_test,
-)
 from tamtree_server.system_flows.runs import run_filter
 from tamtree_server.telemetry import run_trace_id_hex
 from tamtree_server.triggers import (
@@ -252,7 +253,6 @@ from tamtree_server.v1 import (
     run_list_predicates,
     validate_definition_for_workspace,
 )
-from tamtree_server.version_cleanup import apply_version_cleanup, plan_version_cleanup
 from tamtree_server.webhooks.capture import (
     arm_capture,
     capture_url,

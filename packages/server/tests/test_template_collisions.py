@@ -212,7 +212,7 @@ def test_duplicate_name_matches_the_studio_convention() -> None:
     """The suggestion uses `studio.py`'s house convention rather
     than inventing a second one. Pinned against the original so a change to
     either is caught here."""
-    from tamtree_server.studio import _duplicate_name
+    from tamtree_server.flows.studio import _duplicate_name
 
     for taken in (set(), {"x (copy)"}, {"x (copy)", "x (copy 2)"}):
         assert duplicate_name("x", set(taken)) == _duplicate_name("x", set(taken))

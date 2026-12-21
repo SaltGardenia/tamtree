@@ -110,7 +110,7 @@ def _allowed(rel: str, line: str) -> bool:
 def test_the_scan_sees_the_source_tree() -> None:
     rels = {path.relative_to(PACKAGES).as_posix() for path in _sources()}
     assert rels >= POLICY_MODULES
-    assert "server/tamtree_server/studio.py" in rels
+    assert "server/tamtree_server/flows/studio.py" in rels
 
 
 def test_no_role_or_scope_decisions_outside_the_policy_modules() -> None:

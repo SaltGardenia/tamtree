@@ -34,7 +34,7 @@ from tamtree_kernel import (
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 
 from tamtree_server.agents.pins import PIN_PARAM
-from tamtree_server.flow_refs import ERROR_FLOW, referenced_flows
+from tamtree_server.flows.refs import ERROR_FLOW, referenced_flows
 from tamtree_server.templates.package_io import (
     _KB_FIELDS,
     _KIND_DIRS,

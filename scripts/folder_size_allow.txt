@@ -41,6 +41,6 @@ file packages/server/tamtree_server/auth.py 1702
 file packages/server/tamtree_server/knowledge/api.py 2374
 file packages/server/tamtree_server/knowledge/ingest.py 1809
 file packages/server/tamtree_server/plugins/scaffold_extension.py 2031
-file packages/server/tamtree_server/studio.py 6190
+file packages/server/tamtree_server/flows/studio.py 6190
 file packages/server/tamtree_server/templates/api.py 2553
 file packages/server/tamtree_server/v1.py 2929

@@ -10,13 +10,13 @@ SERVER = Path(__file__).resolve().parents[1] / "tamtree_server"
 
 # Every other MAX(version) in the server, and why it is not an unlocked allocator.
 ALLOWED = {
-    "versioning.py": "the one home",
+    "flows/versioning.py": "the one home",
     "apps/core.py": "app versions: allocated inside the caller's lock on the app row",
-    "publishing.py": "flow versions: publish locks the flow row first",
+    "flows/publishing.py": "flow versions: publish locks the flow row first",
     "apps/api.py": "a read (latest version for a list), not an allocation",
     "templates/seed.py": "dev/demo seeding, one process, before anyone can edit",
-    "version_cleanup.py": "reads the newest versions to decide what to keep",
-    "studio.py": "reads a flow's latest version to compare against its draft",
+    "flows/version_cleanup.py": "reads the newest versions to decide what to keep",
+    "flows/studio.py": "reads a flow's latest version to compare against its draft",
 }
 
 _MAX_VERSION = re.compile(r"max\(\s*version\s*\)", re.IGNORECASE)

@@ -16,7 +16,7 @@ from tamtree_kernel.defaults import AutoPromotionApprover
 from tamtree_kernel.hooks import PromotionReview
 from tamtree_kernel.ids import uuid7
 from tamtree_kernel.registry import PluginRegistry
-from tamtree_server.promotiongateway import PgPromotionGateway
+from tamtree_server.flows.promotion_gateway import PgPromotionGateway
 
 
 async def _seed_workspace(admin_engine: AsyncEngine) -> str:

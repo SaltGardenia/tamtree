@@ -877,8 +877,8 @@ async def create_flow(
     With `publish: false` the flow is created as a draft and
     nothing goes live — all `draft:flows` may do. Publishing on create still
     needs `write:flows` (which implies `draft:flows`, so existing keys pass)."""
-    from tamtree_server.draft_history import record_draft_revision
-    from tamtree_server.publishing import dispatch_promotion, stage_publish
+    from tamtree_server.flows.draft_history import record_draft_revision
+    from tamtree_server.flows.publishing import dispatch_promotion, stage_publish
 
     if body.publish:
         require_scope(request, context, "write:flows")
@@ -1050,7 +1050,7 @@ async def update_flow(
     async with _tx(deps) as conn:
         await _fetch_flow(conn, flow_id)
         if body.definition is not None:
-            from tamtree_server.flow_refs import check_flow_references
+            from tamtree_server.flows.refs import check_flow_references
 
             await check_flow_references(conn, authz, body.definition)
             await _check_skill_attachments(conn, body.definition, deps.registry)
@@ -1067,7 +1067,7 @@ async def update_flow(
                     f"a workflow named {body.name!r} already exists in this workspace",
                 ) from error
         if body.definition is not None:
-            from tamtree_server.draft_history import check_draft_base, record_draft_revision
+            from tamtree_server.flows.draft_history import check_draft_base, record_draft_revision
 
             if "base_revision_id" in body.model_fields_set:
                 await check_draft_base(conn, flow_id, body.base_revision_id)
@@ -1121,7 +1121,7 @@ async def publish_flow_v1(
     version is live; `pending_gate` means its gate evals are running — poll
     `GET /flows/{id}` until `version` reflects the candidate (or it stays put
     because the gate blocked)."""
-    from tamtree_server.publishing import dispatch_promotion, stage_publish
+    from tamtree_server.flows.publishing import dispatch_promotion, stage_publish
 
     async with _tx(deps) as conn:
         staged = await stage_publish(

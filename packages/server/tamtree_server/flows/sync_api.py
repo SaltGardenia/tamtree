@@ -22,7 +22,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.git_sync import (
+from tamtree_server.flows.git_sync import (
     MAX_SNAPSHOT_BYTES,
     export_workspace,
     import_workspace,
