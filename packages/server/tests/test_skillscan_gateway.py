@@ -15,7 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
-from tamtree_server.skillscan_gateway import PgSkillScanGateway
+from tamtree_server.skills.scan_gateway import PgSkillScanGateway
 
 CLEAN_BODY = "---\nname: hello\ndescription: safe\n---\n\n# Hello\n\nDo helpful things.\n"
 SECRET_BODY = "---\nname: leaky\ndescription: bad\n---\n\nAWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n"

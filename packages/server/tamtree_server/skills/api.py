@@ -23,7 +23,14 @@ from tamtree_kernel.ids import uuid7
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.settings import Settings
-from tamtree_server.skill_provenance import (
+from tamtree_server.skills.gen_gateway import (
+    SkillGenerateIn,
+    SkillGenerateOut,
+    SkillGenerator,
+    SkillRefineIn,
+    SkillRefineOut,
+)
+from tamtree_server.skills.provenance import (
     CLIENT_SOURCE_KINDS,
     SourceKind,
     frontmatter_version,
@@ -32,19 +39,12 @@ from tamtree_server.skill_provenance import (
     repo_directory,
     upsert_source_ref,
 )
-from tamtree_server.skill_upstream import (
+from tamtree_server.skills.upstream import (
     UPSTREAM_CHECK_TTL_HOURS,
     UpstreamError,
     ls_remote,
 )
-from tamtree_server.skill_upstream import redact as redact_upstream
-from tamtree_server.skillgen_gateway import (
-    SkillGenerateIn,
-    SkillGenerateOut,
-    SkillGenerator,
-    SkillRefineIn,
-    SkillRefineOut,
-)
+from tamtree_server.skills.upstream import redact as redact_upstream
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 from tamtree_server.versioning import lock_parent, next_version
 

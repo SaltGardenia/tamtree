@@ -23,7 +23,7 @@ from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.ratelimit import RateLimited
-from tamtree_server.skillgen_gateway import (
+from tamtree_server.skills.gen_gateway import (
     GENERATOR_FLOW_ENV,
     SkillGenerateIn,
     SkillGenerator,
@@ -758,7 +758,7 @@ def test_the_generator_prompt_teaches_a_shape_the_editor_can_show_formatted() ->
     The rule is therefore part of the prompt, and the few-shot example has to
     obey it: every paragraph on one line, list items one line each.
     """
-    from tamtree_server.skillgen_gateway import _EXAMPLE, GENERATE_SYSTEM_PROMPT
+    from tamtree_server.skills.gen_gateway import _EXAMPLE, GENERATE_SYSTEM_PROMPT
 
     assert "on a single line" in GENERATE_SYSTEM_PROMPT
     assert "never wrap text" in GENERATE_SYSTEM_PROMPT

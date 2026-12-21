@@ -604,7 +604,7 @@ async def test_check_upstream_authenticates_its_own_ls_remote(
         seen.append({"url": url, "ref": ref, **kwargs})
         return "c" * 40
 
-    monkeypatch.setattr("tamtree_server.skills_api.ls_remote", _recording_ls_remote)
+    monkeypatch.setattr("tamtree_server.skills.api.ls_remote", _recording_ls_remote)
     checked = await client.post(
         f"/api/skills/{skill_id}/check-upstream", json={"force": True}, headers=CSRF
     )
