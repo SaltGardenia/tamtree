@@ -165,8 +165,10 @@ section as the GitHub Release notes (see `RELEASING.md`).
   `tamtree_server.guardrails_api`. Moved so far: `records/`, `workspace_assets/`,
   `guardrails/`, `cli/` (`contexts`), `skills/`, `webhooks/`, `workspaces/`,
   `evals/`, `code/`, `audit/`, `apps/`, `templates/`, `models/`, `agents/`,
-  `credentials/`, `knowledge/`, `tools/`, `plugins/`, `flows/`, `runs/`. Update
-  any log filter that names one. The `tamtree_server.mcp_server` import path is
+  `credentials/`, `knowledge/`, `tools/`, `plugins/`, `flows/`, `runs/`, `v1/`,
+  `auth/`, `platform/`: every server module now sits in a folder. Update any
+  log filter that names one. If you start the server with `uvicorn` yourself
+  rather than `tamtree serve`, the app is now `tamtree_server.platform.app:app`. The `tamtree_server.mcp_server` import path is
   gone: import `tamtree_server.mcp.server`.
   The Studio flow routes left `tamtree_server.flows.studio` for one module per
   resource (`flows.triggers_api`, `flows.versions_api`, `flows.drafts_api`,
