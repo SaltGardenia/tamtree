@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest
 from tamtree_plugin_sdk.groups import GROUP_NODES
-from tamtree_server.declarative_extensions import (
+from tamtree_server.plugins.declarative import (
     DeclarativeExtensionClash,
     PostgresDeclarativeNodeGate,
     declarative_node_specs,
@@ -218,7 +218,7 @@ async def test_the_gate_reparses_only_when_the_nodes_changed(
 ) -> None:
     """Every step asks for the manifests. An unchanged catalog is served from
     the gate's copy; an install or an edit is seen by the very next call."""
-    import tamtree_server.declarative_extensions as module
+    import tamtree_server.plugins.declarative as module
 
     workspace_id = await _workspace(app_engine, "nodegatecache")
     gate = PostgresDeclarativeNodeGate(app_engine, registry=PluginRegistry())

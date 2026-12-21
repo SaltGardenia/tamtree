@@ -9,7 +9,7 @@ from tamtree_kernel import FlowDefinition
 from tamtree_nodes.connectors.launch import S3PutObjectNode
 from tamtree_nodes.http import HttpRequestNode
 from tamtree_nodes.utility import ManualTriggerNode, SetNode
-from tamtree_server.run_plan import plan_steps
+from tamtree_server.runs.plan import plan_steps
 
 NODES: dict[str, Any] = {
     impl.manifest.name: impl

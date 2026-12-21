@@ -8,7 +8,7 @@ from tamtree_engine import StepMock, scoped_plan
 from tamtree_kernel import FlowDefinition
 from tamtree_nodes.http import HttpRequestNode
 from tamtree_nodes.utility import IfNode, ManualTriggerNode, SetNode
-from tamtree_server.run_plan import (
+from tamtree_server.runs.plan import (
     PlanCostOut,
     PlanGateOut,
     RecordedStep,

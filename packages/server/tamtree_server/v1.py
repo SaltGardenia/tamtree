@@ -64,7 +64,6 @@ from temporalio.client import WorkflowUpdateFailedError, WorkflowUpdateRPCTimeou
 from temporalio.exceptions import ApplicationError
 from temporalio.service import RPCError, RPCStatusCode
 
-from tamtree_server.admission import budget_exceeded_conn, check_budget, check_concurrency
 from tamtree_server.agents.conversation_queue import (
     QUEUE_MAX,
     UPDATE_TIMEOUT,
@@ -82,10 +81,8 @@ from tamtree_server.api_errors import ApiError
 from tamtree_server.apps.core import STATUS_FAILED as APP_VERSION_FAILED
 from tamtree_server.apps.runtime import APP_RUNTIME_FEATURE
 from tamtree_server.audit.writer import current_surface, record_audit
-from tamtree_server.child_flows import unpublished_child_flows, unpublished_children_message
 from tamtree_server.db.tenant import set_tenant, tenant_tx
 from tamtree_server.deps import V1Deps, base_deps
-from tamtree_server.events import TERMINAL_EVENTS, run_sse_frames
 from tamtree_server.key_gate import (
     V1_SCOPES,
     V1AuthDep,
@@ -94,9 +91,12 @@ from tamtree_server.key_gate import (
     scope,
     scope_dependency,
 )
-from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
-from tamtree_server.run_plan import RunPlanError, resolve_run_options
-from tamtree_server.run_views import (
+from tamtree_server.runs.admission import budget_exceeded_conn, check_budget, check_concurrency
+from tamtree_server.runs.child_flows import unpublished_child_flows, unpublished_children_message
+from tamtree_server.runs.events import TERMINAL_EVENTS, run_sse_frames
+from tamtree_server.runs.plan import RunPlanError, resolve_run_options
+from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
+from tamtree_server.runs.views import (
     _RUN_SELECT,
     APPROVAL_SELECT,
     ApprovalOut,
@@ -110,7 +110,7 @@ from tamtree_server.workspaces.application import EXTENSION_API_PREFIX
 _McpEndpoint = Callable[..., Awaitable[None]]
 _mcp_http_endpoint: _McpEndpoint | None = None
 try:
-    from tamtree_server.mcp_server import mcp_http_endpoint as _loaded_mcp_http_endpoint
+    from tamtree_server.mcp.server import mcp_http_endpoint as _loaded_mcp_http_endpoint
 
     _mcp_http_endpoint = _loaded_mcp_http_endpoint
 except ModuleNotFoundError:  # kernel-only boot — no `mcp` SDK installed
@@ -437,7 +437,7 @@ async def validate_definition_for_workspace(
     feel like a half-feature. The paths that stay on the plain call are the ones
     with no workspace to ask about: the first-party seed.
     """
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
     from tamtree_server.settings import Settings
 
     _validate_definition(
@@ -877,8 +877,8 @@ async def create_flow(
     With `publish: false` the flow is created as a draft and
     nothing goes live — all `draft:flows` may do. Publishing on create still
     needs `write:flows` (which implies `draft:flows`, so existing keys pass)."""
-    from tamtree_server.draft_history import record_draft_revision
-    from tamtree_server.publishing import dispatch_promotion, stage_publish
+    from tamtree_server.flows.draft_history import record_draft_revision
+    from tamtree_server.flows.publishing import dispatch_promotion, stage_publish
 
     if body.publish:
         require_scope(request, context, "write:flows")
@@ -990,8 +990,8 @@ async def list_node_types(deps: DepsDep, q: str | None = None) -> NodeTypesOut:
     `?q=` keeps the types whose name, display name, category
     or description contains every word of it (case-insensitive), and each item
     carries a one-line summary — the catalog search an agent starts from."""
-    from tamtree_server.declarative_extensions import resolve_node_manifests
-    from tamtree_server.plugins_api import disabled_plugins
+    from tamtree_server.plugins.api import disabled_plugins
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     disabled = await disabled_plugins(deps, deps.workspace_id)
     manifests = await resolve_node_manifests(
@@ -1050,7 +1050,7 @@ async def update_flow(
     async with _tx(deps) as conn:
         await _fetch_flow(conn, flow_id)
         if body.definition is not None:
-            from tamtree_server.flow_refs import check_flow_references
+            from tamtree_server.flows.refs import check_flow_references
 
             await check_flow_references(conn, authz, body.definition)
             await _check_skill_attachments(conn, body.definition, deps.registry)
@@ -1067,7 +1067,7 @@ async def update_flow(
                     f"a workflow named {body.name!r} already exists in this workspace",
                 ) from error
         if body.definition is not None:
-            from tamtree_server.draft_history import check_draft_base, record_draft_revision
+            from tamtree_server.flows.draft_history import check_draft_base, record_draft_revision
 
             if "base_revision_id" in body.model_fields_set:
                 await check_draft_base(conn, flow_id, body.base_revision_id)
@@ -1121,7 +1121,7 @@ async def publish_flow_v1(
     version is live; `pending_gate` means its gate evals are running — poll
     `GET /flows/{id}` until `version` reflects the candidate (or it stays put
     because the gate blocked)."""
-    from tamtree_server.publishing import dispatch_promotion, stage_publish
+    from tamtree_server.flows.publishing import dispatch_promotion, stage_publish
 
     async with _tx(deps) as conn:
         staged = await stage_publish(

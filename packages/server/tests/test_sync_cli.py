@@ -11,7 +11,7 @@ import httpx
 import pytest
 from tamtree_server.cli import main
 from tamtree_server.cli.runs import _run_remote_flow
-from tamtree_server.git_sync import compute_sync_diff, snapshot_to_zip
+from tamtree_server.flows.git_sync import compute_sync_diff, snapshot_to_zip
 
 # -- compute_sync_diff ----------------------------------------------------------
 

@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
-from tamtree_server.draft_history import (
+from tamtree_server.flows.draft_history import (
     prune_draft_revisions,
     record_draft_revision,
     removes_anything,

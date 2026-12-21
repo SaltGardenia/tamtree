@@ -98,16 +98,6 @@ from tamtree_server.authz import (
     require_on,
     resolve_ref,
 )
-from tamtree_server.bench_agent import (
-    ExplainIn,
-    ExplainOut,
-    ProposeIn,
-    ProposeOut,
-    explain_messages,
-    parse_proposal,
-    propose_messages,
-)
-from tamtree_server.child_flows import unpublished_child_flows, unpublished_children_message
 from tamtree_server.code.gen import (
     CodeGenIn,
     CodeGenOut,
@@ -128,19 +118,19 @@ from tamtree_server.code.run import (
 )
 from tamtree_server.db.run_order import by_run_id
 from tamtree_server.db.sql_like import like_contains
-from tamtree_server.declarative_extensions import declarative_trigger_specs_on
 from tamtree_server.deps import workspace_tx
-from tamtree_server.digests import (
-    active_digests,
-    cancel_digest_workflows,
-    delete_digest_items,
-    digest_names_in,
-    release_digest_now,
-    resume_digest_workflows,
-    waiting_digest_keys,
+from tamtree_server.evals.case_fixture import fixture_mocks, fixture_overrides, load_case_fixture
+from tamtree_server.flows.bench_agent import (
+    ExplainIn,
+    ExplainOut,
+    ProposeIn,
+    ProposeOut,
+    explain_messages,
+    parse_proposal,
+    propose_messages,
 )
-from tamtree_server.draft_history import DraftSource, check_draft_base, record_draft_revision
-from tamtree_server.edit_lock import (
+from tamtree_server.flows.draft_history import DraftSource, check_draft_base, record_draft_revision
+from tamtree_server.flows.edit_lock import (
     SESSION_HEADER,
     EditLock,
     acquire_edit_lock,
@@ -149,11 +139,30 @@ from tamtree_server.edit_lock import (
     release_edit_lock,
     take_over_edit_lock,
 )
-from tamtree_server.evals.case_fixture import fixture_mocks, fixture_overrides, load_case_fixture
-from tamtree_server.events import run_sse_frames
-from tamtree_server.expression_preview import PreviewIn, PreviewOut, preview_fields
-from tamtree_server.expression_preview import item_json as preview_item_json
-from tamtree_server.flow_refs import check_flow_references
+from tamtree_server.flows.expression_preview import PreviewIn, PreviewOut, preview_fields
+from tamtree_server.flows.expression_preview import item_json as preview_item_json
+from tamtree_server.flows.publishing import dispatch_promotion, stage_publish
+from tamtree_server.flows.refs import check_flow_references
+from tamtree_server.flows.schema_gen import (
+    SchemaGenIn,
+    SchemaGenOut,
+    build_schema_messages,
+    parse_schema_reply,
+)
+from tamtree_server.flows.step_contract import (
+    StepContractOut,
+    observed_items,
+    resolve_step_contract,
+)
+from tamtree_server.flows.step_test import (
+    EPHEMERAL_ROLES,
+    StepTestIn,
+    StepTestOut,
+    StepTestStepOut,
+    ancestor_ids,
+    stage_step_test,
+)
+from tamtree_server.flows.version_cleanup import apply_version_cleanup, plan_version_cleanup
 from tamtree_server.guardrails.trust import TRUST_STATUSES
 from tamtree_server.keyset import (
     after_predicate,
@@ -170,11 +179,21 @@ from tamtree_server.models.usage_ledger import (
     record_usage,
 )
 from tamtree_server.models.usage_ledger import node_id as node_id_for
-from tamtree_server.publishing import dispatch_promotion, stage_publish
+from tamtree_server.plugins.declarative import declarative_trigger_specs_on
 from tamtree_server.ratelimit import KeyLimits, RateLimited
-from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
-from tamtree_server.run_cascade import RunsDeleted, reclaim_run_objects
-from tamtree_server.run_plan import (
+from tamtree_server.runs.cascade import RunsDeleted, reclaim_run_objects
+from tamtree_server.runs.child_flows import unpublished_child_flows, unpublished_children_message
+from tamtree_server.runs.digests import (
+    active_digests,
+    cancel_digest_workflows,
+    delete_digest_items,
+    digest_names_in,
+    release_digest_now,
+    resume_digest_workflows,
+    waiting_digest_keys,
+)
+from tamtree_server.runs.events import run_sse_frames
+from tamtree_server.runs.plan import (
     PlanGateOut,
     PlanStepOut,
     RecordedStep,
@@ -186,35 +205,17 @@ from tamtree_server.run_plan import (
     start_gate,
     start_gates,
 )
-from tamtree_server.schema_gen import (
-    SchemaGenIn,
-    SchemaGenOut,
-    build_schema_messages,
-    parse_schema_reply,
-)
-from tamtree_server.settings import Settings
-from tamtree_server.step_contract import (
-    StepContractOut,
-    observed_items,
-    resolve_step_contract,
-)
-from tamtree_server.step_test import (
-    EPHEMERAL_ROLES,
-    StepTestIn,
-    StepTestOut,
-    StepTestStepOut,
-    ancestor_ids,
-    stage_step_test,
-)
-from tamtree_server.system_flows.runs import run_filter
-from tamtree_server.telemetry import run_trace_id_hex
-from tamtree_server.triggers import (
+from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
+from tamtree_server.runs.triggers import (
     TRIGGER_NODE_KINDS,
     deregister_flow_triggers,
     preview_schedule_times,
     register_flow_triggers,
     trigger_config_payload,
 )
+from tamtree_server.settings import Settings
+from tamtree_server.system_flows.runs import run_filter
+from tamtree_server.telemetry import run_trace_id_hex
 from tamtree_server.v1 import (
     DEFAULT_PAGE_LIMIT,
     EVENTS_DEFAULT_LIMIT,
@@ -252,7 +253,6 @@ from tamtree_server.v1 import (
     run_list_predicates,
     validate_definition_for_workspace,
 )
-from tamtree_server.version_cleanup import apply_version_cleanup, plan_version_cleanup
 from tamtree_server.webhooks.capture import (
     arm_capture,
     capture_url,
@@ -3053,7 +3053,7 @@ async def restore_draft_step(
             for n in draft.nodes
         ]
     else:
-        from tamtree_server.declarative_extensions import resolve_node_manifests
+        from tamtree_server.plugins.declarative import resolve_node_manifests
 
         ids = {n.id for n in draft.nodes} | {node.id}
         draft.nodes = [*draft.nodes, node]
@@ -3492,7 +3492,7 @@ async def preview_expressions(
         ),
         None,
     )
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=ctx.workspace_id, engine=deps.db
@@ -3801,7 +3801,7 @@ async def _studio_tool_runtime(request: Request, deps: V1Deps) -> Any:
         return runtime
     if deps.crypto is None:
         raise ApiError(503, "unavailable", "Running code is not available here")
-    from tamtree_server.tool_runtime_wiring import build_tool_runtime
+    from tamtree_server.tools.runtime_wiring import build_tool_runtime
 
     runtime = build_tool_runtime(db_engine=deps.db, registry=deps.registry, crypto=deps.crypto)
     request.app.state.tool_runtime = runtime
@@ -3924,7 +3924,7 @@ async def _code_run_scope(
         with contextlib.suppress(Exception):
             definition = FlowDefinition.model_validate(flow.draft_definition)
     pinned = (definition.pinned_data if definition else None) or {}
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=workspace_id, engine=deps.db
@@ -4166,7 +4166,7 @@ async def step_contract(
     schema and no run yields an empty contract, which is honestly "nothing is
     known about this step yet" — the state the editor was permanently in before
     this route existed."""
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     async with _tx(deps, ctx.workspace_id) as conn:
         flow = await _fetch_flow(conn, ctx.workspace_id, flow_id)
@@ -4634,8 +4634,8 @@ async def _bench_model_call(
     )
     if node_type is None:
         raise ApiError(404, "not_found", f"step {node_id!r} is not in this workflow")
-    from tamtree_server.declarative_extensions import resolve_node_manifests
     from tamtree_server.models.resolver import PostgresModelResolver
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=ctx.workspace_id, engine=deps.db
@@ -5468,7 +5468,7 @@ async def _error_details(deps: V1Deps, row: Any) -> ErrorDetailsOut | None:
     """
     if deps.error_details_db is None or row.error is None:
         return None
-    from tamtree_server.errorstore import PostgresErrorReportReader
+    from tamtree_server.runs.error_store import PostgresErrorReportReader
 
     reader = PostgresErrorReportReader(deps.error_details_db)
     try:

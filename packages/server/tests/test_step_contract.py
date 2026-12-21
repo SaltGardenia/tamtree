@@ -11,7 +11,7 @@ from typing import Any
 
 from tamtree_kernel.flowdef import NodeInstance
 from tamtree_plugin_sdk import NodeManifest, PortSpec
-from tamtree_server.step_contract import (
+from tamtree_server.flows.step_contract import (
     observed_items,
     resolve_step_contract,
 )

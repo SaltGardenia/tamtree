@@ -4,7 +4,7 @@ refusal) and the `TAMTREE_PLUGINS_ALLOWED` allowlist parse."""
 from pathlib import Path
 
 import pytest
-from tamtree_server.plugin_boot import (
+from tamtree_server.plugins.boot import (
     DevPluginsRefused,
     dev_plugin_targets,
     install_dev_plugins,

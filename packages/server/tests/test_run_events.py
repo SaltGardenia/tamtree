@@ -32,11 +32,12 @@ from tamtree_kernel.events import (
     ThinkEvent,
     TokenEvent,
 )
-from tamtree_server import runevents, telemetry
+from tamtree_server import telemetry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.events import RedisRunEventStream
-from tamtree_server.runevents import (
+from tamtree_server.runs import run_events as runevents
+from tamtree_server.runs.events import RedisRunEventStream
+from tamtree_server.runs.run_events import (
     CAPTURE_SETTING,
     DEFAULT_RETENTION_DAYS,
     RETENTION_SETTING,

@@ -39,7 +39,7 @@ from tamtree_kernel.ids import uuid7
 from temporalio.client import Client as TemporalClient
 
 from tamtree_server.agents.pins import pin_agent_versions
-from tamtree_server.triggers import rearm_published_triggers
+from tamtree_server.runs.triggers import rearm_published_triggers
 
 if TYPE_CHECKING:
     from tamtree_server.authz import Authz
@@ -168,7 +168,7 @@ async def stage_publish(
     await validate_definition_for_workspace(
         definition, registry, engine=db, workspace_id=workspace_id
     )
-    from tamtree_server.flow_refs import check_flow_references
+    from tamtree_server.flows.refs import check_flow_references
 
     await check_flow_references(conn, authz, definition)
     # Publish only — a draft may still be choosing its agents.

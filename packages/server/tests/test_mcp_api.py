@@ -20,7 +20,7 @@ from tamtree_server.auth import AuthDeps, generate_api_key
 from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.idempotency import PostgresIdempotencyStore
-from tamtree_server.mcp_server import mcp_lifespan
+from tamtree_server.mcp.server import mcp_lifespan
 from tamtree_server.v1 import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
@@ -72,7 +72,7 @@ async def _seed_echo_tool(conn: Any, *, workspace_id: str, server_id: str, url: 
 async def api(
     tools_app: FastAPI, app_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[tuple[httpx.AsyncClient, str]]:
-    import tamtree_server.tools_api as tools_api
+    import tamtree_server.tools.api as tools_api
 
     async def _sync(
         conn: Any,
@@ -144,7 +144,7 @@ async def test_register_and_list_mcp_tools(api: tuple[httpx.AsyncClient, str]) -
 def _capture_sync(monkeypatch: pytest.MonkeyPatch, captured: dict[str, Any]) -> None:
     """Replace sync_mcp_server with a fake that records the auth headers it was
     handed (and marks the server healthy), without hitting a real MCP server."""
-    import tamtree_server.tools_api as tools_api
+    import tamtree_server.tools.api as tools_api
 
     async def _sync(
         conn: Any,

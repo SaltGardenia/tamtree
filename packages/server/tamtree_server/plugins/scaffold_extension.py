@@ -69,7 +69,7 @@ from tamtree_plugin_sdk.groups import (
 from tamtree_plugin_sdk.plugin_manifest import KIND_BY_GROUP, plugin_settings_prefix
 from tamtree_plugin_sdk.tiers import ExtensionTier
 
-from tamtree_server.scaffold import ScaffoldError, slug_to_package, validate_name
+from tamtree_server.plugins.scaffold import ScaffoldError, slug_to_package, validate_name
 
 __all__ = [
     "FAMILIES",

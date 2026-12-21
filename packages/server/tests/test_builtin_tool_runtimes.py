@@ -16,7 +16,7 @@ from tamtree_ai.tools.runtime import CompositeToolRuntime
 from tamtree_plugin_sdk import http_client
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 from tamtree_plugin_sdk.tools import ToolLimits, ToolSpec
-from tamtree_server.builtin_tools import (
+from tamtree_server.tools.builtin import (
     CURRENT_DATETIME,
     FETCH_MAX_BYTES,
     HTTP_REQUEST,

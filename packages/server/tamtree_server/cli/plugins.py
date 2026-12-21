@@ -53,8 +53,8 @@ def _extension_eject(args: "argparse.Namespace") -> int:
     """
     import sys
 
-    from tamtree_server.eject_extension import render_eject, spec_from_resource_file
-    from tamtree_server.scaffold import ScaffoldError
+    from tamtree_server.plugins.eject import render_eject, spec_from_resource_file
+    from tamtree_server.plugins.scaffold import ScaffoldError
 
     if bool(args.file) == bool(args.workspace):
         print(
@@ -101,9 +101,9 @@ def _installed_declarative_spec(workspace_id: str, family: str, name: str) -> di
 
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    from tamtree_server.declarative_extensions import declarative_extension_rows
-    from tamtree_server.scaffold import ScaffoldError
-    from tamtree_server.scaffold_extension import family_group
+    from tamtree_server.plugins.declarative import declarative_extension_rows
+    from tamtree_server.plugins.scaffold import ScaffoldError
+    from tamtree_server.plugins.scaffold_extension import family_group
     from tamtree_server.settings import Settings
 
     group = family_group(family)
@@ -164,7 +164,7 @@ def _plugin_export_requirements(args: "argparse.Namespace") -> int:
     import sys
 
     from tamtree_server.db import create_engine
-    from tamtree_server.plugin_set import read_declared_plugin_set, render_requirements_file
+    from tamtree_server.plugins.plugin_set import read_declared_plugin_set, render_requirements_file
     from tamtree_server.settings import Settings
 
     settings = Settings()
@@ -217,7 +217,7 @@ def _plugin_rollout(args: "argparse.Namespace") -> int:
     import time
 
     from tamtree_server.db import create_engine
-    from tamtree_server.plugin_set import read_boot_reports, read_declared_plugin_set
+    from tamtree_server.plugins.plugin_set import read_boot_reports, read_declared_plugin_set
     from tamtree_server.settings import Settings
 
     settings = Settings()

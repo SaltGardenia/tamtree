@@ -370,7 +370,7 @@ async def fixture_from_run(  # noqa: C901, PLR0912
         trigger = FixtureTrigger(items=[i for i in items if isinstance(i, dict)])
     variables: dict[str, Any] = {}
     if scope.kind != "flow":
-        from tamtree_server.run_plan import _variables_before
+        from tamtree_server.runs.plan import _variables_before
 
         variables = await _variables_before(conn, run_id, definition, set(mocks))
     run = (

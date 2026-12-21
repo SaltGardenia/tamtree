@@ -6,7 +6,7 @@ event, and without closing the source to do it."""
 import asyncio
 from collections.abc import AsyncIterator
 
-from tamtree_server.events import KEEPALIVE_FRAME, with_keepalive
+from tamtree_server.runs.events import KEEPALIVE_FRAME, with_keepalive
 
 
 async def _slow(closed: list[bool]) -> AsyncIterator[str]:

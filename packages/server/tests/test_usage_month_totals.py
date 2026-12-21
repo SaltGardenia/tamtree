@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_server.models.budget_gate import BUDGET_EXCEEDED_CODE, budget_block
 from tamtree_server.models.cost_bands import UNPRICED_PREDICATE
-from tamtree_server.partitions import PgPartitionMaintainer
+from tamtree_server.runs.partitions import PgPartitionMaintainer
 
 from .test_budgets_api import _insert_usage
 

@@ -32,7 +32,7 @@ from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolS
 
 from tamtree_server.db.sql_like import like_contains
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.run_views import APPROVAL_SELECT, _approval_out
+from tamtree_server.runs.views import APPROVAL_SELECT, _approval_out
 
 __all__ = [
     "ASK_TOOL_IDS",

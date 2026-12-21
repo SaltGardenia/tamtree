@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from tamtree_server.errorstore import StoredErrorReport
+    from tamtree_server.runs.error_store import StoredErrorReport
 
 
 def _rotate_keys(keys_command: str, workspace_id: str | None) -> int:
@@ -302,7 +302,7 @@ def _errors(args: "argparse.Namespace") -> int:
     import sys
 
     from tamtree_server.db import create_engine
-    from tamtree_server.errorstore import PostgresErrorReportReader
+    from tamtree_server.runs.error_store import PostgresErrorReportReader
     from tamtree_server.settings import Settings
 
     # Parsed before connecting: a typo'd window should be a usage error, not a
@@ -391,7 +391,7 @@ def _seed(ollama: bool, ask_evals: bool = False) -> int:
 
     from tamtree_server.ask.seed_evals import seed_ask_evals
     from tamtree_server.db import create_engine
-    from tamtree_server.plugin_boot import install_dev_plugins
+    from tamtree_server.plugins.boot import install_dev_plugins
     from tamtree_server.templates.seed import seed_dev
 
     # Same dev-plugin install the API and worker do before discovery. Without

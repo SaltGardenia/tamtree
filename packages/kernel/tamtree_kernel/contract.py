@@ -58,7 +58,7 @@ SchemaProvenance = Literal["declared", "authored", "inferred", "observed"]
 #: this flow is closer to this webhook's payload than the node's author is, and
 #: someone who types a schema over a manifest's is correcting it on purpose.
 #: Samples run the other way: only observed data has values, so it always
-#: supplies them (`tamtree_server.step_contract` is where this is applied).
+#: supplies them (`tamtree_server.flows.step_contract` is where this is applied).
 PROVENANCE_ORDER: Final[tuple[SchemaProvenance, ...]] = (
     "authored",
     "declared",

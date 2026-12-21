@@ -1896,7 +1896,7 @@ async def _seed_api_source(
 ) -> tuple[str, str, str]:
     """A workspace with the declarative source installed and one document on it."""
     from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES as _GROUP
-    from tamtree_server.declarative_extensions import upsert_declarative_extension
+    from tamtree_server.plugins.declarative import upsert_declarative_extension
 
     payload = spec or _API_SPEC
     ws, kb, doc = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
@@ -1954,7 +1954,7 @@ async def test_an_api_source_indexes_its_records_as_key_value_lines(
     would be two answers to "why does the same data search differently here".
     """
     http = _ApiStubHttp(_TICKETS)
-    monkeypatch.setattr("tamtree_server.declarative_extensions.SafeHttpClient", lambda **_kw: http)
+    monkeypatch.setattr("tamtree_server.plugins.declarative.SafeHttpClient", lambda **_kw: http)
     ws, kb, doc = await _seed_api_source(admin_engine)
 
     result = await ServerIngestor(
@@ -1990,7 +1990,7 @@ async def test_small_records_are_packed_rather_than_embedded_one_by_one(
     """One document per source is what makes packing possible. Per-record
     documents would mean one embedding call per ticket forever."""
     http = _ApiStubHttp(_TICKETS)
-    monkeypatch.setattr("tamtree_server.declarative_extensions.SafeHttpClient", lambda **_kw: http)
+    monkeypatch.setattr("tamtree_server.plugins.declarative.SafeHttpClient", lambda **_kw: http)
     ws, _kb, doc = await _seed_api_source(admin_engine)
 
     result = await ServerIngestor(
@@ -2015,7 +2015,7 @@ async def test_unchanged_records_skip_the_re_embed(
 ) -> None:
     """Sweep-integrated change detection (6.1) over the normalized records."""
     http = _ApiStubHttp(_TICKETS)
-    monkeypatch.setattr("tamtree_server.declarative_extensions.SafeHttpClient", lambda **_kw: http)
+    monkeypatch.setattr("tamtree_server.plugins.declarative.SafeHttpClient", lambda **_kw: http)
     ws, _kb, doc = await _seed_api_source(admin_engine)
     kb_store = PostgresKbStore(engine_role_engine)
     ingestor = ServerIngestor(
@@ -2048,10 +2048,10 @@ async def test_a_bumped_spec_version_forces_a_re_embed(
     and the skip would leave the new mapping unapplied, looking like the edit
     did nothing."""
     from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES as _GROUP
-    from tamtree_server.declarative_extensions import upsert_declarative_extension
+    from tamtree_server.plugins.declarative import upsert_declarative_extension
 
     http = _ApiStubHttp(_TICKETS)
-    monkeypatch.setattr("tamtree_server.declarative_extensions.SafeHttpClient", lambda **_kw: http)
+    monkeypatch.setattr("tamtree_server.plugins.declarative.SafeHttpClient", lambda **_kw: http)
     ws, kb, doc = await _seed_api_source(admin_engine)
     kb_store = PostgresKbStore(engine_role_engine)
     ingestor = ServerIngestor(

@@ -53,7 +53,7 @@ _BUDGET: list[tuple[str, str, str | None]] = [
             "openai",
             "mcp",
             "tamtree_server.v1",
-            "tamtree_server.studio",
+            "tamtree_server.flows.studio",
             "tamtree_server.app",
             "tamtree_nodes",
         )

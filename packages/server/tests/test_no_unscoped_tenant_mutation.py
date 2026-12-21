@@ -35,7 +35,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
     {
         ("agents/api.py", "agents"),
         ("workspace_assets/service.py", "assets"),
-        ("change_proposals_api.py", "flows"),
+        ("flows/change_proposals_api.py", "flows"),
         ("code/package_gateway.py", "code_package_sets"),
         # chat midturn message (to): the queue helpers take the caller's
         # connection, and every caller scopes it first: the /v1 message route,
@@ -49,11 +49,11 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("evals/gateway.py", "eval_runs"),
         ("evals/api.py", "eval_cases"),
         ("evals/api.py", "eval_suites"),
-        ("git_sync.py", "agents"),
-        ("git_sync.py", "flows"),
-        ("git_sync.py", "knowledge_bases"),
-        ("git_sync.py", "model_profiles"),
-        ("git_sync.py", "skills"),
+        ("flows/git_sync.py", "agents"),
+        ("flows/git_sync.py", "flows"),
+        ("flows/git_sync.py", "knowledge_bases"),
+        ("flows/git_sync.py", "model_profiles"),
+        ("flows/git_sync.py", "skills"),
         ("keys_api.py", "api_keys"),
         ("knowledge/api.py", "kb_documents"),
         ("knowledge/api.py", "knowledge_bases"),
@@ -66,14 +66,14 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("guardrails/policies_api.py", "policies"),
         ("workspaces/privacy_api.py", "end_users"),
         ("workspaces/privacy_api.py", "kb_documents"),
-        ("promotiongateway.py", "flow_versions"),
-        ("promotiongateway.py", "flows"),
-        ("publishing.py", "flows"),
-        ("runstore.py", "conversations"),
+        ("flows/promotion_gateway.py", "flow_versions"),
+        ("flows/promotion_gateway.py", "flows"),
+        ("flows/publishing.py", "flows"),
+        ("runs/store.py", "conversations"),
         ("templates/seed.py", "agents"),
         ("skills/api.py", "skills"),
         ("skills/scan_gateway.py", "skill_versions"),
-        ("studio.py", "flows"),
+        ("flows/studio.py", "flows"),
         # workflow-promote: promote-mode updates of an existing flow,
         # eval suite or knowledge base, inside `install_template_package`'s
         # workspace-scoped transaction; all three tables have FORCE RLS.
@@ -84,9 +84,9 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("templates/install.py", "personas"),
         ("templates/install.py", "policies"),
         ("templates/install.py", "skills"),
-        ("tools_api.py", "mcp_servers"),
-        ("tools_api.py", "tools"),
-        ("triggers.py", "triggers"),
+        ("tools/api.py", "mcp_servers"),
+        ("tools/api.py", "tools"),
+        ("runs/triggers.py", "triggers"),
         # Every write runs inside `_tx`-style transaction that sets
         # `app.workspace_id` first, and the table has FORCE RLS, so an id-only
         # predicate cannot reach another tenant's row.

@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tamtree_server.eject_extension import render_eject, spec_from_resource_file
-from tamtree_server.scaffold import ScaffoldError
+from tamtree_server.plugins.eject import render_eject, spec_from_resource_file
+from tamtree_server.plugins.scaffold import ScaffoldError
 
 SOURCE_SPEC: dict[str, Any] = {
     "kind": "acme-tickets",

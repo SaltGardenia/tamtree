@@ -5,7 +5,7 @@ import uuid
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.stranded_runs import PgStrandedRunScanner
+from tamtree_server.runs.stranded_runs import PgStrandedRunScanner
 
 
 async def test_only_old_request_started_runs_without_a_conversation(

@@ -24,9 +24,9 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.errors import RunError
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.events import RedisRunEventStream
-from tamtree_server.flowprovider import PostgresFlowProvider
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.runs.events import RedisRunEventStream
+from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.v1 import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment
@@ -2336,7 +2336,7 @@ async def _fail_run_with_a_capture(
     """A failed run whose `error_reports` capture exists — the state the
     toggle decides what to do with."""
     from tamtree_engine import ErrorReport
-    from tamtree_server.errorstore import PostgresErrorReporter
+    from tamtree_server.runs.error_store import PostgresErrorReporter
 
     flow = await _create_flow(api)
     run = (await api.post(f"/api/flows/{flow['id']}/test-run", headers=CSRF)).json()

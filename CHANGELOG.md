@@ -165,7 +165,9 @@ section as the GitHub Release notes (see `RELEASING.md`).
   `tamtree_server.guardrails_api`. Moved so far: `records/`, `workspace_assets/`,
   `guardrails/`, `cli/` (`contexts`), `skills/`, `webhooks/`, `workspaces/`,
   `evals/`, `code/`, `audit/`, `apps/`, `templates/`, `models/`, `agents/`,
-  `credentials/`, `knowledge/`. Update any log filter that names one.
+  `credentials/`, `knowledge/`, `tools/`, `plugins/`, `flows/`, `runs/`. Update
+  any log filter that names one. The `tamtree_server.mcp_server` import path is
+  gone: import `tamtree_server.mcp.server`.
 
 ### Fixed
 

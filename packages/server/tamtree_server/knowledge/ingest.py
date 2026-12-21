@@ -26,10 +26,6 @@ from tamtree_plugin_sdk.knowledge_provider import Ingestable, IngestDocument
 from tamtree_plugin_sdk.vectorstore import VectorStoreAdapter
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.declarative_extensions import (
-    declarative_source_specs,
-    resolve_knowledge_source,
-)
 from tamtree_server.knowledge.indexing import (
     STAGE_INDEXING,
     ChunkWriter,
@@ -50,6 +46,10 @@ from tamtree_server.knowledge.pipeline import (
 from tamtree_server.knowledge.providers import resolve_provider
 from tamtree_server.knowledge.retrieval import KnowledgeBaseUnboundError
 from tamtree_server.knowledge.vector_store_resolution import resolve_kb_adapter
+from tamtree_server.plugins.declarative import (
+    declarative_source_specs,
+    resolve_knowledge_source,
+)
 
 if TYPE_CHECKING:
     from tamtree_nodes.chunking import Block, FieldMap

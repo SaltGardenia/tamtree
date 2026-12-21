@@ -13,7 +13,7 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.builtin_tools import CODE_RUN_NO_RUNTIME, CODE_RUN_OFF
+from tamtree_server.tools.builtin import CODE_RUN_NO_RUNTIME, CODE_RUN_OFF
 from tamtree_server.v1 import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
@@ -136,7 +136,7 @@ async def test_the_crew_check_says_why_code_run_cannot_run(
     owner: tuple[httpx.AsyncClient, str], app_engine: AsyncEngine
 ) -> None:
     """What the harness asks before binding `code_run` for a crew."""
-    from tamtree_server.builtin_tools import CodeRunAvailability
+    from tamtree_server.tools.builtin import CodeRunAvailability
 
     client, workspace_id = owner
     check = CodeRunAvailability(engine=app_engine, runtime=True)

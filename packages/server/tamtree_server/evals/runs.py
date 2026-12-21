@@ -14,9 +14,9 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from tamtree_server.admission import check_budget
 from tamtree_server.api_errors import ApiError
 from tamtree_server.deps import V1Deps
+from tamtree_server.runs.admission import check_budget
 
 __all__ = [
     "EVAL_RUN_COLUMNS",

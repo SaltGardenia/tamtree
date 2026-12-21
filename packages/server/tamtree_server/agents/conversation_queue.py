@@ -52,7 +52,7 @@ from temporalio.service import RPCError, RPCStatusCode
 
 from tamtree_server.api_errors import ApiError
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.run_admission import start_run
+from tamtree_server.runs.run_admission import start_run
 
 logger = logging.getLogger("tamtree.conversation_queue")
 

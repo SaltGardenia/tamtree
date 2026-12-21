@@ -22,7 +22,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.v1 import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment

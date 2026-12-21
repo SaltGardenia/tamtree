@@ -18,11 +18,11 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_server.db.tenant import tenant_tx
-from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
+from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
 from temporalio.exceptions import WorkflowAlreadyStartedError
 
 SERVER = Path(tamtree_server.__file__).parent
-_HOME = "run_admission.py"
+_HOME = "runs/run_admission.py"
 
 
 def _scan(pattern: re.Pattern[str]) -> list[str]:

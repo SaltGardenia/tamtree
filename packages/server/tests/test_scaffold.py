@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from tamtree_server.cli import main
-from tamtree_server.scaffold import (
+from tamtree_server.plugins.scaffold import (
     ScaffoldError,
     render_mcp_tool_scaffold,
     slug_to_package,

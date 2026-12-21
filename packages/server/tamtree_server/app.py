@@ -53,7 +53,6 @@ from tamtree_server.auth import (
 from tamtree_server.authz import RoleTablePolicy, enforce_studio_authz
 from tamtree_server.authz_api import authz_router
 from tamtree_server.callbacks import callbacks_v1_router
-from tamtree_server.change_proposals_api import change_proposals_router
 from tamtree_server.code.egress_api import code_egress_router
 from tamtree_server.credentials.api import credentials_router
 from tamtree_server.credentials.envelope import configure as configure_credentials
@@ -71,7 +70,8 @@ from tamtree_server.db import (
     resolve_default_workspace,
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
-from tamtree_server.extensions_api import extensions_router
+from tamtree_server.flows.change_proposals_api import change_proposals_router
+from tamtree_server.flows.studio import publish_flow, studio_flows_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
@@ -90,14 +90,14 @@ from tamtree_server.models.insights_api import insights_router
 from tamtree_server.models.observability_api import observability_router
 from tamtree_server.oauth_api import oauth_router
 from tamtree_server.permissions import freeze as freeze_permissions
-from tamtree_server.plugin_boot import build_registry
-from tamtree_server.plugin_set import record_plugin_set_boot
-from tamtree_server.plugin_set_api import plugin_set_router
-from tamtree_server.plugins_api import plugins_router
+from tamtree_server.plugins.api import plugins_router
+from tamtree_server.plugins.boot import build_registry
+from tamtree_server.plugins.extensions_api import extensions_router
+from tamtree_server.plugins.plugin_set import record_plugin_set_boot
+from tamtree_server.plugins.plugin_set_api import plugin_set_router
 from tamtree_server.records.api import records_router
-from tamtree_server.resume_route import resume_router
+from tamtree_server.runs.resume_route import resume_router
 from tamtree_server.settings import Settings
-from tamtree_server.studio import publish_flow, studio_flows_router
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
 from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
 from tamtree_server.v1 import router as v1_router
@@ -129,7 +129,7 @@ from tamtree_server.workspaces.privacy_api import privacy_router
 _McpLifespan = Callable[[FastAPI], AbstractAsyncContextManager[None]]
 _mcp_lifespan_impl: _McpLifespan | None = None
 try:
-    from tamtree_server.mcp_server import mcp_lifespan as _loaded_mcp_lifespan
+    from tamtree_server.mcp.server import mcp_lifespan as _loaded_mcp_lifespan
 
     _mcp_lifespan_impl = _loaded_mcp_lifespan
 except ModuleNotFoundError:  # kernel-only boot
@@ -140,7 +140,7 @@ try:
     # kernel environment boots without it, so they mount only when present.
     from tamtree_server.models.api import models_router
     from tamtree_server.skills.api import skills_router
-    from tamtree_server.tools_api import tools_router
+    from tamtree_server.tools.api import tools_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     models_router = None  # type: ignore[assignment]
     skills_router = None  # type: ignore[assignment]
@@ -170,7 +170,7 @@ try:
     # Git-sync and template packages parse/scan skill
     # markdown via `tamtree_ai` (skillmd/skillscan); the kernel environment
     # boots without that plugin, so these surfaces mount only when present.
-    from tamtree_server.sync_api import sync_router
+    from tamtree_server.flows.sync_api import sync_router
     from tamtree_server.templates.api import templates_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     sync_router = None  # type: ignore[assignment]
@@ -447,7 +447,7 @@ async def _ensure_system_schedules(
 ) -> None:
     """Every system schedule, each best-effort like the connect: one that fails
     logs its name and the rest still run."""
-    from tamtree_server.system_schedules import (
+    from tamtree_server.runs.system_schedules import (
         ensure_app_image_gc_schedule,
         ensure_asset_expiry_schedule,
         ensure_asset_trash_purge_schedule,
@@ -542,8 +542,8 @@ async def _start_v1(
     stream on Redis, and the Redis-backed rate limits."""
     from redis.asyncio import BlockingConnectionPool, Redis
 
-    from tamtree_server.events import RedisRunEventStream
-    from tamtree_server.runevents import PersistentRunEventSink
+    from tamtree_server.runs.events import RedisRunEventStream
+    from tamtree_server.runs.run_events import PersistentRunEventSink
 
     temporal, temporal_system = await _connect_temporal(settings)
     if temporal_system is not None:

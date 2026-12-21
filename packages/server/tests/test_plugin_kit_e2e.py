@@ -27,7 +27,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.registry import PluginRefusedError
 from tamtree_plugin_sdk.extensions import GuardrailContext
 from tamtree_server.cli import main
-from tamtree_server.plugin_boot import (
+from tamtree_server.plugins.boot import (
     DevPluginsRefused,
     build_registry,
     dev_plugin_targets,

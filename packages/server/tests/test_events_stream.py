@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 import pytest
 from redis.asyncio import Redis
 from tamtree_kernel.events import RunCompleteEvent, RunEvent, StepStartEvent, TokenEvent
-from tamtree_server.events import RedisRunEventStream
+from tamtree_server.runs.events import RedisRunEventStream
 
 
 @pytest.fixture

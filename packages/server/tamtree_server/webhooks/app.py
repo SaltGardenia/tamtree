@@ -28,7 +28,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_server.audit.access_log import redact_access_log
 from tamtree_server.deps import V1Deps
 from tamtree_server.http_common import add_security_headers, install_error_envelope
-from tamtree_server.resume_route import resume_router
+from tamtree_server.runs.resume_route import resume_router
 from tamtree_server.settings import Settings
 from tamtree_server.webhooks.ingress import webhook_router
 
@@ -50,7 +50,7 @@ def _telemetry_registry(settings: Settings) -> PluginRegistry | None:
         return None
     from tamtree_plugin_sdk import GROUP_TELEMETRY_EXPORTERS
 
-    from tamtree_server.plugin_boot import build_registry
+    from tamtree_server.plugins.boot import build_registry
 
     return build_registry(settings, groups=frozenset({GROUP_TELEMETRY_EXPORTERS}))
 
@@ -68,10 +68,10 @@ async def webhook_lifespan(app: FastAPI) -> AsyncIterator[None]:
         require_non_superuser,
         resolve_default_workspace,
     )
-    from tamtree_server.events import RedisRunEventStream
     from tamtree_server.objectstore import build_object_store
     from tamtree_server.ratelimit import KeyRateLimiter
-    from tamtree_server.runevents import PersistentRunEventSink
+    from tamtree_server.runs.events import RedisRunEventStream
+    from tamtree_server.runs.run_events import PersistentRunEventSink
     from tamtree_server.telemetry import configure_telemetry
 
     settings = Settings()

@@ -35,7 +35,7 @@ from tamtree_server.audit.sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.auth import AuthDeps
 from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.v1 import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}

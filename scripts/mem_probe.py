@@ -98,7 +98,7 @@ async def _boot(role: str) -> str:
     if role == "bare":
         return "interpreter only"
     if role == "registry":
-        from tamtree_server.plugin_boot import build_registry
+        from tamtree_server.plugins.boot import build_registry
         from tamtree_server.settings import Settings
 
         build_registry(Settings())
@@ -122,7 +122,7 @@ async def _boot(role: str) -> str:
     from tamtree_server.audit.sink import record_plugin_inventory  # noqa: F401
     from tamtree_server.cli.runtime import build_runtime_context
     from tamtree_server.db import check_schema_revision, require_non_superuser  # noqa: F401
-    from tamtree_server.plugin_set import record_plugin_set_boot  # noqa: F401
+    from tamtree_server.plugins.plugin_set import record_plugin_set_boot  # noqa: F401
 
     namespace = NAMESPACE_SYSTEM if role == "worker-system" else None
     context = build_runtime_context(list(ALL_TASK_QUEUES), namespace)

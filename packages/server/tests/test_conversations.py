@@ -23,8 +23,8 @@ from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.groups import GROUP_NODES
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.flowprovider import PostgresFlowProvider
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.v1 import V1Deps
 from temporalio.api.enums.v1 import EventType
 from temporalio.contrib.pydantic import pydantic_data_converter

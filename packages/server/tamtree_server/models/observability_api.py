@@ -23,7 +23,7 @@ from sqlalchemy import text
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.runevents import (
+from tamtree_server.runs.run_events import (
     CAPTURE_SETTING,
     DEFAULT_RETENTION_DAYS,
     MAX_RETENTION_DAYS,

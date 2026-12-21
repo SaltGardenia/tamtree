@@ -24,7 +24,7 @@ from tamtree_server.app import create_app
 from tamtree_server.apps.runtime import any_workspace_runtime
 from tamtree_server.auth import AuthDeps
 from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.system_schedules import APP_RUNTIME_SCHEDULE_ID
+from tamtree_server.runs.system_schedules import APP_RUNTIME_SCHEDULE_ID
 from tamtree_server.v1 import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}

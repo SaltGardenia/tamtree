@@ -29,7 +29,7 @@ from tamtree_kernel.registry import PluginRegistry
 from temporalio.client import Client
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.triggers import rearm_published_triggers
+from tamtree_server.runs.triggers import rearm_published_triggers
 
 __all__ = ["PgPromotionGateway"]
 

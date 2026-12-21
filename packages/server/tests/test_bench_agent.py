@@ -6,7 +6,7 @@ generation's; the model reply is what is new here, so it is what is tested.
 
 import pytest
 from tamtree_plugin_sdk import NodeManifest
-from tamtree_server.bench_agent import (
+from tamtree_server.flows.bench_agent import (
     ExplainIn,
     ProposeIn,
     explain_messages,

@@ -36,9 +36,9 @@ from tamtree_kernel.events import (
 from tamtree_server.agents.composer_api import COMPOSER_INPUT_KEY
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.events import RedisRunEventStream
-from tamtree_server.flowprovider import PostgresFlowProvider
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.runs.events import RedisRunEventStream
+from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.v1 import V1Deps
 from temporalio.client import WorkflowExecutionStatus
 from temporalio.contrib.pydantic import pydantic_data_converter
