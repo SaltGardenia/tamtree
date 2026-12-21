@@ -29,7 +29,6 @@ from tamtree_server.auth import (
     build_me,
 )
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.email_settings_api import EMAIL_RE, smtp_provider
 from tamtree_server.mailer import MailError, MailNotConfigured, email_configured, send_email
 from tamtree_server.profile import (
     AVATAR_PRESETS,
@@ -41,6 +40,7 @@ from tamtree_server.profile import (
     valid_timezone,
 )
 from tamtree_server.v1 import ApiError, DepsDep
+from tamtree_server.workspaces.email_settings_api import EMAIL_RE, smtp_provider
 
 __all__ = ["account_router"]
 

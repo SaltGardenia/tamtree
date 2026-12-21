@@ -91,8 +91,8 @@ def _db_upgrade_extension() -> int:
 
     from tamtree_kernel.application import ApplicationExtensionError
 
-    from tamtree_server.application import application_extension
     from tamtree_server.db.extension_migrations import ExtensionMigrationError, upgrade_extension
+    from tamtree_server.workspaces.application import application_extension
 
     try:
         extension = application_extension()

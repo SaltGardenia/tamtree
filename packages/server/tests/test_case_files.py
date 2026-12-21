@@ -11,9 +11,9 @@ import pytest
 import yaml
 from tamtree_evals import FlowFixture, parse_assertions
 from tamtree_kernel import EvalSuiteSpec, FlowDefinition, PluginRegistry
-from tamtree_server.case_files import CaseFileError, export_suite, parse_suite_file
-from tamtree_server.case_seeding import checked_step, definition_hash
-from tamtree_server.case_template import case_template, template_filename
+from tamtree_server.evals.case_files import CaseFileError, export_suite, parse_suite_file
+from tamtree_server.evals.case_seeding import checked_step, definition_hash
+from tamtree_server.evals.case_template import case_template, template_filename
 
 SCHEMA = json.loads(
     (Path(__file__).resolve().parents[3] / "schemas" / "EvalSuite.schema.json").read_text()

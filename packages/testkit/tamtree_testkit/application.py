@@ -131,7 +131,7 @@ def installed_application_extension(
 ) -> Iterator[None]:
     """Make `extension` the installed application extension inside the block
     (`None`: none installed), then put back whatever was there."""
-    from tamtree_server.application import override_application_extension
+    from tamtree_server.workspaces.application import override_application_extension
 
     restore = override_application_extension(extension)
     try:

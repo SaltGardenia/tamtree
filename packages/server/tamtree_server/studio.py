@@ -108,7 +108,7 @@ from tamtree_server.bench_agent import (
     propose_messages,
 )
 from tamtree_server.child_flows import unpublished_child_flows, unpublished_children_message
-from tamtree_server.code_gen import (
+from tamtree_server.code.gen import (
     CodeGenIn,
     CodeGenOut,
     apply_redactor,
@@ -116,8 +116,8 @@ from tamtree_server.code_gen import (
     parse_reply,
     redact_sample,
 )
-from tamtree_server.code_packages import sync_code_packages
-from tamtree_server.code_run import (
+from tamtree_server.code.packages import sync_code_packages
+from tamtree_server.code.run import (
     CodeTestIn,
     CodeTestOut,
     build_editor_scope,
@@ -3179,7 +3179,7 @@ async def _case_fixture(
         raise ApiError(404, "not_found", "that test case is not one of this flow's")
     from tamtree_evals import FlowFixture  # the evals pack may be absent on a kernel boot
 
-    from tamtree_server.case_issues import case_issues, incompatible_message
+    from tamtree_server.evals.case_issues import case_issues, incompatible_message
 
     fixture = FlowFixture.model_validate(raw_fixture)
     manifests = {name: impl.manifest for name, impl in deps.registry.nodes().items()}
@@ -4058,7 +4058,7 @@ async def flow_packages(flow_id: str, ctx: WorkspaceDep, deps: DepsDep) -> Packa
     Polled by the editor while a set resolves. Reads the *draft*, so what the
     panel shows is what the author is editing rather than what was last
     published."""
-    from tamtree_server.code_packages import node_package_sets
+    from tamtree_server.code.packages import node_package_sets
 
     async with _tx(deps, ctx.workspace_id) as conn:
         row = await _fetch_flow(conn, ctx.workspace_id, flow_id)
@@ -4402,7 +4402,7 @@ async def test_code(
     # level identically (applied to configuration, not just execution).
     from tamtree_nodes.code import build_hosts, resolve_network_level
 
-    from tamtree_server.code_egress import PolicyViolation, check_egress, load_policy
+    from tamtree_server.code.egress import PolicyViolation, check_egress, load_policy
 
     try:
         network = resolve_network_level(body.network, body.allow_network)

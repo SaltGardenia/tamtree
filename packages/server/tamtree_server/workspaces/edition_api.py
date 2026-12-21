@@ -1,6 +1,6 @@
 """`GET /api/edition`: which edition this instance runs (`application.edition`).
 
-Apart from `tamtree_server.application` because it needs the session, and a
+Apart from `tamtree_server.workspaces.application` because it needs the session, and a
 worker imports that module without the API's auth stack.
 """
 
@@ -8,8 +8,8 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from tamtree_server.application import edition
 from tamtree_server.auth import WorkspaceDep
+from tamtree_server.workspaces.application import edition
 
 __all__ = ["edition_router"]
 

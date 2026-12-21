@@ -9,8 +9,8 @@ import pytest
 from tamtree_evals import FixtureBasis, FixtureMock, FixtureTrigger, FlowFixture
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_plugin_sdk import NodeManifest
-from tamtree_server.case_issues import case_issues, stale_issues
-from tamtree_server.case_seeding import kept_config
+from tamtree_server.evals.case_issues import case_issues, stale_issues
+from tamtree_server.evals.case_seeding import kept_config
 
 DEFINITION: dict[str, Any] = {
     "flow_type": "pipeline",

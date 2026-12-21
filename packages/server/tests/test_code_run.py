@@ -5,7 +5,7 @@ endpoint's gates + execution are covered in test_studio_code.py."""
 import pytest
 from tamtree_kernel import FlowDefinition, VariableSpec
 from tamtree_plugin_sdk import Item
-from tamtree_server.code_run import (
+from tamtree_server.code.run import (
     build_editor_scope,
     resolve_inputs,
     sanitize_error,

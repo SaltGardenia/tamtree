@@ -1,6 +1,6 @@
 """Headless eval surface on ``/v1`` (API-key auth).
 
-The studio eval surface (:mod:`tamtree_server.evals_api`, ``/api/eval-suites``)
+The studio eval surface (:mod:`tamtree_server.evals.api`, ``/api/eval-suites``)
 authenticates with session cookies only, so ``tamtree eval run`` — which speaks
 API keys like the rest of the CLI — has no path to trigger a suite. This module
 exposes the minimal **read + trigger** subset of the eval surface under
@@ -24,10 +24,8 @@ from tamtree_kernel.ids import uuid7
 
 from tamtree_server.authz import flow_filter, require_on, resolve_ref
 from tamtree_server.deps import workspace_tx as _eval_tx
-from tamtree_server.evals.runs import EVAL_RUN_COLUMNS, EvalRunOut
-from tamtree_server.evals.runs import eval_run_out as _eval_run_out
-from tamtree_server.evals_api import _SUITE_SELECT as SUITE_SELECT
-from tamtree_server.evals_api import (
+from tamtree_server.evals.api import _SUITE_SELECT as SUITE_SELECT
+from tamtree_server.evals.api import (
     EvalRunCreate,
     EvalRunDetail,
     EvalRunPage,
@@ -37,6 +35,8 @@ from tamtree_server.evals_api import (
     eval_target_version,
     require_one_target,
 )
+from tamtree_server.evals.runs import EVAL_RUN_COLUMNS, EvalRunOut
+from tamtree_server.evals.runs import eval_run_out as _eval_run_out
 from tamtree_server.v1 import ApiError, DepsDep, V1AuthzDep, check_budget, scope
 
 __all__ = ["evals_v1_router"]

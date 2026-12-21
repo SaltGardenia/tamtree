@@ -8,7 +8,7 @@ The endpoint's gates live in `test_studio_code.py`.
 from typing import Any
 
 import pytest
-from tamtree_server.code_gen import (
+from tamtree_server.code.gen import (
     MAX_SAMPLE_CHARS,
     CodeGenIn,
     apply_redactor,

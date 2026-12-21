@@ -64,18 +64,18 @@ ALLOWED: tuple[tuple[str, str, str], ...] = (
     ("server/tamtree_server/audit.py", r"\"actor_role\": ctx\.role", "audit metadata"),
     ("server/tamtree_server/audit_sweep.py", r"\"role\": ctx\.role", "denial audit metadata"),
     (
-        "server/tamtree_server/workspace_api.py",
+        "server/tamtree_server/workspaces/api.py",
         r"metadata=\{\"role\": ctx\.role\}",
         "audit metadata",
     ),
-    ("server/tamtree_server/workspace_api.py", r"\"role\": ctx\.role,", "audit metadata"),
+    ("server/tamtree_server/workspaces/api.py", r"\"role\": ctx\.role,", "audit metadata"),
     (
-        "server/tamtree_server/workspace_api.py",
+        "server/tamtree_server/workspaces/api.py",
         r"str\(current\.role\) == \"owner\" and body\.role != \"owner\"",
         "the last-owner guard reads the *target* member's role (data, not a permission)",
     ),
     (
-        "server/tamtree_server/workspace_api.py",
+        "server/tamtree_server/workspaces/api.py",
         r"^if str\(current\.role\) == \"owner\":$",
         "the last-owner guard on removal reads the *target* member's role",
     ),

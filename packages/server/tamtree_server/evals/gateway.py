@@ -71,10 +71,10 @@ from tamtree_server.ask.crew import (
     mentioned,
     with_context,
 )
-from tamtree_server.case_issues import case_issues, incompatible_message
-from tamtree_server.case_seeding import replayed_in_evals
 from tamtree_server.concurrency import concurrency_exceeded
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.evals.case_issues import case_issues, incompatible_message
+from tamtree_server.evals.case_seeding import replayed_in_evals
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run
 from tamtree_server.usage_ledger import NS_EVAL, node_id, record_usage
 

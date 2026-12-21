@@ -67,7 +67,6 @@ from temporalio.service import RPCError, RPCStatusCode
 from tamtree_server.admission import budget_exceeded_conn, check_budget, check_concurrency
 from tamtree_server.api_errors import ApiError
 from tamtree_server.app_runtime import APP_RUNTIME_FEATURE
-from tamtree_server.application import EXTENSION_API_PREFIX
 from tamtree_server.apps import STATUS_FAILED as APP_VERSION_FAILED
 from tamtree_server.audit import current_surface, record_audit
 from tamtree_server.child_flows import unpublished_child_flows, unpublished_children_message
@@ -106,6 +105,7 @@ from tamtree_server.run_views import (
     _park_detail,
     _run_out,
 )
+from tamtree_server.workspaces.application import EXTENSION_API_PREFIX
 
 _McpEndpoint = Callable[..., Awaitable[None]]
 _mcp_http_endpoint: _McpEndpoint | None = None
@@ -761,7 +761,7 @@ async def _check_code_packages(conn: AsyncConnection, definition: FlowDefinition
     Validation only — ensuring the `code_package_sets` rows and dispatching
     resolution happens after the definition is written, in `sync_code_packages`,
     so a save that is going to fail validation never creates a set."""
-    from tamtree_server.code_packages import node_package_sets
+    from tamtree_server.code.packages import node_package_sets
 
     try:
         node_package_sets(definition)
@@ -777,7 +777,7 @@ async def _check_code_egress(conn: AsyncConnection, definition: FlowDefinition) 
     node declares; this bounds what may be declared in the first place."""
     from tamtree_nodes.code import build_hosts, resolve_network_level
 
-    from tamtree_server.code_egress import PolicyViolation, check_egress, load_policy
+    from tamtree_server.code.egress import PolicyViolation, check_egress, load_policy
 
     code_nodes = [node for node in definition.nodes if node.type == "tamtree.code"]
     if not code_nodes:
@@ -1338,7 +1338,7 @@ async def run_flow(
     end_user_id: str | None = None
     if end_user_ref is not None:
         # Call-time import: `endusers_api` imports this module.
-        from tamtree_server.endusers_api import resolve_end_user
+        from tamtree_server.workspaces.endusers_api import resolve_end_user
 
         # Its own transaction, so a get-or-create that commits is never undone
         # by a 429 on the run INSERT, and its UNIQUE race cannot be mistaken

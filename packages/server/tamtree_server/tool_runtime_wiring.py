@@ -42,8 +42,8 @@ from tamtree_server.builtin_tools import (
     WebFetchRuntime,
     WebSearchRuntime,
 )
-from tamtree_server.code_executor import CodeExecutorRuntime
-from tamtree_server.code_package_store import PgCodePackageStore
+from tamtree_server.code.executor import CodeExecutorRuntime
+from tamtree_server.code.package_store import PgCodePackageStore
 from tamtree_server.credential_types import merged_credential_types
 from tamtree_server.credentials import credential_auth_headers
 from tamtree_server.crypto import EnvelopeCrypto

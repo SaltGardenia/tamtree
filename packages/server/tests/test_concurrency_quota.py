@@ -440,7 +440,7 @@ async def test_cross_tenant_runs_do_not_count(
 async def test_eval_case_run_refused_at_cap(
     admin_engine: AsyncEngine, engine_role_engine: AsyncEngine, registry: PluginRegistry
 ) -> None:
-    from tamtree_server.evalgateway import PgEvalGateway
+    from tamtree_server.evals.gateway import PgEvalGateway
 
     ws = await _seed_workspace(admin_engine, cap=1)
     suite_id, case_ids = await _seed_suite(admin_engine, ws, cases=[{"assertions": []}])

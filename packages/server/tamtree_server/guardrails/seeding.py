@@ -91,7 +91,7 @@ async def seed_guardrail_case(
     if doc is None:
         return None
 
-    from tamtree_server.evals_api import _case_input_from_doc, _normalize_assertions
+    from tamtree_server.evals.api import _case_input_from_doc, _normalize_assertions
 
     case_input = _case_input_from_doc(doc)
     reference = await _reference_text(conn, object_store, run_id, step_id, run.output_ref)
@@ -154,7 +154,7 @@ async def _reference_text(
     the last step that recorded one. Missing is fine: the case is still worth
     having with the detector's name alone, which is what it is really testing.
     """
-    from tamtree_server.evals_api import _longest_text
+    from tamtree_server.evals.api import _longest_text
 
     output_ref: Any = None
     if step_id and step_id != _CREW_STEP:

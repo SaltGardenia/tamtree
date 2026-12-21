@@ -34,15 +34,6 @@ from tamtree_server.access_log import redact_access_log
 from tamtree_server.account_api import account_router
 from tamtree_server.agents_api import agents_router
 from tamtree_server.app_runtime_api import app_runtime_router
-from tamtree_server.application import (
-    application_extension,
-    boot_api_extension,
-    ensure_extension_schedules,
-    extension_api_routers,
-    extension_mcp_tools,
-    extension_routers,
-    install_extension_authorization,
-)
 from tamtree_server.apps_api import apps_router, apps_v1_router
 from tamtree_server.ask.api import assistant_router
 from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
@@ -60,7 +51,7 @@ from tamtree_server.authz_api import authz_router
 from tamtree_server.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.change_proposals_api import change_proposals_router
-from tamtree_server.code_egress_api import code_egress_router
+from tamtree_server.code.egress_api import code_egress_router
 from tamtree_server.composer_api import composer_router
 from tamtree_server.credentials import configure as configure_credentials
 from tamtree_server.credentials_api import credentials_router
@@ -77,9 +68,6 @@ from tamtree_server.db import (
     resolve_default_workspace,
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
-from tamtree_server.edition_api import edition_router
-from tamtree_server.email_settings_api import email_settings_router
-from tamtree_server.endusers_api import endusers_router
 from tamtree_server.extensions_api import extensions_router
 from tamtree_server.functions_api import aws_setup_router, functions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
@@ -97,14 +85,12 @@ from tamtree_server.mfa import mfa_router
 from tamtree_server.model_collections_api import model_collections_router
 from tamtree_server.oauth_api import oauth_router
 from tamtree_server.observability_api import observability_router
-from tamtree_server.organization_api import organization_router
 from tamtree_server.permissions import freeze as freeze_permissions
 from tamtree_server.personas_api import personas_router
 from tamtree_server.plugin_boot import build_registry
 from tamtree_server.plugin_set import record_plugin_set_boot
 from tamtree_server.plugin_set_api import plugin_set_router
 from tamtree_server.plugins_api import plugins_router
-from tamtree_server.privacy_api import privacy_router
 from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router
 from tamtree_server.search_api import search_router
@@ -123,8 +109,22 @@ from tamtree_server.webhooks.app import webhook_app as webhook_app
 from tamtree_server.webhooks.ingress import webhook_router
 from tamtree_server.webhooks.widget_runtime import widget_runtime_router
 from tamtree_server.webhooks.widgets_api import widgets_router
-from tamtree_server.workspace_api import workspace_router
 from tamtree_server.workspace_assets.api import assets_router, assets_v1_router
+from tamtree_server.workspaces.api import workspace_router
+from tamtree_server.workspaces.application import (
+    application_extension,
+    boot_api_extension,
+    ensure_extension_schedules,
+    extension_api_routers,
+    extension_mcp_tools,
+    extension_routers,
+    install_extension_authorization,
+)
+from tamtree_server.workspaces.edition_api import edition_router
+from tamtree_server.workspaces.email_settings_api import email_settings_router
+from tamtree_server.workspaces.endusers_api import endusers_router
+from tamtree_server.workspaces.organization_api import organization_router
+from tamtree_server.workspaces.privacy_api import privacy_router
 
 _McpLifespan = Callable[[FastAPI], AbstractAsyncContextManager[None]]
 _mcp_lifespan_impl: _McpLifespan | None = None
@@ -150,12 +150,13 @@ try:
     # The eval/feedback surfaces parse assertions via
     # `tamtree_evals`; the kernel environment boots without that plugin, so
     # they mount only when present (restores the minimal-kernel-boot claim).
-    from tamtree_server.evals_api import evals_router, flow_tests_router
-    from tamtree_server.feedback_api import (
+    from tamtree_server.evals.api import evals_router
+    from tamtree_server.evals.feedback_api import (
         feedback_router,
         feedback_runs_router,
         feedback_v1_router,
     )
+    from tamtree_server.evals.flow_tests_api import flow_tests_router
     from tamtree_server.v1_evals import evals_v1_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     evals_router = None  # type: ignore[assignment]
@@ -279,8 +280,8 @@ def _start_notification_sweep(
     deps = getattr(app.state, "v1", None)
     if settings.notification_sweep_seconds <= 0 or deps is None:
         return None
-    from tamtree_server.email_settings_api import smtp_provider
     from tamtree_server.notifications import start_notification_sweep
+    from tamtree_server.workspaces.email_settings_api import smtp_provider
 
     try:
         provider = smtp_provider(deps)

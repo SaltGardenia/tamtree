@@ -30,7 +30,7 @@ def _run_code_executor(address: str | None) -> None:
     no telemetry with credentials. Its container is given none of them."""
     import os
 
-    from tamtree_server.code_executor import DEFAULT_ADDRESS, serve
+    from tamtree_server.code.executor import DEFAULT_ADDRESS, serve
 
     serve(address or os.environ.get("TAMTREE_CODE_EXECUTOR_ADDRESS") or DEFAULT_ADDRESS)
 
@@ -75,8 +75,8 @@ def _run_worker(queues: list[str], namespace: str | None, debug: bool = False) -
             # than discovering it one failed tenant run at a time.
             await check_schema_revision(guard_engine, component="worker", fatal=True)
             # The extension's own tables: warn-only, and a no-op without one.
-            from tamtree_server.application import application_extension
             from tamtree_server.db.extension_migrations import check_extension_revision
+            from tamtree_server.workspaces.application import application_extension
 
             await check_extension_revision(
                 guard_engine, application_extension(), component="worker"
@@ -104,7 +104,7 @@ def _run_worker(queues: list[str], namespace: str | None, debug: bool = False) -
         # An installed application extension boots here and adds its workflows
         # and activities to the context. It gets an engine of its own, so its
         # pool is sized and exhausted apart from the worker's.
-        from tamtree_server.application import application_extension, attach_to_worker
+        from tamtree_server.workspaces.application import application_extension, attach_to_worker
 
         if application_extension() is not None:
             extension_engine = create_engine(settings.worker_database_url())

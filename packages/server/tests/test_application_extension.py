@@ -1,4 +1,4 @@
-"""The application extension seam, server side (`tamtree_server.application`):
+"""The application extension seam, server side (`tamtree_server.workspaces.application`):
 the edition endpoint, route mounting behind the default-deny gate, hook
 override at boot, and what a worker gains. Uses the test kit's fake; nothing
 here knows any real extension."""
@@ -17,11 +17,11 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.application import ApplicationExtensionError
 from tamtree_kernel.hooks import AuditEntry
-from tamtree_server import application
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.ext import EXT_VERSION
 from tamtree_server.v1 import V1Deps
+from tamtree_server.workspaces import application
 from tamtree_testkit.application import (
     FakeApplicationExtension,
     installed_application_extension,
@@ -35,7 +35,8 @@ def test_what_a_worker_imports_at_boot_stays_inside_its_budget() -> None:
     is installed, so neither may load what `test_import_budget` keeps out of a
     worker. That test probes `build_runtime_context`, which is before this."""
     probe = (
-        "import sys, tamtree_server.application, tamtree_server.db.extension_migrations\n"
+        "import sys, tamtree_server.workspaces.application,"
+        " tamtree_server.db.extension_migrations\n"
         "banned = ['tamtree_server.auth', 'tamtree_server.v1', 'alembic', 'litellm', 'boto3']\n"
         "print(','.join(m for m in banned if m in sys.modules))"
     )

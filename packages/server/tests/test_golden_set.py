@@ -8,7 +8,7 @@ endpoint is exercised against the in-memory store with a scripted model.
 from collections.abc import AsyncIterator
 
 from tamtree_plugin_sdk.vectorstore import Chunk
-from tamtree_server.golden_set import draft_cases, sample_chunks
+from tamtree_server.evals.golden_set import draft_cases, sample_chunks
 
 LONG = "Refunds are paid within thirty days of purchase for every plan we sell to customers."
 
