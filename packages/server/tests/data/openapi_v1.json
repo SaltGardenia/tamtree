@@ -27867,7 +27867,7 @@
         "title": "SkillPage",
         "type": "object"
       },
-      "tamtree_server__v1_authoring__SkillImportOut": {
+      "tamtree_server__v1__authoring__SkillImportOut": {
         "properties": {
           "created": {
             "items": {
@@ -27878,7 +27878,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/tamtree_server__v1_authoring__SkillOut"
+              "$ref": "#/components/schemas/tamtree_server__v1__authoring__SkillOut"
             },
             "title": "Items",
             "type": "array"
@@ -27899,7 +27899,7 @@
         "title": "SkillImportOut",
         "type": "object"
       },
-      "tamtree_server__v1_authoring__SkillOut": {
+      "tamtree_server__v1__authoring__SkillOut": {
         "properties": {
           "content_md": {
             "title": "Content Md",
@@ -27963,11 +27963,11 @@
         "title": "SkillOut",
         "type": "object"
       },
-      "tamtree_server__v1_authoring__SkillPage": {
+      "tamtree_server__v1__authoring__SkillPage": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/tamtree_server__v1_authoring__SkillOut"
+              "$ref": "#/components/schemas/tamtree_server__v1__authoring__SkillOut"
             },
             "title": "Items",
             "type": "array"
@@ -30669,7 +30669,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/tamtree_server__v1_authoring__SkillPage"
+                  "$ref": "#/components/schemas/tamtree_server__v1__authoring__SkillPage"
                 }
               }
             },
@@ -30696,7 +30696,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/tamtree_server__v1_authoring__SkillOut"
+                  "$ref": "#/components/schemas/tamtree_server__v1__authoring__SkillOut"
                 }
               }
             },
@@ -30735,7 +30735,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/tamtree_server__v1_authoring__SkillImportOut"
+                  "$ref": "#/components/schemas/tamtree_server__v1__authoring__SkillImportOut"
                 }
               }
             },
@@ -30774,7 +30774,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/tamtree_server__v1_authoring__SkillOut"
+                  "$ref": "#/components/schemas/tamtree_server__v1__authoring__SkillOut"
                 }
               }
             },
@@ -30822,7 +30822,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/tamtree_server__v1_authoring__SkillOut"
+                  "$ref": "#/components/schemas/tamtree_server__v1__authoring__SkillOut"
                 }
               }
             },
