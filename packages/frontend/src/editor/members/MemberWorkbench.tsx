@@ -16,7 +16,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Button } from '../../components/ui';
-import { RailBar } from '../steppanel/StepWorkbench';
+import { RailBar } from '../steppanel/RailBar';
 
 export function MemberWorkbench({
   memberName,
