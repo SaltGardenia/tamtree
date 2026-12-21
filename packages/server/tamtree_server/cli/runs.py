@@ -299,7 +299,7 @@ def _run(args: "argparse.Namespace") -> int:
 
     import httpx
 
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     trigger_input = _parse_trigger_input(getattr(args, "input", None))
     if Path(args.flow).is_file():
@@ -437,7 +437,7 @@ def _chat(args: "argparse.Namespace") -> int:
 
     import httpx
 
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     ctx = contexts.resolve(args.context)
     headers = {"Authorization": f"Bearer {ctx.api_key}"}

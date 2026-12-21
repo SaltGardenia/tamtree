@@ -61,7 +61,7 @@ def _login(args: "argparse.Namespace") -> int:
     API key as a named context (default: `default`) and switch to it. The key goes
     to the OS keyring when one is available, else a 0600 config file — never echoed,
     never written to the project directory."""
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     key = args.key or os.environ.get("TAMTREE_API_KEY") or input("API key (ttk_...): ").strip()
     if not key:
@@ -75,7 +75,7 @@ def _login(args: "argparse.Namespace") -> int:
 
 def _use(args: "argparse.Namespace") -> int:
     """`tamtree use <name>` — set the current context (like `kubectl config use-context`)."""
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     contexts.use(args.name)
     print(f"switched to context {args.name!r}")
@@ -84,7 +84,7 @@ def _use(args: "argparse.Namespace") -> int:
 
 def _context_ls(args: "argparse.Namespace") -> int:
     """`tamtree context ls` — list contexts; the current one is marked with `*`."""
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     current, ctxs = contexts.list_contexts()
     if not ctxs:
@@ -107,7 +107,7 @@ def _sync(args: "argparse.Namespace") -> int:
 
     import httpx
 
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     ctx = contexts.resolve(getattr(args, "context", None))
     base_url, api_key = ctx.url, ctx.api_key

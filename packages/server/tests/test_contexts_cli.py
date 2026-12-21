@@ -11,8 +11,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from tamtree_server import contexts
-from tamtree_server.cli import main
+from tamtree_server.cli import contexts, main
 
 
 @pytest.fixture

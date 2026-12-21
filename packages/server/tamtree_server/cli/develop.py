@@ -180,7 +180,7 @@ def _validate(args: "argparse.Namespace") -> int:
         raise SystemExit(f"nothing to validate at {root} — compile first with `tamtree compile`?")
 
     if getattr(args, "context", None):
-        from tamtree_server import contexts
+        from tamtree_server.cli import contexts
 
         ctx = contexts.resolve(args.context)
         base_url, target_key = ctx.url, ctx.api_key
@@ -292,7 +292,7 @@ def _dev(args: "argparse.Namespace") -> int:
 
     import httpx
 
-    from tamtree_server import contexts
+    from tamtree_server.cli import contexts
 
     ctx = contexts.resolve(args.context)
     root = _dev_watch_root(Path(args.dir))
