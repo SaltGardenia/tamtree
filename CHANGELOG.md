@@ -146,9 +146,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Changed
 
-- **Four `/v1` schema names changed.** The model-connection test result is now
+- **Five `/v1` schema names changed.** The model-connection test result is now
   `tamtree_ai__providers__models__TestConnectionResult` in the OpenAPI document
-  (it was `tamtree_ai__models__TestConnectionResult`), and the skill schemas
+  (it was `tamtree_ai__models__TestConnectionResult`), the credential test result
+  is `tamtree_server__credentials__api__TestConnectionResult` (it was
+  `tamtree_server__credentials_api__TestConnectionResult`), and the skill schemas
   `SkillOut`, `SkillPage` and `SkillImportOut` are now
   `tamtree_server__skills__api__…` (they were `tamtree_server__skills_api__…`),
   because the modules that define them moved. Their fields are the same. The
@@ -162,7 +164,8 @@ section as the GitHub Release notes (see `RELEASING.md`).
   example `tamtree_server.guardrails.api` instead of
   `tamtree_server.guardrails_api`. Moved so far: `records/`, `workspace_assets/`,
   `guardrails/`, `cli/` (`contexts`), `skills/`, `webhooks/`, `workspaces/`,
-  `evals/`, `code/`. Update any log filter that names one.
+  `evals/`, `code/`, `audit/`, `apps/`, `templates/`, `models/`, `agents/`,
+  `credentials/`, `knowledge/`. Update any log filter that names one.
 
 ### Fixed
 
