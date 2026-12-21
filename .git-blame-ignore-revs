@@ -97,3 +97,6 @@ dc45c74d279dcf78c068f9d22978f4acd410677c
 
 # refactor(server): move the runs modules into runs/ (G1, move)
 46781b5e37c8e7c84017d3349728af1fb8ce8474
+
+# refactor(server): split flows/studio.py by resource (L9, move)
+e653773845c7ffb8c91bf575e41dc399758a5a07
