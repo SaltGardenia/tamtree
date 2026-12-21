@@ -102,10 +102,10 @@ dc45c74d279dcf78c068f9d22978f4acd410677c
 e653773845c7ffb8c91bf575e41dc399758a5a07
 
 # refactor(server): move the v1 modules into v1/ (G1, move)
-084c601055f506916d120fba0bc58a2912bb78a0
+f81185a645f04678e395cd7388d49e4b297b63de
 
 # refactor(server): move the auth modules into auth/ (G1, move)
-091a59472239f36503b0c53b00bfe85a79744d6c
+b24d408a8027eefec906df2ee486b9a2462c90a3
 
 # refactor(server): move the platform modules into platform/ (G1, move)
-0941d1e4e932e141b37667f622a25ab29f4cb357
+aa4898f2904e53d1b537afdde29b79696faa2717
