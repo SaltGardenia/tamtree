@@ -33,8 +33,8 @@ import type { TriggerHealth } from '../../lib/api/flows';
 import { NewAgentDefaultsContext, useAgentName } from '../members/AgentReferenceControl';
 import { NEUTRAL_AGENT_INSTRUCTIONS } from '../members/create-agent-in-place';
 import { CompactSettingsList } from './CompactSettingsList';
-import { CodeInputsFrame } from './CodeInputsFrame';
 import { FieldRow, SettingFieldRow } from './FieldRow';
+import { KeyValueParamField } from './KeyValueParamField';
 import { useCodeErrorMarker } from './use-code-error-marker';
 import { useCodeSources } from './use-code-sources';
 import { useCodeWorkspace } from './use-code-workspace';
@@ -77,12 +77,10 @@ import {
   SCHEDULE_TRIGGER_TYPE,
   scheduleTriggerProblems,
   VARIABLE_ASSIGNMENTS_PARAM,
-  VARIABLE_WRITER_TYPES,
   WEBHOOK_TRIGGER_TYPES,
 } from '../flow-lint';
 import { BranchesCard } from '../steppanel/BranchesCard';
 import { NextRunsCard } from '../steppanel/NextRunsCard';
-import { UndeclaredVariablesNotice } from '../steppanel/UndeclaredVariablesNotice';
 import { claimCardFields, planCards, summarizeCard } from '../steppanel/card-inventory';
 import { CodeRunButton } from '../steppanel/CodePane';
 import { accessorAffix, inputAccessor } from '../steppanel/code-accessors';
@@ -127,7 +125,7 @@ import { StepSummary } from '../steppanel/step-summary';
 import { tileFor } from '../canvas/tiles';
 import { NodeSettingsSection } from './NodeSettingsSection';
 import { SchemaBuilder } from './SchemaBuilder';
-import { KeyValueEditor, KvModeTabs, type KvMode } from './KeyValueEditor';
+import { KvModeTabs, type KvMode } from './KeyValueEditor';
 import { keyValueParam } from './key-value-params';
 import { kvRowCount, kvRowsLabel } from './key-value-rows';
 import { OVERRIDE_BASE_VERSIONS, withoutBaseVersions } from '../members/member-capabilities';
@@ -865,6 +863,19 @@ export function ParamPanel({
   /* One renderer, used by both sections — the field-type special cases (model
      picker, code editor, asset picker, …) are unchanged and simply render
      inside whichever section their field bucketed into. */
+  /* What every expression control in the panel draws its pills and its
+     data picker from. Where the picker docks is per caller. */
+  const pillSources = {
+    nodeNames,
+    upstreamSteps: upstreamReads,
+    upstreamNames,
+    contracts,
+    contractsLoading,
+    variables,
+    onEditVariables,
+    payload: payloadContract,
+    onWantContracts: () => setWantsContracts(true),
+  };
   const renderField = (field: ParamField) =>
 
             isCrewLead && field.name === 'agent_id' ? (
@@ -922,15 +933,7 @@ export function ParamPanel({
                 value={values.filters}
                 onChange={(next) => (onInput ?? onChange)('filters', next)}
                 expression={{
-                  nodeNames,
-                  upstreamSteps: upstreamReads,
-                  upstreamNames,
-                  contracts,
-                  contractsLoading,
-                  variables,
-                  onEditVariables,
-                  payload: payloadContract,
-                  onWantContracts: () => setWantsContracts(true),
+                  ...pillSources,
                   flowId,
                   wantsDock: true,
                   overlayHost,
@@ -1064,92 +1067,29 @@ export function ParamPanel({
               // any) the accessors. Hiding it until the first picker insert
               // made that insert also *create* the card, which opened it and
               // stole the editor caret.
-              <div
+              <KeyValueParamField
                 key={`${instance.id}:${field.name}`}
-                // Text inside the rows updates the draft per keystroke and
-                // records one undo entry here on blur — the boundary
-                // every other text control in the panel keeps.
-                onBlur={onCommit}
-              >
-                <CodeInputsFrame
-                  active={isCodeInputs(field.name)}
-                  names={codeData?.inputs ?? []}
-                  help={field.description}
-                  tabs={
-                    <KvModeTabs
-                      mode={kvMode(field.name)}
-                      onModeChange={(next) =>
-                        setKvModes((current) => ({ ...current, [field.name]: next }))
-                      }
-                      rowsLabel={kvRowsLabel(
-                        keyValueParam(manifest.name, field.name)!.noun,
-                        keyValueParam(manifest.name, field.name)!.shape,
-                      )}
-                      ariaLabel={`${field.label} view`}
-                    />
-                  }
-                  open={inputsOpen}
-                  onOpenChange={setInputsOpen}
-                >
-                <KeyValueEditor
-                  {...keyValueParam(manifest.name, field.name)!}
-                  label={field.label}
-                  description={isCodeInputs(field.name) ? null : field.description}
-                  hideLabel={isCodeInputs(field.name) || cardHostedKv.has(field.name)}
-                  mode={isCodeInputs(field.name) || cardHostedKv.has(field.name) ? kvMode(field.name) : undefined}
-                  onModeChange={
-                    isCodeInputs(field.name) || cardHostedKv.has(field.name)
-                      ? (next) => setKvModes((current) => ({ ...current, [field.name]: next }))
-                      : undefined
-                  }
-                  required={field.required}
-                  value={values[field.name] ?? field.default ?? null}
-                  onChange={(next) => (onInput ?? onChange)(field.name, next)}
-                  accessor={
-                    isCodeNode && field.name === 'input_data' ? INPUT_ACCESSOR : undefined
-                  }
-                  // What the last Run code resolved these rows to. The
-                  // server reports it because the server is what resolved it;
-                  // the panel only carries it across.
-                  resolvedValues={
-                    isCodeNode && field.name === 'input_data'
-                      ? codeRun.result?.inputs
-                      : undefined
-                  }
-                  directRead={
-                    isCodeNode && field.name === 'input_data' ? directRead : undefined
-                  }
-                  nodeNames={nodeNames}
-                  upstreamSteps={upstreamReads}
-                  upstreamNames={upstreamNames}
-                  contracts={contracts}
-                  contractsLoading={contractsLoading}
-                  variables={variables}
-                  onEditVariables={onEditVariables}
-                  payload={payloadContract}
-                  onWantContracts={() => setWantsContracts(true)}
-                  wantsDock
-                  overlayHost={dockHost}
-                  onDockOpenChange={onInsertDockOpenChange}
-                />
-                </CodeInputsFrame>
-                {/* The undeclared-write lint, on the rows that caused it. It
-                    sits under the editor rather than beside a row because the
-                    sentence names the flow's whole declared set, which is a
-                    fact about the flow and not about one row. */}
-                {VARIABLE_WRITER_TYPES.has(manifest.name) &&
-                  field.name === VARIABLE_ASSIGNMENTS_PARAM && (
-                    <div className="mt-2">
-                      <UndeclaredVariablesNotice
-                        params={values}
-                        declared={variables}
-                        onDeclare={onDeclareVariable}
-                        onRename={(next) => onChange(VARIABLE_ASSIGNMENTS_PARAM, next)}
-                        onEditVariables={onEditVariables}
-                      />
-                    </div>
-                  )}
-              </div>
+                field={field}
+                nodeType={manifest.name}
+                params={values}
+                value={values[field.name] ?? field.default ?? null}
+                onChange={(next) => (onInput ?? onChange)(field.name, next)}
+                onCommit={onCommit}
+                codeInputs={isCodeInputs(field.name)}
+                cardHosted={cardHostedKv.has(field.name)}
+                mode={kvMode(field.name)}
+                onModeChange={(next) => setKvModes((current) => ({ ...current, [field.name]: next }))}
+                inputsOpen={inputsOpen}
+                onInputsOpenChange={setInputsOpen}
+                inputNames={codeData?.inputs ?? []}
+                accessor={isCodeInputs(field.name) ? INPUT_ACCESSOR : undefined}
+                resolvedValues={isCodeInputs(field.name) ? codeRun.result?.inputs : undefined}
+                directRead={isCodeInputs(field.name) ? directRead : undefined}
+                pills={{ ...pillSources, overlayHost: dockHost, onDockOpenChange: onInsertDockOpenChange }}
+                variables={variables}
+                onDeclareVariable={onDeclareVariable}
+                onRenameAssignments={(next) => onChange(VARIABLE_ASSIGNMENTS_PARAM, next)}
+              />
             ) : (
               <FieldRow
                 key={`${instance.id}:${field.name}`} /* reset field-local state per node */
@@ -1158,18 +1098,10 @@ export function ParamPanel({
                 error={scheduleProblems[field.name]}
                 value={values[field.name] ?? field.default ?? null}
                 optionsExpression={isCloudFunction && field.name === 'region'}
-                upstreamNames={upstreamNames}
-                nodeNames={nodeNames}
-                upstreamSteps={upstreamReads}
+                {...pillSources}
                 runId={runId}
                 flowId={flowId}
                 pinnedData={pinnedData}
-                contracts={contracts}
-                contractsLoading={contractsLoading}
-                variables={variables}
-                onEditVariables={onEditVariables}
-                payload={payloadContract}
-                onWantContracts={() => setWantsContracts(true)}
                 codeLanguage={values.language === 'javascript' ? 'javascript' : 'python'}
                 codeOnRun={isCodeNode ? codeRun.run : undefined}
                 codeOnGenerate={
