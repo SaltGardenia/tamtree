@@ -51,7 +51,7 @@ MODEL_MODULES = frozenset(
 ALLOWED = {
     ("tamtree_server.key_gate", "MCP_INNER"),  # marks the mount's own `/v1` requests
     ("tamtree_server.settings", "current_settings"),  # the Origin check
-    ("tamtree_server.application", "extension_mcp_tools"),  # an extension's descriptors
+    ("tamtree_server.workspaces.application", "extension_mcp_tools"),  # an extension's descriptors
 }
 
 

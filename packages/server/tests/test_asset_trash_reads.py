@@ -18,7 +18,7 @@ _FILES = [
     "server/tamtree_server/workspace_assets/service.py",
     "server/tamtree_server/workspace_assets/api.py",
     "server/tamtree_server/budgets_api.py",
-    "server/tamtree_server/privacy_api.py",
+    "server/tamtree_server/workspaces/privacy_api.py",
 ]
 _READ = re.compile(r"\bFROM assets\b|\bJOIN assets\b|\bUPDATE assets\b")
 # `RETENTION_CANDIDATES` embeds `LIVE`.

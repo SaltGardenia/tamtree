@@ -107,7 +107,7 @@ def all_tools() -> dict[str, McpTool]:
     become tools like the core's, whose arguments are their route's
     parameters by name. Read per call, so installing or removing the
     extension is reflected at once."""
-    from tamtree_server.application import extension_mcp_tools
+    from tamtree_server.workspaces.application import extension_mcp_tools
 
     tools = dict(core_tools())
     for path, described in extension_mcp_tools():

@@ -116,8 +116,8 @@ def _run_detail() -> str:
 
 
 def _end_users_page() -> str:
-    from tamtree_server.endusers_api import _SELECT
     from tamtree_server.keyset import keyset
+    from tamtree_server.workspaces.endusers_api import _SELECT
 
     ks = keyset(None, 50, key="u.created_at", row_id="u.id", descending=True)
     return f"{_SELECT} WHERE TRUE{ks.where}{ks.order}".replace(":ks_limit", "51")

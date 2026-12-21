@@ -13,7 +13,7 @@ packages/kernel/tests/contracts/test_hooks_contract.py:folder
 packages/plugin-sdk/tamtree_plugin_sdk/groups.py:folder
 packages/plugin-sdk/tamtree_plugin_sdk/tiers.py:folder
 packages/server/tamtree_server/migrations/versions/0034_flow_tags.py:folder
-packages/server/tamtree_server/organization_api.py:folder
+packages/server/tamtree_server/workspaces/organization_api.py:folder
 # The lint rules that forbid the import have to spell it.
 packages/frontend/eslint.config.js:folder
 packages/frontend/eslint.config.js:js-package

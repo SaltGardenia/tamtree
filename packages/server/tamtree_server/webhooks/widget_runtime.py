@@ -41,7 +41,6 @@ from tamtree_server.auth import (
 )
 from tamtree_server.conversation_queue import start_routed_turn
 from tamtree_server.db.tenant import set_app_setting, set_tenant
-from tamtree_server.endusers_api import resolve_end_user
 from tamtree_server.events import run_sse_frames
 from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.settings import Settings
@@ -55,6 +54,7 @@ from tamtree_server.v1 import (
     cancel_run,
     route_conversation_message,
 )
+from tamtree_server.workspaces.endusers_api import resolve_end_user
 
 __all__ = ["WIDGET_CHANNEL", "widget_runtime_router"]
 
