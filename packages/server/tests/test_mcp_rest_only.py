@@ -43,6 +43,7 @@ MODEL_MODULES = frozenset(
         "tamtree_server.v1",
         "tamtree_server.v1_authoring",
         "tamtree_server.flows.studio",
+        "tamtree_server.flows.drafts_api",
         "tamtree_server.keys_api",
     }
 )

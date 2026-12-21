@@ -168,6 +168,10 @@ section as the GitHub Release notes (see `RELEASING.md`).
   `credentials/`, `knowledge/`, `tools/`, `plugins/`, `flows/`, `runs/`. Update
   any log filter that names one. The `tamtree_server.mcp_server` import path is
   gone: import `tamtree_server.mcp.server`.
+  The Studio flow routes left `tamtree_server.flows.studio` for one module per
+  resource (`flows.triggers_api`, `flows.versions_api`, `flows.drafts_api`,
+  `flows.draft_test_api`, `flows.step_code_api`, `runs.api`,
+  `runs.conversations_api`), and log under those names.
 
 ### Fixed
 

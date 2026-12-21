@@ -103,14 +103,14 @@ class Result:
 def _studio_runs_page() -> str:
     from tamtree_server.authz import flow_filter
     from tamtree_server.db.run_order import by_run_id
-    from tamtree_server.flows.studio import runs_page_sql
+    from tamtree_server.runs.api import runs_page_sql
 
     scope, _ = flow_filter(None, "read:runs", "r.flow_id")
     return runs_page_sql(["r.workspace_id = :ws", scope], by_run_id("DESC"))
 
 
 def _run_detail() -> str:
-    from tamtree_server.flows.studio import _STUDIO_RUN_SELECT
+    from tamtree_server.runs.api import _STUDIO_RUN_SELECT
 
     return f"{_STUDIO_RUN_SELECT} WHERE r.id = :id AND r.workspace_id = :ws"
 
