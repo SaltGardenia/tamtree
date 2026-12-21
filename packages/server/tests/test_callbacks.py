@@ -21,12 +21,12 @@ from tamtree_engine import DeliveryRequest
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.http_client import SafeHttpClient
-from tamtree_server.app import create_app
 from tamtree_server.auth.crypto import EnvelopeCrypto
 from tamtree_server.auth.session import AuthDeps
-from tamtree_server.callbacks import HttpOutputDeliverer, sign, verify
+from tamtree_server.platform.app import create_app
+from tamtree_server.platform.callbacks import HttpOutputDeliverer, sign, verify
+from tamtree_server.platform.settings import Settings
 from tamtree_server.runs.callback_delivery import _aad
-from tamtree_server.settings import Settings
 from tamtree_server.v1.api import V1Deps
 from temporalio.exceptions import ApplicationError
 

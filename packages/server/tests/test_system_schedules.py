@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 from tamtree_server.apps.builds import build_app_build_reconciler
+from tamtree_server.platform.settings import Settings
 from tamtree_server.runs.system_schedules import (
     APP_BUILD_SCHEDULE_ID,
     APP_RUNTIME_SCHEDULE_ID,
@@ -25,7 +26,6 @@ from tamtree_server.runs.system_schedules import (
     sync_app_build_schedule,
     sync_app_runtime_schedule,
 )
-from tamtree_server.settings import Settings
 from temporalio.client import ScheduleAlreadyRunningError, ScheduleIntervalSpec, ScheduleState
 from temporalio.service import RPCError, RPCStatusCode
 

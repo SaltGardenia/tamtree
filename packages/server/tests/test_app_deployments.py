@@ -34,7 +34,7 @@ from tamtree_server.apps.deployments import (
     app_release_name,
     build_app_deployment_reconciler,
 )
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 DIGEST = "sha256:" + "e" * 64
 

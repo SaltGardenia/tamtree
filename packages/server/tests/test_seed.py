@@ -13,9 +13,9 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
 from tamtree_server.auth.session import AuthDeps
 from tamtree_server.cli import main as cli_main
+from tamtree_server.platform.app import create_app
 from tamtree_server.templates.seed import (
     DEV_API_KEY_NAME,
     DEV_EMAIL,

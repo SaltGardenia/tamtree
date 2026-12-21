@@ -23,9 +23,9 @@ import pytest
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.extension_manifest import extension_manifest_of
 from tamtree_plugin_sdk.groups import GROUP_VECTOR_STORES
-from tamtree_server.host_services import ServerHostServices
 from tamtree_server.knowledge.vector_stores import UnknownVectorStoreError, resolve_adapter
-from tamtree_server.settings import Settings
+from tamtree_server.platform.host_services import ServerHostServices
+from tamtree_server.platform.settings import Settings
 
 
 def _discovered() -> PluginRegistry:

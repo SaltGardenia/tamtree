@@ -49,9 +49,9 @@ from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.crypto import EnvelopeCrypto
 from tamtree_server.auth.profile import PROFILE_COLUMNS, ProfileFields, profile_from_row
 from tamtree_server.db.tenant import set_app_setting, set_tenant
-from tamtree_server.ratelimit import KeyLimits
-from tamtree_server.settings import Settings
-from tamtree_server.telemetry import record_soft_failure
+from tamtree_server.platform.ratelimit import KeyLimits
+from tamtree_server.platform.settings import Settings
+from tamtree_server.platform.telemetry import record_soft_failure
 from tamtree_server.v1.api import ApiError
 
 __all__ = [
@@ -973,7 +973,7 @@ async def _session_capabilities(
     request: Request, deps: "AuthDeps", workspace_id: str
 ) -> MeCapabilities:
     """`_capabilities` plus the flags that depend on the current workspace."""
-    from tamtree_server.mailer import email_configured
+    from tamtree_server.platform.mailer import email_configured
 
     capabilities = _capabilities(request)
     async with deps.db.begin() as conn:

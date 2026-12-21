@@ -20,22 +20,24 @@ import tamtree_server
 SERVER = Path(tamtree_server.__file__).parent
 TARGETS = frozenset({"tamtree_server.flows.studio", "tamtree_server.v1.api"})
 #: Composition roots: they mount the routers, which is their job.
-ROOTS = frozenset({"tamtree_server.app", "tamtree_server.webhooks.app", "tamtree_server.cli"})
+ROOTS = frozenset(
+    {"tamtree_server.platform.app", "tamtree_server.webhooks.app", "tamtree_server.cli"}
+)
 
 #: Today's importers (2026-11-19) and what each imports. Only ever remove.
 ALLOWED: dict[str, set[str]] = {
     "tamtree_server.auth.account_api": {"tamtree_server.v1.api"},
     "tamtree_server.agents.api": {"tamtree_server.v1.api"},
-    "tamtree_server.app": {"tamtree_server.flows.studio", "tamtree_server.v1.api"},
+    "tamtree_server.platform.app": {"tamtree_server.flows.studio", "tamtree_server.v1.api"},
     "tamtree_server.apps.runtime_api": {"tamtree_server.v1.api"},
     "tamtree_server.apps.api": {"tamtree_server.v1.api"},
     "tamtree_server.workspace_assets.api": {"tamtree_server.v1.api"},
-    "tamtree_server.attach_checks": {"tamtree_server.v1.api"},
+    "tamtree_server.platform.attach_checks": {"tamtree_server.v1.api"},
     "tamtree_server.auth.session": {"tamtree_server.v1.api"},
     "tamtree_server.auth.authz": {"tamtree_server.v1.api"},
     "tamtree_server.auth.authz_api": {"tamtree_server.v1.api"},
     "tamtree_server.models.budgets_api": {"tamtree_server.v1.api"},
-    "tamtree_server.callbacks": {"tamtree_server.v1.api"},
+    "tamtree_server.platform.callbacks": {"tamtree_server.v1.api"},
     "tamtree_server.flows.change_proposals_api": {"tamtree_server.v1.api"},
     "tamtree_server.code.egress_api": {"tamtree_server.v1.api"},
     "tamtree_server.agents.composer_api": {"tamtree_server.v1.api"},

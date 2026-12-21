@@ -23,8 +23,8 @@ from tamtree_plugin_sdk.host import ObjectStoreHandle
 
 from tamtree_server.credentials.builtin_types import refuse_credential_type_clashes
 from tamtree_server.credentials.setup import refuse_setup_misconfiguration
-from tamtree_server.host_services import ServerHostServices
-from tamtree_server.settings import Settings
+from tamtree_server.platform.host_services import ServerHostServices
+from tamtree_server.platform.settings import Settings
 
 logger = logging.getLogger(__name__)
 

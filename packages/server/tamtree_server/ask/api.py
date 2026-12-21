@@ -41,7 +41,6 @@ from tamtree_engine import TQ_CREW, HumanDecision
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.ask.crew import (
     PageHint,
     RosterAgent,
@@ -56,8 +55,6 @@ from tamtree_server.ask.readiness import AskReadiness, ask_readiness
 from tamtree_server.auth.authz import Authz, AuthzDep, resolve_ref
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.sql_like import like_contains
-from tamtree_server.deps import V1Deps, base_deps
-from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.evals.runs import (
     EvalRunOut,
     insert_eval_run,
@@ -65,7 +62,10 @@ from tamtree_server.evals.runs import (
     start_eval_run,
     store_definition,
 )
-from tamtree_server.keyset import keyset
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.deps import V1Deps, base_deps
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.keyset import keyset
 
 #: The session's workspace is applied per call (`_scoped`), as the studio
 #: routes do.

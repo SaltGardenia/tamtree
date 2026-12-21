@@ -29,7 +29,7 @@ from tamtree_server.agents.conversation_queue import (
     advance_conversation,
     start_routed_turn,
 )
-from tamtree_server.api_errors import ApiError
+from tamtree_server.platform.api_errors import ApiError
 from tamtree_server.v1.api import V1Deps, route_conversation_message
 from temporalio.client import (
     Client,

@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import PublishedFlow
 from tamtree_kernel import FlowDefinition
 
-from tamtree_server.bounded_cache import BoundedTTLCache
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.platform.bounded_cache import BoundedTTLCache
 
 __all__ = ["PostgresFlowProvider"]
 

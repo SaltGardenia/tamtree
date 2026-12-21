@@ -135,7 +135,7 @@ def test_an_extension_cannot_add_a_bad_name() -> None:
 
 
 def test_the_process_catalogue_is_frozen_once_an_app_exists() -> None:
-    from tamtree_server.app import create_app
+    from tamtree_server.platform.app import create_app
 
     create_app()
     freeze()

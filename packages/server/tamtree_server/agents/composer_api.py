@@ -30,7 +30,7 @@ from tamtree_kernel.ids import uuid7
 from tamtree_server.agents.crew_member_agents import materialize_new_agents
 from tamtree_server.auth.authz import AuthzDep
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.runs.events import run_sse_frames
 from tamtree_server.v1.api import ApiError, DepsDep, check_budget
 

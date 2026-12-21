@@ -15,7 +15,7 @@ packages/server/tamtree_server/ask/api.py:list_sessions  predicates from a filte
 packages/server/tamtree_server/ask/api.py:patch_assistant  column names from a fixed set in code (instructions, model_profile, model_tier, agent_ids, tool_ids); values bound
 packages/server/tamtree_server/workspace_assets/service.py:asset_facets  predicates from a filter or keyset helper; fixed fragments, values bound
 packages/server/tamtree_server/workspace_assets/service.py:list_asset_groups  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/attach_checks.py:_check_exist  table name chosen by the caller from code constants
+packages/server/tamtree_server/platform/attach_checks.py:_check_exist  table name chosen by the caller from code constants
 packages/server/tamtree_server/auth/authz.py:_require_on_target  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
 packages/server/tamtree_server/auth/authz.py:resolve_ref  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
 packages/server/tamtree_server/auth/authz_api.py:_exists  table name chosen by the caller from code constants

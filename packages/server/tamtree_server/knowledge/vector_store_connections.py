@@ -44,7 +44,7 @@ from tamtree_server.knowledge.vector_store_resolution import (
     resolve_kb_adapter,
 )
 from tamtree_server.knowledge.vector_stores import UnknownVectorStoreError, resolve_adapter
-from tamtree_server.store_health import (
+from tamtree_server.platform.store_health import (
     StoreHealthOut,
     check_store_health,
     host_breakers,

@@ -192,7 +192,7 @@ class EnvelopeEncryptionProvider:
         by the HTTP client's timeout, and only ever on the rare expiring read.
         """
         from tamtree_server.auth.oauth import maybe_refresh_oauth_tokens
-        from tamtree_server.settings import Settings
+        from tamtree_server.platform.settings import Settings
 
         settings = Settings()
         async with self._engine.begin() as conn:
@@ -230,7 +230,7 @@ class EnvelopeEncryptionProvider:
         second refresh for the same refusal would break the credential.
         """
         from tamtree_server.auth.oauth import maybe_refresh_oauth_tokens
-        from tamtree_server.settings import Settings
+        from tamtree_server.platform.settings import Settings
 
         async with self._engine.begin() as conn:
             await _lock_for_refresh(conn, credential_id)

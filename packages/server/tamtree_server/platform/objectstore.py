@@ -38,7 +38,7 @@ def build_object_store(
             )
         return FileObjectStore(Path(url.removeprefix("file://")))
     if url.startswith("s3://"):
-        from tamtree_server.s3store import S3ObjectStore
+        from tamtree_server.platform.s3store import S3ObjectStore
 
         return S3ObjectStore.from_url(url, endpoint_url=s3_endpoint_url, region=s3_region)
     raise ValueError(

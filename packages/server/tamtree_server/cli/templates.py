@@ -153,7 +153,7 @@ async def _cli_object_store(settings: Any, workspace_id: str) -> Any:
     which case only a package that carries files is refused."""
     from tamtree_engine import WorkspaceObjectStore
 
-    from tamtree_server.objectstore import build_object_store
+    from tamtree_server.platform.objectstore import build_object_store
 
     if not getattr(settings, "object_store_url", ""):
         return None
@@ -248,7 +248,7 @@ def _template(args: "argparse.Namespace") -> int:
 
     from tamtree_server.db import create_engine
     from tamtree_server.db.tenant import set_tenant
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
     from tamtree_server.templates.export import export_flow_package
     from tamtree_server.templates.install import install_template_package
     from tamtree_server.templates.package_io import (

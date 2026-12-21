@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import tamtree_server
 from prometheus_client import REGISTRY
-from tamtree_server.telemetry import SOFT_FAILURE_SITES, record_soft_failure
+from tamtree_server.platform.telemetry import SOFT_FAILURE_SITES, record_soft_failure
 
 SERVER = Path(tamtree_server.__file__).parent
 

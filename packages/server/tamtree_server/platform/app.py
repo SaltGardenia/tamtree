@@ -64,7 +64,6 @@ from tamtree_server.auth.session import (
     resolve_jwt_secret,
     studio_router,
 )
-from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.code.egress_api import code_egress_router
 from tamtree_server.credentials.api import credentials_router
 from tamtree_server.credentials.envelope import configure as configure_credentials
@@ -85,9 +84,6 @@ from tamtree_server.flows.triggers_api import triggers_router
 from tamtree_server.flows.versions_api import versions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
-from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
-from tamtree_server.http_common import _malformed_value_handler
-from tamtree_server.http_common import add_security_headers as _add_security_headers
 from tamtree_server.knowledge.api import knowledge_router
 from tamtree_server.knowledge.search_api import search_router
 from tamtree_server.knowledge.vector_store_connections import vector_store_connections_router
@@ -95,6 +91,12 @@ from tamtree_server.models.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.models.collections_api import model_collections_router
 from tamtree_server.models.insights_api import insights_router
 from tamtree_server.models.observability_api import observability_router
+from tamtree_server.platform.callbacks import callbacks_v1_router
+from tamtree_server.platform.http_common import STATUS_CODES as _STATUS_CODES
+from tamtree_server.platform.http_common import _malformed_value_handler
+from tamtree_server.platform.http_common import add_security_headers as _add_security_headers
+from tamtree_server.platform.settings import Settings
+from tamtree_server.platform.telemetry import configure_telemetry, install_workspace_span_router
 from tamtree_server.plugins.api import plugins_router
 from tamtree_server.plugins.boot import build_registry
 from tamtree_server.plugins.extensions_api import extensions_router
@@ -104,8 +106,6 @@ from tamtree_server.records.api import records_router
 from tamtree_server.runs.api import runs_router
 from tamtree_server.runs.conversations_api import conversations_router
 from tamtree_server.runs.resume_route import resume_router
-from tamtree_server.settings import Settings
-from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
 from tamtree_server.v1.api import ApiError, V1Deps, extension_openapi, rate_limit_headers
 from tamtree_server.v1.api import router as v1_router
 from tamtree_server.v1.authoring import authoring_v1_router
@@ -287,7 +287,7 @@ def _start_notification_sweep(
     deps = getattr(app.state, "v1", None)
     if settings.notification_sweep_seconds <= 0 or deps is None:
         return None
-    from tamtree_server.notifications import start_notification_sweep
+    from tamtree_server.platform.notifications import start_notification_sweep
     from tamtree_server.workspaces.email_settings_api import smtp_provider
 
     try:
@@ -347,7 +347,7 @@ def _configure_services(
     crypto = EnvelopeCrypto(resolve_root_key(settings))
     configure_credentials(engine=engine, crypto=crypto)
     # user-profile follow-up: the operator's fallback mail server, if any.
-    from tamtree_server.mailer import configure_instance_mail
+    from tamtree_server.platform.mailer import configure_instance_mail
 
     configure_instance_mail(settings)
     # pgvector backs agent memory only; knowledge lives in the KB's own store.
@@ -356,7 +356,7 @@ def _configure_services(
     configure_pgvector_memory(engine=engine)
     # Built here rather than at V1Deps so `registry.host` can carry it;
     # the same instance is handed to /v1 below.
-    from tamtree_server.objectstore import build_object_store
+    from tamtree_server.platform.objectstore import build_object_store
 
     object_store = build_object_store(
         settings.object_store_url,
@@ -594,7 +594,7 @@ async def _start_v1(
         )
     # Per-key limit enforcement for the `/v1` gate (fail-open —
     # the limiter logs and admits if Redis is unreachable).
-    from tamtree_server.ratelimit import KeyRateLimiter
+    from tamtree_server.platform.ratelimit import KeyRateLimiter
 
     app.state.rate_limiter = KeyRateLimiter(Redis.from_url(settings.redis_url))
     # The login throttle and the register limit share one window

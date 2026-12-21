@@ -90,7 +90,7 @@ async def _boot_api() -> None:
     """Boot the API exactly as production does (lifespan: plugin discovery,
     Core default hooks, best-effort infra) and hit /api/health."""
     import httpx
-    from tamtree_server.app import create_app
+    from tamtree_server.platform.app import create_app
 
     app = create_app()
     async with app.router.lifespan_context(app):

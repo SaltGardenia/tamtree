@@ -61,7 +61,7 @@ _BUDGET: list[tuple[str, str, str | None]] = [
             "mcp",
             "tamtree_server.v1.api",
             "tamtree_server.flows.studio",
-            "tamtree_server.app",
+            "tamtree_server.platform.app",
             "tamtree_nodes",
         )
     ],
@@ -117,7 +117,7 @@ def test_the_probe_reaches_the_role_itself(role: str) -> None:
     row above. Each role must at least have loaded its own entry point."""
     expected = {
         "registry": "tamtree_ai.nodes",
-        "api": "tamtree_server.app",
+        "api": "tamtree_server.platform.app",
         "webhook": "tamtree_server.webhooks.app",
     }.get(role, "tamtree_engine.temporal")
     assert expected in _loaded(role)

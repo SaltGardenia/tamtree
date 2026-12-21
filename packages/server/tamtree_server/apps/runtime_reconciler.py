@@ -78,7 +78,7 @@ from tamtree_server.apps.runtime_egress import (
 )
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "MTLS_SECRET_KEYS",

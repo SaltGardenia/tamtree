@@ -10,7 +10,7 @@ toolchain. Built without a database: no lifespan, so no plugin routes.
 import json
 from pathlib import Path
 
-from tamtree_server.app import create_app
+from tamtree_server.platform.app import create_app
 
 SNAPSHOT = Path(__file__).parent / "data" / "openapi_studio.json"
 

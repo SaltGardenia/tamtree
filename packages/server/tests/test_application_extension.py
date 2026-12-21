@@ -17,9 +17,9 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.application import ApplicationExtensionError
 from tamtree_kernel.hooks import AuditEntry
-from tamtree_server.app import create_app
 from tamtree_server.auth.session import AuthDeps
 from tamtree_server.ext import EXT_VERSION
+from tamtree_server.platform.app import create_app
 from tamtree_server.v1.api import V1Deps
 from tamtree_server.workspaces import application
 from tamtree_testkit.application import (

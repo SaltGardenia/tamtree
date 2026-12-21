@@ -37,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_nodes.packages import PackagePaths, PackageUnavailable
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.telemetry import record_package_cache
+from tamtree_server.platform.telemetry import record_package_cache
 
 __all__ = ["PgCodePackageStore", "cached_paths"]
 

@@ -20,10 +20,10 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
 from tamtree_server.apps.runtime import any_workspace_runtime
 from tamtree_server.auth.crypto import EnvelopeCrypto
 from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs.system_schedules import APP_RUNTIME_SCHEDULE_ID
 from tamtree_server.v1.api import V1Deps
 

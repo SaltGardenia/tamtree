@@ -20,7 +20,6 @@ from tamtree_server.auth.authz import (
     AuthzDep,
 )
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx
 from tamtree_server.flows.edit_lock import (
     SESSION_HEADER,
     acquire_edit_lock,
@@ -37,6 +36,7 @@ from tamtree_server.flows.studio_shared import (
     _restore_draft,
     _session_user_id,
 )
+from tamtree_server.platform.deps import workspace_tx
 from tamtree_server.v1.api import (
     DEFAULT_PAGE_LIMIT,
     ApiError,

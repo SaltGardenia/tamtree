@@ -50,9 +50,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_plugin_sdk.knowledge_provider import Deletable
 
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.knowledge.providers import resolve_provider
 from tamtree_server.knowledge.vector_store_connections import resolve_kb_adapter
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.runs.cascade import delete_runs, reclaim_run_objects
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 

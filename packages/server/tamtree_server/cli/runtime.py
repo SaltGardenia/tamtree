@@ -16,8 +16,8 @@ if TYPE_CHECKING:
     from tamtree_server.auth.crypto import EnvelopeCrypto
     from tamtree_server.flows.promotion_gateway import PgPromotionGateway
     from tamtree_server.models.resolver import PostgresModelResolver
+    from tamtree_server.platform.settings import Settings
     from tamtree_server.runs.run_events import PersistentRunEventSink, PgTraceStore
-    from tamtree_server.settings import Settings
 
 
 def _worker_engine(settings: "Settings") -> "AsyncEngine":
@@ -40,7 +40,7 @@ def _configure_services(
 ) -> tuple["EnvelopeCrypto", "ObjectStore"]:
     """Credentials, memory and the object store, as the API configures them."""
     from tamtree_server.auth.crypto import EnvelopeCrypto, resolve_root_key
-    from tamtree_server.objectstore import build_object_store
+    from tamtree_server.platform.objectstore import build_object_store
 
     crypto = EnvelopeCrypto(resolve_root_key(settings))
     from tamtree_server.credentials.envelope import configure as configure_credentials
@@ -64,8 +64,8 @@ def _worker_registry(
     settings: "Settings", db_engine: "AsyncEngine", object_store: "ObjectStore"
 ) -> "PluginRegistry":
     from tamtree_server.audit.sink import PgAuditSink
+    from tamtree_server.platform.telemetry import configure_telemetry
     from tamtree_server.plugins.boot import build_registry
-    from tamtree_server.telemetry import configure_telemetry
 
     # Allowlisted discovery + TAMTREE_DEV_PLUGINS_DIR dev installs
     # (prod boot refuses the dev dir) — same secure boot path as the API.
@@ -277,6 +277,7 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.knowledge.search_index import PgSearchIndexMaintainer
     from tamtree_server.knowledge.sync import PgKbSyncScanner
     from tamtree_server.models.resolver import PostgresModelResolver
+    from tamtree_server.platform.settings import Settings
     from tamtree_server.plugins.declarative import PostgresDeclarativeNodeGate
     from tamtree_server.runs.callback_delivery import HttpOutputDeliverer
     from tamtree_server.runs.digests import PostgresDigestStore
@@ -285,7 +286,6 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.runs.resume_tokens import DbResumeTokenStore
     from tamtree_server.runs.store import PostgresPluginGate, PostgresRunStore
     from tamtree_server.runs.stranded_runs import PgStrandedRunScanner
-    from tamtree_server.settings import Settings
     from tamtree_server.skills.resolver import PostgresSkillResolver
     from tamtree_server.skills.scan_gateway import PgSkillScanGateway
     from tamtree_server.tools.runtime_wiring import build_tool_runtime

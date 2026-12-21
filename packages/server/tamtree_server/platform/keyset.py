@@ -22,7 +22,7 @@ from typing import Annotated, Any
 
 from fastapi import Query
 
-from tamtree_server.api_errors import ApiError
+from tamtree_server.platform.api_errors import ApiError
 
 __all__ = [
     "Keyset",

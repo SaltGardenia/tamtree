@@ -36,11 +36,11 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.auth.authz import AuthzDep
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import V1Deps, base_deps
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.deps import V1Deps, base_deps
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.templates.bases import HASH_SQL, step_changes
 
 

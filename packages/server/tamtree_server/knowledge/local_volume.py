@@ -22,7 +22,7 @@ import logging
 from tamtree_plugin_sdk import PluginRegistrar
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES
 
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = ["register"]
 

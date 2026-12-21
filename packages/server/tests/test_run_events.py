@@ -32,9 +32,9 @@ from tamtree_kernel.events import (
     ThinkEvent,
     TokenEvent,
 )
-from tamtree_server import telemetry
-from tamtree_server.app import create_app
 from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform import telemetry
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs import run_events as runevents
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.run_events import (

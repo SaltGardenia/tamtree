@@ -18,8 +18,8 @@ body-target check. Failures answer with the `/v1` error envelope (`ApiError`).
 
 from typing import Any, Literal
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.auth.key_gate import V1AuthDep, V1AuthzDep, scope_dependency
+from tamtree_server.platform.api_errors import ApiError
 
 __all__ = ["ApiError", "V1AuthDep", "V1AuthzDep", "scope"]
 

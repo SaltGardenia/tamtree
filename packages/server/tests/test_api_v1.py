@@ -28,8 +28,8 @@ from tamtree_engine import (
 )
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
 from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.v1.api import V1Deps

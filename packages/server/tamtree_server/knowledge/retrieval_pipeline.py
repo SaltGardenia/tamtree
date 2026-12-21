@@ -86,7 +86,7 @@ from tamtree_server.knowledge.providers import (
     pick_reranker,
 )
 from tamtree_server.knowledge.retrieval_budget import RetrievalBudget, guarded, is_transient
-from tamtree_server.telemetry import record_soft_failure
+from tamtree_server.platform.telemetry import record_soft_failure
 
 __all__ = [
     "MAX_FEDERATED_KBS",

@@ -50,8 +50,8 @@ from temporalio.client import (
 from temporalio.common import WorkflowIDConflictPolicy
 from temporalio.service import RPCError, RPCStatusCode
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.platform.api_errors import ApiError
 from tamtree_server.runs.run_admission import start_run
 
 logger = logging.getLogger("tamtree.conversation_queue")

@@ -35,7 +35,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "CredentialDecryptionError",

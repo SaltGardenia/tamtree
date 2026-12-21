@@ -51,7 +51,7 @@ from tamtree_server.apps.runtime_reconciler import admits_work, run_helm
 from tamtree_server.db.tenant import set_tenant
 
 if TYPE_CHECKING:
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
 logger = logging.getLogger(__name__)
 

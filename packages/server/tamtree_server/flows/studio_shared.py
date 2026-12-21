@@ -28,15 +28,15 @@ from tamtree_server.code.packages import sync_code_packages
 from tamtree_server.code.run import (
     variable_defaults,
 )
-from tamtree_server.deps import workspace_tx
 from tamtree_server.flows.draft_history import DraftSource, record_draft_revision
 from tamtree_server.flows.edit_lock import (
     SESSION_HEADER,
     EditLock,
     check_edit_lock,
 )
-from tamtree_server.ratelimit import KeyLimits, RateLimited
-from tamtree_server.settings import Settings
+from tamtree_server.platform.deps import workspace_tx
+from tamtree_server.platform.ratelimit import KeyLimits, RateLimited
+from tamtree_server.platform.settings import Settings
 from tamtree_server.v1.api import (
     ApiError,
     V1Deps,

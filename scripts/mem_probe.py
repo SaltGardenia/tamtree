@@ -98,8 +98,8 @@ async def _boot(role: str) -> str:
     if role == "bare":
         return "interpreter only"
     if role == "registry":
+        from tamtree_server.platform.settings import Settings
         from tamtree_server.plugins.boot import build_registry
-        from tamtree_server.settings import Settings
 
         build_registry(Settings())
         return "registry built"
@@ -107,8 +107,8 @@ async def _boot(role: str) -> str:
         import uvicorn  # noqa: F401  (`tamtree serve` imports it before the app)
 
         if role == "api":
-            from tamtree_server.app import app as target
-            from tamtree_server.app import lifespan
+            from tamtree_server.platform.app import app as target
+            from tamtree_server.platform.app import lifespan
         else:  # its own module since MO8, as `tamtree webhook` serves it
             from tamtree_server.webhooks.app import webhook_app as target
             from tamtree_server.webhooks.app import webhook_lifespan as lifespan

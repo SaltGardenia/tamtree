@@ -40,11 +40,11 @@ from tamtree_server.code.package_store import PgCodePackageStore
 from tamtree_server.credentials.builtin_types import merged_credential_types
 from tamtree_server.credentials.envelope import credential_auth_headers
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.idempotency import PostgresIdempotencyStore
 from tamtree_server.knowledge.search_tool import ENTRYPOINT as KNOWLEDGE_SEARCH
 from tamtree_server.knowledge.search_tool import KnowledgeSearchRuntime
 from tamtree_server.models.resolver import PostgresModelResolver
-from tamtree_server.settings import Settings
+from tamtree_server.platform.idempotency import PostgresIdempotencyStore
+from tamtree_server.platform.settings import Settings
 from tamtree_server.tools.builtin import (
     CURRENT_DATETIME,
     HTTP_REQUEST,

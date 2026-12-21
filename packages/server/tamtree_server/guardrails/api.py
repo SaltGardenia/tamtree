@@ -31,7 +31,6 @@ from tamtree_kernel.guardrails import detector_tier
 from tamtree_server.ask.readiness import moderation_readiness
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.guardrails.gateway import (
     DEFAULT_DRIFT_FACTOR,
     DEFAULT_DRIFT_MIN_EVENTS,
@@ -42,7 +41,8 @@ from tamtree_server.guardrails.gateway import (
     MAX_DRIFT_WINDOW_DAYS,
 )
 from tamtree_server.guardrails.seeding import SUITE_NAME, seed_guardrail_case
-from tamtree_server.keyset import decode_cursor, encode_cursor
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.keyset import decode_cursor, encode_cursor
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 logger = logging.getLogger(__name__)

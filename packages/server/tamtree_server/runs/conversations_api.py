@@ -20,7 +20,7 @@ from tamtree_server.auth.authz import (
     AuthzDep,
 )
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx
+from tamtree_server.platform.deps import workspace_tx
 from tamtree_server.runs.api import (
     _STUDIO_RUN_SELECT,
     StudioRunOut,

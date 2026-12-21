@@ -9,8 +9,8 @@ from sqlalchemy import text
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.flows.versioning import lock_parent, next_version
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["personas_router"]

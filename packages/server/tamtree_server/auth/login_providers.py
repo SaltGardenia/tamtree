@@ -44,7 +44,6 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.identities import IdentityTaken, link_identity, touch_identity
 from tamtree_server.auth.login_accounts import (
@@ -67,7 +66,8 @@ from tamtree_server.auth.session import (
     set_mfa_pending_cookie,
 )
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.settings import Settings
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "HttpFetcher",

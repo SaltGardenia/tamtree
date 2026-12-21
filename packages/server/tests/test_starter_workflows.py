@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 from tamtree_server.templates.api import _load_gallery_package
 from tamtree_server.templates.package_io import derive_package_grants, parse_package_zip
 from tamtree_server.templates.starters import starter_names

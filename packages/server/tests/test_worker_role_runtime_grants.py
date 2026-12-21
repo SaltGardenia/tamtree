@@ -19,7 +19,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
-from tamtree_server.idempotency import PostgresIdempotencyStore
+from tamtree_server.platform.idempotency import PostgresIdempotencyStore
 from tamtree_server.plugins.plugin_set import plugin_set_hash, record_plugin_set_boot
 
 

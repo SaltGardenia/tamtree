@@ -23,7 +23,7 @@ uv run --quiet python - "$SCHEMA" <<'PY' 2>/dev/null
 import json
 import sys
 
-from tamtree_server.app import create_app
+from tamtree_server.platform.app import create_app
 
 schema = create_app().openapi()
 schema["paths"] = {p: spec for p, spec in schema["paths"].items() if p.startswith("/api")}

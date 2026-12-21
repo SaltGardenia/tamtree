@@ -53,7 +53,7 @@ from tamtree_server.apps.core import (
     STATUS_READY,
 )
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "APP_NODE_TYPE",

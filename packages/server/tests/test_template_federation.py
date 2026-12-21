@@ -39,9 +39,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import FastAPI
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
 from tamtree_server.auth.session import AuthDeps
-from tamtree_server.settings import Settings
+from tamtree_server.platform.app import create_app
+from tamtree_server.platform.settings import Settings
 from tamtree_server.templates.registry import clear_index_cache
 from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store

@@ -85,7 +85,7 @@ and is unrecoverable — revoke it and re-seed to get a fresh one:
 ```bash
 uv run python -c "
 import asyncio; from sqlalchemy import text
-from tamtree_server.settings import Settings; from tamtree_server.db import create_engine
+from tamtree_server.platform.settings import Settings; from tamtree_server.db import create_engine
 async def m():
     e = create_engine(Settings().database_url)
     async with e.begin() as c:

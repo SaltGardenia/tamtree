@@ -16,11 +16,11 @@ from fastapi import Depends, Request
 from fastapi.routing import APIRoute
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.audit.writer import KEY_AUDIT_EXTRAS
 from tamtree_server.auth.permissions import CORE_API_SCOPES
-from tamtree_server.deps import base_deps
-from tamtree_server.ratelimit import KeyRateLimiter, RateLimited, RateWindow
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.deps import base_deps
+from tamtree_server.platform.ratelimit import KeyRateLimiter, RateLimited, RateWindow
 
 __all__ = [
     "MCP_INNER",

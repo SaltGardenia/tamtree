@@ -23,7 +23,7 @@ used to allocate a number anywhere else.
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from tamtree_server.api_errors import ApiError
+from tamtree_server.platform.api_errors import ApiError
 
 __all__ = ["VERSIONED", "lock_parent", "next_version", "require_version"]
 

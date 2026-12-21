@@ -2,8 +2,8 @@
 settings are not rebuilt on every request."""
 
 import pytest
-from tamtree_server.bounded_cache import BoundedTTLCache
-from tamtree_server.settings import current_settings
+from tamtree_server.platform.bounded_cache import BoundedTTLCache
+from tamtree_server.platform.settings import current_settings
 
 
 def test_least_recently_used_goes_first() -> None:

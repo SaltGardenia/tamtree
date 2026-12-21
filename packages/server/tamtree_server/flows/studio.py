@@ -66,7 +66,6 @@ from tamtree_server.auth.authz import (
 )
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.code.packages import sync_code_packages
-from tamtree_server.deps import workspace_tx
 from tamtree_server.flows.draft_history import check_draft_base
 from tamtree_server.flows.edit_lock import (
     check_edit_lock,
@@ -89,7 +88,8 @@ from tamtree_server.flows.studio_shared import (
     _session_user_id,
     _write_draft,
 )
-from tamtree_server.keyset import (
+from tamtree_server.platform.deps import workspace_tx
+from tamtree_server.platform.keyset import (
     decode_cursor,
     encode_cursor,
 )

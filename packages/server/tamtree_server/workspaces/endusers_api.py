@@ -24,8 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.keyset import PageLimit, keyset
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.keyset import PageLimit, keyset
 from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["endusers_router", "resolve_end_user"]

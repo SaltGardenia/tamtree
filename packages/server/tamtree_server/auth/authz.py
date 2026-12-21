@@ -67,7 +67,7 @@ from tamtree_server.authz_tables import routes_templates as tpl
 from tamtree_server.authz_tables.path_params import PATH_PARAMS as PATH_PARAMS
 from tamtree_server.authz_tables.routes_ask import ASK_ROUTES
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.deps import base_deps
+from tamtree_server.platform.deps import base_deps
 from tamtree_server.system_flows.guard import check_route
 from tamtree_server.v1.api import ApiError
 

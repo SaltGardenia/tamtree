@@ -29,10 +29,10 @@ from tamtree_kernel.application import (
     ExtensionRoute,
 )
 from tamtree_kernel.hooks import Grants
-from tamtree_server.app import create_app
 from tamtree_server.auth.authz import PATH_PARAMS, ROUTE_TABLE, install_extension_authorization
 from tamtree_server.auth.permissions import CATALOGUE, ROLE_PERMISSIONS, CatalogueFrozenError
 from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.application import (
     FakeApplicationExtension,

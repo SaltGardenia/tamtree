@@ -14,8 +14,8 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from tamtree_server.api_errors import ApiError
-from tamtree_server.deps import V1Deps
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.deps import V1Deps
 from tamtree_server.runs.admission import check_budget
 
 __all__ = [

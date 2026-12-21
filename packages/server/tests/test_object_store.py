@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 from tamtree_engine import FileObjectStore, gc_orphan_binaries
-from tamtree_server.objectstore import build_object_store
-from tamtree_server.s3store import S3ObjectStore
+from tamtree_server.platform.objectstore import build_object_store
+from tamtree_server.platform.s3store import S3ObjectStore
 
 
 @pytest.fixture(autouse=True)

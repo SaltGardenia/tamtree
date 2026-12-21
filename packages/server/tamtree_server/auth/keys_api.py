@@ -24,7 +24,7 @@ from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.authz import AuthzDep
 from tamtree_server.auth.permissions import api_scopes
 from tamtree_server.auth.session import WorkspaceDep, generate_api_key, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["keys_router"]

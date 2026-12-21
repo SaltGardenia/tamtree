@@ -6,7 +6,7 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 config = context.config
 

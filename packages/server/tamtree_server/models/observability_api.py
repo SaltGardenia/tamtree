@@ -23,6 +23,7 @@ from sqlalchemy import text
 
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.platform.telemetry import export_status, otel_content_enabled, send_test_span
 from tamtree_server.runs.run_events import (
     CAPTURE_SETTING,
     DEFAULT_RETENTION_DAYS,
@@ -30,7 +31,6 @@ from tamtree_server.runs.run_events import (
     MIN_RETENTION_DAYS,
     RETENTION_SETTING,
 )
-from tamtree_server.telemetry import export_status, otel_content_enabled, send_test_span
 from tamtree_server.v1.api import DepsDep
 
 __all__ = ["observability_router"]

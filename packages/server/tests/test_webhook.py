@@ -23,9 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import TQ_DEFAULT, EngineSettings, InMemoryObjectStore, RuntimeContext
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import FlowDefinition, PluginRegistry
-from tamtree_server.app import create_app, create_webhook_app
 from tamtree_server.auth.session import AuthDeps
 from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.platform.app import create_app, create_webhook_app
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.runs.triggers import register_flow_triggers
@@ -1514,7 +1514,7 @@ async def test_a_signed_delivery_is_accepted_and_an_unsigned_one_refused(
 ) -> None:
     import time
 
-    from tamtree_server.callbacks import sign
+    from tamtree_server.platform.callbacks import sign
 
     path = _path()
     secret_id = await _signing_secret(api, admin_engine)

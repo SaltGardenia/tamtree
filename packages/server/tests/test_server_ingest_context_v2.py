@@ -20,9 +20,9 @@ from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_PROVIDERS, GROUP_KNOWLEDG
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
-from tamtree_server.host_services import ServerHostServices
 from tamtree_server.knowledge.ingest import _IngestContext
-from tamtree_server.settings import Settings
+from tamtree_server.platform.host_services import ServerHostServices
+from tamtree_server.platform.settings import Settings
 
 ROOT = b"\x2b" * 32
 

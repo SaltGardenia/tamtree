@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 def _run_api(host: str, port: int, reload: bool) -> None:
-    _serve("tamtree_server.app:app", host, port, reload)
+    _serve("tamtree_server.platform.app:app", host, port, reload)
 
 
 def _run_webhook(host: str, port: int, reload: bool) -> None:
@@ -39,7 +39,7 @@ def _serve(app: str, host: str, port: int, reload: bool) -> None:
     rather than the proxy."""
     import uvicorn
 
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     uvicorn.run(
         app,

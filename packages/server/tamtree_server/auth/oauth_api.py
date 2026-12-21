@@ -21,8 +21,8 @@ from tamtree_server.auth.oauth import (
 from tamtree_server.auth.session import WorkspaceDep
 from tamtree_server.credentials.api import _CREDENTIAL_SELECT, _fetch, _provider
 from tamtree_server.credentials.builtin_types import oauth_type_spec
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.settings import Settings
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["oauth_router"]

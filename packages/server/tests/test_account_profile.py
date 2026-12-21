@@ -10,7 +10,6 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel.registry import PluginRegistry
-from tamtree_server.app import create_app
 from tamtree_server.auth.profile import (
     AVATAR_PRESETS,
     Preferences,
@@ -20,6 +19,7 @@ from tamtree_server.auth.profile import (
     valid_timezone,
 )
 from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.v1.api import V1Deps
 
 JWT_SECRET = "x" * 32

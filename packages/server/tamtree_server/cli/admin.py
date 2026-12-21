@@ -24,7 +24,7 @@ def _rotate_keys(keys_command: str, workspace_id: str | None) -> int:
         resolve_root_key,
     )
     from tamtree_server.db import create_engine
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
     crypto = EnvelopeCrypto(
@@ -118,7 +118,7 @@ def _app_runtime_register(args: "argparse.Namespace") -> int:
     from tamtree_server.audit.writer import record_audit
     from tamtree_server.db import create_engine
     from tamtree_server.db.tenant import set_tenant
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
     if settings.app_runtime_chart.strip():
@@ -208,7 +208,7 @@ def _pricing_refresh(days: int) -> int:
 
     from tamtree_server.db import create_engine
     from tamtree_server.models.pricing_refresh import refresh_catalog_pricing
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
 
@@ -302,8 +302,8 @@ def _errors(args: "argparse.Namespace") -> int:
     import sys
 
     from tamtree_server.db import create_engine
+    from tamtree_server.platform.settings import Settings
     from tamtree_server.runs.error_store import PostgresErrorReportReader
-    from tamtree_server.settings import Settings
 
     # Parsed before connecting: a typo'd window should be a usage error, not a
     # database round-trip that then rejects it.
@@ -354,7 +354,7 @@ def _search_reindex(kind: str | None) -> int:
 
     from tamtree_server.db import create_engine
     from tamtree_server.knowledge.search_index import reindex_all
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
 
@@ -377,7 +377,7 @@ def _seed(ollama: bool, ask_evals: bool = False) -> int:
     import asyncio
     import sys
 
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
     if settings.env == "prod":

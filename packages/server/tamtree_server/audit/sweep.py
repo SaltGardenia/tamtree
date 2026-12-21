@@ -37,7 +37,7 @@ from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.auth.authz import ROUTE_TABLE, extension_handler_audited, route_template
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.telemetry import record_soft_failure
+from tamtree_server.platform.telemetry import record_soft_failure
 
 __all__ = [
     "ACTION_OVERRIDES",

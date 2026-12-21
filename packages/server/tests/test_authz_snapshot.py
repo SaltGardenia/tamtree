@@ -12,7 +12,6 @@ from pathlib import Path
 
 import pytest
 from tamtree_kernel.hooks import Grants, WorkspaceContext
-from tamtree_server.app import create_app
 from tamtree_server.auth.authz import (
     HANDLER_ROUTES,
     ROUTE_TABLE,
@@ -29,6 +28,7 @@ from tamtree_server.auth.permissions import (
     IMPLIED,
     ROLE_PERMISSIONS,
 )
+from tamtree_server.platform.app import create_app
 
 from .test_api_keys import _v1_api_routes
 

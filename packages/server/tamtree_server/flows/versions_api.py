@@ -19,7 +19,6 @@ from tamtree_server.auth.authz import (
     AuthzDep,
 )
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx
 from tamtree_server.flows.draft_history import record_draft_revision
 from tamtree_server.flows.edit_lock import (
     check_edit_lock,
@@ -36,6 +35,7 @@ from tamtree_server.flows.studio_shared import (
     _session_user_id,
 )
 from tamtree_server.flows.version_cleanup import apply_version_cleanup, plan_version_cleanup
+from tamtree_server.platform.deps import workspace_tx
 from tamtree_server.runs.cascade import RunsDeleted, reclaim_run_objects
 from tamtree_server.v1.api import (
     ApiError,

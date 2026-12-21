@@ -38,7 +38,12 @@ from tamtree_server.auth.session import (
     build_me,
 )
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.mailer import MailError, MailNotConfigured, email_configured, send_email
+from tamtree_server.platform.mailer import (
+    MailError,
+    MailNotConfigured,
+    email_configured,
+    send_email,
+)
 from tamtree_server.v1.api import ApiError, DepsDep
 from tamtree_server.workspaces.email_settings_api import EMAIL_RE, smtp_provider
 

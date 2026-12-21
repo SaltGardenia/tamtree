@@ -38,7 +38,7 @@ from tamtree_server.apps.builds import (
     image_repository,
     sbom_key,
 )
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 BASE = "ghcr.io/tamtree-ai/tamtree-runtime-agent@sha256:" + "a" * 64
 DIGEST = "sha256:" + "e" * 64

@@ -6,7 +6,7 @@ polls.
 from tamtree_engine.runtime import NAMESPACE_SYSTEM, TQ_DEFAULT, TQ_HEAVY, TQ_IO
 from temporalio.client import Client as TemporalClient
 
-from tamtree_server.deps import V1Deps
+from tamtree_server.platform.deps import V1Deps
 
 __all__ = [
     "NAMESPACE_SYSTEM",

@@ -46,8 +46,8 @@ from tamtree_server.auth.session import (
     require_workspace,
 )
 from tamtree_server.db.tenant import set_app_setting
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.settings import Settings
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
 from tamtree_server.templates.starters import seed_starter_workflows
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 

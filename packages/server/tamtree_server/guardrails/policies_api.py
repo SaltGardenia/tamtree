@@ -26,8 +26,8 @@ from tamtree_plugin_sdk import GuardrailContext
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.authz import AuthzDep
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.flows.versioning import lock_parent, next_version
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 logger = logging.getLogger(__name__)

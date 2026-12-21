@@ -24,12 +24,12 @@ from tamtree_plugin_sdk import (
     ProviderLimits,
 )
 from tamtree_plugin_sdk.groups import GROUP_FUNCTION_PROVIDERS
-from tamtree_server.app import create_app
 from tamtree_server.auth.crypto import EnvelopeCrypto
 from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials import functions_api
 from tamtree_server.credentials import setup_aws as credential_setup_aws
 from tamtree_server.credentials.envelope import configure as configure_credentials
+from tamtree_server.platform.app import create_app
 from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}

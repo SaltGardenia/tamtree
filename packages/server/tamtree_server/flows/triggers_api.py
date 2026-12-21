@@ -25,8 +25,8 @@ from tamtree_server.auth.authz import (
     folder_filter,
 )
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx
 from tamtree_server.flows.studio_shared import _STEP_TEST_TIMEOUT, _check_code_run_rate, _fetch_flow
+from tamtree_server.platform.deps import workspace_tx
 from tamtree_server.plugins.declarative import declarative_trigger_specs_on
 from tamtree_server.runs.digests import (
     active_digests,

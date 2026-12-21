@@ -21,7 +21,6 @@ from tamtree_kernel.ids import uuid7
 
 from tamtree_server.auth.authz import AuthzDep
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.evals.api import (
     _CASE_COLUMNS,
     EvalCaseCreate,
@@ -40,6 +39,7 @@ from tamtree_server.evals.api import (
     seed_case_from_run,
 )
 from tamtree_server.evals.case_template import case_template, template_filename
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["ensure_flow_suite", "flow_tests_router"]

@@ -17,12 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.credential_types import CredentialFieldSpec, CredentialTypeSpec
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_TYPES
-from tamtree_server.app import create_app
 from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.auth.oauth import load_oauth_state, oauth_status, parse_token_response
 from tamtree_server.auth.oauth_api import assert_response_has_no_oauth_secrets
 from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials.envelope import configure as configure_credentials
+from tamtree_server.platform.app import create_app
 from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}

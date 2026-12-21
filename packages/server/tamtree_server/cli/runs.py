@@ -23,7 +23,7 @@ def _run_flow_file(path: str, *, trigger_input: "dict[str, Any] | None" = None) 
     from tamtree_engine.temporal import connect
     from tamtree_kernel import FlowDefinition
 
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     definition = FlowDefinition.model_validate(json.loads(Path(path).read_text()))
     settings = Settings()

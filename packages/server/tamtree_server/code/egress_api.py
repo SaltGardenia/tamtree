@@ -22,7 +22,7 @@ from tamtree_kernel.egress_hosts import non_public_host_reason
 
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["code_egress_router"]

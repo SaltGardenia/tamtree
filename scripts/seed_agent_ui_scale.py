@@ -715,7 +715,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--purge", action="store_true", help="delete the seeded rows and exit")
     args = parser.parse_args(argv)
 
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
     if settings.env == "prod":

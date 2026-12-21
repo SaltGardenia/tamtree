@@ -27,9 +27,9 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.registry import LoadedPlugin
 from tamtree_plugin_sdk.plugin_manifest import PluginContracts, PluginManifest
 from tamtree_server import cli
-from tamtree_server.app import create_app
 from tamtree_server.auth.session import AuthDeps
 from tamtree_server.db import create_engine
+from tamtree_server.platform.app import create_app
 from tamtree_server.plugins.plugin_set import (
     EMPTY_SET_HASH,
     FIRST_PARTY_DISTRIBUTIONS,

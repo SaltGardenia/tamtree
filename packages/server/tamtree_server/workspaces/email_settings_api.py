@@ -19,8 +19,14 @@ from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.session import WorkspaceDep
 from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.mailer import MailError, allowed_ports, config_from, instance_mail, send_with
-from tamtree_server.settings import Settings
+from tamtree_server.platform.mailer import (
+    MailError,
+    allowed_ports,
+    config_from,
+    instance_mail,
+    send_with,
+)
+from tamtree_server.platform.settings import Settings
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["EMAIL_RE", "email_settings_router", "smtp_provider"]

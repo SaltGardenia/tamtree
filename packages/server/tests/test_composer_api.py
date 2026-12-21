@@ -34,9 +34,9 @@ from tamtree_kernel.events import (
     RunEvent,
 )
 from tamtree_server.agents.composer_api import COMPOSER_INPUT_KEY
-from tamtree_server.app import create_app
 from tamtree_server.auth.session import AuthDeps
 from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
 from tamtree_server.v1.api import V1Deps

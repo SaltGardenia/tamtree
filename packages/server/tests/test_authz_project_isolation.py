@@ -32,9 +32,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
 from tamtree_server.auth.authz import PATH_PARAMS, RESOURCE_TYPES, ROUTE_TABLE
 from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.v1.api import V1Deps
 
 from .authz_fakes import EDITOR_PROJECT_PERMISSIONS, OneProjectPolicy

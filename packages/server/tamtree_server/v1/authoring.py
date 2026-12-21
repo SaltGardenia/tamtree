@@ -31,7 +31,7 @@ from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.keys_api import KeyList
 from tamtree_server.flows.drafts_api import DraftRevisionPage
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 from tamtree_server.v1.api import (
     ApiError,
     DepsDep,

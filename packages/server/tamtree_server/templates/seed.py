@@ -117,7 +117,7 @@ def default_examples_dir() -> Path:
     site-packages, so the source-relative fallback below would miss). Otherwise
     the from-source checkout's `examples/` (the product loop is from-source by
     definition)."""
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     configured = Settings().examples_dir
     if configured:

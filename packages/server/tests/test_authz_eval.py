@@ -12,7 +12,6 @@ from tamtree_kernel import AuthorizationPolicy, Grants, PluginRefusedError, Plug
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.registry import _Registrar
 from tamtree_kernel.testing import AuthorizationPolicyContract
-from tamtree_server.api_errors import ApiError
 from tamtree_server.auth.authz import (
     Authz,
     ListScope,
@@ -23,6 +22,7 @@ from tamtree_server.auth.authz import (
     resolve_grants,
 )
 from tamtree_server.auth.permissions import ROLE_PERMISSIONS
+from tamtree_server.platform.api_errors import ApiError
 
 CTX = WorkspaceContext(workspace_id="ws", principal="user:u", role=None, scopes=[])
 TYPES = {
