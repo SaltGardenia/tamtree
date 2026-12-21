@@ -45,7 +45,6 @@ from tamtree_server.application import (
 )
 from tamtree_server.apps_api import apps_router, apps_v1_router
 from tamtree_server.ask.api import assistant_router
-from tamtree_server.assets_api import assets_router, assets_v1_router
 from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.audit_sweep import audit_sweep_middleware
 from tamtree_server.auth import (
@@ -125,6 +124,7 @@ from tamtree_server.webhook_app import webhook_app as webhook_app
 from tamtree_server.widget_runtime import widget_runtime_router
 from tamtree_server.widgets_api import widgets_router
 from tamtree_server.workspace_api import workspace_router
+from tamtree_server.workspace_assets.api import assets_router, assets_v1_router
 
 _McpLifespan = Callable[[FastAPI], AbstractAsyncContextManager[None]]
 _mcp_lifespan_impl: _McpLifespan | None = None

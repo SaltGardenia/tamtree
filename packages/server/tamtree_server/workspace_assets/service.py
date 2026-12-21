@@ -5,7 +5,7 @@ The connection-scoped core (`create_asset`/`get_asset`/`resolve_asset`/
 lives in `tamtree_engine.assets` so the `Save/Load/List Asset` nodes'
 `AssetStore` seam (engine role) and this `/api/assets` control plane (app role)
 share one implementation. It is re-exported here so `assets_api` and its tests
-keep importing from `tamtree_server.assets_service` unchanged.
+keep importing from `tamtree_server.workspace_assets.service` unchanged.
 
 `list_asset_groups` is server-side too: it joins `runs`/`flows` for the
 workflow name, which is control-plane reading the engine role need not do.

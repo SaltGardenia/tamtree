@@ -2096,7 +2096,7 @@ async def _restore_from_asset(deps: V1Deps, workspace_id: str, row: Any) -> bool
         return False
     from tamtree_engine import WorkspaceObjectStore
 
-    from tamtree_server import assets_service
+    from tamtree_server.workspace_assets import service as assets_service
 
     async with _tx(deps, workspace_id) as conn:
         record = await assets_service.get_asset(conn, workspace_id, asset_uuid)
@@ -2335,7 +2335,7 @@ async def _asset_upload(
     turns into "upload it again"."""
     from tamtree_engine import WorkspaceObjectStore
 
-    from tamtree_server import assets_service
+    from tamtree_server.workspace_assets import service as assets_service
 
     try:
         asset_id = str(uuid.UUID(str(body.asset_id)))

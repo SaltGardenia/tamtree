@@ -29,7 +29,7 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.app": {"tamtree_server.studio", "tamtree_server.v1"},
     "tamtree_server.app_runtime_api": {"tamtree_server.v1"},
     "tamtree_server.apps_api": {"tamtree_server.v1"},
-    "tamtree_server.assets_api": {"tamtree_server.v1"},
+    "tamtree_server.workspace_assets.api": {"tamtree_server.v1"},
     "tamtree_server.attach_checks": {"tamtree_server.v1"},
     "tamtree_server.auth": {"tamtree_server.v1"},
     "tamtree_server.authz": {"tamtree_server.v1"},

@@ -5,7 +5,7 @@ Lives in the engine (not the server) so both the `/api/assets` control plane
 (app role) and the `Save/Load/List Asset` nodes' `AssetStore` seam (engine
 role, via `ctx.assets`) share one implementation of the write-time dedupe,
 immutability, and key discipline. Server → engine imports are allowed, so
-`tamtree_server.assets_service` re-exports these; nodes reach them only
+`tamtree_server.workspace_assets.service` re-exports these; nodes reach them only
 through the SDK `AssetStore` Protocol (nodes never import the engine).
 
 `update_asset`/`delete_asset` stay server-side: the engine DB role is granted

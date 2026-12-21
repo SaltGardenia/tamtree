@@ -13,8 +13,8 @@ packages/server/tamtree_server/agents_api.py:list_agents  predicates from a filt
 packages/server/tamtree_server/app_builds.py:pinned_app_versions_by_source  source is one of two constant SELECTs in a local tuple
 packages/server/tamtree_server/ask/api.py:list_sessions  predicates from a filter or keyset helper; fixed fragments, values bound
 packages/server/tamtree_server/ask/api.py:patch_assistant  column names from a fixed set in code (instructions, model_profile, model_tier, agent_ids, tool_ids); values bound
-packages/server/tamtree_server/assets_service.py:asset_facets  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/assets_service.py:list_asset_groups  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/workspace_assets/service.py:asset_facets  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/workspace_assets/service.py:list_asset_groups  predicates from a filter or keyset helper; fixed fragments, values bound
 packages/server/tamtree_server/attach_checks.py:_check_exist  table name chosen by the caller from code constants
 packages/server/tamtree_server/authz.py:_require_on_target  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
 packages/server/tamtree_server/authz.py:resolve_ref  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound

@@ -15,8 +15,8 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 _FILES = [
     "engine/tamtree_engine/assets.py",
-    "server/tamtree_server/assets_service.py",
-    "server/tamtree_server/assets_api.py",
+    "server/tamtree_server/workspace_assets/service.py",
+    "server/tamtree_server/workspace_assets/api.py",
     "server/tamtree_server/budgets_api.py",
     "server/tamtree_server/privacy_api.py",
 ]

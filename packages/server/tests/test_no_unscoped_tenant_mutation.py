@@ -34,7 +34,7 @@ MIGRATIONS = SERVER_ROOT / "migrations" / "versions"
 KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
     {
         ("agents_api.py", "agents"),
-        ("assets_service.py", "assets"),
+        ("workspace_assets/service.py", "assets"),
         ("change_proposals_api.py", "flows"),
         ("codepackage_gateway.py", "code_package_sets"),
         # chat midturn message (to): the queue helpers take the caller's

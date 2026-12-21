@@ -550,7 +550,7 @@ async def list_assets_v1(
     q: str | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> AssetMetaPage:
-    from tamtree_server import assets_service
+    from tamtree_server.workspace_assets import service as assets_service
 
     if kind is not None and kind not in assets_service.ASSET_KINDS:
         raise ApiError(422, "validation_error", f"unknown kind {kind!r}")
