@@ -22,18 +22,19 @@ import {
 } from 'react';
 
 import { CountChip, LabelDefaultVariant } from '../../components/ui';
-import { CLOUD_FUNCTION_CONNECTION_MENU, CLOUD_FUNCTION_CONNECTIONS } from '../../lib/api/cloud-functions';
+import { CLOUD_FUNCTION_CONNECTION_MENU } from '../../lib/api/cloud-functions';
 import { cn } from '../../lib/ui/utils';
-import { CodeGenSection, useCodeGen } from '../code/CodeGenSection';
+import { useCodeGen } from '../code/CodeGenSection';
 import { DeclarativeNodeTest } from '../test-data/DeclarativeNodeTest';
-import { CodeRunSection, codeRunSummary, useCodeRun, useSchemaInfer } from '../code/CodeRunSection';
+import { CodeRunSection, useCodeRun, useSchemaInfer } from '../code/CodeRunSection';
 import { isKnowledgeBound } from '../knowledge-nodes';
-import { RECORD_SOURCE_CONNECTIONS } from '../../lib/api/records';
 import type { TriggerHealth } from '../../lib/api/flows';
 import { NewAgentDefaultsContext, useAgentName } from '../members/AgentReferenceControl';
 import { NEUTRAL_AGENT_INSTRUCTIONS } from '../members/create-agent-in-place';
 import { CompactSettingsList } from './CompactSettingsList';
 import { FieldRow, SettingFieldRow } from './FieldRow';
+import { codeFieldProps } from './code-field-props';
+import { credentialSlots } from './credential-slots';
 import { KeyValueParamField } from './KeyValueParamField';
 import { useCodeErrorMarker } from './use-code-error-marker';
 import { useCodeSources } from './use-code-sources';
@@ -77,12 +78,10 @@ import {
   SCHEDULE_TRIGGER_TYPE,
   scheduleTriggerProblems,
   VARIABLE_ASSIGNMENTS_PARAM,
-  WEBHOOK_TRIGGER_TYPES,
 } from '../flow-lint';
 import { BranchesCard } from '../steppanel/BranchesCard';
 import { NextRunsCard } from '../steppanel/NextRunsCard';
 import { claimCardFields, planCards, summarizeCard } from '../steppanel/card-inventory';
-import { CodeRunButton } from '../steppanel/CodePane';
 import { accessorAffix, inputAccessor } from '../steppanel/code-accessors';
 import {
   CloudConnectionRow,
@@ -159,8 +158,6 @@ export { isFieldVisible, parseJsonParam };
 /** A stable empty params object, so the preview hook does not re-fire. */
 const EMPTY_PARAMS: Record<string, unknown> = {};
 
-/** Talks to the Sheets API itself, but with the Records nodes' Google connections. */
-const GOOGLE_SHEETS_APPEND_TYPE = 'tamtree.google_sheets_append';
 
 function schemaParam(value: unknown): Record<string, unknown> | undefined {
   const parsed = typeof value === 'string' ? parseJsonParam(value) : value;
@@ -812,31 +809,10 @@ export function ParamPanel({
   // any provider accepts, but only the chosen provider's apply — three slots
   // where one is usable reads as three things to fill in.
   const isCloudFunction = manifest.name === CLOUD_FUNCTION_TYPE;
-  const cloudProvider = typeof values.provider === 'string' ? values.provider : 'https';
-  const cloudSlotTypes = CLOUD_FUNCTION_CONNECTIONS[cloudProvider] ?? [];
-  // A Webhook trigger's signing secret only means something once "Verify
-  // sender" checks one; a bound secret stays listed so it can be removed.
-  const webhookUnverified =
-    WEBHOOK_TRIGGER_TYPES.has(manifest.name) && (values.verify ?? 'none') === 'none';
-  // sheet-records: a Google step takes a service account, the workspace's bot or
-  // a Google account — the same one-Connection list as a Cloud Function, since
-  // three stacked slots read as three things to fill in.
-  const googleTypes = isRecordsStep
-    ? (RECORD_SOURCE_CONNECTIONS[recordsSource] ?? [])
-    : manifest.name === GOOGLE_SHEETS_APPEND_TYPE
-      ? (RECORD_SOURCE_CONNECTIONS.google_sheets ?? [])
-      : [];
-  const googleSlotTypes = googleTypes.filter((type) =>
-    (manifest.credentials ?? []).some((requirement) => requirement.type === type),
-  );
-  const slots = (manifest.credentials ?? []).filter(
-    (requirement) =>
-      (!isCloudFunction || cloudSlotTypes.includes(requirement.type)) &&
-      !(
-        webhookUnverified &&
-        requirement.type === 'webhook_secret' &&
-        !instance.credentials[requirement.type]
-      ),
+  const { cloudProvider, cloudSlotTypes, googleSlotTypes, slots } = credentialSlots(
+    manifest,
+    instance,
+    isRecordsStep ? recordsSource : null,
   );
   // Which connections are listed depends on "Where it runs", so the list sits
   // right under it in the Function card: above it, changing the provider
@@ -876,6 +852,19 @@ export function ParamPanel({
     payload: payloadContract,
     onWantContracts: () => setWantsContracts(true),
   };
+  const codeProps = codeFieldProps(isCodeNode, {
+    codeRun,
+    codeGen,
+    runButtonRef,
+    onOpenWorkspace: () => setWorkspaceOpen(true),
+    onLanguageChange: (lang) => onChange('language', lang),
+    codeData,
+    codeCatalog,
+    codeOnIndirectInsert: handleIndirectInsert,
+    codeOnSelectStep: onSelectStep,
+    codeErrorMarker,
+    codeRevealLineRef,
+  });
   const renderField = (field: ParamField) =>
 
             isCrewLead && field.name === 'agent_id' ? (
@@ -1103,35 +1092,9 @@ export function ParamPanel({
                 flowId={flowId}
                 pinnedData={pinnedData}
                 codeLanguage={values.language === 'javascript' ? 'javascript' : 'python'}
-                codeOnRun={isCodeNode ? codeRun.run : undefined}
-                codeOnGenerate={
-                  isCodeNode && !codeGen.disabled
-                    ? () => (codeGen.open ? codeGen.close() : codeGen.start('write'))
-                    : undefined
-                }
-                codeGenerateSlot={isCodeNode ? <CodeGenSection gen={codeGen} /> : undefined}
-                codeGenerateOpen={isCodeNode ? codeGen.open : undefined}
-                codeHeaderAccessory={
-                  isCodeNode ? (
-                    <CodeRunButton
-                      ref={runButtonRef}
-                      onRun={codeRun.run}
-                      running={codeRun.running}
-                      disabled={codeRun.disabled}
-                    />
-                  ) : undefined
-                }
-                codeLastRun={isCodeNode ? codeRunSummary(codeRun) : undefined}
-                codeOnOpenWorkspace={isCodeNode ? () => setWorkspaceOpen(true) : undefined}
-                codeData={isCodeNode ? codeData : undefined}
-                codeCatalog={isCodeNode ? codeCatalog : undefined}
-                codeOnIndirectInsert={isCodeNode ? handleIndirectInsert : undefined}
+                {...codeProps}
                 overlayHost={dockHost}
                 onInsertDockOpenChange={onInsertDockOpenChange}
-                codeOnSelectStep={isCodeNode ? onSelectStep : undefined}
-                codeOnLanguageChange={isCodeNode ? (lang) => onChange('language', lang) : undefined}
-                codeErrorMarker={isCodeNode ? codeErrorMarker : undefined}
-                codeRevealLineRef={isCodeNode ? codeRevealLineRef : undefined}
                 onChange={(value) =>
                   (COMMITS_ON_CHANGE.has(field.type) ? onChange : (onInput ?? onChange))(
                     field.name,
