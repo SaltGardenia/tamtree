@@ -205,6 +205,9 @@ section as the GitHub Release notes (see `RELEASING.md`).
   stores as is, so only the verifier can reach a log. Logins work as before.
   If your database logged DDL and you ran `provision-roles` before this
   release, consider rotating the runtime role passwords.
+- **LiteLLM 1.101.6** (from 1.100.5), for CVE-2026-89032. The AI layer now
+  requires `litellm>=1.101.3`, which also keeps the CVE-2026-114612 fix on the
+  1.101 line.
 
 ### Upgrading
 
