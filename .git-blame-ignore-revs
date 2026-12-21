@@ -37,3 +37,12 @@ cd7ebdc8d5e16a4efe0a16c38991c210da721fd7
 
 # refactor(ai): split crew/harness.py into crew modules (L5, move)
 c0871324f88fe0afb345c59a43915259bb6f8023
+
+# refactor(server): move records_api into records/ (G1, move)
+00a58092ad1acee5f6b4d13d66e33892ebc1edfe
+
+# refactor(server): move the assets modules into workspace_assets/ (G1, move)
+465aece1b0456f72f2fa1ae4408019e090cc8665
+
+# refactor(server): move the guardrails and policies modules into guardrails/ (G1, move)
+46de0d8b0837297431df4541a818da7f81c3c1ae
