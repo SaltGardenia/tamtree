@@ -353,7 +353,7 @@ def _search_reindex(kind: str | None) -> int:
     import asyncio
 
     from tamtree_server.db import create_engine
-    from tamtree_server.search_index import reindex_all
+    from tamtree_server.knowledge.search_index import reindex_all
     from tamtree_server.settings import Settings
 
     settings = Settings()
@@ -431,7 +431,7 @@ def add_parsers(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]
     search_reindex = search_sub.add_parser(
         "reindex", help="rebuild the search index from scratch for every workspace"
     )
-    from tamtree_server.search_index import SEARCH_KINDS
+    from tamtree_server.knowledge.search_index import SEARCH_KINDS
 
     search_reindex.add_argument(
         "--kind", default=None, choices=sorted(SEARCH_KINDS), help="rebuild one kind only"

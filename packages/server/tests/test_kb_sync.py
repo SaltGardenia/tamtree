@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
-from tamtree_server.kb_sync import PgKbSyncScanner, is_re_syncable
+from tamtree_server.knowledge.sync import PgKbSyncScanner, is_re_syncable
 
 NOW = datetime(2026, 8, 2, 12, 0, tzinfo=UTC)
 

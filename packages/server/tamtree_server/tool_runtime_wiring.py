@@ -58,8 +58,8 @@ from tamtree_server.dev_tools import (
     DevInboxRuntime,
 )
 from tamtree_server.idempotency import PostgresIdempotencyStore
-from tamtree_server.knowledge_search import ENTRYPOINT as KNOWLEDGE_SEARCH
-from tamtree_server.knowledge_search import KnowledgeSearchRuntime
+from tamtree_server.knowledge.search_tool import ENTRYPOINT as KNOWLEDGE_SEARCH
+from tamtree_server.knowledge.search_tool import KnowledgeSearchRuntime
 from tamtree_server.models.resolver import PostgresModelResolver
 from tamtree_server.settings import Settings
 

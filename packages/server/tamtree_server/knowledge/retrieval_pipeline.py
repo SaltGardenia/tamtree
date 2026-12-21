@@ -75,17 +75,17 @@ from tamtree_plugin_sdk.vectorstore import Chunk, ScoredChunk, rrf_fuse
 
 from tamtree_server.agents.context_packing import PackOrder, budget_for_window, pack
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.knowledge_pipeline import (
+from tamtree_server.knowledge.pipeline import (
     ServerPipelineContext,
     StageRef,
     parse_query_pipeline,
 )
-from tamtree_server.knowledge_providers import (
+from tamtree_server.knowledge.providers import (
     KbRetrievalConfig,
     ledger_rerank,
     pick_reranker,
 )
-from tamtree_server.retrieval_budget import RetrievalBudget, guarded, is_transient
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget, guarded, is_transient
 from tamtree_server.telemetry import record_soft_failure
 
 __all__ = [
@@ -992,7 +992,7 @@ def _needs_principal(source: Source) -> bool:
 def _admit(source: Source, principal: str | None) -> None:
     """Refuse a restricted base that cannot be searched as asked —
     before anything is searched, never by filtering after."""
-    from tamtree_server.knowledge_retrieval import KnowledgeBaseRestrictedError
+    from tamtree_server.knowledge.retrieval import KnowledgeBaseRestrictedError
 
     if not source.config.restricted:
         return

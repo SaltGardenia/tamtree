@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import text
 from tamtree_plugin_sdk.vectorstore import ConnectionConfigurable, VectorStoreAdapter
 
-from tamtree_server.vectorstores import UnknownVectorStoreError, resolve_adapter
+from tamtree_server.knowledge.vector_stores import UnknownVectorStoreError, resolve_adapter
 
 __all__ = ["CONNECTION_SELECT", "adapter_for_connection", "connection_params", "resolve_kb_adapter"]
 

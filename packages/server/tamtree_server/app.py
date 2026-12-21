@@ -79,7 +79,9 @@ from tamtree_server.http_common import _malformed_value_handler
 from tamtree_server.http_common import add_security_headers as _add_security_headers
 from tamtree_server.identities import identities_router
 from tamtree_server.keys_api import keys_router
-from tamtree_server.knowledge_api import knowledge_router
+from tamtree_server.knowledge.api import knowledge_router
+from tamtree_server.knowledge.search_api import search_router
+from tamtree_server.knowledge.vector_store_connections import vector_store_connections_router
 from tamtree_server.login_providers import login_providers_router
 from tamtree_server.mfa import mfa_router
 from tamtree_server.models.budgets_api import budgets_router, usage_v1_router
@@ -94,14 +96,12 @@ from tamtree_server.plugin_set_api import plugin_set_router
 from tamtree_server.plugins_api import plugins_router
 from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router
-from tamtree_server.search_api import search_router
 from tamtree_server.settings import Settings
 from tamtree_server.studio import publish_flow, studio_flows_router
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
 from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
 from tamtree_server.v1 import router as v1_router
 from tamtree_server.v1_authoring import authoring_v1_router
-from tamtree_server.vector_store_connections import vector_store_connections_router
 
 # The webhook role is its own app now; both names stay importable from here.
 from tamtree_server.webhooks.app import create_webhook_app as create_webhook_app

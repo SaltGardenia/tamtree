@@ -40,11 +40,11 @@ from tamtree_plugin_sdk.pipeline import ConversationTurn
 from tamtree_plugin_sdk.retrieval import Citation
 from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolSpec
 
-from tamtree_server.knowledge_retrieval import (
+from tamtree_server.knowledge.retrieval import (
     KnowledgeBaseNotFoundError,
     KnowledgeRetrievalService,
 )
-from tamtree_server.retrieval_pipeline import MAX_FEDERATED_KBS
+from tamtree_server.knowledge.retrieval_pipeline import MAX_FEDERATED_KBS
 
 __all__ = ["KnowledgeSearchRuntime"]
 

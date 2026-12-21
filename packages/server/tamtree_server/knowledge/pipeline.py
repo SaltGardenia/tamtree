@@ -30,7 +30,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 from tamtree_plugin_sdk.host import HostServices, UsageEntry
 
-from tamtree_server.retrieval_budget import RetrievalBudget
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget
 
 __all__ = [
     "KbPipeline",

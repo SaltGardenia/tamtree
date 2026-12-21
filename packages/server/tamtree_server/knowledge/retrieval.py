@@ -50,8 +50,8 @@ from tamtree_plugin_sdk.vectorstore import DEFAULT_DISTANCE_METRIC, Chunk
 
 from tamtree_server.agents.context_packing import PackOrder
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.knowledge_pipeline import StageRef, parse_query_pipeline
-from tamtree_server.knowledge_providers import (
+from tamtree_server.knowledge.pipeline import StageRef, parse_query_pipeline
+from tamtree_server.knowledge.providers import (
     MAX_NEIGHBOR_RADIUS,
     KbRetrievalConfig,
     UnknownKnowledgeProviderError,
@@ -59,8 +59,8 @@ from tamtree_server.knowledge_providers import (
     as_radius,
     resolve_provider,
 )
-from tamtree_server.retrieval_budget import RetrievalBudget
-from tamtree_server.retrieval_pipeline import (
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget
+from tamtree_server.knowledge.retrieval_pipeline import (
     MAX_K,
     MIN_K,
     RetrievalCall,

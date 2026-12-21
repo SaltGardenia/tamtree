@@ -40,13 +40,13 @@ from tamtree_plugin_sdk.indexing import IndexedItem, IndexItem, IndexResult
 from tamtree_plugin_sdk.vectorstore import Chunk, VectorStoreAdapter
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.knowledge_retrieval import (
+from tamtree_server.knowledge.retrieval import (
     KnowledgeBaseDraftError,
     KnowledgeBaseNotFoundError,
     KnowledgeBaseUnboundError,
 )
+from tamtree_server.knowledge.vector_store_resolution import resolve_kb_adapter
 from tamtree_server.telemetry import record_soft_failure
-from tamtree_server.vector_store_resolution import resolve_kb_adapter
 
 if TYPE_CHECKING:
     from tamtree_nodes.chunking import ChunkPiece

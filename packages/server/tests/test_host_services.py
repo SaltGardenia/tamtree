@@ -137,7 +137,7 @@ def test_db_is_refused_to_core_server_code(monkeypatch: pytest.MonkeyPatch) -> N
     and core holds the engine directly rather than going through the host."""
     host = _discover(monkeypatch, DB_EP)
     with pytest.raises(PluginRefusedError, match="database"):
-        host.check_database_permission("tamtree_server.knowledge_ingest")
+        host.check_database_permission("tamtree_server.knowledge.ingest")
 
 
 def test_plugin_for_module_maps_a_submodule_to_its_plugin(

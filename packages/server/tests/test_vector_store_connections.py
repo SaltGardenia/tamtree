@@ -295,7 +295,7 @@ def test_a_required_param_left_at_its_default_is_satisfied_by_it() -> None:
     """The form shows a default as already chosen and posts only the fields the
     user touched. OpenSearch's required `auth_mode` defaults to `basic`: the
     probe passed and the save then refused "Authentication is required"."""
-    from tamtree_server.vector_store_connections import _validate_params
+    from tamtree_server.knowledge.vector_store_connections import _validate_params
 
     fields = [
         ParamField(name="url", label="Endpoint", type="string", required=True),
@@ -475,7 +475,7 @@ async def test_the_connection_wins_over_the_store_column(
 ) -> None:
     """Precedence is connection → `vector_store` → built-in, and a KB with no
     connection resolves exactly as it did before."""
-    from tamtree_server.vector_store_connections import resolve_kb_adapter
+    from tamtree_server.knowledge.vector_store_connections import resolve_kb_adapter
 
     connection = (await _connection(api, admin_engine)).json()
     kb = (
@@ -533,8 +533,8 @@ async def test_the_connection_wins_over_the_store_column(
 async def test_a_kb_with_no_connection_is_refused(app_engine: AsyncEngine) -> None:
     """No fallback to the `vector_store` column or an instance-wide
     store — a KB without a connection is unbound, and nothing is written."""
-    from tamtree_server.vector_store_connections import resolve_kb_adapter
-    from tamtree_server.vectorstores import UnknownVectorStoreError
+    from tamtree_server.knowledge.vector_store_connections import resolve_kb_adapter
+    from tamtree_server.knowledge.vector_stores import UnknownVectorStoreError
 
     registry = PluginRegistry()
     registry.discover()

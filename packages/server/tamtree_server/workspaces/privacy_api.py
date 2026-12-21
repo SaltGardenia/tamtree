@@ -51,10 +51,10 @@ from tamtree_plugin_sdk.knowledge_provider import Deletable
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.knowledge_providers import resolve_provider
+from tamtree_server.knowledge.providers import resolve_provider
+from tamtree_server.knowledge.vector_store_connections import resolve_kb_adapter
 from tamtree_server.run_cascade import delete_runs, reclaim_run_objects
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps
-from tamtree_server.vector_store_connections import resolve_kb_adapter
 
 __all__ = ["privacy_router"]
 

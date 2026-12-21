@@ -27,7 +27,7 @@ from tamtree_kernel.breaker import BreakerBoard, BreakerStatus
 from tamtree_plugin_sdk.knowledge_provider import HealthCheckable
 
 from tamtree_server.bounded_cache import BoundedTTLCache
-from tamtree_server.retrieval_budget import RetrievalBudget
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget
 
 __all__ = ["CACHE_TTL_S", "StoreHealthOut", "check_store_health", "host_breakers", "host_budget"]
 

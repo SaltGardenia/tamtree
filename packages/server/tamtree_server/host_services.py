@@ -19,7 +19,7 @@ from tamtree_plugin_sdk.host import ObjectStoreHandle, UsageEntry
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.retrieval_budget import RetrievalBudget
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget
 from tamtree_server.settings import Settings
 from tamtree_server.telemetry import record_soft_failure
 

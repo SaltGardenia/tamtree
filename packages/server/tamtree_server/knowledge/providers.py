@@ -51,12 +51,12 @@ from tamtree_plugin_sdk.vectorstore import (
 )
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.knowledge_http import HttpKnowledgeProvider
-from tamtree_server.knowledge_mcp import McpKnowledgeProvider
-from tamtree_server.retrieval_budget import RetrievalBudget, guarded, is_transient
+from tamtree_server.knowledge.http_provider import HttpKnowledgeProvider
+from tamtree_server.knowledge.mcp_provider import McpKnowledgeProvider
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget, guarded, is_transient
+from tamtree_server.knowledge.vector_store_resolution import resolve_kb_adapter
+from tamtree_server.knowledge.vector_stores import quarantine_hint
 from tamtree_server.telemetry import record_soft_failure
-from tamtree_server.vector_store_resolution import resolve_kb_adapter
-from tamtree_server.vectorstores import quarantine_hint
 
 __all__ = [
     "MAX_NEIGHBOR_RADIUS",

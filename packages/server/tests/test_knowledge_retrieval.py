@@ -25,8 +25,8 @@ from tamtree_plugin_sdk.groups import GROUP_EMBEDDING_PROVIDERS, GROUP_RERANKERS
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
-from tamtree_server.knowledge_retrieval import (
+from tamtree_server.knowledge.ingest import PostgresKbStore, ServerIngestor
+from tamtree_server.knowledge.retrieval import (
     KnowledgeBaseNotFoundError,
     KnowledgeRetrievalService,
 )
@@ -1164,7 +1164,7 @@ async def test_degraded_an_unreachable_embedder_falls_back_to_keyword_and_says_s
 ) -> None:
     """The store scores keywords itself, so it can still answer — worse,
     and recorded, never silently."""
-    from tamtree_server.knowledge_providers import VectorStoreProvider
+    from tamtree_server.knowledge.providers import VectorStoreProvider
 
     ws = await _seed_workspace(admin_engine)
     kb = await _seed_kb(admin_engine, ws)
@@ -1212,7 +1212,7 @@ async def test_a_restricted_base_shows_each_user_only_their_passages(
     """Chunks carry `allowed_principals` from their source; a restricted base
     filters on it, and a chunk with no list is shown to nobody."""
     from tamtree_plugin_sdk.vectorstore import Chunk
-    from tamtree_server.knowledge_retrieval import KnowledgeBaseRestrictedError
+    from tamtree_server.knowledge.retrieval import KnowledgeBaseRestrictedError
 
     ws = await _seed_workspace(admin_engine)
     kb = await _seed_kb(admin_engine, ws, restricted=True, retriever_mode="keyword")

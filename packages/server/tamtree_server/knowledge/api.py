@@ -38,17 +38,16 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.declarative_extensions import resolve_knowledge_source
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.evals.golden_set import MAX_GOLDEN_CASES, draft_cases, sample_chunks
-from tamtree_server.kb_sync import SYNC_INTERVALS, kind_is_re_syncable
 from tamtree_server.keyset import PageLimit, keyset
-from tamtree_server.knowledge_indexing import WORKFLOW_SOURCE_KIND
-from tamtree_server.knowledge_pipeline import (
+from tamtree_server.knowledge.indexing import WORKFLOW_SOURCE_KIND
+from tamtree_server.knowledge.pipeline import (
     KbPipeline,
     KbQueryPipeline,
     unknown_stages,
     unknown_transforms,
 )
-from tamtree_server.knowledge_providers import resolve_provider
-from tamtree_server.knowledge_retrieval import (
+from tamtree_server.knowledge.providers import resolve_provider
+from tamtree_server.knowledge.retrieval import (
     MAX_K,
     MAX_NEIGHBOR_RADIUS,
     MIN_K,
@@ -59,6 +58,9 @@ from tamtree_server.knowledge_retrieval import (
     KnowledgeRetrievalService,
     UnknownKnowledgeProviderError,
 )
+from tamtree_server.knowledge.sync import SYNC_INTERVALS, kind_is_re_syncable
+from tamtree_server.knowledge.vector_store_connections import resolve_kb_adapter
+from tamtree_server.knowledge.vector_stores import UnknownVectorStoreError, resolve_adapter
 from tamtree_server.store_health import (
     StoreHealthOut,
     check_store_health,
@@ -66,8 +68,6 @@ from tamtree_server.store_health import (
     host_budget,
 )
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps
-from tamtree_server.vector_store_connections import resolve_kb_adapter
-from tamtree_server.vectorstores import UnknownVectorStoreError, resolve_adapter
 
 __all__ = ["knowledge_router"]
 

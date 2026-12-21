@@ -19,7 +19,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_nodes.local_volume import LocalVolumeKnowledgeSource
 from tamtree_plugin_sdk.extensions import SourceDocument
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES
-from tamtree_server.knowledge_ingest import (
+from tamtree_server.knowledge.ingest import (
     EmbeddingDriftError,
     PostgresKbStore,
     ServerIngestor,
@@ -1635,7 +1635,7 @@ def _volume_registry(engine: AsyncEngine, roots: tuple[Path, ...]) -> PluginRegi
     """A registry serving `local_volume` for `roots`.
 
     Registered directly rather than through the env var so the roots are the
-    test's own tmp_path: `tamtree_server.local_volume.register` is what reads the
+    test's own tmp_path: `tamtree_server.knowledge.local_volume.register` is what reads the
     environment, and it has its own tests. What matters here is the source
     running inside the real pipeline.
     """
@@ -2325,7 +2325,7 @@ async def test_preparing_nothing_hashes_exactly_as_it_did_before(
     """`prep` is only folded into the fingerprint when something is
     configured, so no existing document re-embeds for having gained the field."""
     from tamtree_nodes.prep import PrepConfig
-    from tamtree_server.knowledge_ingest import _config_fingerprint
+    from tamtree_server.knowledge.ingest import _config_fingerprint
 
     ws, _kb, doc = await _seed_prep(admin_engine, prep={})
     plan = await PostgresKbStore(engine_role_engine).prepare_ingest(ws, doc)
@@ -2614,8 +2614,8 @@ async def test_an_enricher_this_instance_lacks_is_skipped_with_a_warning(
 
 
 def test_a_pipeline_moves_the_fingerprint_and_the_default_does_not() -> None:
-    from tamtree_server.knowledge_ingest import _config_fingerprint
-    from tamtree_server.knowledge_pipeline import parse_pipeline
+    from tamtree_server.knowledge.ingest import _config_fingerprint
+    from tamtree_server.knowledge.pipeline import parse_pipeline
 
     plan = IngestPlan(
         workspace_id="ws",

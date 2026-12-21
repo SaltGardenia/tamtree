@@ -47,7 +47,7 @@ from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, ListScope
 from tamtree_server.db.sql_like import like_escape
 from tamtree_server.db.tenant import tenant_tx as _tx
-from tamtree_server.search_index import SEARCH_KINDS
+from tamtree_server.knowledge.search_index import SEARCH_KINDS
 from tamtree_server.system_flows.runs import visible_runs_sql
 from tamtree_server.v1 import ApiError, DepsDep
 

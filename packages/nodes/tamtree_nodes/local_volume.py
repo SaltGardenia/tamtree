@@ -8,7 +8,7 @@ plugin should never be making on the platform's behalf.
 
 The gate is one env var, `TAMTREE_KB_VOLUME_ROOTS`: colon-separated absolute
 directories this server may read. Unset or empty, the source **does not
-register** (`tamtree_server.local_volume.register`), so it is absent from
+register** (`tamtree_server.knowledge.local_volume.register`), so it is absent from
 `GET /api/extensions?family=knowledge_sources` and there is nothing for the UI to
 hide. One mechanism for "which sources exist", not a second capability flag
 beside it.

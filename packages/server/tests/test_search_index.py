@@ -21,7 +21,7 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.search_index import (
+from tamtree_server.knowledge.search_index import (
     SEARCH_KINDS,
     PgSearchIndexMaintainer,
     reconcile,

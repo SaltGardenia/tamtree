@@ -55,9 +55,9 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("git_sync.py", "model_profiles"),
         ("git_sync.py", "skills"),
         ("keys_api.py", "api_keys"),
-        ("knowledge_api.py", "kb_documents"),
-        ("knowledge_api.py", "knowledge_bases"),
-        ("knowledge_ingest.py", "kb_documents"),
+        ("knowledge/api.py", "kb_documents"),
+        ("knowledge/api.py", "knowledge_bases"),
+        ("knowledge/ingest.py", "kb_documents"),
         ("agents/memories_api.py", "agent_memories"),
         ("workspaces/organization_api.py", "folders"),
         ("workspaces/organization_api.py", "projects"),
@@ -90,7 +90,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # Every write runs inside `_tx`-style transaction that sets
         # `app.workspace_id` first, and the table has FORCE RLS, so an id-only
         # predicate cannot reach another tenant's row.
-        ("vector_store_connections.py", "vector_store_connections"),
+        ("knowledge/vector_store_connections.py", "vector_store_connections"),
         ("v1.py", "conversations"),
         ("v1.py", "flows"),
         ("webhooks/widgets_api.py", "widgets"),

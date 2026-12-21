@@ -275,15 +275,15 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.evals.gateway import PgEvalGateway
     from tamtree_server.flowprovider import PostgresFlowProvider
     from tamtree_server.guardrails.gateway import PgGuardrailGateway
-    from tamtree_server.kb_sync import PgKbSyncScanner
-    from tamtree_server.knowledge_indexing import EngineIndexer, KnowledgeIndexService
-    from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
-    from tamtree_server.knowledge_retrieval import EngineRetriever, KnowledgeRetrievalService
+    from tamtree_server.knowledge.indexing import EngineIndexer, KnowledgeIndexService
+    from tamtree_server.knowledge.ingest import PostgresKbStore, ServerIngestor
+    from tamtree_server.knowledge.retrieval import EngineRetriever, KnowledgeRetrievalService
+    from tamtree_server.knowledge.search_index import PgSearchIndexMaintainer
+    from tamtree_server.knowledge.sync import PgKbSyncScanner
     from tamtree_server.models.resolver import PostgresModelResolver
     from tamtree_server.partitions import PgPartitionMaintainer
     from tamtree_server.resume_tokens import DbResumeTokenStore
     from tamtree_server.runstore import PostgresPluginGate, PostgresRunStore
-    from tamtree_server.search_index import PgSearchIndexMaintainer
     from tamtree_server.settings import Settings
     from tamtree_server.skills.resolver import PostgresSkillResolver
     from tamtree_server.skills.scan_gateway import PgSkillScanGateway

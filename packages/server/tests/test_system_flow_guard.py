@@ -316,8 +316,11 @@ _PACKAGE = Path(__file__).resolve().parents[1] / "tamtree_server"
 _NOT_RUN_LISTINGS = frozenset(
     {
         ("v1_evals.py", "list_suites_v1"),  # eval suites, which never hold an Ask flow
-        ("search_api.py", "_live_details"),  # live run counts of workflows the caller found
-        ("search_api.py", "list_recent"),  # the caller's own recently opened runs
+        (
+            "knowledge/search_api.py",
+            "_live_details",
+        ),  # live run counts of workflows the caller found
+        ("knowledge/search_api.py", "list_recent"),  # the caller's own recently opened runs
     }
 )
 

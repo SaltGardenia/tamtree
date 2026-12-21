@@ -15,7 +15,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_nodes.local_volume import LocalVolumeKnowledgeSource
 from tamtree_plugin_sdk import GROUP_KNOWLEDGE_SOURCES
 from tamtree_plugin_sdk.testing import RecordingRegistrar
-from tamtree_server.local_volume import register
+from tamtree_server.knowledge.local_volume import register
 
 
 def _registry() -> PluginRegistry:

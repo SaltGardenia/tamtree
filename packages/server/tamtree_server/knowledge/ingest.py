@@ -30,7 +30,7 @@ from tamtree_server.declarative_extensions import (
     declarative_source_specs,
     resolve_knowledge_source,
 )
-from tamtree_server.knowledge_indexing import (
+from tamtree_server.knowledge.indexing import (
     STAGE_INDEXING,
     ChunkWriter,
     EmbeddingDriftError,
@@ -41,15 +41,15 @@ from tamtree_server.knowledge_indexing import (
 # written twice. `EmbeddingDriftError` is re-exported here because this is where
 # it has always been imported from — moving the definition without the name
 # would have been a rename dressed up as a refactor.
-from tamtree_server.knowledge_pipeline import (
+from tamtree_server.knowledge.pipeline import (
     KbPipeline,
     ServerPipelineContext,
     parse_pipeline,
     run_stage,
 )
-from tamtree_server.knowledge_providers import resolve_provider
-from tamtree_server.knowledge_retrieval import KnowledgeBaseUnboundError
-from tamtree_server.vector_store_resolution import resolve_kb_adapter
+from tamtree_server.knowledge.providers import resolve_provider
+from tamtree_server.knowledge.retrieval import KnowledgeBaseUnboundError
+from tamtree_server.knowledge.vector_store_resolution import resolve_kb_adapter
 
 if TYPE_CHECKING:
     from tamtree_nodes.chunking import Block, FieldMap

@@ -35,16 +35,16 @@ packages/server/tamtree_server/git_sync.py:_existing  table name chosen by the c
 packages/server/tamtree_server/git_sync.py:_insert_version_row  table name chosen by the caller from code constants
 packages/server/tamtree_server/git_sync.py:_new_version  table name chosen by the caller from code constants
 packages/server/tamtree_server/git_sync.py:export_workspace._all  callers pass constant SQL
-packages/server/tamtree_server/knowledge_api.py:list_documents  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/knowledge_api.py:update_document  SET list built from dict keys the function itself writes; values bound
-packages/server/tamtree_server/knowledge_api.py:update_kb  SET list built from dict keys the function itself writes; values bound
+packages/server/tamtree_server/knowledge/api.py:list_documents  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/knowledge/api.py:update_document  SET list built from dict keys the function itself writes; values bound
+packages/server/tamtree_server/knowledge/api.py:update_kb  SET list built from dict keys the function itself writes; values bound
 packages/server/tamtree_server/workspaces/organization_api.py:list_folders  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/workspaces/organization_api.py:list_projects  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/search_api.py:_documents  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/search_api.py:_live_details  constant SQL with an authz scope fragment; ids bound
-packages/server/tamtree_server/search_api.py:_runs  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/search_api.py:_visible  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/search_api.py:list_recent  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/knowledge/search_api.py:_documents  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/knowledge/search_api.py:_live_details  constant SQL with an authz scope fragment; ids bound
+packages/server/tamtree_server/knowledge/search_api.py:_runs  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/knowledge/search_api.py:_visible  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/knowledge/search_api.py:list_recent  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/templates/seed.py:_lookup_id  table name chosen by the caller from code constants
 packages/server/tamtree_server/studio.py:_conversation_rollups  matched is a predicate built by the caller from fixed fragments
 packages/server/tamtree_server/studio.py:get_flows_rollup.sql  callers pass constant SQL templates
@@ -61,7 +61,7 @@ packages/server/tamtree_server/v1.py:list_approvals  _correlation_predicates giv
 packages/server/tamtree_server/v1.py:list_flows  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/v1.py:list_runs  run_list_predicates and _correlation_predicates give fixed fragments; values bound
 packages/server/tamtree_server/v1_evals.py:list_suites_v1  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/vector_store_connections.py:update_connection  SET list built from dict keys the function itself writes; values bound
+packages/server/tamtree_server/knowledge/vector_store_connections.py:update_connection  SET list built from dict keys the function itself writes; values bound
 packages/server/tamtree_server/versioning.py:lock_parent  parent is a key of VERSIONED, checked by _tables()
 packages/server/tamtree_server/versioning.py:next_version  table from _tables(), a lookup in VERSIONED
 packages/server/tamtree_server/webhooks/widgets_api.py:list_widgets  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
