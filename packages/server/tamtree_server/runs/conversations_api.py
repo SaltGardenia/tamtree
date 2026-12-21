@@ -16,10 +16,10 @@ from tamtree_engine import (
 from tamtree_kernel.contract import answer_text, output_schema
 from tamtree_kernel.errors import TamtreeRunError
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     AuthzDep,
 )
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx
 from tamtree_server.runs.api import (
     _STUDIO_RUN_SELECT,

@@ -32,8 +32,8 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.apps.core import content_hash
-from tamtree_server.auth import AuthDeps
-from tamtree_server.crypto import EnvelopeCrypto
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.v1.api import V1Deps
 from temporalio.client import Client as TemporalClient
 

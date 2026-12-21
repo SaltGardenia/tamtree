@@ -34,7 +34,7 @@ from tamtree_plugin_sdk.knowledge_provider import (
 )
 from tamtree_plugin_sdk.vectorstore import DEFAULT_DISTANCE_METRIC, DISTANCE_METRICS
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.evals.golden_set import MAX_GOLDEN_CASES, draft_cases, sample_chunks
 from tamtree_server.keyset import PageLimit, keyset

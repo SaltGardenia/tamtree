@@ -2,7 +2,7 @@
 studio's "Compare roles" dialog. It must say exactly what the role table
 grants, so the dialog cannot drift from what the routes enforce."""
 
-from tamtree_server.permissions import CATALOGUE, FIXED_ROLES, ROLE_PERMISSIONS
+from tamtree_server.auth.permissions import CATALOGUE, FIXED_ROLES, ROLE_PERMISSIONS
 
 from .test_authz_inhandler_parity import ROLES, Workspace, ws, ws_app  # noqa: F401
 

@@ -61,7 +61,7 @@ async def webhook_lifespan(app: FastAPI) -> AsyncIterator[None]:
     from temporalio.client import Client
     from temporalio.contrib.pydantic import pydantic_data_converter
 
-    from tamtree_server.crypto import EnvelopeCrypto, resolve_root_key
+    from tamtree_server.auth.crypto import EnvelopeCrypto, resolve_root_key
     from tamtree_server.db import (
         check_schema_revision,
         create_engine,

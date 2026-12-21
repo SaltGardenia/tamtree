@@ -36,7 +36,14 @@ def _pending(task: str) -> pytest.MarkDecorator:
 
 
 _API = ["alembic", "mako", "boto3", "psycopg"]
-_WORKER = ["alembic", "mako", "boto3", "tamtree_server.v1.api", "tamtree_server.auth", "litellm"]
+_WORKER = [
+    "alembic",
+    "mako",
+    "boto3",
+    "tamtree_server.v1.api",
+    "tamtree_server.auth.session",
+    "litellm",
+]
 
 #: (role, module that must not load, the task that removes it or None if gone).
 _BUDGET: list[tuple[str, str, str | None]] = [

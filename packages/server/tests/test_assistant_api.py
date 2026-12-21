@@ -33,7 +33,7 @@ from tamtree_server.ask.crew import (
     with_context,
 )
 from tamtree_server.ask.tools import ASK_TOOL_IDS
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment
 

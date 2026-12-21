@@ -5,7 +5,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from tamtree_server.permissions import (
+from tamtree_server.auth.permissions import (
     ANY_MEMBER,
     CATALOGUE,
     FIXED_ROLES,

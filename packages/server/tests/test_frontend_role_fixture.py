@@ -9,7 +9,7 @@ tests would pass against a role that no longer exists.
 import re
 from pathlib import Path
 
-from tamtree_server.permissions import FIXED_ROLES, ROLE_PERMISSIONS
+from tamtree_server.auth.permissions import FIXED_ROLES, ROLE_PERMISSIONS
 
 FIXTURE = Path(__file__).resolve().parents[2] / "frontend" / "src" / "test" / "permissions.ts"
 

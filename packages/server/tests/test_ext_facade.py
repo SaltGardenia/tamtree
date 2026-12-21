@@ -5,8 +5,10 @@ import importlib
 import re
 
 import pytest
-from tamtree_server import auth, authz, deps, ext, telemetry
+from tamtree_server import deps, ext, telemetry
 from tamtree_server.audit import writer as audit
+from tamtree_server.auth import authz
+from tamtree_server.auth import session as auth
 from tamtree_server.db import tenant
 from tamtree_server.ext import api as ext_api
 from tamtree_server.ext import audit as ext_audit

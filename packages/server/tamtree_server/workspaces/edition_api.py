@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from tamtree_server.auth import WorkspaceDep
+from tamtree_server.auth.session import WorkspaceDep
 from tamtree_server.workspaces.application import edition
 
 __all__ = ["edition_router"]

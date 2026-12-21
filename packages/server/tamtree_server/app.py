@@ -30,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
-from tamtree_server.account_api import account_router
 from tamtree_server.agents.api import agents_router
 from tamtree_server.agents.composer_api import composer_router
 from tamtree_server.agents.memories_api import memories_router
@@ -42,7 +41,22 @@ from tamtree_server.ask.api import assistant_router
 from tamtree_server.audit.access_log import redact_access_log
 from tamtree_server.audit.sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.audit.sweep import audit_sweep_middleware
-from tamtree_server.auth import (
+from tamtree_server.auth.account_api import account_router
+from tamtree_server.auth.authz import RoleTablePolicy, enforce_studio_authz
+from tamtree_server.auth.authz_api import authz_router
+from tamtree_server.auth.crypto import (
+    CredentialDecryptionError,
+    EnvelopeCrypto,
+    resolve_previous_root_key,
+    resolve_root_key,
+)
+from tamtree_server.auth.identities import identities_router
+from tamtree_server.auth.keys_api import keys_router
+from tamtree_server.auth.login_providers import login_providers_router
+from tamtree_server.auth.mfa import mfa_router
+from tamtree_server.auth.oauth_api import oauth_router
+from tamtree_server.auth.permissions import freeze as freeze_permissions
+from tamtree_server.auth.session import (
     AuthDeps,
     SessionAuthProvider,
     SessionWorkspaceResolver,
@@ -50,19 +64,11 @@ from tamtree_server.auth import (
     resolve_jwt_secret,
     studio_router,
 )
-from tamtree_server.authz import RoleTablePolicy, enforce_studio_authz
-from tamtree_server.authz_api import authz_router
 from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.code.egress_api import code_egress_router
 from tamtree_server.credentials.api import credentials_router
 from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.credentials.functions_api import aws_setup_router, functions_router
-from tamtree_server.crypto import (
-    CredentialDecryptionError,
-    EnvelopeCrypto,
-    resolve_previous_root_key,
-    resolve_root_key,
-)
 from tamtree_server.db import (
     check_schema_revision,
     create_engine,
@@ -82,19 +88,13 @@ from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
 from tamtree_server.http_common import _malformed_value_handler
 from tamtree_server.http_common import add_security_headers as _add_security_headers
-from tamtree_server.identities import identities_router
-from tamtree_server.keys_api import keys_router
 from tamtree_server.knowledge.api import knowledge_router
 from tamtree_server.knowledge.search_api import search_router
 from tamtree_server.knowledge.vector_store_connections import vector_store_connections_router
-from tamtree_server.login_providers import login_providers_router
-from tamtree_server.mfa import mfa_router
 from tamtree_server.models.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.models.collections_api import model_collections_router
 from tamtree_server.models.insights_api import insights_router
 from tamtree_server.models.observability_api import observability_router
-from tamtree_server.oauth_api import oauth_router
-from tamtree_server.permissions import freeze as freeze_permissions
 from tamtree_server.plugins.api import plugins_router
 from tamtree_server.plugins.boot import build_registry
 from tamtree_server.plugins.extensions_api import extensions_router

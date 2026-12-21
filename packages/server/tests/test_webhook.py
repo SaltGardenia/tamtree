@@ -24,7 +24,7 @@ from tamtree_engine import TQ_DEFAULT, EngineSettings, InMemoryObjectStore, Runt
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_server.app import create_app, create_webhook_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.flows.provider import PostgresFlowProvider
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
@@ -115,8 +115,8 @@ async def stack(
 ) -> AsyncIterator[FastAPI]:
     """Full app + live worker sharing the object store, as in test_studio."""
     # Sender verification reads the trigger's `webhook_secret` credential.
+    from tamtree_server.auth.crypto import EnvelopeCrypto
     from tamtree_server.credentials.envelope import configure as configure_credentials
-    from tamtree_server.crypto import EnvelopeCrypto
 
     crypto = EnvelopeCrypto(bytes(range(32)))
     configure_credentials(engine=app_engine, crypto=crypto)
@@ -1488,7 +1488,7 @@ async def _signing_secret(
     stack's root key. Seeded directly: the webhook stack's `/api` runs on the
     engine role, which has no grant on `workspace_keys` to mint a DEK."""
     from tamtree_kernel.ids import uuid7
-    from tamtree_server.crypto import EnvelopeCrypto, credential_aad
+    from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
 
     workspace_id = str((await api.get("/api/auth/me")).json()["workspace_id"])
     credential_id = str(uuid7())

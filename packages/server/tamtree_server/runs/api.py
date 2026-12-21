@@ -25,10 +25,10 @@ from tamtree_engine import (
 )
 from tamtree_kernel import FlowDefinition
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     AuthzDep,
 )
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.run_order import by_run_id
 from tamtree_server.db.sql_like import like_contains
 from tamtree_server.deps import workspace_tx

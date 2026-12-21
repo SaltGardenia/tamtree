@@ -24,7 +24,7 @@ from tamtree_engine import TQ_DEFAULT, EngineSettings, InMemoryObjectStore, Runt
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.flows.provider import PostgresFlowProvider
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore

@@ -35,7 +35,7 @@ from tamtree_kernel.events import (
 )
 from tamtree_server.agents.composer_api import COMPOSER_INPUT_KEY
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.flows.provider import PostgresFlowProvider
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
@@ -915,7 +915,7 @@ async def test_viewer_cannot_compose(
 async def test_composer_routes_are_in_the_authz_matrix() -> None:
     """The CI bijection covers this globally; asserting it here too keeps the
     two entries from being deleted as "unused" alongside the routes."""
-    from tamtree_server.authz import ROUTE_TABLE, Rule
+    from tamtree_server.auth.authz import ROUTE_TABLE, Rule
 
     assert ROUTE_TABLE[("POST", "/api/flows/{flow_id}/composer/message")] == Rule("draft:flows")
     assert ROUTE_TABLE[("POST", "/api/flows/{flow_id}/composer/agents")] == Rule("draft:flows")

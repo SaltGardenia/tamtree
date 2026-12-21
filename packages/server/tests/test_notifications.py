@@ -17,9 +17,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.registry import PluginRegistry
 from tamtree_server import mailer
+from tamtree_server.auth.profile import Preferences
 from tamtree_server.mailer import MailError, SmtpConfig
 from tamtree_server.notifications import LOOKBACK, Notification, compose, sweep_workspace
-from tamtree_server.profile import Preferences
 
 INSTANCE = SmtpConfig(
     "smtp.example.com", 587, "starttls", "", "", "Tamtree", "no-reply@example.com"

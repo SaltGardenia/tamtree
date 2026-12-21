@@ -17,7 +17,7 @@ from tamtree_kernel import PluginRegistry
 from temporalio.client import Client as TemporalClient
 
 from tamtree_server.api_errors import ApiError
-from tamtree_server.crypto import EnvelopeCrypto
+from tamtree_server.auth.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import tenant_tx
 from tamtree_server.runs.events import RunEventStream
 

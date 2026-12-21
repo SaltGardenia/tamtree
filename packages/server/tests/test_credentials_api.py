@@ -14,9 +14,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.crypto import _NONCE_BYTES, _VERSION_LEGACY, EnvelopeCrypto, _seal
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import _NONCE_BYTES, _VERSION_LEGACY, EnvelopeCrypto, _seal
 from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
@@ -566,7 +566,7 @@ async def test_a_model_profiles_bare_key_can_be_saved_from_the_credentials_page(
     """A model profile stores its key as the bare string; the Credentials page
     lists that row and merge-saves into it. That save used to 500 on parsing the
     stored key as JSON — and once saved, the profile must still get a bare key."""
-    from tamtree_server.crypto import credential_aad
+    from tamtree_server.auth.crypto import credential_aad
     from tamtree_server.models.resolver import _profile_credential
 
     client, workspace_id = api

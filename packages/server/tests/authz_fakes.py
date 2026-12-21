@@ -7,7 +7,7 @@ app is built (the user does not exist until they register).
 """
 
 from tamtree_kernel.hooks import Grants
-from tamtree_server.permissions import CATALOGUE, ROLE_PERMISSIONS
+from tamtree_server.auth.permissions import CATALOGUE, ROLE_PERMISSIONS
 
 #: What a project editor holds on their project.
 EDITOR_PROJECT_PERMISSIONS = frozenset(

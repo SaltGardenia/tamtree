@@ -28,9 +28,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.mcp.registry import all_tools
 from tamtree_server.mcp.server import mcp_lifespan
 from tamtree_server.v1.api import V1Deps
@@ -255,8 +255,8 @@ async def test_demoted_creator_shrinks_the_key_and_removal_kills_it(
 
 async def test_mint_above_own_role_is_refused() -> None:
     from tamtree_kernel.hooks import Grants, WorkspaceContext
-    from tamtree_server.authz import Authz
-    from tamtree_server.permissions import ROLE_PERMISSIONS
+    from tamtree_server.auth.authz import Authz
+    from tamtree_server.auth.permissions import ROLE_PERMISSIONS
 
     # `/api/keys` is admin-only in the route table, so an editor never reaches
     # the handler; the handler's per-scope `authz.can` is the defence in depth.

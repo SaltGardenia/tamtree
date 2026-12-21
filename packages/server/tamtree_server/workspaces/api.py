@@ -28,7 +28,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import (
+from tamtree_server.auth.authz import Authz, AuthzDep
+from tamtree_server.auth.mfa import clear_second_factor
+from tamtree_server.auth.profile import AvatarOut, avatar_out
+from tamtree_server.auth.session import (
     INVITE_DEFAULT_TTL_HOURS,
     AuthDeps,
     MeOut,
@@ -42,11 +45,8 @@ from tamtree_server.auth import (
     generate_invite_token,
     require_workspace,
 )
-from tamtree_server.authz import Authz, AuthzDep
 from tamtree_server.db.tenant import set_app_setting
 from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.mfa import clear_second_factor
-from tamtree_server.profile import AvatarOut, avatar_out
 from tamtree_server.settings import Settings
 from tamtree_server.templates.starters import seed_starter_workflows
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps

@@ -41,8 +41,8 @@ from tamtree_plugin_sdk import SafeHttpClient
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 
 from tamtree_server.audit.writer import _actor_user_id, record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import AuthzDep
+from tamtree_server.auth.authz import AuthzDep
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.settings import Settings
 from tamtree_server.skills.api import _dispatch_skill_scan

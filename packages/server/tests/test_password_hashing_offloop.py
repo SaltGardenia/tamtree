@@ -4,7 +4,7 @@ time, and login has a per-IP limit that does not depend on the email."""
 import asyncio
 import time
 
-from tamtree_server import auth
+from tamtree_server.auth import session as auth
 
 
 async def test_verifying_a_password_does_not_stop_the_loop() -> None:

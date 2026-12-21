@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.plugins.boot import parse_allowlist
 from tamtree_server.plugins.plugin_set import (

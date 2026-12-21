@@ -16,7 +16,7 @@ from tamtree_kernel import FlowDefinition, WorkspaceContext
 from tamtree_plugin_sdk import ToolLimits, ToolSpec
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.code.gen import (
     CodeGenIn,
     CodeGenOut,

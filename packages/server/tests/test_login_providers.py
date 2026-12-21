@@ -19,16 +19,16 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import MFA_PENDING_COOKIE, SESSION_COOKIE, AuthDeps
-from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.login_accounts import parse_domain_map
-from tamtree_server.login_providers import (
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.login_accounts import parse_domain_map
+from tamtree_server.auth.login_providers import (
     ProviderConfig,
     ProviderRuntime,
     _safe_return_to,
     providers_from_settings,
 )
-from tamtree_server.mfa import TOTP_PERIOD_S, totp_code
+from tamtree_server.auth.mfa import TOTP_PERIOD_S, totp_code
+from tamtree_server.auth.session import MFA_PENDING_COOKIE, SESSION_COOKIE, AuthDeps
 from tamtree_server.settings import Settings
 from tamtree_server.v1.api import V1Deps
 

@@ -8,7 +8,7 @@ it equals `ROLE_PERMISSIONS[role]`, and `resource_scoped` is false.
 
 import uuid
 
-from tamtree_server.permissions import ROLE_PERMISSIONS
+from tamtree_server.auth.permissions import ROLE_PERMISSIONS
 
 from .test_authz_inhandler_parity import CSRF, ROLES, Workspace, ws, ws_app  # noqa: F401
 

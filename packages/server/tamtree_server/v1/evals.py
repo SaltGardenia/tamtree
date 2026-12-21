@@ -22,7 +22,7 @@ from fastapi import APIRouter
 from sqlalchemy import text
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.authz import flow_filter, require_on, resolve_ref
+from tamtree_server.auth.authz import flow_filter, require_on, resolve_ref
 from tamtree_server.deps import workspace_tx as _eval_tx
 from tamtree_server.evals.api import _SUITE_SELECT as SUITE_SELECT
 from tamtree_server.evals.api import (

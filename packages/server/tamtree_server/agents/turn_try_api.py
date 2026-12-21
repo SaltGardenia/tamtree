@@ -20,7 +20,7 @@ from tamtree_engine.workflows import CrewWorkflow
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.agents.crew_turns import crew_turn_input
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.runs.admission import check_budget, check_concurrency
 from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run

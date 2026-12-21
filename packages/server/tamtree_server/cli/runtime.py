@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from tamtree_engine import EngineSettings, ObjectStore, RuntimeContext
     from tamtree_kernel import PluginRegistry
 
-    from tamtree_server.crypto import EnvelopeCrypto
+    from tamtree_server.auth.crypto import EnvelopeCrypto
     from tamtree_server.flows.promotion_gateway import PgPromotionGateway
     from tamtree_server.models.resolver import PostgresModelResolver
     from tamtree_server.runs.run_events import PersistentRunEventSink, PgTraceStore
@@ -39,7 +39,7 @@ def _configure_services(
     settings: "Settings", db_engine: "AsyncEngine"
 ) -> tuple["EnvelopeCrypto", "ObjectStore"]:
     """Credentials, memory and the object store, as the API configures them."""
-    from tamtree_server.crypto import EnvelopeCrypto, resolve_root_key
+    from tamtree_server.auth.crypto import EnvelopeCrypto, resolve_root_key
     from tamtree_server.objectstore import build_object_store
 
     crypto = EnvelopeCrypto(resolve_root_key(settings))

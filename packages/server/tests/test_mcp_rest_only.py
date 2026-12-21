@@ -27,14 +27,15 @@ FORBIDDEN_PREFIXES = (
     "tamtree_engine",
     "tamtree_server.db",
     "tamtree_server.deps",
-    "tamtree_server.auth",
-    "tamtree_server.authz",
+    "tamtree_server.auth.session",
+    "tamtree_server.auth.authz",
+    "tamtree_server.authz_tables",  # covered by the old "tamtree_server.auth" prefix
     "tamtree_server.audit.writer",
     "tamtree_server.runs.run_admission",
     "tamtree_server.models.budget_gate",
     "tamtree_server.runs.concurrency",
     "tamtree_server.ratelimit",
-    "tamtree_server.key_scopes",
+    "tamtree_server.auth.key_scopes",
 )
 
 #: API modules whose pydantic models describe a tool's input and output.
@@ -44,13 +45,13 @@ MODEL_MODULES = frozenset(
         "tamtree_server.v1.authoring",
         "tamtree_server.flows.studio",
         "tamtree_server.flows.drafts_api",
-        "tamtree_server.keys_api",
+        "tamtree_server.auth.keys_api",
     }
 )
 
 #: The only other core names `mcp/` uses, each for the transport alone.
 ALLOWED = {
-    ("tamtree_server.key_gate", "MCP_INNER"),  # marks the mount's own `/v1` requests
+    ("tamtree_server.auth.key_gate", "MCP_INNER"),  # marks the mount's own `/v1` requests
     ("tamtree_server.settings", "current_settings"),  # the Origin check
     ("tamtree_server.workspaces.application", "extension_mcp_tools"),  # an extension's descriptors
 }

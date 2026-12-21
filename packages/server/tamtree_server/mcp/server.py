@@ -72,7 +72,7 @@ async def _v1(
     body: dict[str, Any] | None = None,
 ) -> httpx.Response:
     """One in-process `/v1` request, through the app's full stack."""
-    from tamtree_server.key_gate import MCP_INNER
+    from tamtree_server.auth.key_gate import MCP_INNER
 
     token = MCP_INNER.set(mode)
     try:

@@ -38,7 +38,7 @@ from tamtree_plugin_sdk import (
 from tamtree_plugin_sdk.functions import FunctionError
 from tamtree_plugin_sdk.http_client import check_egress_host
 
-from tamtree_server.auth import require_workspace
+from tamtree_server.auth.session import require_workspace
 from tamtree_server.bounded_cache import BoundedTTLCache
 from tamtree_server.credentials.api import _provider
 from tamtree_server.credentials.setup_aws import AwsPurpose, aws_role_setup, role_template

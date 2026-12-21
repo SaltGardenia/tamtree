@@ -30,7 +30,7 @@ from tamtree_kernel.guardrails import detector_tier
 
 from tamtree_server.ask.readiness import moderation_readiness
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.guardrails.gateway import (
     DEFAULT_DRIFT_FACTOR,

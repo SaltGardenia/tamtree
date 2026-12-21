@@ -39,7 +39,7 @@ from tamtree_plugin_sdk import CallbackWait, ExecutionContext, Item, NodeManifes
 from tamtree_plugin_sdk.groups import GROUP_NODES
 from tamtree_plugin_sdk.standard_webhooks import signed_headers
 from tamtree_server.app import create_webhook_app
-from tamtree_server.crypto import EnvelopeCrypto, credential_aad
+from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.runs.resume_tokens import RESUME_PATH, DbResumeTokenStore
 from tamtree_server.v1.api import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter

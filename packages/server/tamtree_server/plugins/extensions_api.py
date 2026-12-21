@@ -41,7 +41,7 @@ from tamtree_plugin_sdk.groups import (
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS, ExtensionTier
 from tamtree_plugin_sdk.vectorstore import ChunkIterable, NeighborSearchable
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.plugins.api import disabled_plugins
 from tamtree_server.plugins.declarative import (
     DECLARATIVE_SPEC_MODELS,

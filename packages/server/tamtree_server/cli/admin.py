@@ -18,7 +18,7 @@ def _rotate_keys(keys_command: str, workspace_id: str | None) -> int:
     re-encrypts that workspace's credentials. Both are idempotent/resumable."""
     import asyncio
 
-    from tamtree_server.crypto import (
+    from tamtree_server.auth.crypto import (
         EnvelopeCrypto,
         resolve_previous_root_key,
         resolve_root_key,

@@ -20,8 +20,8 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.hooks import Grants, WorkspaceContext
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
-from tamtree_server.authz import Authz
+from tamtree_server.auth.authz import Authz
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.knowledge.search_api import (
     RUN_KIND,
     SearchGroup,

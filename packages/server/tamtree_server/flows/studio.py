@@ -56,8 +56,7 @@ from tamtree_kernel import FlowDefinition
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     Authz,
     AuthzDep,
     flow_filter,
@@ -65,6 +64,7 @@ from tamtree_server.authz import (
     require_on,
     resolve_ref,
 )
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.code.packages import sync_code_packages
 from tamtree_server.deps import workspace_tx
 from tamtree_server.flows.draft_history import check_draft_base

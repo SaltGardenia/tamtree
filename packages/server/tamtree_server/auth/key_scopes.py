@@ -18,8 +18,8 @@ from collections.abc import Iterable
 
 from tamtree_kernel.hooks import AuthorizationPolicy, Grants
 
-from tamtree_server.authz import resolve_grants
-from tamtree_server.permissions import CORE_API_SCOPES, api_scopes, expand
+from tamtree_server.auth.authz import resolve_grants
+from tamtree_server.auth.permissions import CORE_API_SCOPES, api_scopes, expand
 
 __all__ = ["ALL_V1", "key_grants"]
 

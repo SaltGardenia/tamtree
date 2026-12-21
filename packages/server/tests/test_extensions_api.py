@@ -40,10 +40,10 @@ from tamtree_plugin_sdk.groups import (
 )
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.host_services import ServerHostServices
 from tamtree_server.plugins.scaffold import ScaffoldError
 from tamtree_server.plugins.scaffold_extension import (

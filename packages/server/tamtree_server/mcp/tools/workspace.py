@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from tamtree_server.keys_api import KeyList
+from tamtree_server.auth.keys_api import KeyList
 from tamtree_server.mcp.registry import Params, mcp_tool
 from tamtree_server.v1.authoring import (
     BudgetIn,

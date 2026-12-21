@@ -19,9 +19,9 @@ from tamtree_plugin_sdk import (
 from tamtree_plugin_sdk.groups import GROUP_RECORD_SOURCES
 from tamtree_plugin_sdk.testing import InMemoryRecordSource
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.records import api as records_api
 from tamtree_server.v1.api import V1Deps
 

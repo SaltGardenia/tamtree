@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from tamtree_kernel.hooks import Grants, WorkspaceContext
 from tamtree_server.app import create_app
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     HANDLER_ROUTES,
     ROUTE_TABLE,
     SHARED_ROUTES,
@@ -21,8 +21,8 @@ from tamtree_server.authz import (
     Authz,
     RoleTablePolicy,
 )
-from tamtree_server.key_scopes import key_grants
-from tamtree_server.permissions import (
+from tamtree_server.auth.key_scopes import key_grants
+from tamtree_server.auth.permissions import (
     ANY_MEMBER,
     CATALOGUE,
     FIXED_ROLES,

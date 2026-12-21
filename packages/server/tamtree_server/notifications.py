@@ -34,7 +34,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tamtree_server.authz import policy_of, resolve_grants
+from tamtree_server.auth.authz import policy_of, resolve_grants
+from tamtree_server.auth.profile import parse_preferences, valid_timezone
 from tamtree_server.db.tenant import tenant_tx
 from tamtree_server.mailer import (
     MailError,
@@ -44,7 +45,6 @@ from tamtree_server.mailer import (
     send_with,
     wants_notification,
 )
-from tamtree_server.profile import parse_preferences, valid_timezone
 
 __all__ = [
     "LOOKBACK",

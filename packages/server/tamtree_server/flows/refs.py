@@ -19,7 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel import FlowDefinition
 
-from tamtree_server.authz import Authz, resolve_ref
+from tamtree_server.auth.authz import Authz, resolve_ref
 from tamtree_server.v1.api import ApiError
 
 __all__ = ["ERROR_FLOW", "check_flow_references", "referenced_agents", "referenced_flows"]

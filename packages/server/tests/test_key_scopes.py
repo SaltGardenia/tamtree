@@ -6,9 +6,9 @@ mint-time check, plus the legacy key with no creator and the `admin` wildcard.
 """
 
 from tamtree_kernel.hooks import Grants, WorkspaceContext
-from tamtree_server.authz import Authz, RoleTablePolicy
-from tamtree_server.key_scopes import ALL_V1, key_grants
-from tamtree_server.permissions import CATALOGUE, ROLE_PERMISSIONS
+from tamtree_server.auth.authz import Authz, RoleTablePolicy
+from tamtree_server.auth.key_scopes import ALL_V1, key_grants
+from tamtree_server.auth.permissions import CATALOGUE, ROLE_PERMISSIONS
 from tamtree_server.v1.api import V1_SCOPES
 
 POLICY = RoleTablePolicy()

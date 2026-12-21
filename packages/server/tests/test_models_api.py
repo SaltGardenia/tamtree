@@ -23,8 +23,8 @@ from tamtree_engine.runtime import TQ_CREW
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
-from tamtree_server.crypto import CredentialDecryptionError, EnvelopeCrypto, credential_aad
+from tamtree_server.auth.crypto import CredentialDecryptionError, EnvelopeCrypto, credential_aad
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.models.resolver import PostgresModelResolver
 from tamtree_server.v1.api import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter

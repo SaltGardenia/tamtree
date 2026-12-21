@@ -18,11 +18,11 @@ from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.credential_types import CredentialFieldSpec, CredentialTypeSpec
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_TYPES
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
+from tamtree_server.auth.oauth import load_oauth_state, oauth_status, parse_token_response
+from tamtree_server.auth.oauth_api import assert_response_has_no_oauth_secrets
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import EnvelopeCrypto, credential_aad
-from tamtree_server.oauth import load_oauth_state, oauth_status, parse_token_response
-from tamtree_server.oauth_api import assert_response_has_no_oauth_secrets
 from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
@@ -112,7 +112,7 @@ async def api(
     oauth_app: FastAPI, idp: MockIdpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[tuple[httpx.AsyncClient, str]]:
     monkeypatch.setattr(
-        "tamtree_server.oauth.SafeHttpClient",
+        "tamtree_server.auth.oauth.SafeHttpClient",
         lambda **kwargs: httpx.AsyncClient(transport=idp, base_url="http://idp"),
     )
     transport = httpx.ASGITransport(app=oauth_app)
@@ -323,7 +323,7 @@ def test_oauth_status_states() -> None:
 async def test_maybe_refresh_missing_idp_config_does_not_raise() -> None:
     """A refreshable-looking credential lacking token_url/client_id/secret must
     degrade to the untouched (expired) token instead of raising KeyError."""
-    from tamtree_server.oauth import maybe_refresh_oauth_tokens
+    from tamtree_server.auth.oauth import maybe_refresh_oauth_tokens
 
     data = {"access_token": "tok", "expires_at": "1", "refresh_token": "r"}
     result = await maybe_refresh_oauth_tokens(data, block_private=False)
@@ -334,7 +334,7 @@ async def test_maybe_refresh_uses_refresh_token_when_config_present(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """With full IdP config, an expired token is refreshed via the mock IdP."""
-    from tamtree_server import oauth
+    from tamtree_server.auth import oauth
 
     idp = MockIdpTransport()
     monkeypatch.setattr(
@@ -408,7 +408,7 @@ async def plugin_api(
     plugin_oauth_app: FastAPI, idp: MockIdpTransport, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[tuple[httpx.AsyncClient, str]]:
     monkeypatch.setattr(
-        "tamtree_server.oauth.SafeHttpClient",
+        "tamtree_server.auth.oauth.SafeHttpClient",
         lambda **kwargs: httpx.AsyncClient(transport=idp, base_url="http://idp"),
     )
     async with httpx.AsyncClient(

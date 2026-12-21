@@ -35,7 +35,7 @@ from tamtree_plugin_sdk.extension_manifest import extension_manifest_of
 from tamtree_plugin_sdk.manifest import ParamField
 from tamtree_plugin_sdk.vectorstore import ConnectionConfigurable
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.knowledge.vector_store_resolution import (
     CONNECTION_SELECT,

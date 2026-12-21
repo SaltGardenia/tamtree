@@ -53,8 +53,8 @@ from tamtree_server.ask.crew import (
     with_context,
 )
 from tamtree_server.ask.readiness import AskReadiness, ask_readiness
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import Authz, AuthzDep, resolve_ref
+from tamtree_server.auth.authz import Authz, AuthzDep, resolve_ref
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.sql_like import like_contains
 from tamtree_server.deps import V1Deps, base_deps
 from tamtree_server.deps import workspace_tx as _tx

@@ -18,8 +18,8 @@ from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.api_errors import ApiError
 from tamtree_server.audit.writer import KEY_AUDIT_EXTRAS
+from tamtree_server.auth.permissions import CORE_API_SCOPES
 from tamtree_server.deps import base_deps
-from tamtree_server.permissions import CORE_API_SCOPES
 from tamtree_server.ratelimit import KeyRateLimiter, RateLimited, RateWindow
 
 __all__ = [
@@ -111,8 +111,8 @@ async def _v1_auth(request: Request) -> AsyncIterator[WorkspaceContext | None]:
     on a 429 too — for `rate_limit_headers` to turn into `X-RateLimit-*`."""
     # Call-time imports: `auth` and `authz` import `v1`, which imports this
     # module, so importing them at the top would be a cycle.
-    from tamtree_server.auth import api_key_context
-    from tamtree_server.authz import Authz, policy_of, route_template
+    from tamtree_server.auth.authz import Authz, policy_of, route_template
+    from tamtree_server.auth.session import api_key_context
 
     route = request.scope.get("route")
     # The full template, not `route.path_format`: an application extension's
@@ -170,7 +170,7 @@ async def _v1_auth(request: Request) -> AsyncIterator[WorkspaceContext | None]:
 V1AuthDep = Annotated[WorkspaceContext | None, Depends(_v1_auth)]
 
 if TYPE_CHECKING:
-    from tamtree_server.authz import Authz
+    from tamtree_server.auth.authz import Authz
 
 
 def rate_limit_headers(request: Request) -> dict[str, str]:
@@ -221,7 +221,7 @@ def scope_dependency(
     use the route learns nothing about the workspace's plan."""
 
     async def check(request: Request, context: V1AuthDep) -> None:
-        from tamtree_server.authz import Rule, current_authz, enforce, route_template
+        from tamtree_server.auth.authz import Rule, current_authz, enforce, route_template
         from tamtree_server.system_flows.guard import check_route
 
         if context is not None:  # None: injected mode, no key auth configured
@@ -264,7 +264,7 @@ async def _v1_authz(request: Request, context: V1AuthDep) -> "Authz | None":
     `None` in injected mode (no key auth), where nothing is limited."""
     if context is None:
         return None
-    from tamtree_server.authz import current_authz
+    from tamtree_server.auth.authz import current_authz
 
     return current_authz(request, context)
 

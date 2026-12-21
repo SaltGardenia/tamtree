@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.v1.api import V1Deps
 
 JWT_SECRET = "workspace-switch-test-secret-0123"
@@ -365,7 +365,7 @@ async def test_data_is_isolated_across_a_switch(ws_app: FastAPI, admin_engine: A
 async def test_invite_login_lands_in_inviting_workspace(
     ws_app: FastAPI, admin_engine: AsyncEngine
 ) -> None:
-    from tamtree_server.auth import generate_invite_token
+    from tamtree_server.auth.session import generate_invite_token
 
     async with _client(ws_app) as client:
         me = await _register(client, "invitee")  # owns workspace A

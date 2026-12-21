@@ -16,9 +16,9 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.tools import ToolResult
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps, generate_api_key
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps, generate_api_key
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.idempotency import PostgresIdempotencyStore
 from tamtree_server.mcp.server import mcp_lifespan
 from tamtree_server.v1.api import V1Deps
@@ -946,7 +946,7 @@ class _ProjectDrafter:
 
     async def grants(self, workspace_id: str, user_id: str, role: str | None) -> Any:
         from tamtree_kernel.hooks import Grants
-        from tamtree_server.permissions import ROLE_PERMISSIONS
+        from tamtree_server.auth.permissions import ROLE_PERMISSIONS
 
         if user_id == self.user_id:
             return Grants(

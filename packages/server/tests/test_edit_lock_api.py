@@ -20,8 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
-from tamtree_server.authz import ROUTE_TABLE, Rule
+from tamtree_server.auth.authz import ROUTE_TABLE, Rule
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.v1.api import V1Deps
 from temporalio.client import Client as TemporalClient
 

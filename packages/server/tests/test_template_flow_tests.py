@@ -27,7 +27,7 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_evals import FlowFixture, mentioned_steps, parse_assertions, stale_steps
 from tamtree_kernel import PluginRegistry, spec_errors
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.templates.api import gallery_dir
 from tamtree_server.templates.package_io import TemplateError, load_package_dir, parse_package_zip
 from tamtree_server.v1.api import V1Deps

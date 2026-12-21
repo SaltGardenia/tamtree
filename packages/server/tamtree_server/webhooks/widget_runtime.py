@@ -29,7 +29,7 @@ from tamtree_engine import AttachmentRef, HumanMessage
 from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.agents.conversation_queue import start_routed_turn
-from tamtree_server.auth import (
+from tamtree_server.auth.session import (
     STREAM_TICKET_TTL_S,
     VISITOR_TTL_S,
     VisitorClaims,

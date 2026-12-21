@@ -28,8 +28,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import Authz, AuthzDep, ResourceRef, project_filter
+from tamtree_server.auth.authz import Authz, AuthzDep, ResourceRef, project_filter
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.v1.api import ApiError, DepsDep
 

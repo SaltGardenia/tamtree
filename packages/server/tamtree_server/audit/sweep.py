@@ -35,7 +35,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy import text
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.authz import ROUTE_TABLE, extension_handler_audited, route_template
+from tamtree_server.auth.authz import ROUTE_TABLE, extension_handler_audited, route_template
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.telemetry import record_soft_failure
 

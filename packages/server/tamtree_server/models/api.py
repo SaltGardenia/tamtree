@@ -26,8 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_ai.providers.models import FAKE_PROVIDER, TestConnectionResult
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.crypto import EnvelopeCrypto, credential_aad
+from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.models.cost_bands import UNPRICED_PREDICATE
 from tamtree_server.v1.api import ApiError, DepsDep, V1Deps

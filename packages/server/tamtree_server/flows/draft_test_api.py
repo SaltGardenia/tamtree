@@ -27,10 +27,10 @@ from tamtree_kernel import FlowDefinition, PluginRegistry, WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     MaybeAuthzDep,
 )
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.code.run import (
     build_editor_scope,
 )

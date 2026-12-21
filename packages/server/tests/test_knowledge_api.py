@@ -25,7 +25,7 @@ from tamtree_plugin_sdk.vectorstore import (
     VectorStoreAdapterBase,
 )
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import api_memory_backing, install_memory_store
 

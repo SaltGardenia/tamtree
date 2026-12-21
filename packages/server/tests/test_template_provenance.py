@@ -34,7 +34,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.templates.api import _RESOURCE_KIND_FIELDS, _known_kind
 from tamtree_server.templates.package_io import InstallResult
 from tamtree_server.v1.api import V1Deps

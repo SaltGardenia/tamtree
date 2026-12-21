@@ -22,7 +22,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.ids import uuid7
-from tamtree_server.crypto import CredentialDecryptionError, EnvelopeCrypto, credential_aad
+from tamtree_server.auth.crypto import CredentialDecryptionError, EnvelopeCrypto, credential_aad
 
 ROOT = b"\x33" * 32
 

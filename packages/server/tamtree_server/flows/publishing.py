@@ -42,7 +42,7 @@ from tamtree_server.agents.pins import pin_agent_versions
 from tamtree_server.runs.triggers import rearm_published_triggers
 
 if TYPE_CHECKING:
-    from tamtree_server.authz import Authz
+    from tamtree_server.auth.authz import Authz
 
 __all__ = ["StagedPublish", "dispatch_promotion", "gate_suites", "stage_publish"]
 
