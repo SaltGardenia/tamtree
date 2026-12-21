@@ -1,1 +1,1 @@
-"""Auth: sessions and sign-in, MFA, OAuth, API keys and their scopes, the authz matrix, and envelope crypto."""
+"""Auth: sign-in and sessions, MFA, OAuth, API keys and scopes, the authz matrix, crypto."""

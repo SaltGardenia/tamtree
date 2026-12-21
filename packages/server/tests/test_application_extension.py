@@ -37,7 +37,8 @@ def test_what_a_worker_imports_at_boot_stays_inside_its_budget() -> None:
     probe = (
         "import sys, tamtree_server.workspaces.application,"
         " tamtree_server.db.extension_migrations\n"
-        "banned = ['tamtree_server.auth.session', 'tamtree_server.v1.api', 'alembic', 'litellm', 'boto3']\n"
+        "banned = ['tamtree_server.auth.session', 'tamtree_server.v1.api',"
+        " 'alembic', 'litellm', 'boto3']\n"
         "print(','.join(m for m in banned if m in sys.modules))"
     )
     loaded = subprocess.run(

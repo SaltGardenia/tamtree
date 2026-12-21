@@ -1,1 +1,1 @@
-"""Platform: the app factory, settings, shared request plumbing, telemetry, object storage, mail and callbacks."""
+"""Platform: the app, settings, request plumbing, telemetry, storage, mail and callbacks."""
