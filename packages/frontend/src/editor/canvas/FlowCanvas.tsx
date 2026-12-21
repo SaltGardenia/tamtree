@@ -38,13 +38,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConversationPanel } from '../../components/runs/CrewTranscript';
 import type { RunOverallStatus } from '../../components/runs/runtree/run-detail';
 import { useToast } from '../../components/ui';
-import {
-  createFlow,
-  getRunDefinition,
-  getRunSteps,
-  publishFlow,
-  type StudioFlow,
-} from '../../lib/api/flows';
+import { getRunDefinition, getRunSteps } from '../../lib/api/flows';
 import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
 import { RunPlanPanel } from '../run/RunPlanPanel';
 import { DEFAULT_CANVAS_TOOL, gesturesFor, toolForKeyCode } from './canvas-tool';
@@ -84,9 +78,9 @@ import { lastRunTelemetry } from '../run/last-run';
 import { downstreamReaders } from '../run/run-from-preflight';
 import { runModeBanner } from '../run/run-mode';
 import { CanvasContextMenu, CanvasEditToolbar, CanvasStatusStrip } from './CanvasChrome';
+import { useLoopExtraction } from './use-loop-extraction';
 import { isRunInFlight, shortRunId, useEditorRun } from '../run/use-editor-run';
 import {
-  inheritMembership,
   offsetOf,
   toDisplay,
   toStored,
@@ -101,13 +95,6 @@ import {
   type CanvasNode,
 } from '../convert';
 import { CREW_LEAD_TYPES, type FlowLintIssue } from '../flow-lint';
-import {
-  extractionEligibility,
-  loopBodyDefinition,
-  loopStepInstance,
-  replaceChainWithLoop,
-  LOOP_TYPE,
-} from '../subflow/extract-loop';
 import {
   selectedChildContext,
   withDocEdit,
@@ -464,9 +451,6 @@ function FlowCanvasInner({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   /* The right-click menu's anchor, in wrapper-relative pixels (null = closed). */
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  /* True while the body flow is being created and published — the action is two
-     server round trips, and a second click mid-flight would make two bodies. */
-  const [extracting, setExtracting] = useState(false);
   /* Measured dimensions of the synthetic member nodes, captured from React Flow's
      ResizeObserver and fed back as `measured` (member-dims.ts). Without this the
      member nodes — merged into the display graph but never into `nodes` state —
@@ -2530,116 +2514,24 @@ function FlowCanvasInner({
     [edges, setEdges, onDeleteCommit],
   );
 
-  /* ------------------------------------------------------------------ --
-     "Move into a loop": turn the selected run of steps into a published body
-     flow plus one Loop step that runs it once per item. The ramp from the
-     implicit item loop (invisible, all-or-nothing) to the explicit Loop node
-     (per-item failure isolation, per-pass retries, visible progress) — see
-     https://docs.tamtree.io/user-guide/workflows/pipelines-and-crews/. The rule and the rewrite are pure (`extract-loop.ts`);
-     everything React or server-side lives here. */
-  const extraction = useMemo(() => {
-    if (definition.flow_type !== 'pipeline') {
-      return { ok: false, reason: 'Loops are a pipeline step.' } as const;
-    }
-    /* A marquee or a ⌘-click can now span two documents, because a child's
-       steps are selectable in place. The selection itself is allowed — refusing
-       to *highlight* things would be a strange rule — but anything that acts on
-       it has to be single-document, and this is the one such action today.
-       Extracting a run of steps that lives in two flows has no meaning: the new
-       loop body would have to be assembled out of two definitions and wired
-       back into both. */
-    /* `selectedId` as well as the list: a projected node's selection reaches the
-       canvas through the change router (`member-dims`) before React Flow
-       reports it back, so for one render the child's step is selected and the
-       list does not know yet. */
-    if ([selectedId, ...selectedIds].some((id) => id && parseSubflowNodeId(id))) {
-      return {
-        ok: false,
-        reason: 'This selection spans two workflows. Select steps from one workflow.',
-      } as const;
-    }
-    return extractionEligibility(nodes, edges, selectedIds);
-  }, [definition.flow_type, nodes, edges, selectedId, selectedIds]);
-
-  const moveIntoLoop = useCallback(async () => {
-    if (frozen || extracting || !extraction.ok) return;
-    setMenuAt(null);
-    const loopManifest = manifests.get(LOOP_TYPE);
-    const body = loopBodyDefinition(nodes, extraction.chain, manifests);
-    if (!loopManifest || !body) {
-      toast('Step types are still loading — try again in a moment.', 'error');
-      return;
-    }
-    const head = nodes.find((node) => node.id === extraction.chain[0])!;
-    const bodyName = `${flowName ?? 'Workflow'} — loop body`;
-
-    setExtracting(true);
-    let created: StudioFlow;
-    try {
-      created = await createFlow(bodyName, body, 'pipeline');
-    } catch (error) {
-      setExtracting(false);
-      toast(
-        `Couldn’t create the loop body: ${error instanceof Error ? error.message : 'the workflow was not created.'}`,
-        'error',
-      );
-      return; // nothing was changed — the canvas is exactly as the author left it
-    }
-    /* A Loop resolves its body's *published* version at plan time, so the body
-       is published here rather than left as a draft the author must remember
-       to publish. A gate can legitimately refuse; the canvas rewrite still
-       happens (the body exists and is referenced either way) and the toast says
-       what is left to do rather than pretending the step is ready to run. */
-    let publishFailure: string | null = null;
-    try {
-      await publishFlow(created.id);
-    } catch (error) {
-      publishFailure = error instanceof Error ? error.message : 'publishing was refused.';
-    }
-    queryClient.invalidateQueries({ queryKey: ['flows'] }); // the body-picker's list
-
-    const loop = loopStepInstance(
-      loopManifest,
-      created.id,
-      { x: head.position.x, y: head.position.y },
-      new Set(nodes.map((node) => node.id)),
-    );
-    /* The loop stands exactly where the chain's head stood, so it takes the
-       head's place in any open frame's reflow too. */
-    inheritMembership(frameMembers.current, head.id, loop.id);
-    const next = replaceChainWithLoop(nodes, edges, extraction.chain, loop, loopManifest);
-    setNodes(next.nodes);
-    setEdges(next.edges);
-    setSelectedId(loop.id);
-    setSelectedIds([loop.id]);
-    /* One flagged commit for the whole rewrite: ⌘Z puts the steps back on this
-       canvas in one go. The body flow it created is a separate workflow and
-       stays — undo is a canvas history, not a server one, and the toast says so
-       rather than letting the author discover the leftover later. */
-    pendingCommit.current = true;
-    setExtracting(false);
-
-    const count = extraction.chain.length;
-    const moved = `Moved ${count} step${count === 1 ? '' : 's'} into “${created.name}”`;
-    toast(
-      publishFailure === null
-        ? `${moved}, which now runs once per item. Undo puts them back here — the new workflow stays.`
-        : `${moved}, but it isn’t published: ${publishFailure} Publish it before this loop can run.`,
-      publishFailure === null ? 'success' : 'error',
-    );
-  }, [
-    frozen,
-    extracting,
-    extraction,
-    manifests,
+  const { extraction, extracting, moveIntoLoop } = useLoopExtraction({
+    flowType: definition.flow_type,
     nodes,
     edges,
-    flowName,
-    queryClient,
     setNodes,
     setEdges,
+    selectedId,
+    selectedIds,
+    setSelectedId,
+    setSelectedIds,
+    setMenuAt,
+    frozen,
+    manifests,
+    flowName,
     toast,
-  ]);
+    frameMembers,
+    pendingCommit,
+  });
 
   /* Right-click opens the same action at the pointer. Right-clicking a step
      that is not part of the current selection selects it first — otherwise the
