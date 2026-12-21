@@ -14,36 +14,23 @@
  *   items, duration and cost.
  */
 
-import { useMutation } from '@tanstack/react-query';
 import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
-  X,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Button, noticeBox } from '../../components/ui';
-import { type StepTestResult, type TestStepMode, testStep } from '../../lib/api/flows';
+import { type ReactNode, useMemo, useState } from 'react';
+import { noticeBox } from '../../components/ui';
 import { cn } from '../../lib/ui/utils';
-import { type CaseScope, TestWithMenu } from '../test-data/TestWithMenu';
+import type { CaseScope } from '../test-data/TestWithMenu';
 import type { VariableSpec } from '../types';
 import { InsertTargetProvider } from './insert-target';
-import {
-  FlowDataContext,
-  recordStepData,
-  sourceKey,
-  useCaseName,
-  useFlowData,
-} from './flow-data';
-import type { PinnedData, PinnedItem } from '../types';
+import { FlowDataContext, sourceKey, useCaseName, useFlowData } from './flow-data';
+import type { PinnedData } from '../types';
 import type { InboundSource } from './MergeInputsCard';
 import type { UpstreamRef } from '../params/upstream-ref';
 import { useTestWith } from '../test-data/use-test-with';
-import { recordAttempt, useAttempts } from './attempts';
-import { useStepInput } from './InputCard';
-import { TestStepPlan, WorkbenchHeader } from './WorkbenchHeader';
-import { TestsMenu } from './CaseStrip';
 import { AgentActions } from './AgentActions';
 import { CaseControls, useCaseMock } from './CaseControls';
 import type { RunChange } from '../publish/staleness';
@@ -52,11 +39,14 @@ import { RunBannerSlotContext } from './run-banner-slot';
 import { useLoadInput } from './use-load-input';
 import { usePaneLayout } from './use-pane-layout';
 import { useRailMove } from './use-rail-move';
-import { type Rail, useCarriedInput } from './step-rail';
+import { testWithSource, useTestStep } from './use-test-step';
+import { useWorkbenchInput } from './use-workbench-input';
+import { useWorkbenchOutput } from './use-workbench-output';
+import type { Rail } from './step-rail';
 import { type PaneId, PANE_SPINE_PX, shapeDelta } from './workbench-layout';
-import { RailBar } from './RailBar';
-import { InputPane, InsertTargetState, useInputCatalog, useJoinInputs } from './WorkbenchInputPane';
-import { OutputPane, attemptOutput, caseOutput, triggerOutput, useStepOutput } from './WorkbenchOutputPane';
+import { WorkbenchBar } from './WorkbenchBar';
+import { InputPane, InsertTargetState, useInputCatalog } from './WorkbenchInputPane';
+import { OutputPane } from './WorkbenchOutputPane';
 
 const PANE_LABEL: Record<PaneId, string> = { input: 'Input', settings: 'Settings', output: 'Output' };
 
@@ -174,22 +164,7 @@ export function StepWorkbench({
   const { testCase: caseMockCase, mock: caseMock } = useCaseMock(flowId, nodeId, selection);
   const source = sourceKey(selection);
   const caseName = useCaseName(flowId, selection);
-  // The flow's one send setting, shared with the toolbar's Run.
-  /* Whether Test step sends this step for real — its own
-     choice on its button, never a flow setting. Preview until picked. */
-  const [testSends, setTestSends] = useState(false);
-  const testWithLabel =
-    selection.kind === 'case'
-      ? `"${caseName ?? 'the selected case'}"`
-      : selection.kind === 'run'
-        ? `the data of run #${selection.runId.slice(-6)}`
-        : 'pinned data';
-  const testSource =
-    selection.kind === 'case'
-      ? { case_id: selection.caseId }
-      : selection.kind === 'run'
-        ? { run_id: selection.runId }
-        : undefined;
+  const testWith = testWithSource(selection, caseName);
 
   // Everything this step can read, with values: each earlier step's data for
   // the Test with source on screen (and a trigger's own test data).
@@ -200,127 +175,43 @@ export function StepWorkbench({
   );
   const flowData = useFlowData({ flowId, selection, runId, pinnedData, stepIds, triggerId });
 
-  const stepInput = useStepInput({ upstreamSteps, runId, pinnedData });
-  const direct = upstreamSteps[0];
-  const directPort = rail?.previous.find((step) => step.id === direct?.id)?.port ?? 'main';
-  const directData = direct ? flowData[direct.id] : undefined;
-  // 4.3: the previous step's attempt, carried here by the rail, is
-  // this step's input until something else is chosen.
-  const carried = useCarriedInput(flowId, nodeId);
-  const input = carried
-    ? {
-        ...stepInput,
-        items: carried.items as unknown as PinnedItem[],
-        hasPin: false,
-        isLoading: false,
-        source: { ...(stepInput.source ?? { id: carried.from }), name: carried.from },
-      }
-    : directData
-      ? {
-          ...stepInput,
-          items: (directData.ports[directPort] ?? []) as unknown as PinnedItem[],
-          hasPin: directData.origin === 'pin',
-          isLoading: false,
-          origin: directData.origin,
-        }
-      : stepInput;
-  const runOutput = useStepOutput(runId, nodeId);
-  const joinPorts = useJoinInputs(inboundSources, rail, runId, pinnedData);
-  // What a Test step is tested on, by input port, kept with the attempt so
-  // Save as test case can pin it on the steps feeding this one.
-  const testedInputs: Record<string, Array<Record<string, unknown>>> | undefined = carried
-    ? { main: carried.items }
-    : joinPorts
-      ? Object.fromEntries(
-          Object.entries(joinPorts).map(([port, entry]) => [
-            port,
-            entry.items as unknown as Array<Record<string, unknown>>,
-          ]),
-        )
-      : input.items.length > 0
-        ? { main: input.items as unknown as Array<Record<string, unknown>> }
-        : undefined;
-  const attempts = useAttempts(flowId, nodeId);
-  const [attemptIndex, setAttemptIndex] = useState(0);
-  const [testError, setTestError] = useState<string | null>(null);
+  const { direct, carried, input, joinPorts, testedInputs } = useWorkbenchInput({
+    flowId,
+    nodeId,
+    runId,
+    pinnedData,
+    upstreamSteps,
+    inboundSources,
+    rail,
+    flowData,
+  });
+  const { attempts, attemptIndex, setAttemptIndex, shown, staleRun, output, hasOutput } = useWorkbenchOutput({
+    flowId,
+    nodeId,
+    runId,
+    isTrigger,
+    flowData,
+    selection,
+    caseMock,
+    caseMockCase,
+    changedSinceRun,
+    inputStale,
+    runChange,
+  });
   // 5.4: where ParamPanel portals its run banner; absent while Output is collapsed.
   const [bannerSlot, setBannerSlot] = useState<HTMLElement | null>(null);
-  /* The newest evidence is the one to look at: a new attempt, or a run that
-     finished after the latest attempt (Continue from here kept showing an
-     older Test step). -1 shows the run. */
-  const latestAttemptAt = attempts[0]?.at ?? 0;
-  /* A step the picked case replays shows its pin (Pin again › Old output kept
-     showing the run's value): pinning, or opening the step pinned, is newer
-     than every attempt before it. A run doesn't outrank the pin. */
-  const pinReplayed = Boolean(caseMock) && caseMock?.replay !== false;
-  const [pinnedAt, setPinnedAt] = useState<number | null>(null);
-  useEffect(() => setPinnedAt(pinReplayed ? Date.now() : null), [pinReplayed]);
-  const pinNewer = pinnedAt != null && latestAttemptAt < pinnedAt;
-  const runNewer =
-    !pinReplayed && Boolean(runId) && runOutput.finishedAt != null && latestAttemptAt < runOutput.finishedAt;
-  useEffect(() => setAttemptIndex(runNewer || pinNewer ? -1 : 0), [attempts.length, runNewer, pinNewer]);
-  const shown = attemptIndex >= 0 ? attempts[attemptIndex] : undefined;
-  const triggerData = isTrigger ? flowData[nodeId] : undefined;
-  /* The run's output
-     is what this pane falls back to (no attempt shown), but the step — or one
-     before it — changed since that run. Shown, dimmed and labelled, with
-     exactly what changed: withholding it hid the very data a resume feeds
-     downstream. Until the run's definition loads, the fields are unknown. */
-  const staleRun: RunChange | null =
-    !shown && !pinReplayed && runId && (changedSinceRun || inputStale)
-      ? (runChange ?? { runId, fields: [], feeding: [] })
-      : null;
-  /* With a case picked and no attempt on screen, the step's
-     pin is its output — replayed (even with a run open), or, unpinned and no
-     run open, only recorded. */
-  const casePinned =
-    !shown && caseMock && (pinReplayed || !runId)
-      ? caseOutput(caseMock, caseMockCase?.name || 'the test case')
-      : null;
-  const output = shown
-    ? attemptOutput(shown, attemptIndex, attempts.length)
-    : !runId && triggerData
-      ? triggerOutput(triggerData, selection.kind === 'run' ? selection.runId : undefined)
-      : (casePinned ?? runOutput);
 
-  const keep = (result: StepTestResult, ranNode: string) => {
-    if (!flowId) return;
-    recordStepData(flowId, source, {
-      ...(result.upstream_outputs ?? {}),
-      ...(result.status === 'succeeded' ? { [ranNode]: result.ports } : {}),
-    });
-  };
-
-  const test = useMutation({
-    mutationFn: (mode: TestStepMode) =>
-      testStep(flowId!, nodeId, {
-        // The step sends only when Send is its choice, which travels as
-        // `live`; the mode only says whether to use the pin.
-        mode: mode === 'pinned' ? 'pinned' : 'dry_run',
-        live: testSends && mode !== 'pinned' ? [nodeId] : [],
-        ...(carried ? { inputs: { main: carried.items } } : {}),
-        definition: getDefinition?.() ?? undefined,
-        source: testSource,
-      }),
-    onSuccess: (result, mode) => {
-      setTestError(null);
-      keep(result, nodeId);
-      recordAttempt(flowId!, nodeId, {
-        mode,
-        config: { ...(params ?? {}) },
-        source:
-          selection.kind === 'case'
-            ? `case ${selection.caseId}`
-            : selection.kind === 'run'
-              ? `run #${selection.runId.slice(-6)}`
-              : 'pins',
-        inputs: testedInputs,
-        result,
-      });
-      setLayout((current) => (current.output ? current : { ...current, output: true }));
-    },
-    onError: (error: unknown) =>
-      setTestError(error instanceof Error ? error.message : 'The test could not start'),
+  const { test, keep, testSends, setTestSends, testError, setTestError } = useTestStep({
+    flowId,
+    nodeId,
+    source,
+    testSource: testWith.request,
+    attemptSource: testWith.attempt,
+    carried,
+    getDefinition,
+    params,
+    testedInputs,
+    setLayout,
   });
 
   const { loadingInput, startLoadInput, canLoadInput, missing, autoLoad } = useLoadInput({
@@ -333,7 +224,7 @@ export function StepWorkbench({
     upstreamSteps,
     flowData,
     getDefinition,
-    testSource,
+    testSource: testWith.request,
     keep,
     setTestError,
   });
@@ -361,7 +252,6 @@ export function StepWorkbench({
     settings: '',
     output: output.summary,
   };
-  const hasOutput = Boolean(runId) || Boolean(shown) || Boolean(triggerData) || Boolean(casePinned);
   const outputCount = Object.values(output.ports).reduce((sum, items) => sum + items.length, 0);
   // The count beside each side pane's title: the same fact, said the same way.
   // A count pill beside each side pane's title ("Input 2"), with what
@@ -380,84 +270,30 @@ export function StepWorkbench({
 
   const moveTo = useRailMove({ rail, onMoveTo, attempts, flowId, nodeId });
 
-  const railShown = Boolean(rail && onMoveTo && (rail.previous.length > 0 || rail.next.length > 0));
-  const stepTitle = (
-    <RailBar
+  const header = (
+    <WorkbenchBar
       flowId={flowId}
       flowName={flowName}
-      current={stepName ?? nodeId}
-      rail={railShown ? rail : undefined}
+      rail={onMoveTo ? rail : undefined}
       position={position}
       latestStatus={attempts[0]?.result.status}
       onMove={moveTo}
+      onClose={onClose}
+      showTestsMenu={showTestsMenu}
+      caseScope={caseScope}
+      nodeId={nodeId}
+      stepName={stepName ?? nodeId}
+      selection={selection}
+      hasDownstream={hasDownstream}
+      hasPin={Boolean(pinnedData?.[nodeId]?.length)}
+      testing={test.isPending}
+      sendPlanSteps={sendPlanSteps}
+      sends={testSends}
+      onSendsChange={setTestSends}
+      onTestStep={(mode) => test.mutate(mode)}
+      onContinue={onContinue}
     />
   );
-  // One bar: where you are on the flow, what data the test uses, the run
-  // controls and the way out. The rail used to be a second bar under this
-  // one, and the Settings card a third place naming the step and its
-  // neighbours; the close lived inside the Settings card, a pane away from
-  // everything else that acts on the drawer.
-  const closeButton = onClose ? (
-    <Button
-      variant="icon"
-      onClick={onClose}
-      aria-label="Close the step panel"
-      title="Close (Esc)"
-      className="size-8 shrink-0 rounded-btn"
-      icon={<X className="size-[18px]" aria-hidden />}
-    />
-  ) : null;
-  const header =
-    flowId !== undefined || railShown || closeButton ? (
-      <div
-        className="@container/bar pointer-events-auto mb-2 flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg border border-line-2 bg-surface px-3 py-1.5"
-        data-testid="workbench-bar"
-      >
-        <div className="min-w-0 flex-1">{stepTitle}</div>
-        <div className="flex shrink-0 items-center gap-2">
-          {flowId !== undefined && (
-            <>
-              {/* One test control in view. With the flow bar hidden its Tests
-                  menu comes here, and names the case itself (the scope band
-                  says when the case keeps its own settings for this step).
-                  Otherwise the chip names the case, and says in its menu when
-                  the case keeps its own settings (read-only: edited in Evals).
-                  None on a run's data (`?run=<id>&mode=edit`): that view runs
-                  the draft on a past execution, not on the flow's tests. */}
-              {selection.kind !== 'run' && (
-                <>
-                  {showTestsMenu ? (
-                    <TestsMenu flowId={flowId} />
-                  ) : (
-                    <TestWithMenu flowId={flowId} variant="chip" scope={caseScope} />
-                  )}
-                  <span className="h-5 w-px bg-line-2" aria-hidden />
-                </>
-              )}
-              <WorkbenchHeader
-                flowId={flowId}
-                nodeId={nodeId}
-                stepName={stepName ?? nodeId}
-                selection={selection}
-                hasDownstream={hasDownstream}
-                hasPin={Boolean(pinnedData?.[nodeId]?.length)}
-                testing={test.isPending}
-                sendPlanSteps={sendPlanSteps}
-                sends={testSends}
-                onSendsChange={setTestSends}
-                onTestStep={(mode) => test.mutate(mode)}
-                onContinue={onContinue}
-              />
-            </>
-          )}
-          {closeButton && flowId !== undefined && <span className="h-5 w-px bg-line-2" aria-hidden />}
-          {closeButton}
-        </div>
-        {flowId !== undefined && (
-          <TestStepPlan flowId={flowId} nodeId={nodeId} selection={selection} onFullPlan={onContinue} />
-        )}
-      </div>
-    ) : null;
 
   // The run banner is about the open run; while Output shows an attempt it
   // would sit above a different result, so it stays in Settings then.
@@ -581,7 +417,7 @@ export function StepWorkbench({
               nextName={rail?.next[0]?.id}
               onTest={flowId ? () => test.mutate('dry_run') : undefined}
               testing={test.isPending}
-              sourceLabel={testWithLabel}
+              sourceLabel={testWith.label}
               recording={
                 caseMock?.replay === false && caseMock.recorded
                   ? {
