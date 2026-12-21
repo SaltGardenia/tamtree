@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from tamtree_kernel import PluginRegistry
 
     from tamtree_server.crypto import EnvelopeCrypto
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
     from tamtree_server.promotiongateway import PgPromotionGateway
     from tamtree_server.runevents import PersistentRunEventSink, PgTraceStore
     from tamtree_server.settings import Settings
@@ -148,7 +148,7 @@ def _crew_runner(
 
     from sqlalchemy.engine import make_url
 
-    from tamtree_server.provider_limits import PgProviderLimiter
+    from tamtree_server.models.provider_limits import PgProviderLimiter
 
     return importlib.import_module("tamtree_ai.worker").build_crew_runner(
         registry=registry,
@@ -188,7 +188,7 @@ def _composer_runner(
     and the event sink its edits stream on."""
     import importlib
 
-    from tamtree_server.usage_ledger import NS_COMPOSER, node_id, record_usage
+    from tamtree_server.models.usage_ledger import NS_COMPOSER, node_id, record_usage
 
     async def _ledger_composer(entry: dict[str, Any]) -> None:
         """The Composer's own spend. It lands with a NULL `run_id` — a turn
@@ -279,7 +279,7 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.knowledge_indexing import EngineIndexer, KnowledgeIndexService
     from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
     from tamtree_server.knowledge_retrieval import EngineRetriever, KnowledgeRetrievalService
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
     from tamtree_server.partitions import PgPartitionMaintainer
     from tamtree_server.resume_tokens import DbResumeTokenStore
     from tamtree_server.runstore import PostgresPluginGate, PostgresRunStore

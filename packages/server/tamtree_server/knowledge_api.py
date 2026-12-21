@@ -1156,7 +1156,7 @@ def _retrieval_service(deps: V1Deps) -> KnowledgeRetrievalService:
     over the same engine, and adding a field to `V1Deps` would make every test
     that composes one care about embeddings.
     """
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
 
     if deps.crypto is None:
         raise ApiError(500, "internal", "credential crypto unavailable")

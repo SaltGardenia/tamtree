@@ -60,7 +60,7 @@ from tamtree_server.knowledge_search import KnowledgeSearchRuntime
 from tamtree_server.memory_tools import ENTRYPOINT_READ as MEMORY_READ
 from tamtree_server.memory_tools import ENTRYPOINT_WRITE as MEMORY_WRITE
 from tamtree_server.memory_tools import MemoryReadRuntime, MemoryWriteRuntime
-from tamtree_server.modelresolver import PostgresModelResolver
+from tamtree_server.models.resolver import PostgresModelResolver
 from tamtree_server.settings import Settings
 
 __all__ = [

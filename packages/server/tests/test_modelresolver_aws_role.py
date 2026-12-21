@@ -23,8 +23,8 @@ from tamtree_plugin_sdk import (
     NodeConfigurationError,
     StepExecutionError,
 )
-from tamtree_server import modelresolver
-from tamtree_server.modelresolver import (
+from tamtree_server.models import resolver as modelresolver
+from tamtree_server.models.resolver import (
     MODELS_SESSION_NAME,
     PostgresModelResolver,
     bedrock_role_keys,

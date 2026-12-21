@@ -1,7 +1,7 @@
 """A model profile's bearer key, whichever way its `api_key` row was written."""
 
 import pytest
-from tamtree_server.modelresolver import _profile_credential
+from tamtree_server.models.resolver import _profile_credential
 
 
 @pytest.mark.parametrize(

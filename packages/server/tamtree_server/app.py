@@ -48,7 +48,6 @@ from tamtree_server.auth import (
 )
 from tamtree_server.authz import RoleTablePolicy, enforce_studio_authz
 from tamtree_server.authz_api import authz_router
-from tamtree_server.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.change_proposals_api import change_proposals_router
 from tamtree_server.code.egress_api import code_egress_router
@@ -76,15 +75,16 @@ from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
 from tamtree_server.http_common import _malformed_value_handler
 from tamtree_server.http_common import add_security_headers as _add_security_headers
 from tamtree_server.identities import identities_router
-from tamtree_server.insights_api import insights_router
 from tamtree_server.keys_api import keys_router
 from tamtree_server.knowledge_api import knowledge_router
 from tamtree_server.login_providers import login_providers_router
 from tamtree_server.memories_api import memories_router
 from tamtree_server.mfa import mfa_router
-from tamtree_server.model_collections_api import model_collections_router
+from tamtree_server.models.budgets_api import budgets_router, usage_v1_router
+from tamtree_server.models.collections_api import model_collections_router
+from tamtree_server.models.insights_api import insights_router
+from tamtree_server.models.observability_api import observability_router
 from tamtree_server.oauth_api import oauth_router
-from tamtree_server.observability_api import observability_router
 from tamtree_server.permissions import freeze as freeze_permissions
 from tamtree_server.personas_api import personas_router
 from tamtree_server.plugin_boot import build_registry
@@ -138,7 +138,7 @@ except ModuleNotFoundError:  # kernel-only boot
 try:
     # These surfaces are backed by the AI plugin (`tamtree_ai`); the
     # kernel environment boots without it, so they mount only when present.
-    from tamtree_server.models_api import models_router
+    from tamtree_server.models.api import models_router
     from tamtree_server.skills.api import skills_router
     from tamtree_server.tools_api import tools_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)

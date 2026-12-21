@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.provider_limits import PgProviderLimiter
+from tamtree_server.models.provider_limits import PgProviderLimiter
 
 
 @pytest.fixture

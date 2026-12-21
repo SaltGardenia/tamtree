@@ -163,6 +163,13 @@ from tamtree_server.keyset import (
     encode_numeric_cursor,
     keyset,
 )
+from tamtree_server.models.usage_ledger import (
+    NS_CODEGEN,
+    NS_SCHEMA_INFER,
+    NS_STEP_TEST,
+    record_usage,
+)
+from tamtree_server.models.usage_ledger import node_id as node_id_for
 from tamtree_server.publishing import dispatch_promotion, stage_publish
 from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
@@ -208,8 +215,6 @@ from tamtree_server.triggers import (
     register_flow_triggers,
     trigger_config_payload,
 )
-from tamtree_server.usage_ledger import NS_CODEGEN, NS_SCHEMA_INFER, NS_STEP_TEST, record_usage
-from tamtree_server.usage_ledger import node_id as node_id_for
 from tamtree_server.v1 import (
     DEFAULT_PAGE_LIMIT,
     EVENTS_DEFAULT_LIMIT,
@@ -4569,7 +4574,7 @@ async def generate_code(
 
     if deps.crypto is None:
         raise ApiError(503, "unavailable", "AI generation isn't configured on this deployment.")
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
 
     resolver = PostgresModelResolver(deps.db, deps.crypto)
     raw = await resolver.resolve_profile(ctx.workspace_id, body.model_profile)
@@ -4690,7 +4695,7 @@ async def _bench_model_call(
     if node_type is None:
         raise ApiError(404, "not_found", f"step {node_id!r} is not in this workflow")
     from tamtree_server.declarative_extensions import resolve_node_manifests
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=ctx.workspace_id, engine=deps.db
@@ -4841,7 +4846,7 @@ async def infer_output_schema(
 
     if deps.crypto is None:
         raise ApiError(503, "unavailable", "AI generation isn't configured on this deployment.")
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
 
     resolver = PostgresModelResolver(deps.db, deps.crypto)
     raw = await resolver.resolve_profile(ctx.workspace_id, body.model_profile)

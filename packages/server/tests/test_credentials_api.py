@@ -567,7 +567,7 @@ async def test_a_model_profiles_bare_key_can_be_saved_from_the_credentials_page(
     lists that row and merge-saves into it. That save used to 500 on parsing the
     stored key as JSON — and once saved, the profile must still get a bare key."""
     from tamtree_server.crypto import credential_aad
-    from tamtree_server.modelresolver import _profile_credential
+    from tamtree_server.models.resolver import _profile_credential
 
     client, workspace_id = api
     created = await _create(client, "Profile key")

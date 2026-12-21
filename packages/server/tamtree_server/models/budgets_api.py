@@ -18,8 +18,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.cost_bands import cost_band_columns
 from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.models.cost_bands import cost_band_columns
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps, scope
 
 __all__ = ["budgets_router", "usage_v1_router"]

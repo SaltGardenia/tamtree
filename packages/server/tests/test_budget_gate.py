@@ -20,7 +20,7 @@ import uuid
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
-from tamtree_server.budget_gate import (
+from tamtree_server.models.budget_gate import (
     BUDGET_EXCEEDED_CODE,
     UNPRICED_BLOCKED_CODE,
     BudgetBlock,

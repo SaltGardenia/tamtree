@@ -182,7 +182,7 @@ async def _reembed(deps: V1Deps, workspace_id: str, value: str) -> tuple[str | N
     try:
         from tamtree_ai.providers.embeddings import embed_texts
 
-        from tamtree_server.modelresolver import PostgresModelResolver
+        from tamtree_server.models.resolver import PostgresModelResolver
 
         resolver = PostgresModelResolver(deps.db, deps.crypto)
         # The Embedding collection's head, not the workspace default — the

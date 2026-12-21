@@ -207,7 +207,7 @@ def _pricing_refresh(days: int) -> int:
     import asyncio
 
     from tamtree_server.db import create_engine
-    from tamtree_server.pricing_refresh import refresh_catalog_pricing
+    from tamtree_server.models.pricing_refresh import refresh_catalog_pricing
     from tamtree_server.settings import Settings
 
     settings = Settings()

@@ -44,9 +44,9 @@ from tamtree_server.attach_checks import (
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.builtin_tools import code_run_hint, resolve_search_setup, search_setup_hint
-from tamtree_server.cost_bands import cost_band_columns
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.keyset import PageLimit, keyset
+from tamtree_server.models.cost_bands import cost_band_columns
 from tamtree_server.settings import Settings
 from tamtree_server.v1 import ApiError, DepsDep
 from tamtree_server.versioning import lock_parent, next_version, require_version

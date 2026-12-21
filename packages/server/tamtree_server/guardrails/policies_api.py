@@ -297,7 +297,7 @@ async def preview_policy(
     if deps.crypto is None:
         raise ApiError(503, "unavailable", "AI checks aren't configured on this deployment.")
     from tamtree_server.guardrails.gateway import PgGuardrailGateway
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
 
     gateway = PgGuardrailGateway(deps.db, models=PostgresModelResolver(deps.db, deps.crypto))
     judge = await gateway.judge(ctx.workspace_id)

@@ -1218,7 +1218,7 @@ async def generate_guardrail_summary(
         raise ApiError(409, "judge_not_configured", "Set up a judge model to write an AI summary.")
 
     from tamtree_server.guardrails.gateway import PgGuardrailGateway
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
 
     gateway = PgGuardrailGateway(deps.db, models=PostgresModelResolver(deps.db, deps.crypto))
     judge = await gateway.judge(ctx.workspace_id)

@@ -66,7 +66,7 @@ from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_plugin_sdk import NodeManifest, ToolResult
 from tamtree_plugin_sdk.groups import GROUP_NODES
 from tamtree_server.db import create_engine
-from tamtree_server.provider_limits import PgProviderLimiter
+from tamtree_server.models.provider_limits import PgProviderLimiter
 from temporalio.api.enums.v1 import EventType
 from temporalio.client import Client
 from temporalio.contrib.pydantic import pydantic_data_converter

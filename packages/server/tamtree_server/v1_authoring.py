@@ -1007,8 +1007,8 @@ class SettingsOut(BaseModel):
 
 @authoring_v1_router.get("/settings", dependencies=[scope("read:workspace", partial="shared")])
 async def get_settings_v1(deps: DepsDep, context: V1AuthDep) -> SettingsOut:
-    from tamtree_server.budgets_api import get_budget
-    from tamtree_server.models_api import list_profiles
+    from tamtree_server.models.api import list_profiles
+    from tamtree_server.models.budgets_api import get_budget
     from tamtree_server.plugins_api import list_plugins
 
     ctx = _ctx(deps, context)
@@ -1046,7 +1046,7 @@ async def put_budget_v1(body: BudgetIn, deps: DepsDep, context: V1AuthDep) -> di
     is spent."""
     from decimal import Decimal
 
-    from tamtree_server.budgets_api import BudgetPut, put_budget
+    from tamtree_server.models.budgets_api import BudgetPut, put_budget
 
     ctx = _ctx(deps, context)
     envelope = await put_budget(
@@ -1079,7 +1079,7 @@ async def list_models_v1(
 ) -> ModelPageOut:
     """The workspace's model profiles (provider, model, default flag). A
     profile's key is reported only as `has_credential`."""
-    from tamtree_server.models_api import list_profiles
+    from tamtree_server.models.api import list_profiles
 
     page = await list_profiles(_ctx(deps, context), deps, modality=modality)
     return ModelPageOut(items=[p.model_dump(mode="json") for p in page.items])
@@ -1097,7 +1097,7 @@ async def set_default_model_v1(
 ) -> ModelRefOut:
     """Make a chat profile the workspace default (what a step with no model
     named falls back to)."""
-    from tamtree_server.models_api import ModelProfileUpdate, update_profile
+    from tamtree_server.models.api import ModelProfileUpdate, update_profile
 
     ctx = _ctx(deps, context)
     profile = await update_profile(body.profile_id, ModelProfileUpdate(is_default=True), ctx, deps)
