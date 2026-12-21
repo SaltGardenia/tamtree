@@ -32,7 +32,7 @@ from tamtree_server.ask.readiness import moderation_readiness
 from tamtree_server.audit import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.guardrail_gateway import (
+from tamtree_server.guardrails.gateway import (
     DEFAULT_DRIFT_FACTOR,
     DEFAULT_DRIFT_MIN_EVENTS,
     DEFAULT_DRIFT_WINDOW_DAYS,
@@ -41,7 +41,7 @@ from tamtree_server.guardrail_gateway import (
     DRIFT_WINDOW_SETTING,
     MAX_DRIFT_WINDOW_DAYS,
 )
-from tamtree_server.guardrail_seeding import SUITE_NAME, seed_guardrail_case
+from tamtree_server.guardrails.seeding import SUITE_NAME, seed_guardrail_case
 from tamtree_server.keyset import decode_cursor, encode_cursor
 from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 
@@ -1217,7 +1217,7 @@ async def generate_guardrail_summary(
     if not profile_name:
         raise ApiError(409, "judge_not_configured", "Set up a judge model to write an AI summary.")
 
-    from tamtree_server.guardrail_gateway import PgGuardrailGateway
+    from tamtree_server.guardrails.gateway import PgGuardrailGateway
     from tamtree_server.modelresolver import PostgresModelResolver
 
     gateway = PgGuardrailGateway(deps.db, models=PostgresModelResolver(deps.db, deps.crypto))

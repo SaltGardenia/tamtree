@@ -87,7 +87,6 @@ from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk import Item, ToolLimits, ToolSpec
 
 from tamtree_server.agent_pins import agent_pins, strip_agent_pins
-from tamtree_server.assets_api import _content_disposition
 from tamtree_server.audit import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import (
@@ -155,6 +154,7 @@ from tamtree_server.events import run_sse_frames
 from tamtree_server.expression_preview import PreviewIn, PreviewOut, preview_fields
 from tamtree_server.expression_preview import item_json as preview_item_json
 from tamtree_server.flow_refs import check_flow_references
+from tamtree_server.guardrails.trust import TRUST_STATUSES
 from tamtree_server.keyset import (
     after_predicate,
     decode_cursor,
@@ -208,7 +208,6 @@ from tamtree_server.triggers import (
     register_flow_triggers,
     trigger_config_payload,
 )
-from tamtree_server.trust import TRUST_STATUSES
 from tamtree_server.usage_ledger import NS_CODEGEN, NS_SCHEMA_INFER, NS_STEP_TEST, record_usage
 from tamtree_server.usage_ledger import node_id as node_id_for
 from tamtree_server.v1 import (
@@ -255,6 +254,7 @@ from tamtree_server.webhook_capture import (
     read_capture,
     release_capture,
 )
+from tamtree_server.workspace_assets.api import _content_disposition
 
 __all__ = ["studio_flows_router"]
 

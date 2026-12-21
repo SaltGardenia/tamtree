@@ -31,8 +31,6 @@ from sqlalchemy import text
 from tamtree_engine import WorkspaceObjectStore
 from tamtree_engine.assets import KEEP_TAG, LIVE
 
-from tamtree_server import assets_service
-from tamtree_server.assets_service import AssetRecord
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.settings import Settings
@@ -44,6 +42,8 @@ from tamtree_server.v1 import (
     _page_query,
     scope,
 )
+from tamtree_server.workspace_assets import service as assets_service
+from tamtree_server.workspace_assets.service import AssetRecord
 
 __all__ = ["assets_router", "assets_v1_router"]
 

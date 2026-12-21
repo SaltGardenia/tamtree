@@ -155,6 +155,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
 - **AI layer log names follow its new folders.** Loggers named after their module
   now include the folder, for example `tamtree_ai.crew.harness` instead of
   `tamtree_ai.harness`. Update any log filter that names one.
+- **Server log names are moving into feature folders.** As the server's modules
+  move into folders, loggers named after their module change with them, for
+  example `tamtree_server.guardrails.api` instead of
+  `tamtree_server.guardrails_api`. Moved so far: `records/`, `workspace_assets/`,
+  `guardrails/`. Update any log filter that names one.
 
 ### Fixed
 

@@ -45,7 +45,6 @@ from tamtree_server.application import (
 )
 from tamtree_server.apps_api import apps_router, apps_v1_router
 from tamtree_server.ask.api import assistant_router
-from tamtree_server.assets_api import assets_router, assets_v1_router
 from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.audit_sweep import audit_sweep_middleware
 from tamtree_server.auth import (
@@ -83,7 +82,8 @@ from tamtree_server.email_settings_api import email_settings_router
 from tamtree_server.endusers_api import endusers_router
 from tamtree_server.extensions_api import extensions_router
 from tamtree_server.functions_api import aws_setup_router, functions_router
-from tamtree_server.guardrails_api import guardrail_events_router, guardrails_router
+from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
+from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
 from tamtree_server.http_common import _malformed_value_handler
 from tamtree_server.http_common import add_security_headers as _add_security_headers
@@ -104,9 +104,8 @@ from tamtree_server.plugin_boot import build_registry
 from tamtree_server.plugin_set import record_plugin_set_boot
 from tamtree_server.plugin_set_api import plugin_set_router
 from tamtree_server.plugins_api import plugins_router
-from tamtree_server.policies_api import policies_router
 from tamtree_server.privacy_api import privacy_router
-from tamtree_server.records_api import records_router
+from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router
 from tamtree_server.search_api import search_router
 from tamtree_server.settings import Settings
@@ -125,6 +124,7 @@ from tamtree_server.webhook_app import webhook_app as webhook_app
 from tamtree_server.widget_runtime import widget_runtime_router
 from tamtree_server.widgets_api import widgets_router
 from tamtree_server.workspace_api import workspace_router
+from tamtree_server.workspace_assets.api import assets_router, assets_v1_router
 
 _McpLifespan = Callable[[FastAPI], AbstractAsyncContextManager[None]]
 _mcp_lifespan_impl: _McpLifespan | None = None

@@ -13,8 +13,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel.guardrails import GuardrailEventRecord
-from tamtree_server.guardrail_gateway import PgGuardrailGateway
-from tamtree_server.guardrail_seeding import SUITE_NAME
+from tamtree_server.guardrails.gateway import PgGuardrailGateway
+from tamtree_server.guardrails.seeding import SUITE_NAME
 
 
 async def _seed_caught_run(

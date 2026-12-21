@@ -1458,7 +1458,7 @@ class ServerIngestor:
         """
         from tamtree_kernel.guardrails import GuardrailEventRecord
 
-        from tamtree_server.guardrail_gateway import PgGuardrailGateway
+        from tamtree_server.guardrails.gateway import PgGuardrailGateway
 
         try:
             await PgGuardrailGateway(self._engine).record_event(
