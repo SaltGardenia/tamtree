@@ -1,14 +1,18 @@
+import { useMemo } from 'react';
+
 import type { PinnedData, PinnedItem } from '../types';
 import type { UpstreamRef } from '../params/upstream-ref';
-import type { StepData } from './flow-data';
+import type { TestWithSelection } from '../test-data/use-test-with';
+import { useFlowData } from './flow-data';
 import { useStepInput } from './InputCard';
 import type { InboundSource } from './MergeInputsCard';
 import { type Rail, useCarriedInput } from './step-rail';
 import { useJoinInputs } from './WorkbenchInputPane';
 
-/** What arrives at the step: the rail's carried attempt, else the direct
- *  step's data for the Test with source on screen, else its run output or pin;
- *  for a join, each input port's items. Moved out of `StepWorkbench`. */
+/** What the step can read (`flowData`) and what arrives at it: the rail's
+ *  carried attempt, else the direct step's data for the Test with source on
+ *  screen, else its run output or pin; for a join, each input port's items.
+ *  Moved out of `StepWorkbench`. */
 export function useWorkbenchInput({
   flowId,
   nodeId,
@@ -17,7 +21,8 @@ export function useWorkbenchInput({
   upstreamSteps,
   inboundSources,
   rail,
-  flowData,
+  isTrigger,
+  selection,
 }: {
   flowId?: string;
   nodeId: string;
@@ -26,8 +31,18 @@ export function useWorkbenchInput({
   upstreamSteps: UpstreamRef[];
   inboundSources: InboundSource[];
   rail?: Rail;
-  flowData: Record<string, StepData | undefined>;
+  isTrigger: boolean;
+  selection: TestWithSelection;
 }) {
+  // Everything this step can read, with values: each earlier step's data for
+  // the Test with source on screen (and a trigger's own test data).
+  const triggerId = isTrigger ? nodeId : upstreamSteps.find((step) => step.isTrigger)?.id;
+  const stepIds = useMemo(
+    () => [...(isTrigger ? [nodeId] : []), ...upstreamSteps.map((step) => step.id)],
+    [isTrigger, nodeId, upstreamSteps],
+  );
+  const flowData = useFlowData({ flowId, selection, runId, pinnedData, stepIds, triggerId });
+
   const stepInput = useStepInput({ upstreamSteps, runId, pinnedData });
   const direct = upstreamSteps[0];
   const directPort = rail?.previous.find((step) => step.id === direct?.id)?.port ?? 'main';
@@ -67,5 +82,5 @@ export function useWorkbenchInput({
       : input.items.length > 0
         ? { main: input.items as unknown as Array<Record<string, unknown>> }
         : undefined;
-  return { direct, carried, input, joinPorts, testedInputs };
+  return { flowData, direct, carried, input, joinPorts, testedInputs };
 }

@@ -24,7 +24,6 @@ import {
   type OnMoveStart,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Plus, Redo2, Repeat2, Undo2 } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -38,14 +37,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ConversationPanel } from '../../components/runs/CrewTranscript';
 import type { RunOverallStatus } from '../../components/runs/runtree/run-detail';
-import { Button, useToast } from '../../components/ui';
-import {
-  createFlow,
-  getRunDefinition,
-  getRunSteps,
-  publishFlow,
-  type StudioFlow,
-} from '../../lib/api/flows';
+import { useToast } from '../../components/ui';
+import { getRunDefinition, getRunSteps } from '../../lib/api/flows';
 import { CanvasFurniture, FOCUS_VIEW_OPTIONS } from './CanvasFurniture';
 import { RunPlanPanel } from '../run/RunPlanPanel';
 import { DEFAULT_CANVAS_TOOL, gesturesFor, toolForKeyCode } from './canvas-tool';
@@ -61,7 +54,6 @@ import { DrillInProvider, drillInTarget, type TrailStep } from '../subflow/drill
 import { SubflowGroupNode } from './SubflowGroupNode';
 import { childFlowId, isChildFlowStep } from '../subflow/subflow-nodes';
 import {
-  childPositionFor,
   parseSubflowEdgeId,
   parseSubflowNodeId,
   subflowNodeId,
@@ -84,32 +76,24 @@ import { ReadOnlyCanvasPill, type ReadOnlyPillContent } from './ReadOnlyCanvasPi
 import { lastRunTelemetry } from '../run/last-run';
 import { downstreamReaders } from '../run/run-from-preflight';
 import { runModeBanner } from '../run/run-mode';
-import { RunModeBanner } from '../run/RunModeBanner';
+import { CanvasContextMenu, CanvasEditToolbar, CanvasStatusStrip } from './CanvasChrome';
+import { useAddStep } from './use-add-step';
+import { useLoopExtraction } from './use-loop-extraction';
 import { isRunInFlight, shortRunId, useEditorRun } from '../run/use-editor-run';
 import {
-  inheritMembership,
   offsetOf,
   toDisplay,
   toStored,
   type Point as ReflowPoint,
   type ReflowMembership,
 } from '../subflow/subflow-reflow';
-import { NODE_SLOT_W, TILE_SIZE } from './tiles';
 import {
   crewLeadCanvasNode,
   crewMemberGraph,
   flowToGraph,
   type CanvasNode,
 } from '../convert';
-import { isEmptyOverlay } from '../composer/proposal';
 import { CREW_LEAD_TYPES, type FlowLintIssue } from '../flow-lint';
-import {
-  extractionEligibility,
-  loopBodyDefinition,
-  loopStepInstance,
-  replaceChainWithLoop,
-  LOOP_TYPE,
-} from '../subflow/extract-loop';
 import {
   selectedChildContext,
   withDocEdit,
@@ -117,12 +101,7 @@ import {
   type DocRegistry,
 } from './canvas-docs';
 import { isCrewMemberNodeId, isProjectedId } from '../projection-ids';
-import {
-  addStepToChild,
-  applyChildChanges,
-  connectInChild,
-  deleteEdgesInChild,
-} from '../subflow/subflow-edit';
+import { applyChildChanges, deleteEdgesInChild } from '../subflow/subflow-edit';
 import { canRedo, canUndo } from '../history/history';
 import { StepSettingsHistory } from '../history/StepSettingsHistory';
 import { useCrewLayout } from './crew-layout';
@@ -227,10 +206,6 @@ const CULL_THRESHOLD = 150;
  *  itself — and a generous padding because the frame's neighbours are what say
  *  where in the parent you are. */
 const FRAME_FIT = { maxZoom: 1, padding: 0.3 } as const;
-
-/** Half a tile, so a click or drop lands the step *centred* on the pointer.
- *  Was `{95, 24}` — half the old 190px card. */
-const DROP_OFFSET = { x: TILE_SIZE / 2, y: TILE_SIZE / 2 };
 
 /* Moved `isEditableTarget` to `keyboard.ts`, beside the Escape chain that
    needs it: "did this keystroke land in a text field" is a rule about the
@@ -466,9 +441,6 @@ function FlowCanvasInner({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   /* The right-click menu's anchor, in wrapper-relative pixels (null = closed). */
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  /* True while the body flow is being created and published — the action is two
-     server round trips, and a second click mid-flight would make two bodies. */
-  const [extracting, setExtracting] = useState(false);
   /* Measured dimensions of the synthetic member nodes, captured from React Flow's
      ResizeObserver and fed back as `measured` (member-dims.ts). Without this the
      member nodes — merged into the display graph but never into `nodes` state —
@@ -1933,125 +1905,22 @@ function FlowCanvasInner({
     subflowNodesRef,
   });
 
-  /** Add a step to the child `stepId`'s frame, at a point in flow coordinates,
-   *  optionally wired after one of that child's own steps. */
-  const addStepInFrame = useCallback(
-    (
-      stepId: string,
-      manifest: NodeManifest,
-      point: { x: number; y: number },
-      after?: string,
-    ) => {
-      const held = frameOrigins.current.get(stepId);
-      const node = nodes.find((candidate) => candidate.id === stepId);
-      if (!held || !node) return;
-      /* Flow coordinates → the frame's own space → the child's stored space.
-         Three subtractions rather than one: the reflow's offset and the frame's
-         position are both the parent's business, the origin is the child's.
-         `point` is where the frame is *drawn*, because both callers work from
-         what is on screen — a pointer for the drop, a projected node's own box
-         for the `+`. */
-      const frameOrigin = toDisplay(node.position, offsetOf(nodeOffsets, stepId));
-      const relative = { x: point.x - frameOrigin.x, y: point.y - frameOrigin.y };
-      const position = childPositionFor(relative, held.origin);
-      editChildDoc(stepId, (child) => {
-        const { definition, instance } = addStepToChild(child, manifest, position);
-        if (!after) return definition;
-        /* Wired onto the anchor's `main`, and only when both ends have one —
-           the same rule the parent's own append follows. */
-        const anchorInstance = (child.nodes ?? []).find((candidate) => candidate.id === after);
-        const anchorManifest = anchorInstance ? manifests.get(anchorInstance.type) : undefined;
-        const canChain =
-          (anchorManifest?.outputs ?? []).some((port) => port.name === 'main') &&
-          manifest.inputs.some((port) => port.name === 'main');
-        if (!canChain) return definition;
-        return connectInChild(definition, {
-          fromNode: after,
-          fromHandle: 'out-main',
-          toNode: instance.id,
-          toHandle: 'in-main',
-        });
-      });
-    },
-    [nodes, nodeOffsets, manifests, editChildDoc],
-  );
-
-  /* The three ways a step is added. All three now have to answer *which
-     document*, so they sit below the frame hit-test rather than above it. */
-  const onPaletteAdd = useCallback(
-    (manifest: NodeManifest) => {
-      if (frozen) return;
-      /* A selection inside a frame anchors there: "add a step" while a child's
-         step is selected means add it to that child, next to what you are
-         looking at. */
-      if (selectedId) {
-        const projected = parseSubflowNodeId(selectedId);
-        if (projected) {
-          addAfterStep(selectedId, manifest);
-          return;
-        }
-      }
-      const anchor = nodes.find((node) => node.id === selectedId);
-      if (anchor) {
-        appendAfter(anchor, manifest);
-        return;
-      }
-      const bounds = wrapper.current?.getBoundingClientRect();
-      const screen = bounds
-        ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
-        : { x: 480, y: 360 };
-      const slot = (clickDrops.current = (clickDrops.current + 1) % 8);
-      const center = screenToFlowPosition(screen);
-      addNode(manifest, {
-        x: center.x - DROP_OFFSET.x + (slot % 4) * NODE_SLOT_W,
-        // 80 is the mock's own row pitch (its last gap is 170, others
-        // 180-230) — cosmetic, moves with the tile shrink rather than fighting it.
-        y: center.y - DROP_OFFSET.y + Math.floor(slot / 4) * (TILE_SIZE + 80),
-      });
-    },
-    [addNode, appendAfter, frozen, nodes, screenToFlowPosition, selectedId],
-  );
-
-  const addAfterStep = useCallback(
-    (nodeId: string, manifest: NodeManifest) => {
-      if (frozen) return;
-      /* The `+` on a step inside a frame appends into *that child*, beside the
-         step it was pressed on — the anchor's document decides, never the
-         canvas's. */
-      const projected = parseSubflowNodeId(nodeId);
-      if (projected) {
-        /* The projected node carries the step's frame-relative position — the
-           projection is where that lives, not the parent's node array. */
-        const node = subflowGraph.nodes.find((candidate) => candidate.id === nodeId);
-        const frameNode = nodes.find((candidate) => candidate.id === projected.stepId);
-        if (node && frameNode) {
-          addStepInFrame(
-            projected.stepId,
-            manifest,
-            /* The frame where it is drawn, plus the child step's frame-relative
-               box — `addStepInFrame` takes a point on screen and undoes both. */
-            (() => {
-              const origin = toDisplay(
-                frameNode.position,
-                offsetOf(nodeOffsets, projected.stepId),
-              );
-              return {
-                x: origin.x + node.position.x + NODE_SLOT_W,
-                y: origin.y + node.position.y,
-              };
-            })(),
-            projected.childNodeId,
-          );
-        }
-        setAddAfterId(null);
-        return;
-      }
-      const anchor = nodes.find((node) => node.id === nodeId);
-      if (anchor) appendAfter(anchor, manifest);
-      setAddAfterId(null);
-    },
-    [appendAfter, frozen, nodes, nodeOffsets, subflowGraph, addStepInFrame],
-  );
+  const { onPaletteAdd, addAfterStep } = useAddStep({
+    frozen,
+    nodes,
+    selectedId,
+    manifests,
+    nodeOffsets,
+    subflowGraph,
+    frameOrigins,
+    editChildDoc,
+    addNode,
+    appendAfter,
+    wrapper,
+    clickDrops,
+    screenToFlowPosition,
+    setAddAfterId,
+  });
 
   /* A step used to arrive on the canvas by being *dragged* off the
      palette column, and `onDragOver`/`onDrop` were how it landed —
@@ -2532,116 +2401,24 @@ function FlowCanvasInner({
     [edges, setEdges, onDeleteCommit],
   );
 
-  /* ------------------------------------------------------------------ --
-     "Move into a loop": turn the selected run of steps into a published body
-     flow plus one Loop step that runs it once per item. The ramp from the
-     implicit item loop (invisible, all-or-nothing) to the explicit Loop node
-     (per-item failure isolation, per-pass retries, visible progress) — see
-     https://docs.tamtree.io/user-guide/workflows/pipelines-and-crews/. The rule and the rewrite are pure (`extract-loop.ts`);
-     everything React or server-side lives here. */
-  const extraction = useMemo(() => {
-    if (definition.flow_type !== 'pipeline') {
-      return { ok: false, reason: 'Loops are a pipeline step.' } as const;
-    }
-    /* A marquee or a ⌘-click can now span two documents, because a child's
-       steps are selectable in place. The selection itself is allowed — refusing
-       to *highlight* things would be a strange rule — but anything that acts on
-       it has to be single-document, and this is the one such action today.
-       Extracting a run of steps that lives in two flows has no meaning: the new
-       loop body would have to be assembled out of two definitions and wired
-       back into both. */
-    /* `selectedId` as well as the list: a projected node's selection reaches the
-       canvas through the change router (`member-dims`) before React Flow
-       reports it back, so for one render the child's step is selected and the
-       list does not know yet. */
-    if ([selectedId, ...selectedIds].some((id) => id && parseSubflowNodeId(id))) {
-      return {
-        ok: false,
-        reason: 'This selection spans two workflows. Select steps from one workflow.',
-      } as const;
-    }
-    return extractionEligibility(nodes, edges, selectedIds);
-  }, [definition.flow_type, nodes, edges, selectedId, selectedIds]);
-
-  const moveIntoLoop = useCallback(async () => {
-    if (frozen || extracting || !extraction.ok) return;
-    setMenuAt(null);
-    const loopManifest = manifests.get(LOOP_TYPE);
-    const body = loopBodyDefinition(nodes, extraction.chain, manifests);
-    if (!loopManifest || !body) {
-      toast('Step types are still loading — try again in a moment.', 'error');
-      return;
-    }
-    const head = nodes.find((node) => node.id === extraction.chain[0])!;
-    const bodyName = `${flowName ?? 'Workflow'} — loop body`;
-
-    setExtracting(true);
-    let created: StudioFlow;
-    try {
-      created = await createFlow(bodyName, body, 'pipeline');
-    } catch (error) {
-      setExtracting(false);
-      toast(
-        `Couldn’t create the loop body: ${error instanceof Error ? error.message : 'the workflow was not created.'}`,
-        'error',
-      );
-      return; // nothing was changed — the canvas is exactly as the author left it
-    }
-    /* A Loop resolves its body's *published* version at plan time, so the body
-       is published here rather than left as a draft the author must remember
-       to publish. A gate can legitimately refuse; the canvas rewrite still
-       happens (the body exists and is referenced either way) and the toast says
-       what is left to do rather than pretending the step is ready to run. */
-    let publishFailure: string | null = null;
-    try {
-      await publishFlow(created.id);
-    } catch (error) {
-      publishFailure = error instanceof Error ? error.message : 'publishing was refused.';
-    }
-    queryClient.invalidateQueries({ queryKey: ['flows'] }); // the body-picker's list
-
-    const loop = loopStepInstance(
-      loopManifest,
-      created.id,
-      { x: head.position.x, y: head.position.y },
-      new Set(nodes.map((node) => node.id)),
-    );
-    /* The loop stands exactly where the chain's head stood, so it takes the
-       head's place in any open frame's reflow too. */
-    inheritMembership(frameMembers.current, head.id, loop.id);
-    const next = replaceChainWithLoop(nodes, edges, extraction.chain, loop, loopManifest);
-    setNodes(next.nodes);
-    setEdges(next.edges);
-    setSelectedId(loop.id);
-    setSelectedIds([loop.id]);
-    /* One flagged commit for the whole rewrite: ⌘Z puts the steps back on this
-       canvas in one go. The body flow it created is a separate workflow and
-       stays — undo is a canvas history, not a server one, and the toast says so
-       rather than letting the author discover the leftover later. */
-    pendingCommit.current = true;
-    setExtracting(false);
-
-    const count = extraction.chain.length;
-    const moved = `Moved ${count} step${count === 1 ? '' : 's'} into “${created.name}”`;
-    toast(
-      publishFailure === null
-        ? `${moved}, which now runs once per item. Undo puts them back here — the new workflow stays.`
-        : `${moved}, but it isn’t published: ${publishFailure} Publish it before this loop can run.`,
-      publishFailure === null ? 'success' : 'error',
-    );
-  }, [
-    frozen,
-    extracting,
-    extraction,
-    manifests,
+  const { extraction, extracting, moveIntoLoop } = useLoopExtraction({
+    flowType: definition.flow_type,
     nodes,
     edges,
-    flowName,
-    queryClient,
     setNodes,
     setEdges,
+    selectedId,
+    selectedIds,
+    setSelectedId,
+    setSelectedIds,
+    setMenuAt,
+    frozen,
+    manifests,
+    flowName,
     toast,
-  ]);
+    frameMembers,
+    pendingCommit,
+  });
 
   /* Right-click opens the same action at the pointer. Right-clicking a step
      that is not part of the current selection selects it first — otherwise the
@@ -2948,208 +2725,49 @@ function FlowCanvasInner({
           />
         )}
         {!readOnly && (
-          <div
-            className={cn(
-              'absolute z-10 flex items-center gap-1 rounded-full border border-line bg-surface/95 p-1 backdrop-blur',
-              focusMode ? 'bottom-3 left-3' : `left-3 ${FLOAT_TOP_CLASS}`,
-            )}
-          >
-            {/* With the rail gone this is the standing "add" affordance —
-                the one that does not require an edge to hover or an empty canvas
-                to be looking at. It rides the existing cluster rather than
-                becoming a second floating thing: the canvas already has a pill
-                here in both modes, and two competing floating clusters is how a
-                chrome diet grows its own chrome back.
-
-                **both** flow types, which is the point. This was gated on
-                `flow_type === 'pipeline'` and commented "a crew builds from its
-                palette column, not from the catalogue" — one sentence that was
-                the entire divergence between the two canvases. The column is
-                gone; only the label, the title and which catalogue opens differ,
-                and those are vocabulary, which is all `flow_type` is allowed to
-                decide. */}
-            <Button
-              type="button"
-              variant="accent"
-              size="sm"
-              title={isCrew ? 'Add to your crew (/)' : 'Add a step (/)'}
-              disabled={frozen}
-              onClick={() => openAddCatalogue()}
-              icon={<Plus className="h-4 w-4" aria-hidden />}
-              className="pointer-coarse:min-h-[44px]"
-            >
-              {isCrew ? 'Add member' : 'Add step'}
-            </Button>
-            <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
-            <button
-              type="button"
-              aria-label="Undo"
-              title="Undo (⌘Z)"
-              disabled={frozen || !canUndo(history)}
-              onClick={undo}
-              className="rounded-full p-1.5 text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              <Undo2 className="h-4 w-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              aria-label="Redo"
-              title="Redo (⇧⌘Z)"
-              disabled={frozen || !canRedo(history)}
-              onClick={redo}
-              className="rounded-full p-1.5 text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              <Redo2 className="h-4 w-4" aria-hidden />
-            </button>
-            {/* Always on a pipeline canvas, never hidden when it can't
-                fire: the disabled tooltip is how an author finds out the action
-                exists at all, and then why this particular selection isn't a loop
-                body yet. `title` carries the reason verbatim from the pure rule.
-                Icon-only (title carries the label) to keep this cluster from
-                growing as wide as its longest verb.
-
-                Pipeline-only, and genuinely so: the action takes a
-                *selection of steps* and moves them into a sub-workflow that runs
-                once per item. A crew's canvas holds a lead and its delegates, not
-                a run of steps to lift out, so there is nothing here for the rule
-                to be true of. This is the one gate in the cluster `flow_type` is
-                deciding *behaviour* with rather than vocabulary. */}
-            {definition.flow_type === 'pipeline' && (
-              <>
-                <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
-                <button
-                  type="button"
-                  aria-label={extracting ? 'Moving into a loop…' : 'Move into a loop'}
-                  title={
-                    extraction.ok
-                      ? 'Move into a loop — run these steps once per item, in a loop of their own'
-                      : extraction.reason
-                  }
-                  disabled={frozen || extracting || !extraction.ok}
-                  onClick={() => void moveIntoLoop()}
-                  className="rounded-full p-1.5 text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-                >
-                  <Repeat2 className="h-4 w-4" aria-hidden />
-                </button>
-              </>
-            )}
-          </div>
+          <CanvasEditToolbar
+            focusMode={focusMode}
+            isCrew={isCrew}
+            isPipeline={definition.flow_type === 'pipeline'}
+            frozen={frozen}
+            canUndoNow={canUndo(history)}
+            canRedoNow={canRedo(history)}
+            onAdd={() => openAddCatalogue()}
+            onUndo={undo}
+            onRedo={redo}
+            extraction={extraction}
+            extracting={extracting}
+            moveIntoLoop={moveIntoLoop}
+          />
         )}
-        {/* The same action at the pointer. One item, because one action is all
-            the canvas has — a menu that only ever shows what it can do beats a
-            list of greyed-out verbs. */}
         {menuAt && (
-          <div
-            className="absolute z-20 min-w-[210px] rounded-md border border-line bg-surface p-1 shadow-pop"
-            style={{ left: menuAt.x, top: menuAt.y }}
-            role="menu"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              title={extraction.ok ? undefined : extraction.reason}
-              disabled={frozen || extracting || !extraction.ok}
-              onClick={() => void moveIntoLoop()}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-ink-2 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              <Repeat2 className="h-[14px] w-[14px] shrink-0" aria-hidden />
-              Move into a loop
-            </button>
-            {/* The third way into expansion, after the tile's pill and
-                double-tap. A menu that only lists what it can do beats a list
-                of greyed-out verbs, so this appears only on a step that has a
-                child flow to show. */}
-            {menuStep && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  toggleExpanded(menuStep.id);
-                  setMenuAt(null);
-                }}
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-ink-2 hover:bg-surface-2"
-              >
-                <Repeat2 className="h-[14px] w-[14px] shrink-0" aria-hidden />
-                {expandedSteps.has(menuStep.id) ? 'Collapse sub-workflow' : 'Expand sub-workflow'}
-              </button>
-            )}
-            {!extraction.ok && (
-              <p className="max-w-[260px] px-2 pb-1 pt-0.5 text-xs leading-snug text-ink-3">
-                {extraction.reason}
-              </p>
-            )}
-          </div>
+          <CanvasContextMenu
+            at={menuAt}
+            frozen={frozen}
+            extraction={extraction}
+            extracting={extracting}
+            moveIntoLoop={moveIntoLoop}
+            menuStep={menuStep}
+            expanded={Boolean(menuStep && expandedSteps.has(menuStep.id))}
+            onToggleExpanded={(stepId) => {
+              toggleExpanded(stepId);
+              setMenuAt(null);
+            }}
+          />
         )}
-        {/* The run's mode for the whole flow, in the strip the
-            composer and propose pills use — which win it when they are up. */}
-        {runBanner && !planning && !composerBusy && !(proposalView && !isEmptyOverlay(proposalView)) && (
-          <RunModeBanner banner={runBanner} className={focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS} />
-        )}
-        {/* While the run panel holds a plan, the canvas says
-            nothing has run yet. It takes the run mode's place in the strip:
-            the plan's rows already say what sends. */}
-        {planning && !composerBusy && !(proposalView && !isEmptyOverlay(proposalView)) && (
-          <div
-            data-testid="run-plan-flag"
-            className={cn(
-              'absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-dashed border-line-2 bg-surface/95 px-3.5 py-1 text-sm text-ink-2 backdrop-blur',
-              focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS,
-            )}
-          >
-            <span>
-              Planning a run{runPlan?.startName ? <> from <b className="font-semibold text-ink">{runPlan.startName}</b></> : null}: nothing
-              has run yet
-            </span>
-          </div>
-        )}
-        {composerBusy && (
-          <div
-            className={cn(
-              'absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface/95 py-1 pl-3.5 pr-1.5 text-sm text-ink-2 backdrop-blur',
-              // Clears the floating pills, which own the top strip in focus mode.
-              focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS,
-            )}
-          >
-            <span className="animate-pulse">Composer is editing</span>
-            <button
-              type="button"
-              className="rounded-full px-2 py-0.5 text-sm font-medium text-ink-2 hover:bg-surface-2"
-              onClick={() => composerStop.current?.()}
-            >
-              ⏹ Stop
-            </button>
-          </div>
-        )}
-        {/* The propose bar. It deliberately carries **no Apply button**: the
-            decision belongs beside the list of what would change, and two
-            Apply buttons in one editor is two places to learn, one of which
-            asks you to approve a set of edits you cannot see from there. So
-            this says what is on the canvas and points at where to decide —
-            opening the dock when it is closed, because otherwise it would be
-            pointing at something that is not on screen. */}
-        {proposalView && !isEmptyOverlay(proposalView) && !composerBusy && (
-          <div
-            data-testid="propose-bar"
-            className={cn(
-              'absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-compose-soft-2 bg-surface/95 py-1 pl-3.5 pr-1.5 text-sm text-ink-2 shadow-sm backdrop-blur',
-              focusMode ? 'top-[60px]' : FLOAT_TOP_CLASS,
-            )}
-          >
-            <span className="font-semibold text-compose-ink">
-              ✦ {proposalChangeCount === 1 ? '1 change' : `${proposalChangeCount} changes`} proposed
-            </span>
-            <span className="text-ink-3">· shown dashed</span>
-            <button
-              type="button"
-              className="rounded-full px-2 py-0.5 text-sm font-semibold text-ink-2 hover:bg-surface-2"
-              onClick={() => {
-                if (!dockOpen) toggleDock();
-              }}
-            >
-              Decide in the Composer
-            </button>
-          </div>
-        )}
+        <CanvasStatusStrip
+          focusMode={focusMode}
+          runBanner={runBanner}
+          planning={planning}
+          planStartName={runPlan?.startName}
+          composerBusy={composerBusy}
+          onStopComposer={() => composerStop.current?.()}
+          proposalView={proposalView}
+          proposalChangeCount={proposalChangeCount}
+          onOpenDock={() => {
+            if (!dockOpen) toggleDock();
+          }}
+        />
         {/* An edge's "+" is drawn deep inside React Flow's own edge layer, so
             the request comes back up by context rather than through a dozen
             props. `null` while the composer holds the freeze — the affordance

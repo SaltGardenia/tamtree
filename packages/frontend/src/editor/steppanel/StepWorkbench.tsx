@@ -14,12 +14,12 @@
  *   items, duration and cost.
  */
 
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { noticeBox } from '../../components/ui';
 import type { CaseScope } from '../test-data/TestWithMenu';
 import type { VariableSpec } from '../types';
 import { InsertTargetProvider } from './insert-target';
-import { FlowDataContext, sourceKey, useCaseName, useFlowData } from './flow-data';
+import { FlowDataContext, sourceKey, useCaseName } from './flow-data';
 import type { PinnedData } from '../types';
 import type { InboundSource } from './MergeInputsCard';
 import type { UpstreamRef } from '../params/upstream-ref';
@@ -35,12 +35,10 @@ import { testWithSource, useTestStep } from './use-test-step';
 import { useWorkbenchInput } from './use-workbench-input';
 import { useWorkbenchOutput } from './use-workbench-output';
 import type { Rail } from './step-rail';
-import { type PaneId, shapeDelta } from './workbench-layout';
 import { WorkbenchBar } from './WorkbenchBar';
 import { Pane } from './WorkbenchPane';
-import { InputStaleNotice, WorkbenchOutputControls } from './WorkbenchPaneExtras';
-import { InputPane, InsertTargetState, useInputCatalog } from './WorkbenchInputPane';
-import { OutputPane } from './WorkbenchOutputPane';
+import { paneLabels, WorkbenchInputBody, WorkbenchOutputBody } from './WorkbenchPaneBodies';
+import { InsertTargetState, useInputCatalog } from './WorkbenchInputPane';
 
 /** Settings is the pane you work in, so it takes the larger share: the side
  *  panes are what you read from and what you check. */
@@ -158,16 +156,7 @@ export function StepWorkbench({
   const caseName = useCaseName(flowId, selection);
   const testWith = testWithSource(selection, caseName);
 
-  // Everything this step can read, with values: each earlier step's data for
-  // the Test with source on screen (and a trigger's own test data).
-  const triggerId = isTrigger ? nodeId : upstreamSteps.find((step) => step.isTrigger)?.id;
-  const stepIds = useMemo(
-    () => [...(isTrigger ? [nodeId] : []), ...upstreamSteps.map((step) => step.id)],
-    [isTrigger, nodeId, upstreamSteps],
-  );
-  const flowData = useFlowData({ flowId, selection, runId, pinnedData, stepIds, triggerId });
-
-  const { direct, carried, input, joinPorts, testedInputs } = useWorkbenchInput({
+  const inputView = useWorkbenchInput({
     flowId,
     nodeId,
     runId,
@@ -175,9 +164,11 @@ export function StepWorkbench({
     upstreamSteps,
     inboundSources,
     rail,
-    flowData,
+    isTrigger,
+    selection,
   });
-  const { attempts, shown, staleRun, output, hasOutput, recording, attempt } = useWorkbenchOutput({
+  const { flowData, direct, carried, input, testedInputs } = inputView;
+  const outputView = useWorkbenchOutput({
     flowId,
     nodeId,
     runId,
@@ -192,6 +183,7 @@ export function StepWorkbench({
     paramDefaults,
     onRestoreConfig,
   });
+  const { attempts, shown } = outputView;
   // 5.4: where ParamPanel portals its run banner; absent while Output is collapsed.
   const [bannerSlot, setBannerSlot] = useState<HTMLElement | null>(null);
 
@@ -233,34 +225,14 @@ export function StepWorkbench({
     loadingInput,
   });
 
-  const summaries: Record<PaneId, string> = {
-    input: isFirstStep
-      ? isTrigger
-        ? 'trigger · no input'
-        : 'nothing wired in'
-      : input.isLoading || loadingInput
-        ? 'loading…'
-        : input.items.length === 0
-          ? 'no items yet'
-          : `${input.items.length} item${input.items.length === 1 ? '' : 's'}`,
-    settings: '',
-    output: output.summary,
-  };
-  const outputCount = Object.values(output.ports).reduce((sum, items) => sum + items.length, 0);
-  // The count beside each side pane's title: the same fact, said the same way.
-  // A count pill beside each side pane's title ("Input 2"), with what
-  // the count is of on hover; while loading or empty, the summary's words.
-  const inputCount = input.items.length;
-  const badges: Record<PaneId, string | undefined> = {
-    input: isFirstStep
-      ? undefined
-      : input.isLoading || loadingInput || inputCount === 0
-        ? summaries.input
-        : String(inputCount),
-    settings: undefined,
-    output: hasOutput && !output.loading && !crewStep ? String(outputCount) : undefined,
-  };
-  const inputFrom = carried ? carried.from : input.source?.name;
+  const { summaries, badges, inputFrom } = paneLabels({
+    isFirstStep,
+    isTrigger,
+    crewStep,
+    loadingInput,
+    input: inputView,
+    output: outputView,
+  });
 
   const moveTo = useRailMove({ rail, onMoveTo, attempts, flowId, nodeId });
 
@@ -316,90 +288,43 @@ export function StepWorkbench({
           source={pane === 'input' && !isFirstStep ? inputFrom : undefined}
         >
           {pane === 'input' ? (
-            <>
-            {inputStale && !carried && (
-              <InputStaleNotice
-                onRefresh={
-                  onRefreshInput && input.source ? () => onRefreshInput(input.source!.id) : undefined
-                }
-              />
-            )}
-            <InputPane
-              items={input.items}
-              sourceName={
-                carried
-                  ? `${carried.dryRun ? 'a dry run' : 'an attempt'} of ${carried.from}`
-                  : input.source?.name
-              }
-              loading={input.isLoading}
+            <WorkbenchInputBody
+              view={inputView}
+              rail={rail}
+              inputStale={inputStale}
+              onRefreshInput={onRefreshInput}
               isFirstStep={isFirstStep}
               isTrigger={isTrigger}
               flowId={flowId}
-              catalog={fields.catalog}
-              catalogLoading={fields.loading}
-              missing={
-                canLoadInput && !loadingInput && !autoLoad ? missing.map((step) => step.name) : []
-              }
+              fields={fields}
+              missing={canLoadInput && !loadingInput && !autoLoad ? missing.map((step) => step.name) : []}
               loadingInput={loadingInput}
               onLoadInput={canLoadInput ? startLoadInput : undefined}
-              pinned={input.hasPin}
-              ports={carried ? undefined : joinPorts}
-              sourceId={carried ? carried.from : input.source?.id}
-              sourcePort={
-                rail?.previous.find((step) => step.id === (carried ? carried.from : input.source?.id))
-                  ?.port
-              }
             />
-            </>
           ) : pane === 'settings' ? (
             children
           ) : (
-            <>
-            <div ref={setBannerSlot} className="mb-2 empty:hidden" data-testid="run-banner-slot" />
-            <OutputPane
+            <WorkbenchOutputBody
+              view={outputView}
+              inputItems={input.items}
+              setBannerSlot={setBannerSlot}
+              flowId={flowId}
+              nodeId={nodeId}
               nodeType={nodeType}
               crewStep={crewStep}
-              stale={staleRun}
-              onResume={shown ? undefined : onResume}
-              onRevert={
-                staleRun?.ranParams && onRestoreConfig
-                  ? () => onRestoreConfig(staleRun.ranParams!)
-                  : undefined
-              }
-              changedSinceRun={changedSinceRun && !shown && !staleRun}
-              delta={shapeDelta(input.items, output.ports.main ?? [])}
-              controls={
-                flowId ? (
-                  <WorkbenchOutputControls
-                    flowId={flowId}
-                    nodeId={nodeId}
-                    selection={selection}
-                    attempt={shown}
-                    ports={output.ports}
-                    params={params}
-                    paramDefaults={paramDefaults}
-                    inputItems={input.items as unknown as Array<Record<string, unknown>>}
-                    output={Object.values(output.ports)[0]?.map((item) => item.json) ?? null}
-                    sent={output.sent}
-                    error={output.error ?? null}
-                    getDefinition={getDefinition}
-                    onAccept={onRestoreConfig}
-                  />
-                ) : null
-              }
-              nextStep={
-                shown && rail?.next[0] && onMoveTo ? () => moveTo(rail.next[0], 'next') : undefined
-              }
-              state={output}
-              hasRun={hasOutput}
+              selection={selection}
+              params={params}
+              paramDefaults={paramDefaults}
+              getDefinition={getDefinition}
+              onResume={onResume}
+              onRestoreConfig={onRestoreConfig}
+              changedSinceRun={changedSinceRun}
+              nextStep={shown && rail?.next[0] && onMoveTo ? () => moveTo(rail.next[0], 'next') : undefined}
               nextName={rail?.next[0]?.id}
               onTest={flowId ? () => test.mutate('dry_run') : undefined}
               testing={test.isPending}
               sourceLabel={testWith.label}
-              recording={recording}
-              attempt={attempt}
             />
-            </>
           )}
         </Pane>
       ))}

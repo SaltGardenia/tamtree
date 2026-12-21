@@ -410,7 +410,9 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/params/FieldRow.tsx',
     'src/editor/chat/HumanCards.tsx',
     'src/pages/flows/FlowsPage.tsx',
-    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    // The add-document form and settings sections, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/AddDocumentForm.tsx',
+    'src/pages/knowledge/KnowledgeSettings.tsx',
     'src/pages/mcp/McpServerToolsSection.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
@@ -419,10 +421,13 @@ const ALLOW: Record<string, string[]> = {
     'src/components/fields/param-fields.tsx',
     'src/components/skills/SkillImportDialog.tsx',
     'src/editor/code/CodeGenSection.tsx',
-    'src/editor/params/ParamPanel.tsx',
+    // The step's note, in the Advanced card moved out of ParamPanel.
+    'src/editor/params/AdvancedSettingsCard.tsx',
     'src/editor/params/FieldRow.tsx',
     'src/editor/chat/HumanCards.tsx',
-    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    // The add-document form and settings sections, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/AddDocumentForm.tsx',
+    'src/pages/knowledge/KnowledgeSettings.tsx',
     'src/pages/MemoriesPage.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
@@ -452,7 +457,11 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/chat/ChatBubbles.tsx',
     'src/pages/agents/AgentDetailPage.tsx',
     'src/pages/flows/EditorIdentity.tsx',
-    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    // The hidden file picker behind Re-upload…, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/KnowledgeDocumentsTable.tsx',
+    // The add-document form and settings sections, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/AddDocumentForm.tsx',
+    'src/pages/knowledge/KnowledgeSettings.tsx',
     'src/pages/mcp/McpServerDetailPage.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
