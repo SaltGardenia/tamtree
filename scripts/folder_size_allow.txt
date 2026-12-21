@@ -31,7 +31,6 @@ file packages/frontend/src/pages/assets/AssetsPage.tsx 1074
 file packages/frontend/src/pages/ExtensionsPage.tsx 1055
 file packages/frontend/src/pages/flows/FlowEditorPage.tsx 1542
 file packages/frontend/src/pages/flows/FlowsPage.tsx 1866
-file packages/frontend/src/pages/knowledge/KnowledgeDetailPage.tsx 2237
 file packages/frontend/src/pages/knowledge/KnowledgeNewPage.tsx 1132
 file packages/frontend/src/pages/RunDetailPage.tsx 1715
 file packages/frontend/src/pages/SettingsPage.tsx 1677

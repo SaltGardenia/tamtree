@@ -410,7 +410,9 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/params/FieldRow.tsx',
     'src/editor/chat/HumanCards.tsx',
     'src/pages/flows/FlowsPage.tsx',
-    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    // The add-document form and settings sections, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/AddDocumentForm.tsx',
+    'src/pages/knowledge/KnowledgeSettings.tsx',
     'src/pages/mcp/McpServerToolsSection.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
@@ -422,7 +424,9 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/params/ParamPanel.tsx',
     'src/editor/params/FieldRow.tsx',
     'src/editor/chat/HumanCards.tsx',
-    'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    // The add-document form and settings sections, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/AddDocumentForm.tsx',
+    'src/pages/knowledge/KnowledgeSettings.tsx',
     'src/pages/MemoriesPage.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
@@ -453,6 +457,9 @@ const ALLOW: Record<string, string[]> = {
     'src/pages/agents/AgentDetailPage.tsx',
     'src/pages/flows/EditorIdentity.tsx',
     'src/pages/knowledge/KnowledgeDetailPage.tsx',
+    // The add-document form and settings sections, moved out of KnowledgeDetailPage.
+    'src/pages/knowledge/AddDocumentForm.tsx',
+    'src/pages/knowledge/KnowledgeSettings.tsx',
     'src/pages/mcp/McpServerDetailPage.tsx',
     'src/pages/ToolDetailDrawer.tsx',
   ],
