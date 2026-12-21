@@ -106,7 +106,7 @@ from tamtree_server.plugin_set_api import plugin_set_router
 from tamtree_server.plugins_api import plugins_router
 from tamtree_server.policies_api import policies_router
 from tamtree_server.privacy_api import privacy_router
-from tamtree_server.records_api import records_router
+from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router
 from tamtree_server.search_api import search_router
 from tamtree_server.settings import Settings
