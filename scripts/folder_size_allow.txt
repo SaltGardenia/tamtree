@@ -25,7 +25,6 @@ file packages/frontend/src/editor/run/RunPlanPanel.tsx 1114
 file packages/frontend/src/editor/canvas/TamtreeNode.tsx 1014
 file packages/frontend/src/editor/flow-lint.ts 1287
 file packages/frontend/src/editor/insertpicker/InsertPicker.tsx 1253
-file packages/frontend/src/editor/steppanel/StepWorkbench.tsx 2202
 file packages/frontend/src/layouts/AppShell.tsx 1057
 file packages/frontend/src/lib/api/flows.ts 1445
 file packages/frontend/src/pages/assets/AssetsPage.tsx 1074
