@@ -721,7 +721,7 @@ async def test_message_rate_limited_per_widget(stack: Any, redis_client: Redis) 
 async def test_session_mint_is_limited_per_ip(stack: Any, redis_client: Redis) -> None:
     """Fresh visitor ids cannot reset the budget, because minting one is
     itself counted per (widget, client IP)."""
-    from tamtree_server.widget_runtime import WIDGET_SESSION_RPM
+    from tamtree_server.webhooks.widget_runtime import WIDGET_SESSION_RPM
 
     api, engine, ws, _runner, app = stack
     app.state.rate_limiter = KeyRateLimiter(redis_client)

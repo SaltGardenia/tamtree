@@ -93,7 +93,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("vector_store_connections.py", "vector_store_connections"),
         ("v1.py", "conversations"),
         ("v1.py", "flows"),
-        ("widgets_api.py", "widgets"),
+        ("webhooks/widgets_api.py", "widgets"),
         ("workspace_api.py", "workspace_invites"),
     }
 )

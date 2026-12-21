@@ -30,7 +30,7 @@ from tamtree_server.flowprovider import PostgresFlowProvider
 from tamtree_server.runstore import PostgresRunStore
 from tamtree_server.triggers import register_flow_triggers
 from tamtree_server.v1 import ApiError, V1Deps
-from tamtree_server.webhook import (
+from tamtree_server.webhooks.ingress import (
     MAX_RESPONSE_BYTES,
     RESPOND_NODE_TYPE,
     RESPONSE_KEY,
@@ -614,7 +614,7 @@ async def test_health_write_failure_never_fails_the_ingress(
     async def _boom(*args: Any, **kwargs: Any) -> None:
         raise RuntimeError("trigger_state is on fire")
 
-    monkeypatch.setattr("tamtree_server.webhook.write_trigger_state", _boom)
+    monkeypatch.setattr("tamtree_server.webhooks.ingress.write_trigger_state", _boom)
     response = await api.post(f"/webhook/{path}", json={"order": 1})
 
     assert response.status_code == 202, response.text
@@ -1423,7 +1423,7 @@ async def test_a_non_json_body_is_kept_as_text_rather_than_refused(
 async def test_a_filter_that_times_out_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     import time
 
-    from tamtree_server import webhook
+    from tamtree_server.webhooks import ingress as webhook
 
     def slow(filter_expr: str, payload: Any) -> Any:
         time.sleep(0.5)
@@ -1437,7 +1437,7 @@ async def test_a_filter_that_times_out_fails_closed(monkeypatch: pytest.MonkeyPa
 
 
 async def test_a_filter_still_judges_normally_off_the_loop() -> None:
-    from tamtree_server import webhook
+    from tamtree_server.webhooks import ingress as webhook
 
     assert (await webhook._judge("{{ $json['x'] == 1 }}", {"x": 1})).passes is True
     assert (await webhook._judge("{{ $json['x'] == 1 }}", {"x": 2})).passes is False
@@ -1450,7 +1450,7 @@ async def test_a_filter_still_judges_normally_off_the_loop() -> None:
 async def test_a_declared_oversized_body_is_refused(
     api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tamtree_server import webhook
+    from tamtree_server.webhooks import ingress as webhook
 
     path = _path()
     await _activated_flow(api, path)
@@ -1464,7 +1464,7 @@ async def test_a_streamed_oversized_body_is_cut_off(
     api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No Content-Length (chunked): counted as it streams."""
-    from tamtree_server import webhook
+    from tamtree_server.webhooks import ingress as webhook
 
     path = _path()
     await _activated_flow(api, path)

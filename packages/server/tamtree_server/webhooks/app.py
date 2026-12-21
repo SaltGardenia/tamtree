@@ -30,7 +30,7 @@ from tamtree_server.deps import V1Deps
 from tamtree_server.http_common import add_security_headers, install_error_envelope
 from tamtree_server.resume_route import resume_router
 from tamtree_server.settings import Settings
-from tamtree_server.webhook import webhook_router
+from tamtree_server.webhooks.ingress import webhook_router
 
 __all__ = ["create_webhook_app", "webhook_app", "webhook_lifespan"]
 

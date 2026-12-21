@@ -248,7 +248,7 @@ from tamtree_server.v1 import (
     validate_definition_for_workspace,
 )
 from tamtree_server.version_cleanup import apply_version_cleanup, plan_version_cleanup
-from tamtree_server.webhook_capture import (
+from tamtree_server.webhooks.capture import (
     arm_capture,
     capture_url,
     read_capture,

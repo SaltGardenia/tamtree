@@ -10,7 +10,7 @@ from tamtree_plugin_sdk import GROUP_TELEMETRY_EXPORTERS
 from tamtree_server import plugin_boot
 from tamtree_server.plugin_boot import build_registry
 from tamtree_server.settings import Settings
-from tamtree_server.webhook_app import _telemetry_registry, create_webhook_app
+from tamtree_server.webhooks.app import _telemetry_registry, create_webhook_app
 
 
 @pytest.mark.parametrize("exporter", ["", "none", "console", "otlp", " OTLP "])

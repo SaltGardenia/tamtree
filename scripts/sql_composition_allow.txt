@@ -64,4 +64,4 @@ packages/server/tamtree_server/v1_evals.py:list_suites_v1  authz scope fragment 
 packages/server/tamtree_server/vector_store_connections.py:update_connection  SET list built from dict keys the function itself writes; values bound
 packages/server/tamtree_server/versioning.py:lock_parent  parent is a key of VERSIONED, checked by _tables()
 packages/server/tamtree_server/versioning.py:next_version  table from _tables(), a lookup in VERSIONED
-packages/server/tamtree_server/widgets_api.py:list_widgets  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/webhooks/widgets_api.py:list_widgets  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound

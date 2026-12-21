@@ -110,8 +110,8 @@ async def _boot(role: str) -> str:
             from tamtree_server.app import app as target
             from tamtree_server.app import lifespan
         else:  # its own module since MO8, as `tamtree webhook` serves it
-            from tamtree_server.webhook_app import webhook_app as target
-            from tamtree_server.webhook_app import webhook_lifespan as lifespan
+            from tamtree_server.webhooks.app import webhook_app as target
+            from tamtree_server.webhooks.app import webhook_lifespan as lifespan
         try:
             async with lifespan(target):
                 return "lifespan entered"

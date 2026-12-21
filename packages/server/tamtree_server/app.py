@@ -116,13 +116,13 @@ from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_he
 from tamtree_server.v1 import router as v1_router
 from tamtree_server.v1_authoring import authoring_v1_router
 from tamtree_server.vector_store_connections import vector_store_connections_router
-from tamtree_server.webhook import webhook_router
 
 # The webhook role is its own app now; both names stay importable from here.
-from tamtree_server.webhook_app import create_webhook_app as create_webhook_app
-from tamtree_server.webhook_app import webhook_app as webhook_app
-from tamtree_server.widget_runtime import widget_runtime_router
-from tamtree_server.widgets_api import widgets_router
+from tamtree_server.webhooks.app import create_webhook_app as create_webhook_app
+from tamtree_server.webhooks.app import webhook_app as webhook_app
+from tamtree_server.webhooks.ingress import webhook_router
+from tamtree_server.webhooks.widget_runtime import widget_runtime_router
+from tamtree_server.webhooks.widgets_api import widgets_router
 from tamtree_server.workspace_api import workspace_router
 from tamtree_server.workspace_assets.api import assets_router, assets_v1_router
 

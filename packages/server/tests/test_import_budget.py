@@ -111,6 +111,6 @@ def test_the_probe_reaches_the_role_itself(role: str) -> None:
     expected = {
         "registry": "tamtree_ai.nodes",
         "api": "tamtree_server.app",
-        "webhook": "tamtree_server.webhook_app",
+        "webhook": "tamtree_server.webhooks.app",
     }.get(role, "tamtree_engine.temporal")
     assert expected in _loaded(role)

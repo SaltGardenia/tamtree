@@ -13,7 +13,7 @@ def _run_api(host: str, port: int, reload: bool) -> None:
 
 
 def _run_webhook(host: str, port: int, reload: bool) -> None:
-    _serve("tamtree_server.webhook_app:webhook_app", host, port, reload)
+    _serve("tamtree_server.webhooks.app:webhook_app", host, port, reload)
 
 
 #: Extra folders `--reload` watches, separated by `os.pathsep`. Development
