@@ -39,9 +39,16 @@ from tamtree_plugin_sdk import NodeManifest
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import Authz, AuthzDep, flow_filter, require_on, resolve_ref
-from tamtree_server.case_files import CaseFileError, export_suite, parse_suite_file, suite_slug
-from tamtree_server.case_issues import CaseIssue, case_issues, stale_issues
-from tamtree_server.case_seeding import (
+from tamtree_server.crew_turns import crew_turn_input
+from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.evals.case_files import (
+    CaseFileError,
+    export_suite,
+    parse_suite_file,
+    suite_slug,
+)
+from tamtree_server.evals.case_issues import CaseIssue, case_issues, stale_issues
+from tamtree_server.evals.case_seeding import (
     KeepConfig,
     MockChoice,
     SeedError,
@@ -55,9 +62,7 @@ from tamtree_server.case_seeding import (
     replayed_in_evals,
     suggest_flow_checks,
 )
-from tamtree_server.case_template import case_template, template_filename
-from tamtree_server.crew_turns import crew_turn_input
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.evals.case_template import case_template, template_filename
 from tamtree_server.evals.runs import (
     EVAL_RUN_COLUMNS as _EVAL_RUN_COLUMNS,
 )

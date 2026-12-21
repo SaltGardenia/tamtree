@@ -26,9 +26,9 @@ packages/server/tamtree_server/cli/db.py:_provision_roles._run  role is from the
 packages/server/tamtree_server/crew_member_agents.py:_existing  table name chosen by the caller from code constants
 packages/server/tamtree_server/db/preflight.py:_database_revision  table defaults to alembic_version; no caller passes another
 packages/server/tamtree_server/workspaces/endusers_api.py:list_end_users  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/evals_api.py:list_cases  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/evals_api.py:list_eval_runs  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/evals_api.py:list_suites  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/evals/api.py:list_cases  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/evals/api.py:list_eval_runs  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/evals/api.py:list_suites  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/ext/db.py:run_extension_migrations.run  version_table is checked against an identifier regex first
 packages/server/tamtree_server/git_sync.py:_create_versioned  table name chosen by the caller from code constants
 packages/server/tamtree_server/git_sync.py:_existing  table name chosen by the caller from code constants

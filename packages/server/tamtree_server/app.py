@@ -150,8 +150,8 @@ try:
     # The eval/feedback surfaces parse assertions via
     # `tamtree_evals`; the kernel environment boots without that plugin, so
     # they mount only when present (restores the minimal-kernel-boot claim).
-    from tamtree_server.evals_api import evals_router, flow_tests_router
-    from tamtree_server.feedback_api import (
+    from tamtree_server.evals.api import evals_router, flow_tests_router
+    from tamtree_server.evals.feedback_api import (
         feedback_router,
         feedback_runs_router,
         feedback_v1_router,

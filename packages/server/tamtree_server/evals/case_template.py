@@ -20,7 +20,7 @@ from typing import Any
 from tamtree_kernel import FlowDefinition
 from tamtree_plugin_sdk import NodeManifest
 
-from tamtree_server.case_seeding import definition_hash
+from tamtree_server.evals.case_seeding import definition_hash
 
 __all__ = ["case_template", "template_filename"]
 

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
-from tamtree_server.evalgateway import PgEvalGateway
+from tamtree_server.evals.gateway import PgEvalGateway
 
 
 @pytest.fixture(scope="module")

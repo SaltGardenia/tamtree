@@ -272,7 +272,7 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.declarative_extensions import PostgresDeclarativeNodeGate
     from tamtree_server.digests import PostgresDigestStore
     from tamtree_server.errorstore import PostgresErrorReporter
-    from tamtree_server.evalgateway import PgEvalGateway
+    from tamtree_server.evals.gateway import PgEvalGateway
     from tamtree_server.flowprovider import PostgresFlowProvider
     from tamtree_server.guardrails.gateway import PgGuardrailGateway
     from tamtree_server.kb_sync import PgKbSyncScanner

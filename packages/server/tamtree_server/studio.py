@@ -3179,7 +3179,7 @@ async def _case_fixture(
         raise ApiError(404, "not_found", "that test case is not one of this flow's")
     from tamtree_evals import FlowFixture  # the evals pack may be absent on a kernel boot
 
-    from tamtree_server.case_issues import case_issues, incompatible_message
+    from tamtree_server.evals.case_issues import case_issues, incompatible_message
 
     fixture = FlowFixture.model_validate(raw_fixture)
     manifests = {name: impl.manifest for name, impl in deps.registry.nodes().items()}
