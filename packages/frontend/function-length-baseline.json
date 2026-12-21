@@ -15,7 +15,7 @@
   "src/editor/canvas/EditorSidePanel.tsx": 373,
   "src/editor/canvas/FlowCanvas.tsx": 2026,
   "src/editor/members/MemberInspector.tsx": 205,
-  "src/editor/params/ParamPanel.tsx": 1069,
+  "src/editor/params/ParamPanel.tsx": 1009,
   "src/editor/params/PillInput.tsx": 296,
   "src/editor/run/RunPlanPanel.tsx": 321,
   "src/editor/publish/SaveRunAsCase.tsx": 221,
