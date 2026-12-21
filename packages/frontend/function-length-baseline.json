@@ -44,7 +44,7 @@
   "src/pages/EvalsPage.tsx": 360,
   "src/pages/flows/FlowCaseEditor.tsx": 384,
   "src/pages/flows/FlowCasesSection.tsx": 263,
-  "src/pages/flows/FlowEditorPage.tsx": 1071,
+  "src/pages/flows/FlowEditorPage.tsx": 985,
   "src/pages/flows/FlowsPage.tsx": 597,
   "src/pages/knowledge/AddDocumentForm.tsx": 362,
   "src/pages/knowledge/KnowledgeNewPage.tsx": 850,

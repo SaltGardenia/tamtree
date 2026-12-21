@@ -19,12 +19,7 @@ import {
 } from '../../components/ui';
 import { useShellMode } from '../../layouts/AppShell';
 import { useRecordOpen } from '../../lib/api/search';
-import {
-  AUTOSAVE_DEBOUNCE_MS,
-  AUTOSAVE_ENABLED,
-  DraftSaveContext,
-  type SaveState,
-} from '../../editor/publish/SaveStatus';
+import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_ENABLED, DraftSaveContext } from '../../editor/publish/SaveStatus';
 import { useFocusMode } from '../../editor/editor-prefs';
 import { trailCrumbs, type DrillInState, type TrailStep } from '../../editor/subflow/drill-in';
 import {
@@ -33,17 +28,14 @@ import {
 } from '../../editor/run/send-plan';
 import { FlowCanvas } from '../../editor/canvas/FlowCanvas';
 import { FlowSettingsDialog } from '../../editor/FlowSettingsDialog';
-import { diffDefinitions } from '../../editor/history/diff';
 import { DiffList } from '../../editor/history/DiffList';
 import { EditLockBand } from '../../editor/publish/EditLockBand';
 import { StaleDraftBand } from '../../editor/publish/StaleDraftBand';
 import { useEditLock } from '../../editor/publish/useEditLock';
 import { useCan } from '../../lib/session';
-import { liveTriggerNames } from '../../editor/live-triggers';
-import { draftChangeCount } from '../../editor/publish/PublishControls';
 import { PublishNoteDialog } from '../../editor/publish/PublishNoteDialog';
 import { VersionHistoryDialog, type HistoryTab } from '../../editor/history/VersionHistoryDialog';
-import { blockingLint, type FlowLintIssue } from '../../editor/flow-lint';
+import { type FlowLintIssue } from '../../editor/flow-lint';
 import type { RunProgress } from '../../editor/run/run';
 import { runChipStatus } from '../../editor/run/RunChip';
 import { SaveRunAsCaseDialog } from '../../editor/publish/SaveRunAsCase';
@@ -58,13 +50,11 @@ import {
   pinsToDefaultCase,
   triggerEvalRunOn,
 } from '../../lib/api/evals';
-import { isRunInFlight, shortRunId, useEditorRun } from '../../editor/run/use-editor-run';
-import { compileRows } from '../../editor/run/run-plan-rows';
+import { isRunInFlight, useEditorRun } from '../../editor/run/use-editor-run';
 import { CanvasModeFrame, CanvasModeStrip } from '../../editor/canvas/CanvasModeStrip';
 import type { FlowDefinition, NodeManifest } from '../../editor/types';
 import { usePageHeader } from '../../layouts/AppShell';
 import { api, ApiError, runTriggerErrorMessage } from '../../lib/api/api';
-import { parseFlowIssues } from '../../lib/flows/flow-issues';
 import {
   getFlow,
   getAgentDrift,
@@ -96,6 +86,8 @@ import { EditorCanvasOverlay } from './EditorCanvasOverlay';
 import { EditorConfirmDialogs } from './EditorConfirmDialogs';
 import { RestoreVersionConfirm, type RestoreAsk } from './RestoreVersionConfirm';
 import { canvasState } from './editor-canvas-state';
+import { draftSummary, editorStatus } from './editor-page-state';
+import { runPlanFor } from './run-plan-props';
 
 /** Stable identity for "arrived directly", so the trail is not a new array on
  *  every render of a page that does not remount between flows. */
@@ -688,28 +680,7 @@ export function FlowEditorPage() {
   });
 
   /* The run panel: its start, picks, plan and run (`use-run-panel`). */
-  const {
-    runPanel,
-    setRunPanel,
-    setPlanChoices,
-    openRunPanel,
-    panelStart,
-    panelEntry,
-    panelSource,
-    panelPlan,
-    panelRows,
-    panelGate,
-    panelDataFrom,
-    panelStartOptions,
-    panelRun,
-    panelPhase,
-    panelOutcomes,
-    panelErrors,
-    startPanelRun,
-    pinnedEnded,
-    resumeNodeId,
-    panelFailure,
-  } = useRunPanel({
+  const panel = useRunPanel({
     flowId: id,
     readOnlyView,
     lockedOut,
@@ -725,6 +696,13 @@ export function FlowEditorPage() {
       run.mutate(request, { onSuccess: ({ started }) => onStarted(started.id) }),
     resetCancel: cancelTestRun.reset,
   });
+  const {
+    runPanel,
+    setRunPanel,
+    openRunPanel,
+    pinnedEnded,
+    resumeNodeId,
+  } = panel;
 
   /* Flow settings' type conversion and guided composition (`use-flow-conversion`). */
   const { conversionFor } = useFlowConversion({
@@ -762,43 +740,16 @@ export function FlowEditorPage() {
     pending: run.isPending,
     onRunData: editorRun.mode === 'edit' && Boolean(editorRun.runId),
   });
-  /* Flow-level lint (no node to chip, e.g. "add an Agent") surfaces in the
-     header; error-severity lint blocks Publish until it is fixed (DoD-1).
-     Warnings (CW-MC 1.4: a member pointing at a deleted tool) still chip the
-     canvas but never gate — the run skips the dead id, so blocking would strand
-     a draft on a change made elsewhere in the workspace.
-
-     The reason names no rule family. It used to say "crew issues", which was
-     honest only while every error-severity rule was a crew topology one; the
-      undeclared-write error is the first that is not, and a pipeline with
-     no crew in it being told to fix its crew is worse than saying less. */
-  const flowLevelLint = lintIssues.filter((issue) => issue.nodeId === null);
-  const publishBlockedReason = lockedOut
-    ? 'Someone else is editing this workflow — it is read-only for you'
-    : blockingLint(lintIssues).length > 0
-      ? 'Fix the problems on the canvas before publishing'
-      : null;
-  /* What the server said when it refused the last save or publish. The
-     issue list is the good case; the message is the floor, so a refusal that
-     carried no issues still reaches the author instead of vanishing. */
-  const refusalIssues = parseFlowIssues(refusal);
-  const refusalMessage =
-    refusal instanceof Error && refusalIssues.length === 0 ? refusal.message : null;
-  /* With several documents in flight, an unattributed refusal is
-     unactionable — "save failed" does not say which of three workflows still
-     has unsaved work in it. The parent's own refusals keep their existing
-     wording, because there is only ever one of those. */
-  const refusalPrefix = refusedChild ? `Couldn’t save ${refusedChild}. ` : '';
-  /* `error` outranks a past success: the label's job is to say whether
-     what is on screen is safe, and a failed save means it is not, however
-     recently an earlier one worked. */
-  const saveState: SaveState = save.isPending
-    ? 'saving'
-    : save.isError
-      ? 'error'
-      : savedAt !== null
-        ? 'saved'
-        : 'idle';
+  const { flowLevelLint, publishBlockedReason, refusalIssues, refusalMessage, refusalPrefix, saveState } =
+    editorStatus({
+      lockedOut,
+      lintIssues,
+      refusal,
+      refusedChild,
+      savePending: save.isPending,
+      saveError: save.isError,
+      savedAt,
+    });
 
   /* The toolbar has two renderings and one set of controls. In `editor`
      mode it is the 46px bar it has always been; in focus mode the same three
@@ -830,34 +781,16 @@ export function FlowEditorPage() {
      while the canvas stays painted, so the drawer header cannot be the only
      thing naming the run — which is why the chip now shows whenever a run is
      pinned, not only when this session started one. */
-  /* A test case is saved from what a run produced, so from a finished
-     run only. A crew's is the turn: its message,
-     the turns before it, and a judge on the reply. The run chip's menu offers
-     it whether the run is viewed or edited on. */
-  const canSaveRunAsCase =
-    Boolean(editorRun.runId) &&
-    Boolean(pinnedRun.data) &&
-    !isRunInFlight(pinnedRun.data?.status);
-
-  /* Changed steps + connections between the live version and the draft.
-     A plain computation (this is past the loading returns): the draft is a ref
-     and edits don't re-render the page, so the count is as fresh as the last
-     render — a save landing (`savedAt`, the refreshed flow) is one, so between
-     keystroke and autosave it can trail by a debounce. */
   const ownDraft = draft.current && draftFlowId.current === id ? draft.current : null;
   const draftForCount = ownDraft ?? flowQuery.data?.definition;
-  const changeCount =
-    liveVersion.data?.definition && draftForCount
-      ? draftChangeCount(diffDefinitions(liveVersion.data.definition, draftForCount)) +
-        driftItems.length
-      : null;
-  /* What the Active switch turns on — the live version's self-firing
-     triggers. `null` until the live version loads, which shows the quiet grey
-     chip for a moment rather than a warning — or a disabled switch — that
-     might not apply. */
-  const liveTriggers = liveVersion.data ? liveTriggerNames(liveVersion.data.definition, manifests) : null;
-  /* And the ones the next publish puts live — the draft's. */
-  const draftTriggers = liveTriggerNames(draftForCount, manifests);
+  const { canSaveRunAsCase, changeCount, liveTriggers, draftTriggers } = draftSummary({
+    runId: editorRun.runId,
+    pinnedRun: pinnedRun.data,
+    liveDefinition: liveVersion.data?.definition,
+    draftForCount,
+    driftCount: driftItems.length,
+    manifests,
+  });
 
   /* Which canvas this is, and what a mounting canvas starts from
      (`editor-canvas-state`). */
@@ -1267,84 +1200,16 @@ export function FlowEditorPage() {
                 ? (nodeId: string) => openRunPanel('resume', nodeId)
                 : undefined
             )}
-            runPlan={
-              runPanel && affordance.kind === 'test_run' && !readOnlyView && !lockedOut
-                ? {
-                    entry: panelEntry ?? runPanel.entry,
-                    rows: panelRows,
-                    loading: panelPlan.isFetching,
-                    error: panelPlan.error ? 'Couldn’t plan this run — try again.' : null,
-                    dataFrom: panelDataFrom,
-                    startNodeId: panelStart,
-                    wholeDraft: testWith.kind !== 'run',
-                    startOptions: panelStartOptions,
-                    /* Start at moves the start; a whole-draft run is Run…, a
-                       start on a step is Continue (Resume stays Resume). */
-                    onStartChange: (startNodeId) =>
-                      setRunPanel(
-                        (current) =>
-                          current && {
-                            ...current,
-                            startNodeId,
-                            entry: !startNodeId ? 'run' : current.entry === 'run' ? 'continue' : current.entry,
-                          },
-                      ),
-                    flowName: flowQuery.data?.name,
-                    failure: panelFailure,
-                    gate: panelGate,
-                    backTo: runPanel.backTo,
-                    openSignal: runPanel.openSignal,
-                    running: run.isPending,
-                    onChoose: (nodeId, source) => setPlanChoices((current) => ({ ...current, [nodeId]: source })),
-                    onChooseAll: setPlanChoices,
-                    onClose: () => setRunPanel(null),
-                    onRun: () => {
-                      if (!panelRows) return;
-                      startPanelRun(
-                        {
-                          startNodeId: panelStart,
-                          options: {
-                            ...(panelStart ? { scope: 'from' as const } : {}),
-                            ...panelSource,
-                            ...compileRows(panelRows),
-                          },
-                        },
-                        panelRows,
-                      );
-                    },
-                    /* The rows it ran with, now the run's progress and
-                       then its result. */
-                    ...(runPanel.ran
-                      ? {
-                          rows: runPanel.ran.rows,
-                          loading: false,
-                          error: null,
-                          dataFrom: runPanel.ran.dataFrom,
-                        }
-                      : {}),
-                    phase: panelPhase,
-                    outcomes: panelOutcomes,
-                    errors: panelErrors,
-                    runStatus: panelRun?.status ?? null,
-                    onStop: runPanel.ran ? () => cancelTestRun.mutate(runPanel.ran!.runId) : undefined,
-                    stopping: cancelTestRun.isPending || (cancelTestRun.isSuccess && panelPhase === 'progress'),
-                    onBackToPlan: () => setRunPanel((current) => current && { ...current, ran: undefined }),
-                    onRunAgain: runPanel.ran
-                      ? () => startPanelRun(runPanel.ran!.request, runPanel.ran!.rows)
-                      : undefined,
-                    onResumeFrom: (nodeId) => openRunPanel('resume', nodeId),
-                    /* The result line says which run the reused rows came
-                       from, and the ended run can be saved as a test case. */
-                    reusedFrom: runPanel.ran?.request.options.sourceRunId
-                      ? `run #${shortRunId(runPanel.ran.request.options.sourceRunId)}`
-                      : undefined,
-                    onSaveAsCase:
-                      runPanel.ran && panelPhase === 'result'
-                        ? () => setSavingPanelRun(runPanel.ran!.runId)
-                        : undefined,
-                  }
-                : null
-            }
+            runPlan={runPlanFor(panel, {
+              testRunnable: affordance.kind === 'test_run',
+              readOnlyView,
+              lockedOut,
+              wholeDraft: testWith.kind !== 'run',
+              flowName: flowQuery.data?.name,
+              running: run.isPending,
+              cancelTestRun,
+              onSaveAsCase: setSavingPanelRun,
+            })}
             /* The way out of the inspector's "another run is in progress"
                banner. Cancel first and start only once the run is actually
                terminal — firing both together would race the worker, and the
