@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from tamtree_ai import nodes as ai_nodes
 from tamtree_ai.nodes import EmbedNode, LlmChatNode
+from tamtree_ai.providers import openrouter_cost
 from tamtree_ai.providers.models import billed_cost, billed_cost_of_response
 from tamtree_kernel.testing import FakeRunContext
 
@@ -31,8 +32,18 @@ def _ctx(params: dict[str, Any], *, provider: str = "fake") -> FakeRunContext:
     return FakeRunContext(params=params, model_profiles={"billed default": profile})
 
 
+def _provider_frame(cost: Any) -> None:
+    """What litellm's OpenRouter chunk parser does with the provider's own frame:
+    the capture box gets its `cost`. The node trusts only this, not `usage.cost`
+    (litellm 1.101 puts its own estimate there when the provider priced nothing)."""
+    box = openrouter_cost._CURRENT.get()
+    if box is not None and cost is not None:
+        box.raw = cost
+
+
 class _BilledRouter:
-    """A Router whose final usage frame carries OpenRouter's `cost`."""
+    """A Router whose final frame carries OpenRouter's `cost`, on the provider's
+    frame (the capture) and on the usage frame litellm hands back."""
 
     def __init__(self, cost: Any) -> None:
         self.cost = cost
@@ -42,6 +53,7 @@ class _BilledRouter:
             yield SimpleNamespace(
                 choices=[SimpleNamespace(delta=SimpleNamespace(content="hi"))], usage=None
             )
+            _provider_frame(self.cost)
             yield SimpleNamespace(
                 choices=[],
                 usage=SimpleNamespace(prompt_tokens=9, completion_tokens=4, cost=self.cost),
@@ -78,10 +90,12 @@ async def test_the_last_usage_frame_wins_so_a_repeat_never_doubles(
     class _RepeatingRouter:
         async def acompletion(self, **kwargs: Any) -> Any:
             async def gen() -> Any:
+                _provider_frame(0.001)
                 yield SimpleNamespace(
                     choices=[SimpleNamespace(delta=SimpleNamespace(content="hi"))],
                     usage=SimpleNamespace(prompt_tokens=5, completion_tokens=1, cost=0.001),
                 )
+                _provider_frame(0.002)
                 yield SimpleNamespace(
                     choices=[],
                     usage=SimpleNamespace(prompt_tokens=9, completion_tokens=4, cost=0.002),
