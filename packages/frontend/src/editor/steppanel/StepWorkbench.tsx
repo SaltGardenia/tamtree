@@ -22,14 +22,7 @@ import {
   PanelRightOpen,
   X,
 } from 'lucide-react';
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Button, noticeBox } from '../../components/ui';
 import { type StepTestResult, type TestStepMode, testStep } from '../../lib/api/flows';
 import { cn } from '../../lib/ui/utils';
@@ -56,30 +49,14 @@ import { CaseControls, useCaseMock } from './CaseControls';
 import type { RunChange } from '../publish/staleness';
 import type { SendPlanSteps } from '../run/send-plan';
 import { RunBannerSlotContext } from './run-banner-slot';
-import {
-  type Rail,
-  type RailStep,
-  carryInput,
-  railDirection,
-  useCarriedInput,
-} from './step-rail';
-import {
-  type PaneId,
-  type PaneLayout,
-  PANE_SPINE_PX,
-  paneForShortcut,
-  shapeDelta,
-  readPaneLayout,
-  togglePane,
-  writePaneLayout,
-} from './workbench-layout';
+import { useLoadInput } from './use-load-input';
+import { usePaneLayout } from './use-pane-layout';
+import { useRailMove } from './use-rail-move';
+import { type Rail, useCarriedInput } from './step-rail';
+import { type PaneId, PANE_SPINE_PX, shapeDelta } from './workbench-layout';
 import { RailBar } from './RailBar';
 import { InputPane, InsertTargetState, useInputCatalog, useJoinInputs } from './WorkbenchInputPane';
 import { OutputPane, attemptOutput, caseOutput, triggerOutput, useStepOutput } from './WorkbenchOutputPane';
-
-/** Manifest categories whose steps cost nothing to run in a test: no model
- *  call, no wait, no human. Only these run on their own to fill the Input. */
-const SAFE_TO_AUTORUN = new Set(['Triggers', 'Logic', 'Data']);
 
 const PANE_LABEL: Record<PaneId, string> = { input: 'Input', settings: 'Settings', output: 'Output' };
 
@@ -190,37 +167,7 @@ export function StepWorkbench({
   nodeType,
   showTestsMenu = false,
 }: StepWorkbenchProps) {
-  const [storedLayout, setLayout] = useState<PaneLayout>(readPaneLayout);
-  // A step with nothing wired in has no input to show: its Input pane starts
-  // as a spine, opened only on request and never written to the remembered
-  // layout (the next step with an input should still get its pane).
-  const [emptyInputOpen, setEmptyInputOpen] = useState(false);
-  const layout: PaneLayout = isFirstStep ? { ...storedLayout, input: emptyInputOpen } : storedLayout;
-  const toggle = useCallback(
-    (pane: PaneId) => {
-      if (pane === 'input' && isFirstStep) {
-        setEmptyInputOpen((open) => !open);
-        return;
-      }
-      setLayout((current) => {
-        const next = togglePane(current, pane);
-        writePaneLayout(next);
-        return next;
-      });
-    },
-    [isFirstStep],
-  );
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const pane = paneForShortcut(event);
-      if (!pane) return;
-      event.preventDefault();
-      toggle(pane);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [toggle]);
+  const { layout, toggle, setLayout } = usePaneLayout(isFirstStep);
 
   const { selection } = useTestWith();
   // An unpinned step's recording, for Compare.
@@ -376,53 +323,20 @@ export function StepWorkbench({
       setTestError(error instanceof Error ? error.message : 'The test could not start'),
   });
 
-  // "Run earlier steps": one dry-run Test step of the step before this one,
-  // which runs everything it needs first, fills every Input group.
-  const loadInput = useMutation({
-    mutationFn: () =>
-      testStep(flowId!, direct!.id, {
-        mode: 'dry_run',
-        definition: getDefinition?.() ?? undefined,
-        source: testSource,
-      }),
-    onSuccess: (result) => {
-      keep(result, direct!.id);
-      setTestError(result.status === 'succeeded' ? null : (result.error ?? 'An earlier step failed'));
-    },
-    onError: (error: unknown) =>
-      setTestError(error instanceof Error ? error.message : 'The earlier steps could not run'),
+  const { loadingInput, startLoadInput, canLoadInput, missing, autoLoad } = useLoadInput({
+    flowId,
+    nodeId,
+    source,
+    runId,
+    direct,
+    carried,
+    upstreamSteps,
+    flowData,
+    getDefinition,
+    testSource,
+    keep,
+    setTestError,
   });
-  // Pending is tracked off the promise, not `loadInput.isPending`: the
-  // auto-load below starts from an effect, and StrictMode's dev remount
-  // detaches the mutation observer from a mutation already in flight, so
-  // `isPending` stayed true forever and "Running the earlier steps…" never
-  // cleared, though the data had landed (`onSuccess` is the mutation's own).
-  const [loadingInput, setLoadingInput] = useState(false);
-  const startLoadInput = useCallback(() => {
-    setLoadingInput(true);
-    loadInput
-      .mutateAsync()
-      .catch(() => undefined)
-      .finally(() => setLoadingInput(false));
-  }, [loadInput]);
-  const canLoadInput = Boolean(flowId && direct && !carried);
-  // Fill the Input pane on open when the missing steps are free to run: no
-  // model calls, no waits, nothing sent (a dry run guards the rest anyway).
-  // Anything costlier waits for the author's click.
-  const missing = upstreamSteps.filter((step) => !flowData[step.id]);
-  // An open run is the data: never run anything over it.
-  const autoLoad =
-    canLoadInput &&
-    !runId &&
-    missing.length > 0 &&
-    missing.every((step) => SAFE_TO_AUTORUN.has(step.manifest?.category ?? ''));
-  const autoLoaded = useRef<string | null>(null);
-  useEffect(() => {
-    const key = `${nodeId}|${source}`;
-    if (!autoLoad || autoLoaded.current === key || loadingInput) return;
-    autoLoaded.current = key;
-    startLoadInput();
-  }, [autoLoad, nodeId, source, loadingInput, startLoadInput]);
   const fields = useInputCatalog({
     flowId,
     runId,
@@ -464,36 +378,7 @@ export function StepWorkbench({
   };
   const inputFrom = carried ? carried.from : input.source?.name;
 
-  /** Move along the rail. Forward, the newest attempt rides along as the next
-   *  step's input — the items it routed down that edge's port. */
-  const moveTo = useCallback(
-    (target: RailStep, direction: 'previous' | 'next') => {
-      if (!onMoveTo) return;
-      const latest = attempts[0];
-      if (direction === 'next' && flowId && latest && latest.result.status === 'succeeded') {
-        carryInput(flowId, target.id, {
-          from: nodeId,
-          dryRun: latest.result.dry_run,
-          items: (latest.result.ports[target.port] ?? []) as Array<Record<string, unknown>>,
-        });
-      }
-      onMoveTo(target.id);
-    },
-    [attempts, flowId, nodeId, onMoveTo],
-  );
-
-  useEffect(() => {
-    if (!rail || !onMoveTo) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      const direction = railDirection(event);
-      const target = direction ? rail[direction][0] : undefined;
-      if (!direction || !target) return;
-      event.preventDefault();
-      moveTo(target, direction);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [rail, onMoveTo, moveTo]);
+  const moveTo = useRailMove({ rail, onMoveTo, attempts, flowId, nodeId });
 
   const railShown = Boolean(rail && onMoveTo && (rail.previous.length > 0 || rail.next.length > 0));
   const stepTitle = (
