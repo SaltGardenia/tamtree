@@ -22,6 +22,8 @@ export function useWorkbenchOutput({
   changedSinceRun,
   inputStale,
   runChange,
+  paramDefaults,
+  onRestoreConfig,
 }: {
   flowId?: string;
   nodeId: string;
@@ -34,6 +36,8 @@ export function useWorkbenchOutput({
   changedSinceRun: boolean;
   inputStale: boolean;
   runChange: RunChange | null;
+  paramDefaults?: Record<string, unknown>;
+  onRestoreConfig?: (params: Record<string, unknown>) => void;
 }) {
   const runOutput = useStepOutput(runId, nodeId);
   const attempts = useAttempts(flowId, nodeId);
@@ -76,5 +80,27 @@ export function useWorkbenchOutput({
       ? triggerOutput(triggerData, selection.kind === 'run' ? selection.runId : undefined)
       : (casePinned ?? runOutput);
   const hasOutput = Boolean(runId) || Boolean(shown) || Boolean(triggerData) || Boolean(casePinned);
-  return { attempts, attemptIndex, setAttemptIndex, shown, staleRun, output, hasOutput };
+  // An unpinned case's recording, for Compare.
+  const recording =
+    caseMock?.replay === false && caseMock.recorded
+      ? {
+          caseName: caseMockCase?.name || 'the test case',
+          ports: { [caseMock.port]: caseMock.items },
+          config: caseMock.recorded.params,
+          defaults: paramDefaults ?? {},
+        }
+      : null;
+  // The attempt on screen, the one before it, and the way between them.
+  const attempt = shown
+    ? {
+        current: shown,
+        previous: attempts[attemptIndex + 1],
+        onRestore: onRestoreConfig ? () => onRestoreConfig(shown.config) : undefined,
+        index: attemptIndex,
+        total: attempts.length,
+        onOlder: () => setAttemptIndex(Math.min(attemptIndex + 1, attempts.length - 1)),
+        onNewer: () => setAttemptIndex(Math.max(attemptIndex - 1, 0)),
+      }
+    : null;
+  return { attempts, shown, staleRun, output, hasOutput, recording, attempt };
 }
