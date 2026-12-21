@@ -146,12 +146,14 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Changed
 
-- **One `/v1` schema name changed.** The model-connection test result is now
+- **Four `/v1` schema names changed.** The model-connection test result is now
   `tamtree_ai__providers__models__TestConnectionResult` in the OpenAPI document
-  (it was `tamtree_ai__models__TestConnectionResult`), because the module that
-  defines it moved. Its fields are the same. The Python client is unchanged; in
-  the TypeScript client, code that names `components["schemas"]` by that key
-  needs the new key.
+  (it was `tamtree_ai__models__TestConnectionResult`), and the skill schemas
+  `SkillOut`, `SkillPage` and `SkillImportOut` are now
+  `tamtree_server__skills__api__…` (they were `tamtree_server__skills_api__…`),
+  because the modules that define them moved. Their fields are the same. The
+  Python client is unchanged; in the TypeScript client, code that names
+  `components["schemas"]` by one of those keys needs the new key.
 - **AI layer log names follow its new folders.** Loggers named after their module
   now include the folder, for example `tamtree_ai.crew.harness` instead of
   `tamtree_ai.harness`. Update any log filter that names one.

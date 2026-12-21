@@ -11748,7 +11748,7 @@ export interface components {
         };
         /** UpdateImportOut */
         UpdateImportOut: {
-            skill: components["schemas"]["tamtree_server__skills_api__SkillOut"];
+            skill: components["schemas"]["tamtree_server__skills__api__SkillOut"];
             /** Updated */
             updated: boolean;
         };
@@ -12270,16 +12270,16 @@ export interface components {
             ok: boolean;
         };
         /** SkillImportOut */
-        tamtree_server__skills_api__SkillImportOut: {
+        tamtree_server__skills__api__SkillImportOut: {
             /** Created */
             created: string[];
             /** Items */
-            items: components["schemas"]["tamtree_server__skills_api__SkillOut"][];
+            items: components["schemas"]["tamtree_server__skills__api__SkillOut"][];
             /** Updated */
             updated: string[];
         };
         /** SkillOut */
-        tamtree_server__skills_api__SkillOut: {
+        tamtree_server__skills__api__SkillOut: {
             /**
              * Attached Agents
              * @default 0
@@ -12314,9 +12314,9 @@ export interface components {
             version: number;
         };
         /** SkillPage */
-        tamtree_server__skills_api__SkillPage: {
+        tamtree_server__skills__api__SkillPage: {
             /** Items */
-            items: components["schemas"]["tamtree_server__skills_api__SkillOut"][];
+            items: components["schemas"]["tamtree_server__skills__api__SkillOut"][];
         };
         /** SkillImportOut */
         tamtree_server__v1_authoring__SkillImportOut: {
