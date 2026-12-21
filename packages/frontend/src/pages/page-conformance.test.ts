@@ -406,7 +406,8 @@ const ALLOW: Record<string, string[]> = {
     'src/components/knowledge/SearchPlayground.tsx',
     'src/editor/members/CrewChatPanel.tsx',
     'src/editor/run/LiveStatusChip.tsx',
-    'src/editor/params/ParamPanel.tsx',
+    // The multi-options checklist, moved out of ParamPanel.
+    'src/editor/params/FieldRow.tsx',
     'src/editor/chat/HumanCards.tsx',
     'src/pages/flows/FlowsPage.tsx',
     'src/pages/knowledge/KnowledgeDetailPage.tsx',
@@ -419,6 +420,7 @@ const ALLOW: Record<string, string[]> = {
     'src/components/skills/SkillImportDialog.tsx',
     'src/editor/code/CodeGenSection.tsx',
     'src/editor/params/ParamPanel.tsx',
+    'src/editor/params/FieldRow.tsx',
     'src/editor/chat/HumanCards.tsx',
     'src/pages/knowledge/KnowledgeDetailPage.tsx',
     'src/pages/MemoriesPage.tsx',
@@ -442,7 +444,8 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/CataloguePicker.tsx',
     'src/editor/params/ModelPickerControl.tsx',
     'src/editor/params/NodeSettingsSection.tsx',
-    'src/editor/params/ParamPanel.tsx',
+    // The field controls and setting rows, moved out of ParamPanel.
+    'src/editor/params/FieldRow.tsx',
     // The package and allowed-website rows, moved out of ParamPanel.
     'src/editor/params/NetworkControl.tsx',
     'src/editor/params/PackagesControl.tsx',
