@@ -27,8 +27,8 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.app_runtime import load_runtime
-from tamtree_server.app_runtime_egress import (
+from tamtree_server.apps.runtime import load_runtime
+from tamtree_server.apps.runtime_egress import (
     GATEWAY_RELEASE,
     EgressGatewayPlan,
     EgressWorkspace,
@@ -414,7 +414,7 @@ async def test_the_allowlist_goes_over_as_json_not_as_set(
     async def fake_run(args: list[str], *, helm_bin: str, timeout_s: float) -> None:
         recorded.append(args)
 
-    monkeypatch.setattr("tamtree_server.app_runtime_reconciler.run_helm", fake_run)
+    monkeypatch.setattr("tamtree_server.apps.runtime_reconciler.run_helm", fake_run)
     provisioner = HelmEgressGatewayProvisioner(
         "charts/egress-gateway", namespace="tamtree", runtime_namespace="tamtree-runtimes"
     )

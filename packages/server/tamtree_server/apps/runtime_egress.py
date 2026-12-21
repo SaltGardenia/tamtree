@@ -177,7 +177,7 @@ class HelmEgressGatewayProvisioner:
         # Imported here rather than at module scope so this module costs the API
         # process nothing: the admin surface reads the same tables and never
         # shells a helm.
-        from tamtree_server.app_runtime_reconciler import run_helm
+        from tamtree_server.apps.runtime_reconciler import run_helm
 
         await run_helm(
             [

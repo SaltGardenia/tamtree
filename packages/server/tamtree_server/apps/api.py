@@ -40,8 +40,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.app_runtime import APP_RUNTIME_FEATURE
-from tamtree_server.apps import (
+from tamtree_server.apps.core import (
     LANGUAGES,
     AppManifest,
     PendingBuildLimitError,
@@ -51,7 +50,8 @@ from tamtree_server.apps import (
     parse_manifest,
     publish_version,
 )
-from tamtree_server.apps_git import GitSyncError, fetch_app_source
+from tamtree_server.apps.git_sync import GitSyncError, fetch_app_source
+from tamtree_server.apps.runtime import APP_RUNTIME_FEATURE
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.code.packages import dispatch_resolution

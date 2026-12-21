@@ -32,8 +32,8 @@ from starlette.middleware.cors import CORSMiddleware
 
 from tamtree_server.account_api import account_router
 from tamtree_server.agents_api import agents_router
-from tamtree_server.app_runtime_api import app_runtime_router
-from tamtree_server.apps_api import apps_router, apps_v1_router
+from tamtree_server.apps.api import apps_router, apps_v1_router
+from tamtree_server.apps.runtime_api import app_runtime_router
 from tamtree_server.ask.api import assistant_router
 from tamtree_server.audit.access_log import redact_access_log
 from tamtree_server.audit.sink import PgAuditSink, record_plugin_inventory
@@ -467,7 +467,7 @@ async def _ensure_system_schedules(
     )
 
     async def app_runtime() -> None:
-        from tamtree_server.app_runtime import any_workspace_runtime
+        from tamtree_server.apps.runtime import any_workspace_runtime
 
         await sync_app_runtime_schedule(
             temporal_system,

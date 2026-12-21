@@ -40,14 +40,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from tamtree_engine.models import AppDeploymentReconcileResult
 
-from tamtree_server.app_builds import (
+from tamtree_server.apps.builds import (
     image_repository,
     in_scope,
     pinned_app_versions_by_source,
 )
-from tamtree_server.app_runtime_egress import gateway_host
-from tamtree_server.app_runtime_reconciler import admits_work, run_helm
-from tamtree_server.apps import STATUS_READY
+from tamtree_server.apps.core import STATUS_READY
+from tamtree_server.apps.runtime_egress import gateway_host
+from tamtree_server.apps.runtime_reconciler import admits_work, run_helm
 from tamtree_server.db.tenant import set_tenant
 
 if TYPE_CHECKING:

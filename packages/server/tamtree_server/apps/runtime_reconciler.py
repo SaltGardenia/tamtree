@@ -56,7 +56,7 @@ from tamtree_engine.models import EgressGatewayResult, RuntimeReconcileResult
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.workspace_runtime import CONTRACT_MAJOR
 
-from tamtree_server.app_runtime import (
+from tamtree_server.apps.runtime import (
     CHANNEL_CANARY,
     STATUS_DEPROVISIONING,
     STATUS_FAILED,
@@ -71,7 +71,7 @@ from tamtree_server.app_runtime import (
     load_runtime,
     posture_mismatch,
 )
-from tamtree_server.app_runtime_egress import (
+from tamtree_server.apps.runtime_egress import (
     PgEgressGatewayReconciler,
     build_egress_gateway_reconciler,
     gateway_host,

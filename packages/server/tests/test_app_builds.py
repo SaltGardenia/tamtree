@@ -28,7 +28,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
-from tamtree_server.app_builds import (
+from tamtree_server.apps.builds import (
     AppBuildOutcome,
     AppBuildPlan,
     PgAppBuildReconciler,

@@ -262,10 +262,10 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_engine import RuntimeContext
 
     from tamtree_server.agentresolver import PostgresAgentResolver
-    from tamtree_server.app_builds import build_app_build_reconciler
-    from tamtree_server.app_deployments import build_app_deployment_reconciler
-    from tamtree_server.app_runtime import build_channel_credentials
-    from tamtree_server.app_runtime_reconciler import build_workspace_runtime_reconciler
+    from tamtree_server.apps.builds import build_app_build_reconciler
+    from tamtree_server.apps.deployments import build_app_deployment_reconciler
+    from tamtree_server.apps.runtime import build_channel_credentials
+    from tamtree_server.apps.runtime_reconciler import build_workspace_runtime_reconciler
     from tamtree_server.callback_delivery import HttpOutputDeliverer
     from tamtree_server.code.package_gateway import PgCodePackageGateway
     from tamtree_server.conversation_queue import PgConversationQueueSweeper

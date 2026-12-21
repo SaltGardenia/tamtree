@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.apps import content_hash
+from tamtree_server.apps.core import content_hash
 from tamtree_server.auth import AuthDeps
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.v1 import V1Deps
@@ -547,7 +547,7 @@ async def test_a_git_bound_app_publishes_what_its_repository_holds(
     repository, and land on the same version table the other two do."""
     import subprocess
 
-    from tamtree_server.apps_git import ALLOW_LOCAL_URLS_ENV
+    from tamtree_server.apps.git_sync import ALLOW_LOCAL_URLS_ENV
 
     repo = tmp_path / "pricing"
     repo.mkdir()

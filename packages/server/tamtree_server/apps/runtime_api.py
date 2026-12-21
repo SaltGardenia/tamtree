@@ -32,7 +32,7 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 from sqlalchemy import text
 
-from tamtree_server.app_runtime import (
+from tamtree_server.apps.runtime import (
     APP_RUNTIME_FEATURE,
     CHANNEL_CANARY,
     CHANNEL_STABLE,
@@ -44,7 +44,7 @@ from tamtree_server.app_runtime import (
     evaluate_lift,
     load_runtime,
 )
-from tamtree_server.app_runtime_egress import load_workspace_allowlist
+from tamtree_server.apps.runtime_egress import load_workspace_allowlist
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx

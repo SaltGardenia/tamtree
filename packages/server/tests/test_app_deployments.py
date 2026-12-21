@@ -26,8 +26,8 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.app_builds import image_repository
-from tamtree_server.app_deployments import (
+from tamtree_server.apps.builds import image_repository
+from tamtree_server.apps.deployments import (
     AppDeploymentPlan,
     HelmAppDeployer,
     PgAppDeploymentReconciler,
@@ -575,7 +575,7 @@ async def test_an_app_pod_is_installed_with_the_deployments_runtime_class(
     async def fake_run(args: list[str], *, helm_bin: str, timeout_s: float) -> None:
         recorded.append(args)
 
-    monkeypatch.setattr("tamtree_server.app_deployments.run_helm", fake_run)
+    monkeypatch.setattr("tamtree_server.apps.deployments.run_helm", fake_run)
 
     await HelmAppDeployer("/charts/app-runtime", runtime_class=runtime_class).ensure(
         AppDeploymentPlan(

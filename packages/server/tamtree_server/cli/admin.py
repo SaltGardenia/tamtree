@@ -114,7 +114,7 @@ def _app_runtime_register(args: "argparse.Namespace") -> int:
     from sqlalchemy import text
     from tamtree_kernel.hooks import WorkspaceContext
 
-    from tamtree_server.app_runtime import STATUS_DEPROVISIONING, STATUS_REQUESTED, load_runtime
+    from tamtree_server.apps.runtime import STATUS_DEPROVISIONING, STATUS_REQUESTED, load_runtime
     from tamtree_server.audit.writer import record_audit
     from tamtree_server.db import create_engine
     from tamtree_server.db.tenant import set_tenant

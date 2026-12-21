@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.workspace_runtime import GrpcWorkspaceRuntime
 from tamtree_plugin_sdk import ToolLimits, ToolResult, ToolSpec
-from tamtree_server.app_runtime import PostgresEndpointResolver
+from tamtree_server.apps.runtime import PostgresEndpointResolver
 from tamtree_server.settings import Settings
 from tamtree_server.tool_runtime_wiring import bind_node_runtimes, build_app_runtime
 

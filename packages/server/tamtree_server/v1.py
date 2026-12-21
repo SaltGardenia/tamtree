@@ -66,8 +66,8 @@ from temporalio.service import RPCError, RPCStatusCode
 
 from tamtree_server.admission import budget_exceeded_conn, check_budget, check_concurrency
 from tamtree_server.api_errors import ApiError
-from tamtree_server.app_runtime import APP_RUNTIME_FEATURE
-from tamtree_server.apps import STATUS_FAILED as APP_VERSION_FAILED
+from tamtree_server.apps.core import STATUS_FAILED as APP_VERSION_FAILED
+from tamtree_server.apps.runtime import APP_RUNTIME_FEATURE
 from tamtree_server.audit.writer import current_surface, record_audit
 from tamtree_server.child_flows import unpublished_child_flows, unpublished_children_message
 from tamtree_server.conversation_queue import (

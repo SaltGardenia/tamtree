@@ -46,7 +46,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from tamtree_engine.models import AppBuildResult, AppBuildTarget
 from tamtree_engine.stores import ObjectStore
 
-from tamtree_server.apps import (
+from tamtree_server.apps.core import (
     STATUS_BUILDING,
     STATUS_FAILED,
     STATUS_PENDING,
