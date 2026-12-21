@@ -55,3 +55,12 @@ c0871324f88fe0afb345c59a43915259bb6f8023
 
 # refactor(server): move the webhook and widget modules into webhooks/ (G1, move)
 57805450445adbfdb91cf89ad6d25bdae940633c
+
+# refactor(server): move the workspace modules into workspaces/ (G1, move)
+3c77085e840f8cd5dcb33c5c5143bf5538d4deb6
+
+# refactor(server): move the eval modules into evals/ (G1, move)
+1ab7e62554c5112e4d8da5f652566cca1f064027
+
+# refactor(server): move the Code-step modules into code/ (G1, move)
+a141907e8d2a8655e53e59a05ea6b05deb821f3c
