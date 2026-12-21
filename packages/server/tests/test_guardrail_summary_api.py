@@ -228,7 +228,7 @@ async def test_summary_fingerprint_changes_when_a_policy_is_added(
     about fingerprint sensitivity, not the rate limit (covered above)."""
     ws = await _workspace_id(api, admin_engine)
     await _set_judge(api, admin_engine, ws)
-    monkeypatch.setattr("tamtree_server.guardrails_api._SUMMARY_COOLDOWN_S", 0)
+    monkeypatch.setattr("tamtree_server.guardrails.api._SUMMARY_COOLDOWN_S", 0)
     _stub(monkeypatch, "All clear.")
 
     first = await api.post("/api/guardrails/summary", headers=CSRF)

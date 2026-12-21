@@ -16,8 +16,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.guardrails import GuardrailEventRecord
-from tamtree_server.guardrail_gateway import PgGuardrailGateway
-from tamtree_server.trust import (
+from tamtree_server.guardrails.gateway import PgGuardrailGateway
+from tamtree_server.guardrails.trust import (
     TRUST_STATUS_CLEAN,
     TRUST_STATUS_LADDER,
     trust_status_for_action,

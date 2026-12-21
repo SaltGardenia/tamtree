@@ -63,7 +63,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("organization_api.py", "projects"),
         ("organization_api.py", "tags"),
         ("personas_api.py", "personas"),
-        ("policies_api.py", "policies"),
+        ("guardrails/policies_api.py", "policies"),
         ("privacy_api.py", "end_users"),
         ("privacy_api.py", "kb_documents"),
         ("promotiongateway.py", "flow_versions"),

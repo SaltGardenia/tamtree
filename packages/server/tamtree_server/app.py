@@ -82,7 +82,8 @@ from tamtree_server.email_settings_api import email_settings_router
 from tamtree_server.endusers_api import endusers_router
 from tamtree_server.extensions_api import extensions_router
 from tamtree_server.functions_api import aws_setup_router, functions_router
-from tamtree_server.guardrails_api import guardrail_events_router, guardrails_router
+from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
+from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
 from tamtree_server.http_common import _malformed_value_handler
 from tamtree_server.http_common import add_security_headers as _add_security_headers
@@ -103,7 +104,6 @@ from tamtree_server.plugin_boot import build_registry
 from tamtree_server.plugin_set import record_plugin_set_boot
 from tamtree_server.plugin_set_api import plugin_set_router
 from tamtree_server.plugins_api import plugins_router
-from tamtree_server.policies_api import policies_router
 from tamtree_server.privacy_api import privacy_router
 from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router

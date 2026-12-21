@@ -18,7 +18,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.models import GuardrailDriftTarget
-from tamtree_server.guardrail_gateway import PgGuardrailGateway
+from tamtree_server.guardrails.gateway import PgGuardrailGateway
 
 WINDOW = 7
 
