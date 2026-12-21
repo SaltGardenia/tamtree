@@ -10,4 +10,4 @@ permissions = ["secrets"]
 sdk = "^2.0"
 
 [entry_points]
-"tamtree.plugins" = "tamtree_server.credentials:register"
+"tamtree.plugins" = "tamtree_server.credentials.envelope:register"

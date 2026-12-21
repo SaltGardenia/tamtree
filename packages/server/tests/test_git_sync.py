@@ -26,7 +26,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.git_sync import export_workspace, import_workspace
-from tamtree_server.template_io import TemplateError
+from tamtree_server.templates.package_io import TemplateError
 from tamtree_server.v1 import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store
 from temporalio.client import Client as TemporalClient

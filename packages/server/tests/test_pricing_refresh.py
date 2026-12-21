@@ -17,7 +17,7 @@ import uuid
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.pricing_refresh import _catalog_rates, refresh_catalog_pricing
+from tamtree_server.models.pricing_refresh import _catalog_rates, refresh_catalog_pricing
 
 #: Candidate models to run the refresh against. Discovered rather than pinned:
 #: the whole point of `tamtree pricing refresh` is that the catalog's contents

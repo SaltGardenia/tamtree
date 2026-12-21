@@ -16,7 +16,7 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import (
     MeOut,
     WorkspaceDep,

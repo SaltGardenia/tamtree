@@ -36,7 +36,7 @@ def test_the_group_is_standardized_declared_and_kinded() -> None:
 def test_the_spec_is_the_same_class_the_server_re_exports() -> None:
     """The `tamtree-plugin-sdk` re-export convention: one class, two import paths,
     so a plugin's spec satisfies the server's checks."""
-    from tamtree_server.credential_types import CredentialTypeSpec as ServerSpec
+    from tamtree_server.credentials.builtin_types import CredentialTypeSpec as ServerSpec
 
     assert CredentialTypeSpec is ServerSpec
 

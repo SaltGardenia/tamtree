@@ -30,14 +30,18 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
-from tamtree_server.access_log import redact_access_log
 from tamtree_server.account_api import account_router
-from tamtree_server.agents_api import agents_router
-from tamtree_server.app_runtime_api import app_runtime_router
-from tamtree_server.apps_api import apps_router, apps_v1_router
+from tamtree_server.agents.api import agents_router
+from tamtree_server.agents.composer_api import composer_router
+from tamtree_server.agents.memories_api import memories_router
+from tamtree_server.agents.personas_api import personas_router
+from tamtree_server.agents.turn_try_api import turn_try_router
+from tamtree_server.apps.api import apps_router, apps_v1_router
+from tamtree_server.apps.runtime_api import app_runtime_router
 from tamtree_server.ask.api import assistant_router
-from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
-from tamtree_server.audit_sweep import audit_sweep_middleware
+from tamtree_server.audit.access_log import redact_access_log
+from tamtree_server.audit.sink import PgAuditSink, record_plugin_inventory
+from tamtree_server.audit.sweep import audit_sweep_middleware
 from tamtree_server.auth import (
     AuthDeps,
     SessionAuthProvider,
@@ -48,13 +52,12 @@ from tamtree_server.auth import (
 )
 from tamtree_server.authz import RoleTablePolicy, enforce_studio_authz
 from tamtree_server.authz_api import authz_router
-from tamtree_server.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.change_proposals_api import change_proposals_router
 from tamtree_server.code.egress_api import code_egress_router
-from tamtree_server.composer_api import composer_router
-from tamtree_server.credentials import configure as configure_credentials
-from tamtree_server.credentials_api import credentials_router
+from tamtree_server.credentials.api import credentials_router
+from tamtree_server.credentials.envelope import configure as configure_credentials
+from tamtree_server.credentials.functions_api import aws_setup_router, functions_router
 from tamtree_server.crypto import (
     CredentialDecryptionError,
     EnvelopeCrypto,
@@ -69,39 +72,36 @@ from tamtree_server.db import (
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
 from tamtree_server.extensions_api import extensions_router
-from tamtree_server.functions_api import aws_setup_router, functions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
 from tamtree_server.http_common import _malformed_value_handler
 from tamtree_server.http_common import add_security_headers as _add_security_headers
 from tamtree_server.identities import identities_router
-from tamtree_server.insights_api import insights_router
 from tamtree_server.keys_api import keys_router
-from tamtree_server.knowledge_api import knowledge_router
+from tamtree_server.knowledge.api import knowledge_router
+from tamtree_server.knowledge.search_api import search_router
+from tamtree_server.knowledge.vector_store_connections import vector_store_connections_router
 from tamtree_server.login_providers import login_providers_router
-from tamtree_server.memories_api import memories_router
 from tamtree_server.mfa import mfa_router
-from tamtree_server.model_collections_api import model_collections_router
+from tamtree_server.models.budgets_api import budgets_router, usage_v1_router
+from tamtree_server.models.collections_api import model_collections_router
+from tamtree_server.models.insights_api import insights_router
+from tamtree_server.models.observability_api import observability_router
 from tamtree_server.oauth_api import oauth_router
-from tamtree_server.observability_api import observability_router
 from tamtree_server.permissions import freeze as freeze_permissions
-from tamtree_server.personas_api import personas_router
 from tamtree_server.plugin_boot import build_registry
 from tamtree_server.plugin_set import record_plugin_set_boot
 from tamtree_server.plugin_set_api import plugin_set_router
 from tamtree_server.plugins_api import plugins_router
 from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router
-from tamtree_server.search_api import search_router
 from tamtree_server.settings import Settings
 from tamtree_server.studio import publish_flow, studio_flows_router
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
-from tamtree_server.turn_try_api import turn_try_router
 from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
 from tamtree_server.v1 import router as v1_router
 from tamtree_server.v1_authoring import authoring_v1_router
-from tamtree_server.vector_store_connections import vector_store_connections_router
 
 # The webhook role is its own app now; both names stay importable from here.
 from tamtree_server.webhooks.app import create_webhook_app as create_webhook_app
@@ -138,7 +138,7 @@ except ModuleNotFoundError:  # kernel-only boot
 try:
     # These surfaces are backed by the AI plugin (`tamtree_ai`); the
     # kernel environment boots without it, so they mount only when present.
-    from tamtree_server.models_api import models_router
+    from tamtree_server.models.api import models_router
     from tamtree_server.skills.api import skills_router
     from tamtree_server.tools_api import tools_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
@@ -171,7 +171,7 @@ try:
     # markdown via `tamtree_ai` (skillmd/skillscan); the kernel environment
     # boots without that plugin, so these surfaces mount only when present.
     from tamtree_server.sync_api import sync_router
-    from tamtree_server.templates_api import templates_router
+    from tamtree_server.templates.api import templates_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     sync_router = None  # type: ignore[assignment]
     templates_router = None  # type: ignore[assignment]
@@ -344,7 +344,7 @@ def _configure_services(
 
     configure_instance_mail(settings)
     # pgvector backs agent memory only; knowledge lives in the KB's own store.
-    from tamtree_server.pgvector_memory import configure as configure_pgvector_memory
+    from tamtree_server.agents.pgvector_memory import configure as configure_pgvector_memory
 
     configure_pgvector_memory(engine=engine)
     # Built here rather than at V1Deps so `registry.host` can carry it;
@@ -467,7 +467,7 @@ async def _ensure_system_schedules(
     )
 
     async def app_runtime() -> None:
-        from tamtree_server.app_runtime import any_workspace_runtime
+        from tamtree_server.apps.runtime import any_workspace_runtime
 
         await sync_app_runtime_schedule(
             temporal_system,

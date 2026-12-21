@@ -29,10 +29,10 @@ from tamtree_plugin_sdk.retrieval import (
     RetrievedChunk,
 )
 from tamtree_plugin_sdk.vectorstore import ScoredChunk
-from tamtree_server.knowledge_pipeline import StageRef
-from tamtree_server.knowledge_providers import KbRetrievalConfig
-from tamtree_server.retrieval_budget import RetrievalBudget
-from tamtree_server.retrieval_pipeline import (
+from tamtree_server.knowledge.pipeline import StageRef
+from tamtree_server.knowledge.providers import KbRetrievalConfig
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget
+from tamtree_server.knowledge.retrieval_pipeline import (
     MAX_FEDERATED_KBS,
     RetrievalCall,
     RetrievalPipeline,
@@ -614,7 +614,7 @@ async def test_a_judge_that_fails_ends_the_search_with_what_was_found() -> None:
 
 
 async def test_a_restricted_base_is_refused_without_someone_to_search_for() -> None:
-    from tamtree_server.knowledge_retrieval import KnowledgeBaseRestrictedError
+    from tamtree_server.knowledge.retrieval import KnowledgeBaseRestrictedError
 
     source = FakeSource({"q": [_chunk("a")]})
     with pytest.raises(KnowledgeBaseRestrictedError, match="known user"):
@@ -625,7 +625,7 @@ async def test_a_restricted_base_is_refused_without_someone_to_search_for() -> N
 
 
 async def test_a_restricted_provider_that_cannot_filter_by_user_is_refused() -> None:
-    from tamtree_server.knowledge_retrieval import KnowledgeBaseRestrictedError
+    from tamtree_server.knowledge.retrieval import KnowledgeBaseRestrictedError
 
     source = FakeSource({"q": [_chunk("a")]})
     provider = _config(backing="provider", provider="vendor", restricted=True)

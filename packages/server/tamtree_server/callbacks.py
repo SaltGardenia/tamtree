@@ -34,7 +34,7 @@ from tamtree_plugin_sdk.http_client import (
     check_egress_host,
 )
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.callback_delivery import (
     SIGNATURE_TOLERANCE_S,
     HttpOutputDeliverer,

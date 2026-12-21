@@ -5,6 +5,6 @@ row. An extension audits every mutation an owner should be able to find later,
 with a dotted verb under its own prefix (`observability.connector.create`).
 """
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 
 __all__ = ["record_audit"]

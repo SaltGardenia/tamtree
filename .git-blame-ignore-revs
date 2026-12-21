@@ -64,3 +64,24 @@ c0871324f88fe0afb345c59a43915259bb6f8023
 
 # refactor(server): move the Code-step modules into code/ (G1, move)
 a141907e8d2a8655e53e59a05ea6b05deb821f3c
+
+# refactor(server): move the audit modules into audit/ (G1, move)
+efbdc4cf96a8b66dc556fb379b5b9221274931cd
+
+# refactor(server): move the apps modules into apps/ (G1, move)
+1b9920ecbe03d3d284a77e92526dfab9dc09d506
+
+# refactor(server): move the templates modules into templates/ (G1, move)
+7a06a6c29ebf818bd8717d1ef70b556939b69dfe
+
+# refactor(server): move the models modules into models/ (G1, move)
+90cb1593e1171ee673823ea1413c318206a51df9
+
+# refactor(server): move the agents modules into agents/ (G1, move)
+4cb22548fd8cbaf165e88fe2357371bf799780a1
+
+# refactor(server): move the credentials modules into credentials/ (G1, move)
+5fbef7543e65ba7322ed355d69329c7882b60d8c
+
+# refactor(server): move the knowledge modules into knowledge/ (G1, move)
+32a8c1ecfa21b09eacfc2d24221d0ca8eb4ba70e

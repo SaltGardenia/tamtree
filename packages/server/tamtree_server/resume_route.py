@@ -53,7 +53,7 @@ from tamtree_plugin_sdk.suspension import ResumeEvent
 from temporalio.service import RPCError, RPCStatusCode
 
 from tamtree_server.api_errors import ApiError
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.db.tenant import set_app_setting, set_tenant
 from tamtree_server.deps import IngressDepsDep, V1Deps
 from tamtree_server.ratelimit import KeyLimits, RateLimited
@@ -307,7 +307,7 @@ async def _signing_policy(deps: V1Deps, found: _Token) -> tuple[str | None, bool
     `require_signed_callbacks` says no. No connection, no policy."""
     if found.connection_id is None or deps.crypto is None:
         return None, False
-    from tamtree_server.credentials import EnvelopeEncryptionProvider
+    from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 
     try:
         fields = await EnvelopeEncryptionProvider(deps.db, deps.crypto).get(

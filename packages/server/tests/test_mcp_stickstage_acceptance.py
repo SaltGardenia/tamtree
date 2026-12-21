@@ -35,7 +35,7 @@ from tamtree_engine import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.v1 import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter

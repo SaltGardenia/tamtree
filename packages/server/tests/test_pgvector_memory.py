@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_plugin_sdk.extensions import MemoryRecord
-from tamtree_server.pgvector_memory import PgVectorMemoryStore
+from tamtree_server.agents.pgvector_memory import PgVectorMemoryStore
 
 
 async def _seed_workspace(admin: AsyncEngine) -> str:

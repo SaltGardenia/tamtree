@@ -13,8 +13,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from tamtree_server.apps import build_context_archive, content_hash
-from tamtree_server.apps_git import (
+from tamtree_server.apps.core import build_context_archive, content_hash
+from tamtree_server.apps.git_sync import (
     ALLOW_LOCAL_URLS_ENV,
     GitSyncError,
     fetch_app_source,

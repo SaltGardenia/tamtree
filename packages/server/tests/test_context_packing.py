@@ -10,7 +10,7 @@ import random
 
 import pytest
 from tamtree_plugin_sdk.retrieval import RetrievedChunk
-from tamtree_server.context_packing import (
+from tamtree_server.agents.context_packing import (
     DEFAULT_CONTEXT_WINDOW,
     MIN_RESERVE_TOKENS,
     budget_for_window,

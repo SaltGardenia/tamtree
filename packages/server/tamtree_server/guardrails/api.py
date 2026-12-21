@@ -29,7 +29,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.guardrails import detector_tier
 
 from tamtree_server.ask.readiness import moderation_readiness
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.guardrails.gateway import (
@@ -1218,7 +1218,7 @@ async def generate_guardrail_summary(
         raise ApiError(409, "judge_not_configured", "Set up a judge model to write an AI summary.")
 
     from tamtree_server.guardrails.gateway import PgGuardrailGateway
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
 
     gateway = PgGuardrailGateway(deps.db, models=PostgresModelResolver(deps.db, deps.crypto))
     judge = await gateway.judge(ctx.workspace_id)

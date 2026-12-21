@@ -20,7 +20,7 @@ from tamtree_server.errorstore import PostgresErrorReporter
 
 TRACEBACK = (
     "Traceback (most recent call last):\n"
-    '  File "agentresolver.py", line 214, in resolve\n'
+    '  File "agents/resolver.py", line 214, in resolve\n'
     "asyncpg.exceptions.UndefinedColumnError: column at.allow_autonomous does not exist\n"
 )
 

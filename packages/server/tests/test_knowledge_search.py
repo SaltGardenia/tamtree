@@ -14,9 +14,9 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.tools import ToolLimits, ToolSpec
 from tamtree_plugin_sdk.vectorstore import Chunk
-from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
-from tamtree_server.knowledge_retrieval import EngineRetriever, KnowledgeRetrievalService
-from tamtree_server.knowledge_search import ENTRYPOINT, KnowledgeSearchRuntime
+from tamtree_server.knowledge.ingest import PostgresKbStore, ServerIngestor
+from tamtree_server.knowledge.retrieval import EngineRetriever, KnowledgeRetrievalService
+from tamtree_server.knowledge.search_tool import ENTRYPOINT, KnowledgeSearchRuntime
 from tamtree_testkit.vectorstore import (
     MEMORY_STORE,
     InMemoryVectorStore,
@@ -616,7 +616,7 @@ async def test_degraded_results_tell_the_model_they_may_be_incomplete(
 ) -> None:
     """The agent tool carries `degraded`, so the model can say "results may
     be incomplete" rather than presenting a keyword-only fallback as the whole."""
-    from tamtree_server.knowledge_providers import VectorStoreProvider
+    from tamtree_server.knowledge.providers import VectorStoreProvider
 
     ws, kb = await _seed_and_ingest(admin_engine, engine_role_engine, registry)
 

@@ -22,7 +22,8 @@ from tamtree_plugin_sdk import (
 )
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_SETUP, GROUP_CREDENTIAL_TYPES
 from tamtree_plugin_sdk.testing import CredentialSetupProviderContract, FakeSetupContext
-from tamtree_server.credential_setup import (
+from tamtree_server.credentials.builtin_types import CREDENTIAL_TYPES
+from tamtree_server.credentials.setup import (
     CredentialSetupMisconfigured,
     HostSetupContext,
     public_fields,
@@ -30,8 +31,7 @@ from tamtree_server.credential_setup import (
     render_step,
     setup_pending,
 )
-from tamtree_server.credential_setup_aws import AwsRoleSetupProvider
-from tamtree_server.credential_types import CREDENTIAL_TYPES
+from tamtree_server.credentials.setup_aws import AwsRoleSetupProvider
 
 _EXTERNAL_ID = "tamtree-0123456789abcdef0123456789abcdef"
 _PRINCIPAL = "arn:aws:iam::111122223333:role/tamtree"
@@ -226,7 +226,7 @@ async def test_the_download_and_the_command_are_the_chosen_purposes_template(
 
 
 def test_the_purposes_are_offered_singles_first_then_all() -> None:
-    from tamtree_server.credential_setup_aws import AWS_PURPOSE_CHOICE
+    from tamtree_server.credentials.setup_aws import AWS_PURPOSE_CHOICE
 
     assert [option.value for option in AWS_PURPOSE_CHOICE.options] == [
         "functions",
@@ -299,7 +299,7 @@ async def test_a_storage_quick_create_link_leaves_the_buckets_to_the_console(
 
 def test_the_storage_template_grants_nothing_but_s3_and_its_key() -> None:
     import yaml
-    from tamtree_server.credential_setup_aws import role_template
+    from tamtree_server.credentials.setup_aws import role_template
 
     template = yaml.safe_load(role_template("storage"))
     policy = template["Resources"]["TamtreeFunctionsRole"]["Properties"]["Policies"][0]

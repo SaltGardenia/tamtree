@@ -28,7 +28,7 @@ from sqlalchemy import text
 from tamtree_kernel import FlowDefinition
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.keys_api import KeyList
 from tamtree_server.settings import Settings
 from tamtree_server.studio import DraftRevisionPage
@@ -104,7 +104,7 @@ class CredentialTypesOut(BaseModel):
 async def list_credential_types_v1(deps: DepsDep) -> CredentialTypesOut:
     """Every credential type this instance knows, with its fields (names and
     which are secret — never values) and its setup steps."""
-    from tamtree_server.credentials_api import list_credential_types
+    from tamtree_server.credentials.api import list_credential_types
 
     page = await list_credential_types(deps)
     return CredentialTypesOut(items=[spec.model_dump(mode="json") for spec in page.items])
@@ -131,7 +131,7 @@ async def list_templates_v1(
     """The template catalog (bundled gallery, this workspace's published
     templates, and the registry tiers the workspace turned on), filtered by
     `?q=` over name, title, summary and tags."""
-    from tamtree_server.templates_api import list_catalog
+    from tamtree_server.templates.api import list_catalog
 
     page = await list_catalog(request, _ctx(deps, context), deps)
     words = (q or "").lower().split()
@@ -644,7 +644,7 @@ async def install_template_v1(
     be of the slot's type; a slot with no binding (and none from an earlier
     install) stops the install and comes back with a setup link. A used model
     slot must be bound in `models` to a profile id (`GET /v1/models`)."""
-    from tamtree_server.templates_api import (
+    from tamtree_server.templates.api import (
         ImportRequest,
         InspectRequest,
         import_template,
@@ -882,7 +882,7 @@ class CredentialMetaPage(BaseModel):
 async def list_credentials_v1(deps: DepsDep, context: V1AuthDep) -> CredentialMetaPage:
     """Every credential's metadata: name, type, whether a secret is stored and
     whether its setup is finished. No field value of any kind is returned."""
-    from tamtree_server.credentials_api import list_credentials
+    from tamtree_server.credentials.api import list_credentials
 
     page = await list_credentials(_ctx(deps, context), deps)
     return CredentialMetaPage(
@@ -914,7 +914,7 @@ class CredentialSetupOut(BaseModel):
 async def begin_credential_setup(
     body: CredentialSetupIn, deps: DepsDep, context: V1AuthDep
 ) -> CredentialSetupOut:
-    from tamtree_server.credential_types import merged_credential_types
+    from tamtree_server.credentials.builtin_types import merged_credential_types
 
     types = merged_credential_types(deps.registry)
     if body.type not in types:
@@ -955,7 +955,7 @@ class CredentialTestOut(BaseModel):
 async def test_credential_v1(
     credential_id: str, deps: DepsDep, context: V1AuthDep
 ) -> CredentialTestOut:
-    from tamtree_server.credentials_api import test_credential
+    from tamtree_server.credentials.api import test_credential
 
     result = await test_credential(credential_id, _ctx(deps, context), deps)
     return CredentialTestOut(**result.model_dump())
@@ -967,7 +967,7 @@ async def test_credential_v1(
 async def delete_credential_v1(credential_id: str, deps: DepsDep, context: V1AuthDep) -> Response:
     """Delete a credential. Refused 409 while an MCP server or a skill depends
     on it — there is no `force` here; that stays a studio decision."""
-    from tamtree_server.credentials_api import _check_uuid, delete_credential
+    from tamtree_server.credentials.api import _check_uuid, delete_credential
 
     _check_uuid(credential_id, "credential")
     ctx = _ctx(deps, context)
@@ -1007,8 +1007,8 @@ class SettingsOut(BaseModel):
 
 @authoring_v1_router.get("/settings", dependencies=[scope("read:workspace", partial="shared")])
 async def get_settings_v1(deps: DepsDep, context: V1AuthDep) -> SettingsOut:
-    from tamtree_server.budgets_api import get_budget
-    from tamtree_server.models_api import list_profiles
+    from tamtree_server.models.api import list_profiles
+    from tamtree_server.models.budgets_api import get_budget
     from tamtree_server.plugins_api import list_plugins
 
     ctx = _ctx(deps, context)
@@ -1046,7 +1046,7 @@ async def put_budget_v1(body: BudgetIn, deps: DepsDep, context: V1AuthDep) -> di
     is spent."""
     from decimal import Decimal
 
-    from tamtree_server.budgets_api import BudgetPut, put_budget
+    from tamtree_server.models.budgets_api import BudgetPut, put_budget
 
     ctx = _ctx(deps, context)
     envelope = await put_budget(
@@ -1079,7 +1079,7 @@ async def list_models_v1(
 ) -> ModelPageOut:
     """The workspace's model profiles (provider, model, default flag). A
     profile's key is reported only as `has_credential`."""
-    from tamtree_server.models_api import list_profiles
+    from tamtree_server.models.api import list_profiles
 
     page = await list_profiles(_ctx(deps, context), deps, modality=modality)
     return ModelPageOut(items=[p.model_dump(mode="json") for p in page.items])
@@ -1097,7 +1097,7 @@ async def set_default_model_v1(
 ) -> ModelRefOut:
     """Make a chat profile the workspace default (what a step with no model
     named falls back to)."""
-    from tamtree_server.models_api import ModelProfileUpdate, update_profile
+    from tamtree_server.models.api import ModelProfileUpdate, update_profile
 
     ctx = _ctx(deps, context)
     profile = await update_profile(body.profile_id, ModelProfileUpdate(is_default=True), ctx, deps)

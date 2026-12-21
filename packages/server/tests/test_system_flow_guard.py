@@ -316,8 +316,11 @@ _PACKAGE = Path(__file__).resolve().parents[1] / "tamtree_server"
 _NOT_RUN_LISTINGS = frozenset(
     {
         ("v1_evals.py", "list_suites_v1"),  # eval suites, which never hold an Ask flow
-        ("search_api.py", "_live_details"),  # live run counts of workflows the caller found
-        ("search_api.py", "list_recent"),  # the caller's own recently opened runs
+        (
+            "knowledge/search_api.py",
+            "_live_details",
+        ),  # live run counts of workflows the caller found
+        ("knowledge/search_api.py", "list_recent"),  # the caller's own recently opened runs
     }
 )
 
@@ -350,7 +353,7 @@ def test_every_run_listing_hides_other_members_ask_runs() -> None:
         for func in ast.walk(tree):
             if not isinstance(func, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
-            if (path.name, func.name) in _NOT_RUN_LISTINGS:
+            if (path.relative_to(_PACKAGE).as_posix(), func.name) in _NOT_RUN_LISTINGS:
                 continue
             if _reads_runs(func) and not _hides_ask_runs(func):
                 missing.append(f"{path.relative_to(_PACKAGE)}:{func.lineno} {func.name}")

@@ -27,7 +27,7 @@ from tamtree_kernel.ids import uuid7
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.dev_tools import DEV_ACTION_ENTRYPOINT, DEV_INBOX_ENTRYPOINT
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run
-from tamtree_server.seed import (
+from tamtree_server.templates.seed import (
     DEV_WORKSPACE_SLUG,
     _ensure_user,
     _ensure_workspace,

@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, generate_api_key, require_workspace
 from tamtree_server.authz import AuthzDep
 from tamtree_server.deps import workspace_tx as _tx

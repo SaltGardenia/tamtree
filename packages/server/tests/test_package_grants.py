@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 from tamtree_kernel import ResourceEnvelope, ResourceMeta, TemplateManifest, TemplateMeta
-from tamtree_server.template_io import TemplatePackage, derive_package_grants
+from tamtree_server.templates.package_io import TemplatePackage, derive_package_grants
 
 SOURCE_SPEC: dict[str, Any] = {
     "kind": "acme-tickets",

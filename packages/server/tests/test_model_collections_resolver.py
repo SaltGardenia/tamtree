@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.modelresolver import PostgresModelResolver
+from tamtree_server.models.resolver import PostgresModelResolver
 
 ROOT_KEY = b"0123456789abcdef0123456789abcdef"
 

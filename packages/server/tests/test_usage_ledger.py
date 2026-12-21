@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.usage_ledger import NS_GUARDRAIL, node_id, record_usage
+from tamtree_server.models.usage_ledger import NS_GUARDRAIL, node_id, record_usage
 
 
 async def _seed_workspace(engine: AsyncEngine, label: str) -> str:
@@ -56,7 +56,7 @@ async def _rows(engine: AsyncEngine, workspace_id: str) -> list[Any]:
 def test_node_id_namespaces_are_distinct() -> None:
     """A collision here silently drops the second namespace's spend, because
     the ledger's dedupe key is `(run_id, node_id)`."""
-    from tamtree_server import usage_ledger
+    from tamtree_server.models import usage_ledger
 
     namespaces = [
         value

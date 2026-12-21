@@ -34,8 +34,8 @@ from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_TYPES
 from tamtree_server import oauth
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.credentials import EnvelopeEncryptionProvider
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.v1 import V1Deps
 

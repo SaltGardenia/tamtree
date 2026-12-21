@@ -9,7 +9,7 @@ exercise `_classify` without importing the whole `tamtree_nodes` package.
 from tamtree_kernel import ResourceEnvelope, TemplateManifest
 from tamtree_kernel.flowdef import Connection, FlowDefinition, NodeInstance
 from tamtree_plugin_sdk import NodeManifest
-from tamtree_server.template_catalog import (
+from tamtree_server.templates.catalog import (
     MAX_SHAPE_NODES,
     derive_catalog,
     extract_shape,

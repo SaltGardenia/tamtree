@@ -21,7 +21,7 @@ import binascii
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.git_sync import (
     MAX_SNAPSHOT_BYTES,
     export_workspace,
@@ -29,7 +29,7 @@ from tamtree_server.git_sync import (
     parse_snapshot_zip,
     snapshot_to_zip,
 )
-from tamtree_server.template_io import TemplateError
+from tamtree_server.templates.package_io import TemplateError
 from tamtree_server.v1 import (
     ApiError,
     DepsDep,

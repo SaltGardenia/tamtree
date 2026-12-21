@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from tamtree_server.app_builds import build_app_build_reconciler
+from tamtree_server.apps.builds import build_app_build_reconciler
 from tamtree_server.settings import Settings
 from tamtree_server.system_schedules import (
     APP_BUILD_SCHEDULE_ID,

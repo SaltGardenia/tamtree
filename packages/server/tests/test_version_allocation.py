@@ -11,10 +11,10 @@ SERVER = Path(__file__).resolve().parents[1] / "tamtree_server"
 # Every other MAX(version) in the server, and why it is not an unlocked allocator.
 ALLOWED = {
     "versioning.py": "the one home",
-    "apps.py": "app versions: allocated inside the caller's lock on the app row",
+    "apps/core.py": "app versions: allocated inside the caller's lock on the app row",
     "publishing.py": "flow versions: publish locks the flow row first",
-    "apps_api.py": "a read (latest version for a list), not an allocation",
-    "seed.py": "dev/demo seeding, one process, before anyone can edit",
+    "apps/api.py": "a read (latest version for a list), not an allocation",
+    "templates/seed.py": "dev/demo seeding, one process, before anyone can edit",
     "version_cleanup.py": "reads the newest versions to decide what to keep",
     "studio.py": "reads a flow's latest version to compare against its draft",
 }
@@ -26,7 +26,7 @@ def test_max_version_appears_only_where_allowed() -> None:
     offenders = []
     for path in sorted(SERVER.rglob("*.py")):
         rel = path.relative_to(SERVER)
-        if rel.parts[0] == "migrations" or rel.name in ALLOWED:
+        if rel.parts[0] == "migrations" or rel.as_posix() in ALLOWED:
             continue
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if _MAX_VERSION.search(line):

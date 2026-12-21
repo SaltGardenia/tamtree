@@ -6,7 +6,7 @@ import httpx
 import pytest
 from tamtree_kernel.breaker import BreakerBoard, BreakerPolicy
 from tamtree_plugin_sdk.knowledge_provider import StoreUnavailableError
-from tamtree_server.retrieval_budget import RetrievalBudget, guarded, is_transient
+from tamtree_server.knowledge.retrieval_budget import RetrievalBudget, guarded, is_transient
 
 _FAST = RetrievalBudget(timeout_s=0.05, retries=2, backoff_s=0.001, backoff_max_s=0.002)
 

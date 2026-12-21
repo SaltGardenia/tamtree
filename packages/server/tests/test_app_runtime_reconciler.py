@@ -22,9 +22,9 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.app_runtime import evaluate_lift, load_runtime
-from tamtree_server.app_runtime_egress import build_egress_gateway_reconciler
-from tamtree_server.app_runtime_reconciler import (
+from tamtree_server.apps.runtime import evaluate_lift, load_runtime
+from tamtree_server.apps.runtime_egress import build_egress_gateway_reconciler
+from tamtree_server.apps.runtime_reconciler import (
     MTLS_SECRET_KEYS,
     HelmRuntimeProvisioner,
     KubectlSecretInspector,
@@ -1598,7 +1598,7 @@ async def test_the_provisioner_installs_the_runtime_class_the_deployment_set(
     async def fake_run(args: list[str], *, helm_bin: str, timeout_s: float) -> None:
         recorded.append(args)
 
-    monkeypatch.setattr("tamtree_server.app_runtime_reconciler.run_helm", fake_run)
+    monkeypatch.setattr("tamtree_server.apps.runtime_reconciler.run_helm", fake_run)
 
     await HelmRuntimeProvisioner("/charts/workspace-runtime", runtime_class=runtime_class).ensure(
         RuntimePlan(

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from tamtree_kernel import PluginRegistry
 
     from tamtree_server.crypto import EnvelopeCrypto
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.models.resolver import PostgresModelResolver
     from tamtree_server.promotiongateway import PgPromotionGateway
     from tamtree_server.runevents import PersistentRunEventSink, PgTraceStore
     from tamtree_server.settings import Settings
@@ -43,11 +43,11 @@ def _configure_services(
     from tamtree_server.objectstore import build_object_store
 
     crypto = EnvelopeCrypto(resolve_root_key(settings))
-    from tamtree_server.credentials import configure as configure_credentials
+    from tamtree_server.credentials.envelope import configure as configure_credentials
 
     configure_credentials(engine=db_engine, crypto=crypto)
     # pgvector backs agent memory only; knowledge lives in the KB's own store.
-    from tamtree_server.pgvector_memory import configure as configure_pgvector_memory
+    from tamtree_server.agents.pgvector_memory import configure as configure_pgvector_memory
 
     configure_pgvector_memory(engine=db_engine)
     # Built before discovery so `registry.host` can carry it.
@@ -63,7 +63,7 @@ def _configure_services(
 def _worker_registry(
     settings: "Settings", db_engine: "AsyncEngine", object_store: "ObjectStore"
 ) -> "PluginRegistry":
-    from tamtree_server.audit_sink import PgAuditSink
+    from tamtree_server.audit.sink import PgAuditSink
     from tamtree_server.plugin_boot import build_registry
     from tamtree_server.telemetry import configure_telemetry
 
@@ -148,7 +148,7 @@ def _crew_runner(
 
     from sqlalchemy.engine import make_url
 
-    from tamtree_server.provider_limits import PgProviderLimiter
+    from tamtree_server.models.provider_limits import PgProviderLimiter
 
     return importlib.import_module("tamtree_ai.worker").build_crew_runner(
         registry=registry,
@@ -188,7 +188,7 @@ def _composer_runner(
     and the event sink its edits stream on."""
     import importlib
 
-    from tamtree_server.usage_ledger import NS_COMPOSER, node_id, record_usage
+    from tamtree_server.models.usage_ledger import NS_COMPOSER, node_id, record_usage
 
     async def _ledger_composer(entry: dict[str, Any]) -> None:
         """The Composer's own spend. It lands with a NULL `run_id` — a turn
@@ -261,29 +261,29 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     and hand the worker its run store + event stream."""
     from tamtree_engine import RuntimeContext
 
-    from tamtree_server.agentresolver import PostgresAgentResolver
-    from tamtree_server.app_builds import build_app_build_reconciler
-    from tamtree_server.app_deployments import build_app_deployment_reconciler
-    from tamtree_server.app_runtime import build_channel_credentials
-    from tamtree_server.app_runtime_reconciler import build_workspace_runtime_reconciler
+    from tamtree_server.agents.conversation_queue import PgConversationQueueSweeper
+    from tamtree_server.agents.resolver import PostgresAgentResolver
+    from tamtree_server.apps.builds import build_app_build_reconciler
+    from tamtree_server.apps.deployments import build_app_deployment_reconciler
+    from tamtree_server.apps.runtime import build_channel_credentials
+    from tamtree_server.apps.runtime_reconciler import build_workspace_runtime_reconciler
     from tamtree_server.callback_delivery import HttpOutputDeliverer
     from tamtree_server.code.package_gateway import PgCodePackageGateway
-    from tamtree_server.conversation_queue import PgConversationQueueSweeper
     from tamtree_server.declarative_extensions import PostgresDeclarativeNodeGate
     from tamtree_server.digests import PostgresDigestStore
     from tamtree_server.errorstore import PostgresErrorReporter
     from tamtree_server.evals.gateway import PgEvalGateway
     from tamtree_server.flowprovider import PostgresFlowProvider
     from tamtree_server.guardrails.gateway import PgGuardrailGateway
-    from tamtree_server.kb_sync import PgKbSyncScanner
-    from tamtree_server.knowledge_indexing import EngineIndexer, KnowledgeIndexService
-    from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
-    from tamtree_server.knowledge_retrieval import EngineRetriever, KnowledgeRetrievalService
-    from tamtree_server.modelresolver import PostgresModelResolver
+    from tamtree_server.knowledge.indexing import EngineIndexer, KnowledgeIndexService
+    from tamtree_server.knowledge.ingest import PostgresKbStore, ServerIngestor
+    from tamtree_server.knowledge.retrieval import EngineRetriever, KnowledgeRetrievalService
+    from tamtree_server.knowledge.search_index import PgSearchIndexMaintainer
+    from tamtree_server.knowledge.sync import PgKbSyncScanner
+    from tamtree_server.models.resolver import PostgresModelResolver
     from tamtree_server.partitions import PgPartitionMaintainer
     from tamtree_server.resume_tokens import DbResumeTokenStore
     from tamtree_server.runstore import PostgresPluginGate, PostgresRunStore
-    from tamtree_server.search_index import PgSearchIndexMaintainer
     from tamtree_server.settings import Settings
     from tamtree_server.skills.resolver import PostgresSkillResolver
     from tamtree_server.skills.scan_gateway import PgSkillScanGateway

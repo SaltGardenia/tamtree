@@ -66,14 +66,14 @@ s3 = ["boto3>=1.35"]
 tamtree = "tamtree_server.cli:run"
 
 [project.entry-points."tamtree.plugins"]
-server-credentials = "tamtree_server.credentials:register"
-server-pgvector-memory = "tamtree_server.pgvector_memory:register"
+server-credentials = "tamtree_server.credentials.envelope:register"
+server-pgvector-memory = "tamtree_server.agents.pgvector_memory:register"
 # Registers `local_volume` only when TAMTREE_KB_VOLUME_ROOTS names a
 # usable folder, which is how the source stays absent from the inventory on
 # every deployment that has not opted in.
-server-local-volume = "tamtree_server.local_volume:register"
+server-local-volume = "tamtree_server.knowledge.local_volume:register"
 # The core `http` and `mcp` knowledge providers.
-server-knowledge-providers = "tamtree_server.knowledge_providers:register"
+server-knowledge-providers = "tamtree_server.knowledge.providers:register"
 
 [tool.uv.sources]
 tamtree-kernel = { workspace = true }

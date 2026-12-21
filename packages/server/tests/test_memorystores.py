@@ -9,7 +9,7 @@ import pytest
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.extensions import MemoryRecord, TextRecallable
 from tamtree_plugin_sdk.groups import GROUP_MEMORY_STORES
-from tamtree_server.memorystores import (
+from tamtree_server.agents.memory_stores import (
     UnknownMemoryStoreError,
     configured_store_name,
     resolve_store,

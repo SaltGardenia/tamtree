@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from tamtree_server.template_io import PackageGrants
+    from tamtree_server.templates.package_io import PackageGrants
 
 
 def _render_grants(grants: "PackageGrants") -> str:
@@ -48,7 +48,7 @@ def _validate_package(source: "Path", *, verbose: bool = True) -> list[str]:
     from tamtree_engine.graph import validate_flow
     from tamtree_kernel import FlowDefinition, PluginRegistry
 
-    from tamtree_server.template_io import (
+    from tamtree_server.templates.package_io import (
         TemplateError,
         check_plugin_requirements,
         derive_package_grants,
@@ -184,7 +184,7 @@ def _template_validate(args: "argparse.Namespace") -> int:
     import sys
     from pathlib import Path
 
-    from tamtree_server.templates_api import gallery_dir
+    from tamtree_server.templates.api import gallery_dir
 
     if getattr(args, "gallery", False):
         root = gallery_dir()
@@ -249,15 +249,15 @@ def _template(args: "argparse.Namespace") -> int:
     from tamtree_server.db import create_engine
     from tamtree_server.db.tenant import set_tenant
     from tamtree_server.settings import Settings
-    from tamtree_server.template_io import (
+    from tamtree_server.templates.export import export_flow_package
+    from tamtree_server.templates.install import install_template_package
+    from tamtree_server.templates.package_io import (
         TemplateError,
         derive_package_grants,
         load_package_dir,
         package_to_zip,
         parse_package_zip,
     )
-    from tamtree_server.templates.export import export_flow_package
-    from tamtree_server.templates.install import install_template_package
 
     registry = PluginRegistry()
     registry.discover()
@@ -320,7 +320,7 @@ def _template(args: "argparse.Namespace") -> int:
                     if args.update:
                         # Promote mode — every collision that offers
                         # `update` takes it, exactly as the wizard's default.
-                        from tamtree_server.template_collisions import resolve_dispositions
+                        from tamtree_server.templates.collisions import resolve_dispositions
 
                         plan = await resolve_dispositions(
                             conn, args.workspace, package, {}, mode="promote"

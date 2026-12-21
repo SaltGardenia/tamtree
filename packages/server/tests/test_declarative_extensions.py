@@ -587,7 +587,7 @@ async def test_a_declarative_source_ingests_end_to_end(
     embedded and upserted with no plugin installed and no tenant code executed."""
     from tamtree_engine.stores import InMemoryObjectStore
     from tamtree_plugin_sdk.http_client import SafeHttpClient
-    from tamtree_server.knowledge_ingest import PostgresKbStore, ServerIngestor
+    from tamtree_server.knowledge.ingest import PostgresKbStore, ServerIngestor
 
     workspace_id = await _workspace(admin_engine, "declingest")
     kb_id, document_id = await _seed_kb(admin_engine, workspace_id)

@@ -135,8 +135,8 @@ class AutoUpdateIn(BaseModel):
 def _gallery_package(slug: str) -> Any:
     """The gallery package `slug`, parsed once per process: the gallery ships
     with the image, so it changes only on deploy. `None` when it is gone."""
-    from tamtree_server.template_io import TemplateError, parse_package_zip
-    from tamtree_server.templates_api import _load_gallery_package
+    from tamtree_server.templates.api import _load_gallery_package
+    from tamtree_server.templates.package_io import TemplateError, parse_package_zip
 
     try:
         return parse_package_zip(_load_gallery_package(slug))
@@ -221,7 +221,7 @@ async def _import(
 ) -> Any:
     """Re-import the gallery package with the install's own bindings, through
     the import route itself (consent, collisions, provenance, audit)."""
-    from tamtree_server.templates_api import DispositionIn, ImportRequest, import_template
+    from tamtree_server.templates.api import DispositionIn, ImportRequest, import_template
 
     bindings = row.bindings if isinstance(row.bindings, dict) else json.loads(row.bindings or "{}")
     dispositions = (

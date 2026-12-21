@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.app_runtime import (
+from tamtree_server.apps.runtime import (
     APP_RUNTIME_FEATURE,
     PostgresEndpointResolver,
     evaluate_lift,

@@ -54,14 +54,14 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.app_runtime import load_runtime
-from tamtree_server.app_runtime_egress import (
+from tamtree_server.apps.runtime import load_runtime
+from tamtree_server.apps.runtime_egress import (
     GATEWAY_RELEASE,
     HelmEgressGatewayProvisioner,
     PgEgressGatewayReconciler,
     gateway_host,
 )
-from tamtree_server.app_runtime_reconciler import (
+from tamtree_server.apps.runtime_reconciler import (
     MTLS_SECRET_KEYS,
     KubectlSecretInspector,
     runtime_release_name,

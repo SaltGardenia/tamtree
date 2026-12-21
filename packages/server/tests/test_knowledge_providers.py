@@ -26,9 +26,9 @@ from tamtree_plugin_sdk.knowledge_provider import (
 )
 from tamtree_plugin_sdk.standard_webhooks import generate_secret
 from tamtree_plugin_sdk.testing import KnowledgeProviderContract, RecordingRegistrar
-from tamtree_server.knowledge_http import HttpKnowledgeProvider
-from tamtree_server.knowledge_mcp import McpKnowledgeProvider, chunks_from_tool_result
-from tamtree_server.knowledge_providers import register, resolve_provider
+from tamtree_server.knowledge.http_provider import HttpKnowledgeProvider
+from tamtree_server.knowledge.mcp_provider import McpKnowledgeProvider, chunks_from_tool_result
+from tamtree_server.knowledge.providers import register, resolve_provider
 
 _MOCK = Path(__file__).resolve().parents[3] / "examples" / "knowledge-http-mock" / "app.py"
 

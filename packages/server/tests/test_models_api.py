@@ -25,7 +25,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.crypto import CredentialDecryptionError, EnvelopeCrypto, credential_aad
-from tamtree_server.modelresolver import PostgresModelResolver
+from tamtree_server.models.resolver import PostgresModelResolver
 from tamtree_server.v1 import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment
@@ -1223,7 +1223,7 @@ def role_app(app_engine: AsyncEngine, crypto: EnvelopeCrypto) -> FastAPI:
     """`models_app`, plus the credential provider `/api/credentials` writes
     through (a discovered registry), so a test can create the AWS role
     connection a model points at."""
-    from tamtree_server.credentials import configure as configure_credentials
+    from tamtree_server.credentials.envelope import configure as configure_credentials
 
     configure_credentials(engine=app_engine, crypto=crypto)
     registry = PluginRegistry()

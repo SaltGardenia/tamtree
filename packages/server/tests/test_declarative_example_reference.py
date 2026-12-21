@@ -256,7 +256,7 @@ def test_the_packages_own_endpoint_passes_the_slot_lint() -> None:
         TemplateMeta,
         TemplateSpec,
     )
-    from tamtree_server.template_io import TemplatePackage, lint_external_slot_refs
+    from tamtree_server.templates.package_io import TemplatePackage, lint_external_slot_refs
 
     package = TemplatePackage(
         manifest=TemplateManifest(

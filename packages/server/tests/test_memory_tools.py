@@ -13,13 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_ai.tools.runtime import CompositeToolRuntime
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.tools import ToolLimits, ToolResult, ToolSpec
-from tamtree_server.memory_tools import (
+from tamtree_server.agents.memory_tools import (
     ENTRYPOINT_READ,
     ENTRYPOINT_WRITE,
     MemoryReadRuntime,
     MemoryWriteRuntime,
 )
-from tamtree_server.pgvector_memory import configure as configure_memory
+from tamtree_server.agents.pgvector_memory import configure as configure_memory
 
 _FAKE_PROFILE: dict[str, Any] = {
     "id": "11111111-1111-1111-1111-111111111111",

@@ -29,7 +29,7 @@ from tamtree_engine import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.mcp.registry import all_tools
 from tamtree_server.mcp_server import mcp_lifespan

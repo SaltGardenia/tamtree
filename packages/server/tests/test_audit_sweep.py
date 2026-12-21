@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
-from tamtree_server.audit_sweep import (
+from tamtree_server.audit.sweep import (
     ACTION_OVERRIDES,
     HANDLER_OWNED,
     derive_audit_action,

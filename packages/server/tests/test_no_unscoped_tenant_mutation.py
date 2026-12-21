@@ -33,7 +33,7 @@ MIGRATIONS = SERVER_ROOT / "migrations" / "versions"
 # transaction.
 KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
     {
-        ("agents_api.py", "agents"),
+        ("agents/api.py", "agents"),
         ("workspace_assets/service.py", "assets"),
         ("change_proposals_api.py", "flows"),
         ("code/package_gateway.py", "code_package_sets"),
@@ -41,8 +41,8 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # connection, and every caller scopes it first: the /v1 message route,
         # `PgRunStore._begin`, and the sweeper's `_scoped`. Both tables have
         # FORCE RLS.
-        ("conversation_queue.py", "conversation_messages"),
-        ("conversation_queue.py", "conversations"),
+        ("agents/conversation_queue.py", "conversation_messages"),
+        ("agents/conversation_queue.py", "conversations"),
         ("crypto.py", "credentials"),
         ("crypto.py", "workspace_keys"),
         ("workspaces/endusers_api.py", "end_users"),
@@ -55,14 +55,14 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("git_sync.py", "model_profiles"),
         ("git_sync.py", "skills"),
         ("keys_api.py", "api_keys"),
-        ("knowledge_api.py", "kb_documents"),
-        ("knowledge_api.py", "knowledge_bases"),
-        ("knowledge_ingest.py", "kb_documents"),
-        ("memories_api.py", "agent_memories"),
+        ("knowledge/api.py", "kb_documents"),
+        ("knowledge/api.py", "knowledge_bases"),
+        ("knowledge/ingest.py", "kb_documents"),
+        ("agents/memories_api.py", "agent_memories"),
         ("workspaces/organization_api.py", "folders"),
         ("workspaces/organization_api.py", "projects"),
         ("workspaces/organization_api.py", "tags"),
-        ("personas_api.py", "personas"),
+        ("agents/personas_api.py", "personas"),
         ("guardrails/policies_api.py", "policies"),
         ("workspaces/privacy_api.py", "end_users"),
         ("workspaces/privacy_api.py", "kb_documents"),
@@ -70,7 +70,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("promotiongateway.py", "flows"),
         ("publishing.py", "flows"),
         ("runstore.py", "conversations"),
-        ("seed.py", "agents"),
+        ("templates/seed.py", "agents"),
         ("skills/api.py", "skills"),
         ("skills/scan_gateway.py", "skill_versions"),
         ("studio.py", "flows"),
@@ -90,7 +90,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # Every write runs inside `_tx`-style transaction that sets
         # `app.workspace_id` first, and the table has FORCE RLS, so an id-only
         # predicate cannot reach another tenant's row.
-        ("vector_store_connections.py", "vector_store_connections"),
+        ("knowledge/vector_store_connections.py", "vector_store_connections"),
         ("v1.py", "conversations"),
         ("v1.py", "flows"),
         ("webhooks/widgets_api.py", "widgets"),

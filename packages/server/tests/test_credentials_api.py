@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import _NONCE_BYTES, _VERSION_LEGACY, EnvelopeCrypto, _seal
 from tamtree_server.v1 import V1Deps
 
@@ -240,7 +240,7 @@ async def test_a_contributed_credential_type_is_listed_and_usable(
 async def _stored(
     app_engine: AsyncEngine, crypto: EnvelopeCrypto, workspace_id: str, credential_id: str
 ) -> dict[str, str]:
-    from tamtree_server.credentials import EnvelopeEncryptionProvider
+    from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 
     return await EnvelopeEncryptionProvider(app_engine, crypto).get(workspace_id, credential_id)
 
@@ -567,7 +567,7 @@ async def test_a_model_profiles_bare_key_can_be_saved_from_the_credentials_page(
     lists that row and merge-saves into it. That save used to 500 on parsing the
     stored key as JSON — and once saved, the profile must still get a bare key."""
     from tamtree_server.crypto import credential_aad
-    from tamtree_server.modelresolver import _profile_credential
+    from tamtree_server.models.resolver import _profile_credential
 
     client, workspace_id = api
     created = await _create(client, "Profile key")

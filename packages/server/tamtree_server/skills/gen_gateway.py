@@ -42,10 +42,10 @@ from tamtree_kernel.ids import uuid7
 
 from tamtree_server.concurrency import concurrency_exceeded
 from tamtree_server.deps import workspace_tx as _scoped_tx
+from tamtree_server.models.usage_ledger import NS_SKILLGEN, node_id, record_usage
 from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
 from tamtree_server.settings import Settings
-from tamtree_server.usage_ledger import NS_SKILLGEN, node_id, record_usage
 from tamtree_server.v1 import ApiError, V1Deps, check_budget
 
 __all__ = [
@@ -272,7 +272,7 @@ class SkillGenerator:
     async def _profile(self, workspace_id: str, name: str | None) -> dict[str, Any]:
         if self._deps.crypto is None:
             raise ApiError(503, "unavailable", "AI generation isn't configured on this deployment.")
-        from tamtree_server.modelresolver import PostgresModelResolver
+        from tamtree_server.models.resolver import PostgresModelResolver
 
         resolver = PostgresModelResolver(self._deps.db, self._deps.crypto)
         candidates = await resolver.resolve_route(workspace_id, profile_name=name)

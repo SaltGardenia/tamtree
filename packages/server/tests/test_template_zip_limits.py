@@ -5,7 +5,7 @@ import io
 import zipfile
 
 import pytest
-from tamtree_server.template_io import (
+from tamtree_server.templates.package_io import (
     MAX_PACKAGE_BYTES,
     MAX_PACKAGE_UNPACKED_BYTES,
     TemplateError,

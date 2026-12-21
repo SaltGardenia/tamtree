@@ -8,7 +8,7 @@ The round trip through Publish, restore and rollback is in
 from typing import Any
 
 from tamtree_kernel import FlowDefinition
-from tamtree_server.agent_pins import PIN_PARAM, agent_pins, stamp_pins, strip_agent_pins
+from tamtree_server.agents.pins import PIN_PARAM, agent_pins, stamp_pins, strip_agent_pins
 
 A = "11111111-1111-4111-8111-111111111111"
 B = "22222222-2222-4222-8222-222222222222"

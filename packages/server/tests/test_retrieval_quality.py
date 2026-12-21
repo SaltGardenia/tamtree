@@ -111,10 +111,10 @@ async def test_multi_query_recall_is_at_least_the_question_alone() -> None:
     from tamtree_plugin_sdk.knowledge_provider import ProviderCapabilities, RetrievalRequest
     from tamtree_plugin_sdk.pipeline import QueryVariant
     from tamtree_plugin_sdk.retrieval import RetrievalPayload, RetrievalUsed, RetrievedChunk
-    from tamtree_server.knowledge_pipeline import StageRef
-    from tamtree_server.knowledge_providers import KbRetrievalConfig
-    from tamtree_server.retrieval_budget import RetrievalBudget
-    from tamtree_server.retrieval_pipeline import RetrievalCall, RetrievalPipeline, Source
+    from tamtree_server.knowledge.pipeline import StageRef
+    from tamtree_server.knowledge.providers import KbRetrievalConfig
+    from tamtree_server.knowledge.retrieval_budget import RetrievalBudget
+    from tamtree_server.knowledge.retrieval_pipeline import RetrievalCall, RetrievalPipeline, Source
 
     adapter = InMemoryVectorStore()
     ws, kb, doc = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())

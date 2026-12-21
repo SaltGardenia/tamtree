@@ -7,12 +7,12 @@ Split out of `v1` so the webhook can admit a run without importing the
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from tamtree_server.api_errors import ApiError
-from tamtree_server.budget_gate import budget_block
 from tamtree_server.concurrency import (
     CONCURRENCY_LIMIT_CODE,
     CONCURRENCY_LIMIT_MESSAGE,
     concurrency_exceeded,
 )
+from tamtree_server.models.budget_gate import budget_block
 
 __all__ = ["budget_exceeded_conn", "check_budget", "check_concurrency"]
 

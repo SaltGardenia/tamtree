@@ -114,8 +114,8 @@ def _app_runtime_register(args: "argparse.Namespace") -> int:
     from sqlalchemy import text
     from tamtree_kernel.hooks import WorkspaceContext
 
-    from tamtree_server.app_runtime import STATUS_DEPROVISIONING, STATUS_REQUESTED, load_runtime
-    from tamtree_server.audit import record_audit
+    from tamtree_server.apps.runtime import STATUS_DEPROVISIONING, STATUS_REQUESTED, load_runtime
+    from tamtree_server.audit.writer import record_audit
     from tamtree_server.db import create_engine
     from tamtree_server.db.tenant import set_tenant
     from tamtree_server.settings import Settings
@@ -207,7 +207,7 @@ def _pricing_refresh(days: int) -> int:
     import asyncio
 
     from tamtree_server.db import create_engine
-    from tamtree_server.pricing_refresh import refresh_catalog_pricing
+    from tamtree_server.models.pricing_refresh import refresh_catalog_pricing
     from tamtree_server.settings import Settings
 
     settings = Settings()
@@ -353,7 +353,7 @@ def _search_reindex(kind: str | None) -> int:
     import asyncio
 
     from tamtree_server.db import create_engine
-    from tamtree_server.search_index import reindex_all
+    from tamtree_server.knowledge.search_index import reindex_all
     from tamtree_server.settings import Settings
 
     settings = Settings()
@@ -392,7 +392,7 @@ def _seed(ollama: bool, ask_evals: bool = False) -> int:
     from tamtree_server.ask.seed_evals import seed_ask_evals
     from tamtree_server.db import create_engine
     from tamtree_server.plugin_boot import install_dev_plugins
-    from tamtree_server.seed import seed_dev
+    from tamtree_server.templates.seed import seed_dev
 
     # Same dev-plugin install the API and worker do before discovery. Without
     # it, a seed that races a running stack's reinstall (after `uv sync` has
@@ -431,7 +431,7 @@ def add_parsers(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]
     search_reindex = search_sub.add_parser(
         "reindex", help="rebuild the search index from scratch for every workspace"
     )
-    from tamtree_server.search_index import SEARCH_KINDS
+    from tamtree_server.knowledge.search_index import SEARCH_KINDS
 
     search_reindex.add_argument(
         "--kind", default=None, choices=sorted(SEARCH_KINDS), help="rebuild one kind only"

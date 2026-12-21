@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_plugin_sdk.tools import ToolSpec
-from tamtree_server.agentresolver import PostgresAgentResolver
+from tamtree_server.agents.resolver import PostgresAgentResolver
 
 
 async def _seed_workspace(engine: AsyncEngine) -> str:

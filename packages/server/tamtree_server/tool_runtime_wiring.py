@@ -27,8 +27,11 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.workspace_runtime import GrpcWorkspaceRuntime, StaticEndpointResolver
 from tamtree_plugin_sdk.tools import ToolRuntime, ToolSpec
 
-from tamtree_server.app_runtime import PostgresEndpointResolver, build_channel_credentials
-from tamtree_server.app_runtime_reconciler import build_workspace_runtime_waker
+from tamtree_server.agents.memory_tools import ENTRYPOINT_READ as MEMORY_READ
+from tamtree_server.agents.memory_tools import ENTRYPOINT_WRITE as MEMORY_WRITE
+from tamtree_server.agents.memory_tools import MemoryReadRuntime, MemoryWriteRuntime
+from tamtree_server.apps.runtime import PostgresEndpointResolver, build_channel_credentials
+from tamtree_server.apps.runtime_reconciler import build_workspace_runtime_waker
 from tamtree_server.ask.tools import ENTRYPOINTS as ASK_ENTRYPOINTS
 from tamtree_server.ask.tools import AskWorkspaceRuntime
 from tamtree_server.builtin_tools import (
@@ -44,8 +47,8 @@ from tamtree_server.builtin_tools import (
 )
 from tamtree_server.code.executor import CodeExecutorRuntime
 from tamtree_server.code.package_store import PgCodePackageStore
-from tamtree_server.credential_types import merged_credential_types
-from tamtree_server.credentials import credential_auth_headers
+from tamtree_server.credentials.builtin_types import merged_credential_types
+from tamtree_server.credentials.envelope import credential_auth_headers
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.dev_tools import (
@@ -55,12 +58,9 @@ from tamtree_server.dev_tools import (
     DevInboxRuntime,
 )
 from tamtree_server.idempotency import PostgresIdempotencyStore
-from tamtree_server.knowledge_search import ENTRYPOINT as KNOWLEDGE_SEARCH
-from tamtree_server.knowledge_search import KnowledgeSearchRuntime
-from tamtree_server.memory_tools import ENTRYPOINT_READ as MEMORY_READ
-from tamtree_server.memory_tools import ENTRYPOINT_WRITE as MEMORY_WRITE
-from tamtree_server.memory_tools import MemoryReadRuntime, MemoryWriteRuntime
-from tamtree_server.modelresolver import PostgresModelResolver
+from tamtree_server.knowledge.search_tool import ENTRYPOINT as KNOWLEDGE_SEARCH
+from tamtree_server.knowledge.search_tool import KnowledgeSearchRuntime
+from tamtree_server.models.resolver import PostgresModelResolver
 from tamtree_server.settings import Settings
 
 __all__ = [

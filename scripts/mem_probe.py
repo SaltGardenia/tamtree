@@ -119,7 +119,7 @@ async def _boot(role: str) -> str:
             return f"lifespan stopped early: {type(exc).__name__}: {exc}"[:300]
     from tamtree_engine import ALL_TASK_QUEUES, NAMESPACE_SYSTEM
     from tamtree_engine.temporal import run_worker, worker_activities  # noqa: F401
-    from tamtree_server.audit_sink import record_plugin_inventory  # noqa: F401
+    from tamtree_server.audit.sink import record_plugin_inventory  # noqa: F401
     from tamtree_server.cli.runtime import build_runtime_context
     from tamtree_server.db import check_schema_revision, require_non_superuser  # noqa: F401
     from tamtree_server.plugin_set import record_plugin_set_boot  # noqa: F401

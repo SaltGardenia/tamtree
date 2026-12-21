@@ -33,9 +33,9 @@ from tamtree_kernel import (
 )
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 
-from tamtree_server.agent_pins import PIN_PARAM
+from tamtree_server.agents.pins import PIN_PARAM
 from tamtree_server.flow_refs import ERROR_FLOW, referenced_flows
-from tamtree_server.template_io import (
+from tamtree_server.templates.package_io import (
     _KB_FIELDS,
     _KIND_DIRS,
     ASSET_DIR,
@@ -261,7 +261,7 @@ async def _closure_agents(
 ) -> dict[str, Any]:
     """Agents referenced from Agent-root nodes, and from their crew members
     (every member is based on an agent, so a crew travels with them)."""
-    from tamtree_server.agents_api import _SELECT as _AGENT_SELECT
+    from tamtree_server.agents.api import _SELECT as _AGENT_SELECT
 
     agent_ids: list[str] = []
     for node in _ai_root_nodes(definitions, manifests):

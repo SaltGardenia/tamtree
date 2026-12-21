@@ -20,14 +20,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.indexing import IndexItem
-from tamtree_server.knowledge_indexing import (
+from tamtree_server.knowledge.indexing import (
     ChunkWriter,
     EmbeddingDriftError,
     EngineIndexer,
     KnowledgeIndexService,
     _upsert_with_heartbeat,
 )
-from tamtree_server.knowledge_retrieval import KnowledgeBaseNotFoundError
+from tamtree_server.knowledge.retrieval import KnowledgeBaseNotFoundError
 from tamtree_testkit.vectorstore import install_memory_store, memory_chunks, memory_kb_columns
 
 _FAKE_PROFILE: dict[str, Any] = {

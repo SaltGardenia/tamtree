@@ -29,8 +29,8 @@ from tamtree_kernel.declarative_node_spec import DeclarativeNodeSpec
 from tamtree_kernel.knowledge_source_spec import KnowledgeSourceSpec
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 
-from tamtree_server.agent_pins import PIN_PARAM
-from tamtree_server.crew_member_agents import materialize_blank_members
+from tamtree_server.agents.crew_member_agents import materialize_blank_members
+from tamtree_server.agents.pins import PIN_PARAM
 from tamtree_server.declarative_extensions import (
     DeclarativeExtensionClash,
     SpecVersionError,
@@ -39,7 +39,7 @@ from tamtree_server.declarative_extensions import (
 )
 from tamtree_server.draft_history import record_draft_revision
 from tamtree_server.skills.provenance import upsert_source_ref
-from tamtree_server.template_io import (
+from tamtree_server.templates.package_io import (
     _KB_FIELDS,
     InstallResult,
     TemplateError,
@@ -57,8 +57,8 @@ from tamtree_server.versioning import next_version as allocate_version
 
 if TYPE_CHECKING:  # `template_collisions` imports this module, so the
     # runtime dependency stays one-way and the plan type is a type only.
-    from tamtree_server.agents_api import _VersionFields
-    from tamtree_server.template_collisions import InstallPlan
+    from tamtree_server.agents.api import _VersionFields
+    from tamtree_server.templates.collisions import InstallPlan
 
 
 def _display_name(resource: ResourceEnvelope) -> str:
@@ -84,8 +84,8 @@ async def _apply_agent_delta(
     appended in the template's order and de-duplicated, so applying the same
     delta twice is a no-op rather than a doubled skill list.
     """
-    from tamtree_server.agents_api import _SELECT, _ids, _insert_version, _tool_flag_map
-    from tamtree_server.agents_api import _VersionFields as _AgentVersionFields
+    from tamtree_server.agents.api import _SELECT, _ids, _insert_version, _tool_flag_map
+    from tamtree_server.agents.api import _VersionFields as _AgentVersionFields
 
     # Locked before the base is read, as the agent editor's save does.
     await lock_parent(conn, "agents", agent_id)
@@ -653,7 +653,7 @@ def _agent_version_fields(
 ) -> "_VersionFields":
     """The agent version a package's agent installs as, with every reference
     resolved to what this install created or bound."""
-    from tamtree_server.agents_api import _VersionFields
+    from tamtree_server.agents.api import _VersionFields
 
     spec = agent.spec
     model_slot = spec.get("model_slot")
@@ -698,8 +698,8 @@ async def _update_agent(install: _Installer, agent_id: str, fields: "_VersionFie
     are environment-bound, so the agent keeps the ones prod attached
     (and their autonomy flags) rather than losing them to a package
     that never carries any."""
-    from tamtree_server.agents_api import _SELECT as _AGENT_SELECT
-    from tamtree_server.agents_api import _insert_version, _tool_flag_map
+    from tamtree_server.agents.api import _SELECT as _AGENT_SELECT
+    from tamtree_server.agents.api import _insert_version, _tool_flag_map
 
     conn = install.conn
     base = (await conn.execute(text(f"{_AGENT_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()
@@ -761,7 +761,7 @@ async def _bind_existing_agent(install: _Installer, agent: ResourceEnvelope) -> 
 async def _install_agents(
     install: _Installer, package: TemplatePackage, model_map: dict[str, str]
 ) -> None:
-    from tamtree_server.agents_api import _insert_version
+    from tamtree_server.agents.api import _insert_version
 
     conn, workspace_id, result = install.conn, install.workspace_id, install.result
     for agent in package.by_kind("Agent"):

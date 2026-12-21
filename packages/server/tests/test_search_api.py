@@ -22,8 +22,14 @@ from tamtree_kernel.hooks import Grants, WorkspaceContext
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.authz import Authz
-from tamtree_server.search_api import RUN_KIND, SearchGroup, list_recent, record_open, run_search
-from tamtree_server.search_index import SEARCH_KINDS
+from tamtree_server.knowledge.search_api import (
+    RUN_KIND,
+    SearchGroup,
+    list_recent,
+    record_open,
+    run_search,
+)
+from tamtree_server.knowledge.search_index import SEARCH_KINDS
 from tamtree_server.v1 import ApiError, V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}

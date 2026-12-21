@@ -7,7 +7,7 @@ import pytest
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk import CredentialFieldSpec, CredentialTypeSpec
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_TYPES
-from tamtree_server.credential_types import (
+from tamtree_server.credentials.builtin_types import (
     CREDENTIAL_TYPES,
     CredentialTypeClash,
     merged_credential_types,

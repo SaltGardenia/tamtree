@@ -37,7 +37,7 @@ async def seed_starter_workflows(request: Request, workspace_id: str, user_id: s
     names = starter_names(settings)
     if not names:
         return []
-    from tamtree_server.templates_api import ImportRequest, import_template
+    from tamtree_server.templates.api import ImportRequest, import_template
 
     ctx = WorkspaceContext(
         workspace_id=workspace_id, principal=f"user:{user_id}", role="owner", scopes=[]

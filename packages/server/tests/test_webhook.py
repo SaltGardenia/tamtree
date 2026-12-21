@@ -115,7 +115,7 @@ async def stack(
 ) -> AsyncIterator[FastAPI]:
     """Full app + live worker sharing the object store, as in test_studio."""
     # Sender verification reads the trigger's `webhook_secret` credential.
-    from tamtree_server.credentials import configure as configure_credentials
+    from tamtree_server.credentials.envelope import configure as configure_credentials
     from tamtree_server.crypto import EnvelopeCrypto
 
     crypto = EnvelopeCrypto(bytes(range(32)))
