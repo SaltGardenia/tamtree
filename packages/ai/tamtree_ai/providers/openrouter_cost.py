@@ -22,9 +22,13 @@ lazily off its own module attribute (`lambda: litellm.OpenrouterConfig()`, in
 `utils.py`'s `_build_provider_config_map`), so replacing that attribute is
 picked up by every subsequent call with no private method rewritten and no
 fork. `packages/ai/tests/test_openrouter_streamed_cost.py` pins both halves —
-that litellm still drops the figure, and that this still catches it — so a
-version bump that fixes it upstream shows up as a failing test rather than as
-silent double machinery.
+litellm's frame and this capture — so a version bump that changes either shows
+up as a failing test.
+
+Since litellm 1.100.5 the frame carries OpenRouter's figure when OpenRouter
+priced the call, but from 1.101 it also carries litellm's *own estimate* when
+OpenRouter did not, and the two look the same. This capture, which sees only
+what the provider sent, is therefore the one source `_stream_turn` trusts.
 
 Nothing here can make pricing worse: a capture that comes back empty is `None`,
 which is exactly what the node saw before, and the ladder falls through to the

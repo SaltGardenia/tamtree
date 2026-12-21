@@ -13,9 +13,9 @@ its stream wrapper — against a local server speaking OpenRouter's SSE shape. N
 provider key, no network, and nothing about litellm mocked, which is the only
 way this class of defect is visible at all.
 
-`test_litellm_still_drops_the_streamed_cost_itself` is the other half: it pins
-the upstream behaviour being compensated for, so a version bump that fixes it
-fails here rather than leaving two mechanisms racing in silence.
+`test_litellm_puts_its_own_estimate_on_an_unpriced_frame` is the other half: it
+pins the upstream behaviour that makes the frame's `cost` untrustworthy, so a
+version bump that changes it fails here rather than in a ledger.
 """
 
 import asyncio
@@ -186,16 +186,10 @@ async def test_concurrent_streams_do_not_read_each_other_s_cost() -> None:
     assert [record["cost_usd"] for record in records] == [Decimal(str(cost)) for cost in costs]
 
 
-async def test_litellm_now_delivers_the_streamed_cost_itself(openrouter: Any) -> None:
-    """The upstream behaviour the capture compensated for, pinned.
-
-    Up to litellm 1.91.0 the usage frame of a streamed OpenRouter call carried no
-    `cost`. 1.100.5 (the CVE-2026-114612 bump) delivers it, so the capture in
-    `openrouter_cost.py` is now redundant; `_stream_turn` already prefers this
-    direct read, so the two cannot disagree. Follow-up: delete
-    `openrouter_cost.py` and its wiring, then this test can go too. Until then it
-    fails if a litellm change drops the cost again.
-    """
+async def test_litellm_delivers_the_priced_streamed_cost(openrouter: Any) -> None:
+    """Upstream, pinned: from 1.100.5 the frame carries OpenRouter's figure when
+    OpenRouter priced the call (1.91.0 dropped it). `_stream_turn` still reads the
+    capture instead; see the next test for why the frame cannot be trusted."""
     profile = openrouter(0.00123456)
     router = build_router([ModelProfile(**profile)])
     response = await router.acompletion(
@@ -212,11 +206,33 @@ async def test_litellm_now_delivers_the_streamed_cost_itself(openrouter: Any) ->
     assert (frames[-1].prompt_tokens, frames[-1].completion_tokens) == (11, 4)
 
 
-async def test_a_cost_that_does_reach_the_frame_wins(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Forward compatibility: `_stream_turn` reads `usage.cost` first and only
-    falls back to the capture. A litellm that stops discarding the figure is
-    picked up with no change here — this is the scripted-Router path added earlier,
-    kept for exactly that reason."""
+async def test_litellm_puts_its_own_estimate_on_an_unpriced_frame(openrouter: Any) -> None:
+    """Upstream, pinned: from 1.101 a streamed call the provider did not price
+    still ends on a frame with a `cost`, litellm's own estimate from its price
+    map (11 in / 4 out of `gpt-4o-mini`). That is why `_stream_turn` takes the
+    billed figure from the capture only: read off the frame, this estimate would
+    be ledgered as `billed`. If this starts failing, the frame may be honest
+    again, and the capture can be reconsidered."""
+    profile = openrouter(None)
+    router = build_router([ModelProfile(**profile)])
+    response = await router.acompletion(
+        model=profile["name"],
+        messages=[{"role": "user", "content": "ping"}],
+        stream=True,
+        stream_options={"include_usage": True},
+    )
+    frames = [
+        usage async for chunk in response if (usage := getattr(chunk, "usage", None)) is not None
+    ]
+    assert frames, "litellm stopped emitting a usage frame at all"
+    assert getattr(frames[-1], "cost", None) == pytest.approx(4.05e-06)
+
+
+async def test_a_cost_on_the_frame_alone_is_not_billed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A `usage.cost` with nothing behind it from the provider's own frame stays
+    unpriced, so the ladder falls through to the catalog rung and labels it an
+    estimate. This scripted Router never reaches the capture, like any provider
+    but OpenRouter."""
     from types import SimpleNamespace
 
     from tamtree_ai import nodes as ai_nodes
@@ -244,4 +260,4 @@ async def test_a_cost_that_does_reach_the_frame_wins(monkeypatch: pytest.MonkeyP
         "api_key": None,
         "is_default": True,
     }
-    assert (await _chat(profile))["cost_usd"] == Decimal("0.00042")
+    assert (await _chat(profile))["cost_usd"] is None

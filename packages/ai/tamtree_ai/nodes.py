@@ -296,8 +296,6 @@ async def _stream_turn(
                         # a provider that repeats usage never double-counts.
                         tokens_in = int(getattr(usage, "prompt_tokens", 0) or 0)
                         tokens_out = int(getattr(usage, "completion_tokens", 0) or 0)
-                        # OpenRouter puts what it charged on the same frame.
-                        cost_usd = billed_cost(getattr(usage, "cost", None))
                     if not chunk.choices:
                         continue
                     _merge_tool_call_deltas(chunk, calls)
@@ -306,14 +304,12 @@ async def _stream_turn(
                         parts.append(delta)
                         emitted = True
                         await ctx.emit_event(_token_event(ctx, delta))
-            # LiteLLM 1.91.0 strips `cost` from the usage frame it hands a
-            # streaming caller and rebuilds that frame from token counts alone,
-            # so the read above comes back empty on every real OpenRouter call.
-            # `capture_streamed_cost` caught the figure off the provider's own
-            # frame. The direct read stays first and still wins: a litellm that
-            # stops discarding it needs no change here.
-            if cost_usd is None:
-                cost_usd = billed_cost(billed.raw)
+            # The billed figure comes only from `capture_streamed_cost`, which
+            # reads the provider's own frame. The `usage.cost` litellm hands a
+            # streaming caller cannot be trusted as billed: 1.91.0 dropped it,
+            # and from 1.101 it carries litellm's own estimate when the provider
+            # priced nothing, which would ledger an estimate as `billed`.
+            cost_usd = billed_cost(billed.raw)
         except Exception as error:
             if emitted or index == last_index:
                 raise

@@ -15,7 +15,8 @@ prints **free** over it, so 19 ledger rows carrying 464,710 real tokens read
 None could have failed: every test of the rung — including this file's
 neighbour, `test_pricing_ladder.py` — priced in a bare process, and the
 poisoning is invisible unless a Router is built first. So these tests build
-one, and assert the map really is poisoned before asserting the price is not.
+one, and assert the map really is poisoned (for the unpriceable model, since
+litellm 1.101) before asserting the price is not.
 """
 
 from decimal import Decimal
@@ -58,21 +59,34 @@ def router() -> object:
     )
 
 
-def test_the_router_really_does_poison_the_global_cost_map() -> None:
+def test_the_router_still_registers_an_unpriceable_deployment_without_rates() -> None:
     """The precondition, asserted so the tests below cannot go quietly vacuous.
 
-    If a future litellm stops registering unmapped deployments at zero, this
-    fails and says so — which is the moment to ask whether the snapshot is
-    still earning its import, not a moment to discover the guard stopped
-    guarding anything.
+    A model litellm cannot price is still inserted into the global map with no
+    rates, which is the entry that made the ladder answer `$0`. If a future
+    litellm stops doing this, this fails and says so — the moment to ask whether
+    the snapshot is still earning its import.
     """
     import litellm
 
-    for name in (PRICED, UNKNOWN):
-        entry = litellm.model_cost.get(f"openrouter/{name}")
-        assert entry is not None, f"openrouter/{name} was not registered by the Router"
-        assert not entry.get("input_cost_per_token")
-        assert not entry.get("output_cost_per_token")
+    entry = litellm.model_cost.get(f"openrouter/{UNKNOWN}")
+    assert entry is not None, f"openrouter/{UNKNOWN} was not registered by the Router"
+    assert not entry.get("input_cost_per_token")
+    assert not entry.get("output_cost_per_token")
+
+
+def test_the_router_now_registers_a_model_litellm_knows_with_its_rates() -> None:
+    """Upstream, pinned: up to litellm 1.100.5 the Router also zeroed a model it
+    could price under another key (`openai/gpt-4o-mini`, the incident row). From
+    1.101 it registers that model with its real rates. The catalog tests below
+    still hold either way; this one fails if the zeroing comes back.
+    """
+    import litellm
+
+    entry = litellm.model_cost.get(f"openrouter/{PRICED}")
+    assert entry is not None, f"openrouter/{PRICED} was not registered by the Router"
+    assert entry.get("input_cost_per_token")
+    assert entry.get("output_cost_per_token")
 
 
 def test_catalog_still_prices_a_known_model_after_a_router_exists() -> None:

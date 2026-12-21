@@ -208,6 +208,10 @@ section as the GitHub Release notes (see `RELEASING.md`).
 - **LiteLLM 1.101.6** (from 1.100.5), for CVE-2026-89032. The AI layer now
   requires `litellm>=1.101.3`, which also keeps the CVE-2026-114612 fix on the
   1.101 line.
+  LiteLLM 1.101 also puts its own price estimate on a streamed call's usage
+  when the provider reported no cost, so a streamed step now takes its billed
+  cost only from the provider's own frame. Without that, an estimate would have
+  been recorded as `billed`. Costs the provider does report are unchanged.
 
 ### Upgrading
 
