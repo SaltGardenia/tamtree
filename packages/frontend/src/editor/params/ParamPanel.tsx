@@ -14,8 +14,6 @@
 import { Settings2, SlidersHorizontal } from 'lucide-react';
 import {
   useCallback,
-  useContext,
-  useEffect,
   isValidElement,
   useMemo,
   useRef,
@@ -25,19 +23,22 @@ import {
 
 import { CountChip, LabelDefaultVariant } from '../../components/ui';
 import { CLOUD_FUNCTION_CONNECTION_MENU, CLOUD_FUNCTION_CONNECTIONS } from '../../lib/api/cloud-functions';
-import { codeDigest } from '../../lib/api/code';
 import { cn } from '../../lib/ui/utils';
 import { CodeGenSection, useCodeGen } from '../code/CodeGenSection';
 import { DeclarativeNodeTest } from '../test-data/DeclarativeNodeTest';
 import { CodeRunSection, codeRunSummary, useCodeRun, useSchemaInfer } from '../code/CodeRunSection';
 import { isKnowledgeBound } from '../knowledge-nodes';
 import { RECORD_SOURCE_CONNECTIONS } from '../../lib/api/records';
-import type { StepContract, TriggerHealth } from '../../lib/api/flows';
+import type { TriggerHealth } from '../../lib/api/flows';
 import { NewAgentDefaultsContext, useAgentName } from '../members/AgentReferenceControl';
 import { NEUTRAL_AGENT_INSTRUCTIONS } from '../members/create-agent-in-place';
 import { CompactSettingsList } from './CompactSettingsList';
 import { CodeInputsFrame } from './CodeInputsFrame';
 import { FieldRow, SettingFieldRow } from './FieldRow';
+import { useCodeErrorMarker } from './use-code-error-marker';
+import { useCodeSources } from './use-code-sources';
+import { useCodeWorkspace } from './use-code-workspace';
+import { usePanelContracts } from './use-panel-contracts';
 import {
   AnswerShapeField,
   CrewLeadAgentField,
@@ -66,9 +67,7 @@ import { FiltersRow } from './FiltersRow';
 import { ModelPickerRow } from './ModelPickerRow';
 import { TriggerActivity } from './TriggerActivity';
 import { useExpressionPreview } from '../use-expression-preview';
-import { refKey } from './pill-types';
-import { upstreamPorts, type UpstreamRef } from './upstream-ref';
-import { useEscapeLayer } from '../canvas/keyboard';
+import type { UpstreamRef } from './upstream-ref';
 import { StepPanelHeader, type StepHistoryControls } from '../steppanel/StepPanelHeader';
 import { StepPanelShell } from '../steppanel/StepPanelShell';
 import {
@@ -87,7 +86,6 @@ import { UndeclaredVariablesNotice } from '../steppanel/UndeclaredVariablesNotic
 import { claimCardFields, planCards, summarizeCard } from '../steppanel/card-inventory';
 import { CodeRunButton } from '../steppanel/CodePane';
 import { accessorAffix, inputAccessor } from '../steppanel/code-accessors';
-import { directReadHint } from '../steppanel/direct-read';
 import {
   CloudConnectionRow,
   DescribeFunctionRow,
@@ -112,7 +110,6 @@ import { MergeInputsCard, type InboundSource } from '../steppanel/MergeInputsCar
 import { CodeWorkspace } from '../steppanel/CodeWorkspace';
 import { TriggerDataStrip } from '../steppanel/DataStrip';
 import { TriggerPurposeCard } from '../steppanel/TriggerPurposeCard';
-import { FlowDataContext, pinsWithFlowData } from '../steppanel/flow-data';
 import { InsertDockSlotProvider } from '../insertpicker/dock-slot';
 import { InsertTargetProvider } from '../steppanel/insert-target';
 import { ReadOnlyBand, ReadOnlyProvider, useReadOnlyGuard } from '../steppanel/read-only';
@@ -133,10 +130,6 @@ import { SchemaBuilder } from './SchemaBuilder';
 import { KeyValueEditor, KvModeTabs, type KvMode } from './KeyValueEditor';
 import { keyValueParam } from './key-value-params';
 import { kvRowCount, kvRowsLabel } from './key-value-rows';
-import { useCodeData } from '../steppanel/code-data';
-import { buildCodeCatalog } from '../insertpicker/code-adapter';
-import type { InsertPickerProps } from '../insertpicker/InsertPicker';
-import { useStepContracts } from '../use-step-contract';
 import { OVERRIDE_BASE_VERSIONS, withoutBaseVersions } from '../members/member-capabilities';
 import {
   AGENT_PIN_PARAM,
@@ -529,12 +522,14 @@ export function ParamPanel({
     runId,
     enabled: !readOnly,
   });
-  // The resolved contract of every upstream step, fetched once per
-  // panel rather than once per field — a node with eight string params would
-  // otherwise ask eight times for the same answer. Deferred until the author
-  // reaches for data (`Insert data` opening, or a pill already needing a type
-  // to validate against), so merely selecting a node costs nothing.
-  const [wantsContracts, setWantsContracts] = useState(false);
+  const { setWantsContracts, upstreamReads, contracts, payloadContract, contractsLoading } =
+    usePanelContracts({
+      flowId,
+      instance,
+      isTrigger: manifest?.kind === 'trigger',
+      upstreamSteps,
+      runId,
+    });
   /* Which view each key/value param is in, held at panel level so the card
      header can draw the switch. The state has to outlive the editor's own tree
      for exactly one reason: the mock puts the card title, the count and
@@ -548,67 +543,6 @@ export function ParamPanel({
      chips toggle. A section you opened once should not follow you down the
      flow. A picker-created row updates the summary; it does not open this. */
   const [inputsOpen, setInputsOpen] = useState(false);
-  const needsValidation = useMemo(
-    () =>
-      Object.values(instance?.params ?? {}).some(
-        (value) => typeof value === 'string' && value.includes('$node('),
-      ),
-    [instance?.params],
-  );
-  /* A trigger's own contract, asked for alongside the upstream set.
-     A trigger has no upstream — which is why its fields had no source in the
-     picker at all — and its own contract describes the payload `$json` reads,
-     built from the very `pinned_data` `DataStrip` supplies. Appended rather
-     than fetched separately so it shares the one `useStepContracts` call and
-     the same laziness: nothing is requested until the author reaches for data. */
-  const wantsPayload = manifest?.kind === 'trigger';
-  /* Multi-output step references: the ancestry walk answers "which steps",
-     and this answers "which of each step's outputs" — an If contributes its
-     `true` and its `false`, a Switch one row per case, everything else the
-     single `main` it always did. Both the contract fetch below and the
-     picker's groups are per *port*, because `$node("if_1", "true")` and
-     `$node("if_1", "false")` are two reads with two contracts. */
-  const upstreamReads = useMemo(() => upstreamPorts(upstreamSteps), [upstreamSteps]);
-  const contractQueries = useStepContracts([
-    ...upstreamReads.map((step) => ({
-      flowId,
-      nodeId: step.id,
-      port: step.port,
-      runId,
-      enabled: wantsContracts || needsValidation,
-    })),
-    {
-      flowId,
-      nodeId: instance?.id,
-      runId,
-      enabled: wantsPayload && (wantsContracts || needsValidation),
-    },
-  ]);
-  /* Keyed by `refKey` (`pill-types.ts`), which is the bare node id for a
-     `main` read — so every consumer that has always looked a contract up by
-     node id, `code-adapter.ts` included, finds exactly what it used to. */
-  const contracts = useMemo(() => {
-    const byRead: Record<string, StepContract | undefined> = {};
-    upstreamReads.forEach((step, index) => {
-      byRead[refKey(step.id, step.port)] = contractQueries[index]?.data;
-    });
-    return byRead;
-  }, [upstreamReads, contractQueries]);
-  /** The trigger's payload contract — the last query, and only when this step
-   *  is one. Not "the first step": a non-trigger with nothing upstream is still
-   *  not what starts the flow, and reads its input through `$node("upstream")`
-   *  like any other step, which the step groups already offer. */
-  const payloadContract = wantsPayload
-    ? contractQueries[upstreamReads.length]?.data
-    : undefined;
-  /* `isFetching && !isError`: a query that has already failed keeps *fetching*
-     while it retries, so `some(isFetching)` alone reports "still loading"
-     forever for a step whose contract 404s — and a step that has been deleted,
-     or one not yet in the saved draft, does exactly that. The picker then spins
-     a skeleton over a group that will never fill, instead of saying the true
-     thing ("nothing is known about this step's output yet"). Seen in the
-     browser; no unit test has a retrying query in it. */
-  const contractsLoading = contractQueries.some((query) => query.isFetching && !query.isError);
 
   /* **the tab bar is gone.** Configure / Test / Advanced were three
      places for one step's work, two of them usually empty, and the navigation
@@ -694,93 +628,16 @@ export function ParamPanel({
     isCloudStep && instance ? cloudConnectionId(instance.params, instance.credentials) : null,
   );
 
-  /* What this step's code can see, as one answer for three consumers: the
-     `@` popup, the editor's data picker, and the workspace's panes. Computed
-     here rather than inside each surface for the reason `useStepInput` was
-     extracted in the first place — two components asking "what arrives here"
-     two ways are two answers, disagreeing exactly when it matters.
-
-     Declared before the early return so hook order stays unconditional, and
-     inert for every node but the Code node: `useStepInput`'s query is the one
-     the Input card already issues, and the rest is memoized arithmetic over
-     props the panel is holding anyway. */
-  /* In the drawer, what each upstream step handed on (a trigger's test
-     data is a test case's, not a pin), so Code's catalogue knows its fields. */
-  const flowData = useContext(FlowDataContext);
-  const codePins = useMemo(() => pinsWithFlowData(pinnedData, flowData), [pinnedData, flowData]);
-  const codeData = useCodeData({
+  const { codePins, codeData, codeCatalog, directRead, handleIndirectInsert } = useCodeSources({
+    instance,
     upstreamSteps,
+    upstreamReads,
+    contracts,
     runId,
-    pinnedData: codePins,
-    // The nearest ancestor's contract — the same step `useStepInput` reads
-    // items from, so the declared shape and the observed one describe the one
-    // thing that actually arrives. Lazy: `undefined` until the picker asks.
-    // Its *first* declared port, which matters only when the nearest ancestor
-    // is a routing step: it has no `main` to ask for, and a branch's contract
-    // is the right answer because an If routes items rather than reshaping
-    // them — every branch of one carries the same fields.
-    contract: contracts[refKey(upstreamReads[0]?.id ?? '', upstreamReads[0]?.port)],
-    inputData: instance?.params?.input_data,
+    pinnedData,
     variables,
+    onChange,
   });
-  /* Design spec: the insert picker's own catalogue — every upstream step,
-     direct and indirect, built from the same `codeData`/`upstreamSteps`
-     /`contracts` the panel already holds. It was first called with an empty
-     manifests record, since `FlowCanvas`'s `upstreamSteps` carried only
-     `id`/`name`/`isTrigger`; it was later widened to also carry `manifest`
-     (`upstream-ref.ts`'s `UpstreamRef`) and this reads it straight through
-     — a step whose manifest is still unfetched keeps `undefined`, and
-     `toCatalogStep` (`code-adapter.ts`) already renders that with `tileFor`'s
-     own fallback tile rather than dropping the step. Computed unconditionally,
-     like `codeData` above, so the hook order stays stable across the early
-     return below. */
-  const upstreamManifests = useMemo(
-    () => Object.fromEntries(upstreamSteps.map((step) => [step.id, step.manifest])),
-    [upstreamSteps],
-  );
-  const codeCatalog = useMemo(
-    () =>
-      buildCodeCatalog(
-        instance?.params?.language === 'javascript' ? 'javascript' : 'python',
-        codeData,
-        upstreamSteps,
-        contracts,
-        upstreamManifests,
-      ),
-    [instance?.params?.language, codeData, upstreamSteps, contracts, upstreamManifests],
-  );
-  /* The step whose items arrive here, from the catalogue that already
-     answers this for the editor's reference chips — one derivation of "which
-     step is direct", not two that could disagree. Bound into the row-level
-     question `KeyValueEditor` asks per row. */
-  const directRead = useMemo(() => {
-    const directStep = codeCatalog.steps.find((step) => step.direct);
-    return (value: string) => directReadHint(value, directStep);
-  }, [codeCatalog]);
-  /* Option 2: an indirect pick creates the Input Data row that makes the
-     read real — visibly, through the ordinary param `onChange`, so it is one
-     undo entry (⌘Z) and the row appears where every other Input row does,
-     under the editor. */
-  const handleIndirectInsert = useCallback<NonNullable<InsertPickerProps['onIndirectInsert']>>(
-    ({ sideEffect }) => {
-      const rows = Array.isArray(instance?.params?.input_data)
-        ? (instance.params.input_data as { key?: unknown }[])
-        : [];
-      // `resolveInputName` (`code-input-rows.ts`) has already decided this name
-      // against these same rows, so a fresh one cannot collide. The guard is
-      // for the one case that resolution cannot see: two picks committing
-      // inside a single render, before `data.args` has caught up. Appending a
-      // name that is already present is the failure this whole change exists to
-      // end, so it is refused here too rather than trusted upstream.
-      if (rows.some((row) => row?.key === sideEffect.name)) return;
-      onChange('input_data', [...rows, { key: sideEffect.name, value: sideEffect.expression }]);
-      // The row is created — still holds — but the section stays shut.
-      // Opening it would steal the caret the insert just put in the editor,
-      // which is the surface the author is looking at. The closed summary
-      // (count + `inputs["name"]`) is the visible consent.
-    },
-    [instance?.params?.input_data, onChange],
-  );
   // The AI half, same shape and same reason: inert until `infer` fires.
   const schemaInfer = useSchemaInfer(flowId, instance?.id ?? '', instance?.params ?? {});
   /* A past run picked in Tests feeds the trigger values that can't be edited.
@@ -807,76 +664,13 @@ export function ParamPanel({
       if (mode === 'fix') runButtonRef.current?.focus();
     },
   );
-  /* The code workspace's open flag, and the two keys that move it.
-     Declared before the early return so the hook order stays unconditional, and
-     inert on every step but a Code step.
-
-     It lives here rather than on the canvas because everything the workspace
-     needs — the code, the run, the commit boundary — is already here. What the
-     canvas owns is *where* it mounts (`overlayHost`), which is a layout fact
-     and the only thing that had to be passed down. */
-  const isCodeStep = manifest?.name === 'tamtree.code';
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
-
-  /* Per step and transient: selecting another step leaves the workspace, the
-     same way it leaves everything else about the step you were editing. */
-  const workspaceStep = useRef(instance?.id);
-  if (workspaceStep.current !== instance?.id) {
-    workspaceStep.current = instance?.id;
-    if (workspaceOpen) setWorkspaceOpen(false);
-  }
-
-  useEffect(() => {
-    if (!isCodeStep) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-      if (event.key.toLowerCase() !== 'e') return;
-      /* Deliberately **not** guarded by `isEditableTarget`: the chord's whole
-         job is to be pressable from inside the editor you are typing in, which
-         is the state the modifier vocabulary exists to survive. */
-      event.preventDefault();
-      setWorkspaceOpen((open) => !open);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isCodeStep]);
-
-  useEscapeLayer(
-    'code-workspace',
-    useCallback(() => {
-      if (!workspaceOpen) return false;
-      setWorkspaceOpen(false);
-      return true;
-    }, [workspaceOpen]),
+  const { workspaceOpen, setWorkspaceOpen } = useCodeWorkspace(
+    instance?.id,
+    manifest?.name === 'tamtree.code',
   );
 
-  /* Where the Code step's code broke, from whichever of the two ways it fails
-     here happened last: a Run Code test, or the step in a flow run. Both stay
-     in state after the fact, so "most recent" is tracked rather than guessed. */
-  const [lineSource, setLineSource] = useState<'test' | 'run'>('test');
-  useEffect(() => {
-    if (codeRun.result) setLineSource('test');
-  }, [codeRun.result]);
-  useEffect(() => {
-    if (runState?.status === 'failed') setLineSource('run');
-  }, [runState]);
-  const codeText = typeof instance?.params?.code === 'string' ? instance.params.code : '';
-  const codeHash = useMemo(() => codeDigest(codeText), [codeText]);
-  const testLine = codeRun.result && !codeRun.result.ok ? (codeRun.result.error_line ?? null) : null;
-  const runLine = runState?.status === 'failed' ? (runState.errorLine ?? null) : null;
-  /* A flow run's line is a claim about the code *as it ran*. Painted
-     only while the buffer still is that code; otherwise the banner says the
-     number and nothing marks a line that may have moved. */
-  const runLineIsCurrent = runLine != null && runState?.errorCodeHash === codeHash;
-  const markedLine = lineSource === 'test' ? testLine : runLineIsCurrent ? runLine : null;
-  /* A fresh object per report — `CodeEditor` watches identity, so a second run
-     failing on the line an edit just cleared marks it again. */
-  const codeErrorMarker = useMemo(
-    () => (markedLine == null ? null : { line: markedLine }),
-    [markedLine, codeRun.result, runState],
-  );
-  const codeRevealLineRef = useRef<((line: number) => void) | null>(null);
-  const revealCodeLine = useCallback((line: number) => codeRevealLineRef.current?.(line), []);
+  const { runLine, runLineIsCurrent, codeErrorMarker, codeRevealLineRef, revealCodeLine } =
+    useCodeErrorMarker(instance, codeRun, runState);
   // Stage E: the panel body, for "Open the failing …" to find its field in.
   const bodyRef = useRef<HTMLDivElement | null>(null);
   useReadOnlyGuard(bodyRef, !!readOnly);
