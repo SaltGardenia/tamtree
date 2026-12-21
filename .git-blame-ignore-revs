@@ -85,3 +85,15 @@ efbdc4cf96a8b66dc556fb379b5b9221274931cd
 
 # refactor(server): move the knowledge modules into knowledge/ (G1, move)
 32a8c1ecfa21b09eacfc2d24221d0ca8eb4ba70e
+
+# refactor(server): move the tools modules into tools/ (G1, move)
+7879b588091a6d7814d0584ea180378ea2eb82d9
+
+# refactor(server): move the plugins modules into plugins/ (G1, move)
+41a99fb9009af850a4401bcb5308a6f9d9ed219f
+
+# refactor(server): move the flows modules into flows/ (G1, move)
+dc45c74d279dcf78c068f9d22978f4acd410677c
+
+# refactor(server): move the runs modules into runs/ (G1, move)
+46781b5e37c8e7c84017d3349728af1fb8ce8474
