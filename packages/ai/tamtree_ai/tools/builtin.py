@@ -8,7 +8,7 @@ is only `{id, allow_autonomous}` per enabled tool (`agent_versions.builtin_tools
 or a member's `builtin_tools` param).
 
 This module is the registry: the ids, what the model is told, and the policy
-flags. The runtimes live server-side (`tamtree_server.builtin_tools`), keyed by
+flags. The runtimes live server-side (`tamtree_server.tools.builtin`), keyed by
 `entrypoint` in `native_runtimes`, because they need the egress-pinned HTTP
 client and settings this package does not own.
 """

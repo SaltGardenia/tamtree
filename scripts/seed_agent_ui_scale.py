@@ -42,7 +42,7 @@ import time
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.ids import uuid7
-from tamtree_server.dev_tools import DEV_ACTION_ENTRYPOINT
+from tamtree_server.tools.dev import DEV_ACTION_ENTRYPOINT
 
 # Every seeded server's URL starts with this; it is the marker `--purge` deletes
 # by (tools cascade from mcp_servers). Deliberately a `.invalid` host - nothing

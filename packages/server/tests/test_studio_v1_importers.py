@@ -79,7 +79,7 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.sync_api": {"tamtree_server.v1"},
     "tamtree_server.templates.install": {"tamtree_server.studio", "tamtree_server.v1"},
     "tamtree_server.templates.api": {"tamtree_server.v1"},
-    "tamtree_server.tools_api": {"tamtree_server.v1"},
+    "tamtree_server.tools.api": {"tamtree_server.v1"},
     "tamtree_server.agents.turn_try_api": {"tamtree_server.v1"},
     "tamtree_server.v1_authoring": {"tamtree_server.studio", "tamtree_server.v1"},
     "tamtree_server.v1_evals": {"tamtree_server.v1"},

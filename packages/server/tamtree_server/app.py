@@ -140,7 +140,7 @@ try:
     # kernel environment boots without it, so they mount only when present.
     from tamtree_server.models.api import models_router
     from tamtree_server.skills.api import skills_router
-    from tamtree_server.tools_api import tools_router
+    from tamtree_server.tools.api import tools_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     models_router = None  # type: ignore[assignment]
     skills_router = None  # type: ignore[assignment]

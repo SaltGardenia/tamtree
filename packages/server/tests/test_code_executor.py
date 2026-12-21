@@ -420,7 +420,7 @@ def test_strict_isolation_gaps_name_every_missing_control() -> None:
 def test_wiring_sets_the_rule_and_the_executor(monkeypatch: pytest.MonkeyPatch) -> None:
     from tamtree_server.code.executor import CodeExecutorRuntime
     from tamtree_server.settings import Settings
-    from tamtree_server.tool_runtime_wiring import configure_code_execution
+    from tamtree_server.tools.runtime_wiring import configure_code_execution
 
     runtime = SubprocessToolRuntime()
     monkeypatch.setenv("TAMTREE_ENV", "prod")

@@ -288,7 +288,7 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.skills.resolver import PostgresSkillResolver
     from tamtree_server.skills.scan_gateway import PgSkillScanGateway
     from tamtree_server.stranded_runs import PgStrandedRunScanner
-    from tamtree_server.tool_runtime_wiring import build_tool_runtime
+    from tamtree_server.tools.runtime_wiring import build_tool_runtime
 
     settings = Settings()
     db_engine = _worker_engine(settings)

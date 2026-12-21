@@ -3801,7 +3801,7 @@ async def _studio_tool_runtime(request: Request, deps: V1Deps) -> Any:
         return runtime
     if deps.crypto is None:
         raise ApiError(503, "unavailable", "Running code is not available here")
-    from tamtree_server.tool_runtime_wiring import build_tool_runtime
+    from tamtree_server.tools.runtime_wiring import build_tool_runtime
 
     runtime = build_tool_runtime(db_engine=deps.db, registry=deps.registry, crypto=deps.crypto)
     request.app.state.tool_runtime = runtime

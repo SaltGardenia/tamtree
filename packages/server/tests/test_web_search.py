@@ -23,7 +23,7 @@ from tamtree_plugin_sdk.search import SearchProviderError, SearchResult
 from tamtree_plugin_sdk.tools import ToolLimits
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.builtin_tools import WebSearchRuntime
+from tamtree_server.tools.builtin import WebSearchRuntime
 from tamtree_server.v1 import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}

@@ -84,8 +84,8 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("templates/install.py", "personas"),
         ("templates/install.py", "policies"),
         ("templates/install.py", "skills"),
-        ("tools_api.py", "mcp_servers"),
-        ("tools_api.py", "tools"),
+        ("tools/api.py", "mcp_servers"),
+        ("tools/api.py", "tools"),
         ("triggers.py", "triggers"),
         # Every write runs inside `_tx`-style transaction that sets
         # `app.workspace_id` first, and the table has FORCE RLS, so an id-only
