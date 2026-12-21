@@ -60,7 +60,6 @@ from tamtree_engine import (
     RunInput,
     RunOptions,
     ScopedPlan,
-    StepMock,
     StepTestOutcome,
     StepTestRun,
     StepTestWorkflow,
@@ -150,6 +149,7 @@ from tamtree_server.edit_lock import (
     release_edit_lock,
     take_over_edit_lock,
 )
+from tamtree_server.evals.case_fixture import fixture_mocks, fixture_overrides, load_case_fixture
 from tamtree_server.events import run_sse_frames
 from tamtree_server.expression_preview import PreviewIn, PreviewOut, preview_fields
 from tamtree_server.expression_preview import item_json as preview_item_json
@@ -3159,66 +3159,6 @@ async def _refuse_unpublished_children(
         raise ApiError(409, "conflict", message, detail=detail)
 
 
-async def _case_fixture(
-    deps: V1Deps,
-    ctx: WorkspaceContext,
-    flow_id: str,
-    case_id: str,
-    definition: FlowDefinition,
-) -> Any:
-    """A test case of this flow as a run's data source (4.1/4.2): its
-    `FlowFixture` — mocks, trigger items, variables and live list. Refused
-    (409 `case_incompatible`) when it no longer fits `definition`, the flow
-    it would run: the run would fail partway."""
-    async with _tx(deps, ctx.workspace_id) as conn:
-        raw_fixture = (
-            await conn.execute(
-                text(
-                    "SELECT c.fixture FROM eval_cases c JOIN eval_suites s ON s.id = c.suite_id"
-                    " WHERE c.id = :id AND s.flow_id = :flow"
-                ),
-                {"id": case_id, "flow": flow_id},
-            )
-        ).scalar_one_or_none()
-    if raw_fixture is None:
-        raise ApiError(404, "not_found", "that test case is not one of this flow's")
-    from tamtree_evals import FlowFixture  # the evals pack may be absent on a kernel boot
-
-    from tamtree_server.evals.case_issues import case_issues, incompatible_message
-
-    fixture = FlowFixture.model_validate(raw_fixture)
-    manifests = {name: impl.manifest for name, impl in deps.registry.nodes().items()}
-    issues = case_issues(fixture, definition, manifests)
-    if issues:
-        raise ApiError(
-            409,
-            "case_incompatible",
-            incompatible_message(issues),
-            detail=[issue.message for issue in issues],
-        )
-    return fixture
-
-
-def _fixture_mocks(fixture: Any, start_node_id: str | None) -> dict[str, StepMock]:
-    """A case's mocks as run options, minus the step under test (it runs) and
-    the steps it unpinned (`replay: false`)."""
-    from tamtree_evals import replayed_mocks  # only called with a case's fixture
-
-    return {
-        node: StepMock(port=mock.port, items=mock.items)
-        for node, mock in replayed_mocks(fixture).items()
-        if node != start_node_id
-    }
-
-
-def _fixture_overrides(fixture: Any) -> dict[str, dict[str, Any]]:
-    """A case's kept settings as run options, minus those of the steps it
-    unpinned from a recording: they run with the draft's."""
-    from tamtree_evals import applied_overrides  # only called with a case's fixture
-
-    return applied_overrides(fixture)
-
-
 def _target_describer(registry: PluginRegistry) -> TargetDescriber:
     """Each node's optional `describe_target(params)` (SDK 2.11.0),
     looked up by node type. A node without it, or whose hook fails or answers
@@ -3301,7 +3241,7 @@ async def _plan_test_run(
     manifests = {name: impl.manifest for name, impl in deps.registry.nodes().items()}
     start_node_id = body.start_node_id if body is not None else None
     fixture = (
-        await _case_fixture(deps, ctx, flow_id, body.case_id, definition)
+        await load_case_fixture(deps, ctx, flow_id, body.case_id, definition)
         if body is not None and body.case_id is not None
         else None
     )
@@ -3320,9 +3260,9 @@ async def _plan_test_run(
                 start_node_id=start_node_id,
                 scope=body.scope if body is not None else None,
                 source_run_id=body.source_run_id if body is not None else None,
-                mocks=_fixture_mocks(fixture, start_node_id) if fixture is not None else None,
+                mocks=fixture_mocks(fixture, start_node_id) if fixture is not None else None,
                 variables=fixture.variables if fixture is not None else None,
-                overrides=_fixture_overrides(fixture) if fixture is not None else None,
+                overrides=fixture_overrides(fixture) if fixture is not None else None,
                 live=[
                     *(body.live if body is not None else ()),
                     *(fixture.live if fixture is not None else ()),
@@ -3391,7 +3331,7 @@ async def _plan_test_run(
             starts = start_gates(
                 planned,
                 manifests,
-                mocks=_fixture_mocks(fixture, None) if fixture is not None else {},
+                mocks=fixture_mocks(fixture, None) if fixture is not None else {},
                 recorded=recorded_ports,
                 has_source=has_source,
             )
@@ -3480,7 +3420,7 @@ async def test_run(
             trigger_input_key(ctx.workspace_id, run_id), {"main": [{"json": body.input}]}
         )
     elif body is not None and body.case_id is not None:
-        fixture = await _case_fixture(deps, ctx, flow_id, body.case_id, definition)
+        fixture = await load_case_fixture(deps, ctx, flow_id, body.case_id, definition)
         if fixture.trigger is not None:
             await deps.object_store.put_json(
                 trigger_input_key(ctx.workspace_id, run_id), {"main": fixture.trigger.items}
@@ -3668,7 +3608,7 @@ async def test_step(  # noqa: C901
     # their steps, its trigger items are the run's input, its variables and
     # live list apply.
     case_fixture = (
-        await _case_fixture(deps, ctx, flow_id, body.source.case_id, definition)
+        await load_case_fixture(deps, ctx, flow_id, body.source.case_id, definition)
         if body.source is not None and body.source.case_id is not None
         else None
     )
@@ -3692,9 +3632,9 @@ async def test_step(  # noqa: C901
                 start_node_id=node_id,
                 scope="step",
                 source_run_id=body.source.run_id if body.source is not None else None,
-                mocks=_fixture_mocks(case_fixture, node_id) if case_fixture is not None else None,
+                mocks=fixture_mocks(case_fixture, node_id) if case_fixture is not None else None,
                 variables=case_fixture.variables if case_fixture is not None else None,
-                overrides=_fixture_overrides(case_fixture) if case_fixture is not None else None,
+                overrides=fixture_overrides(case_fixture) if case_fixture is not None else None,
                 live=live,
                 dry_run=True,
             )
