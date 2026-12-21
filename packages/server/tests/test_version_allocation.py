@@ -26,7 +26,7 @@ def test_max_version_appears_only_where_allowed() -> None:
     offenders = []
     for path in sorted(SERVER.rglob("*.py")):
         rel = path.relative_to(SERVER)
-        if rel.parts[0] == "migrations" or rel.name in ALLOWED:
+        if rel.parts[0] == "migrations" or rel.as_posix() in ALLOWED:
             continue
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if _MAX_VERSION.search(line):
