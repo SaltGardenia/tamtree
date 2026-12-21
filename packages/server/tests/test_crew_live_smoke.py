@@ -76,7 +76,7 @@ from tamtree_engine.temporal import create_worker
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_plugin_sdk import NodeManifest, ToolResult
 from tamtree_plugin_sdk.groups import GROUP_NODES
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.runs.store import PostgresRunStore
 from temporalio.client import Client
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment

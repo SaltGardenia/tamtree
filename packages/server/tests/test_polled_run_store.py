@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import PolledRunSpec
 from tamtree_kernel.ids import uuid7
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.runs.store import PostgresRunStore
 
 from .test_concurrency_quota import (
     _audit_actions,

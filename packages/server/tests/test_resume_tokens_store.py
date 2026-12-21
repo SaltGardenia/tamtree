@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import ResumeTokenRequest
 from tamtree_kernel.ids import uuid7
 from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.resume_tokens import (
+from tamtree_server.runs.resume_tokens import (
     RESUME_PATH,
     DbResumeTokenStore,
     _aad,

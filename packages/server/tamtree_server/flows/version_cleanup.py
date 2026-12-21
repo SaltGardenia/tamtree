@@ -35,7 +35,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_engine import TERMINAL_STATUSES
 
-from tamtree_server.run_cascade import RunsDeleted, delete_runs
+from tamtree_server.runs.cascade import RunsDeleted, delete_runs
 
 
 @dataclass(frozen=True)

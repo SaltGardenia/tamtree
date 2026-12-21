@@ -98,7 +98,6 @@ from tamtree_server.authz import (
     require_on,
     resolve_ref,
 )
-from tamtree_server.child_flows import unpublished_child_flows, unpublished_children_message
 from tamtree_server.code.gen import (
     CodeGenIn,
     CodeGenOut,
@@ -120,17 +119,7 @@ from tamtree_server.code.run import (
 from tamtree_server.db.run_order import by_run_id
 from tamtree_server.db.sql_like import like_contains
 from tamtree_server.deps import workspace_tx
-from tamtree_server.digests import (
-    active_digests,
-    cancel_digest_workflows,
-    delete_digest_items,
-    digest_names_in,
-    release_digest_now,
-    resume_digest_workflows,
-    waiting_digest_keys,
-)
 from tamtree_server.evals.case_fixture import fixture_mocks, fixture_overrides, load_case_fixture
-from tamtree_server.events import run_sse_frames
 from tamtree_server.flows.bench_agent import (
     ExplainIn,
     ExplainOut,
@@ -192,9 +181,19 @@ from tamtree_server.models.usage_ledger import (
 from tamtree_server.models.usage_ledger import node_id as node_id_for
 from tamtree_server.plugins.declarative import declarative_trigger_specs_on
 from tamtree_server.ratelimit import KeyLimits, RateLimited
-from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
-from tamtree_server.run_cascade import RunsDeleted, reclaim_run_objects
-from tamtree_server.run_plan import (
+from tamtree_server.runs.cascade import RunsDeleted, reclaim_run_objects
+from tamtree_server.runs.child_flows import unpublished_child_flows, unpublished_children_message
+from tamtree_server.runs.digests import (
+    active_digests,
+    cancel_digest_workflows,
+    delete_digest_items,
+    digest_names_in,
+    release_digest_now,
+    resume_digest_workflows,
+    waiting_digest_keys,
+)
+from tamtree_server.runs.events import run_sse_frames
+from tamtree_server.runs.plan import (
     PlanGateOut,
     PlanStepOut,
     RecordedStep,
@@ -206,16 +205,17 @@ from tamtree_server.run_plan import (
     start_gate,
     start_gates,
 )
-from tamtree_server.settings import Settings
-from tamtree_server.system_flows.runs import run_filter
-from tamtree_server.telemetry import run_trace_id_hex
-from tamtree_server.triggers import (
+from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
+from tamtree_server.runs.triggers import (
     TRIGGER_NODE_KINDS,
     deregister_flow_triggers,
     preview_schedule_times,
     register_flow_triggers,
     trigger_config_payload,
 )
+from tamtree_server.settings import Settings
+from tamtree_server.system_flows.runs import run_filter
+from tamtree_server.telemetry import run_trace_id_hex
 from tamtree_server.v1 import (
     DEFAULT_PAGE_LIMIT,
     EVENTS_DEFAULT_LIMIT,
@@ -5468,7 +5468,7 @@ async def _error_details(deps: V1Deps, row: Any) -> ErrorDetailsOut | None:
     """
     if deps.error_details_db is None or row.error is None:
         return None
-    from tamtree_server.errorstore import PostgresErrorReportReader
+    from tamtree_server.runs.error_store import PostgresErrorReportReader
 
     reader = PostgresErrorReportReader(deps.error_details_db)
     try:

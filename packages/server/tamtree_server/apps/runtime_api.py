@@ -261,7 +261,7 @@ async def _ensure_reconcile(deps: V1Deps) -> None:
     next boot sees the row and installs it."""
     if deps.temporal_system is None:
         return
-    from tamtree_server.system_schedules import ensure_app_runtime_schedule
+    from tamtree_server.runs.system_schedules import ensure_app_runtime_schedule
 
     try:
         await ensure_app_runtime_schedule(

@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.partitions import PARTITIONED_TABLES, PgPartitionMaintainer, month_windows
+from tamtree_server.runs.partitions import PARTITIONED_TABLES, PgPartitionMaintainer, month_windows
 
 # Far enough ahead that no migration and no other test has pre-created these
 # months, so "created" counts are exactly this test's work.

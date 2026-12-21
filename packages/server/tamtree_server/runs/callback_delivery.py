@@ -30,7 +30,7 @@ from temporalio.exceptions import ApplicationError
 
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import tenant_tx as _tenant
-from tamtree_server.run_views import _RUN_SELECT, APPROVAL_SELECT, _approval_out, _run_out
+from tamtree_server.runs.views import _RUN_SELECT, APPROVAL_SELECT, _approval_out, _run_out
 
 __all__ = [
     "SIGNATURE_TOLERANCE_S",

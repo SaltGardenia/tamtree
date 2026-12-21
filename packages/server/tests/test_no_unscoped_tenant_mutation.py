@@ -69,7 +69,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("flows/promotion_gateway.py", "flow_versions"),
         ("flows/promotion_gateway.py", "flows"),
         ("flows/publishing.py", "flows"),
-        ("runstore.py", "conversations"),
+        ("runs/store.py", "conversations"),
         ("templates/seed.py", "agents"),
         ("skills/api.py", "skills"),
         ("skills/scan_gateway.py", "skill_versions"),
@@ -86,7 +86,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("templates/install.py", "skills"),
         ("tools/api.py", "mcp_servers"),
         ("tools/api.py", "tools"),
-        ("triggers.py", "triggers"),
+        ("runs/triggers.py", "triggers"),
         # Every write runs inside `_tx`-style transaction that sets
         # `app.workspace_id` first, and the table has FORCE RLS, so an id-only
         # predicate cannot reach another tenant's row.

@@ -13,7 +13,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from tamtree_server.db import create_engine
-from tamtree_server.partitions import PARTITIONED_TABLES
+from tamtree_server.runs.partitions import PARTITIONED_TABLES
 from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
 

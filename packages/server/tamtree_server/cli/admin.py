@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from tamtree_server.errorstore import StoredErrorReport
+    from tamtree_server.runs.error_store import StoredErrorReport
 
 
 def _rotate_keys(keys_command: str, workspace_id: str | None) -> int:
@@ -302,7 +302,7 @@ def _errors(args: "argparse.Namespace") -> int:
     import sys
 
     from tamtree_server.db import create_engine
-    from tamtree_server.errorstore import PostgresErrorReportReader
+    from tamtree_server.runs.error_store import PostgresErrorReportReader
     from tamtree_server.settings import Settings
 
     # Parsed before connecting: a typo'd window should be a usage error, not a

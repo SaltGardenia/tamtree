@@ -30,9 +30,9 @@ FORBIDDEN_PREFIXES = (
     "tamtree_server.auth",
     "tamtree_server.authz",
     "tamtree_server.audit.writer",
-    "tamtree_server.run_admission",
+    "tamtree_server.runs.run_admission",
     "tamtree_server.models.budget_gate",
-    "tamtree_server.concurrency",
+    "tamtree_server.runs.concurrency",
     "tamtree_server.ratelimit",
     "tamtree_server.key_scopes",
 )

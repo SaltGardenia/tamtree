@@ -9,7 +9,7 @@ import uuid
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
-from tamtree_server.partitions import PgPartitionMaintainer
+from tamtree_server.runs.partitions import PgPartitionMaintainer
 
 
 async def _workspace_with_keys(admin_engine: AsyncEngine) -> str:

@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import IllegalRunTransition, StepRecord
-from tamtree_server.runstore import PostgresRunStore
+from tamtree_server.runs.store import PostgresRunStore
 
 
 @pytest.fixture

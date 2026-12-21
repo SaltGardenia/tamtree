@@ -117,7 +117,7 @@ def test_an_unknown_namespace_registers_everything() -> None:
 #: before the call, with the namespace that client is in.
 _KNOWN_CLIENTS = {
     # Every `ensure_*_schedule` takes the api's tamtree-system client.
-    "server/tamtree_server/system_schedules.py": NAMESPACE_SYSTEM,
+    "server/tamtree_server/runs/system_schedules.py": NAMESPACE_SYSTEM,
     # The local runner's one in-process worker registers everything.
     "engine/tamtree_engine/local.py": None,
 }

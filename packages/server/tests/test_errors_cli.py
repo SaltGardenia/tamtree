@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import ErrorReport
 from tamtree_server.cli import main
 from tamtree_server.cli.admin import _parse_since
-from tamtree_server.errorstore import PostgresErrorReporter
+from tamtree_server.runs.error_store import PostgresErrorReporter
 
 TRACEBACK = (
     "Traceback (most recent call last):\n"

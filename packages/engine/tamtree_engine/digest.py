@@ -9,7 +9,7 @@ starting a run of the flow that carries the *Digest Trigger* of that name.
 This module holds what both ends share and what is not workflow code: the
 limits, the pure release rule, the key hash, the node-facing handle
 (`ctx.digests`) and the in-memory store the local runner and the tests use.
-The Postgres store is the server's (`tamtree_server.digests`).
+The Postgres store is the server's (`tamtree_server.runs.digests`).
 """
 
 import hashlib
