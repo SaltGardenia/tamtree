@@ -443,6 +443,9 @@ const ALLOW: Record<string, string[]> = {
     'src/editor/params/ModelPickerControl.tsx',
     'src/editor/params/NodeSettingsSection.tsx',
     'src/editor/params/ParamPanel.tsx',
+    // The package and allowed-website rows, moved out of ParamPanel.
+    'src/editor/params/NetworkControl.tsx',
+    'src/editor/params/PackagesControl.tsx',
     'src/editor/chat/ChatBubbles.tsx',
     'src/pages/agents/AgentDetailPage.tsx',
     'src/pages/flows/EditorIdentity.tsx',
