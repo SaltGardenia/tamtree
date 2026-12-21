@@ -155,7 +155,7 @@ class _SharedPackageCache:
     async def ensure(self, *, workspace_id: str, language: str, set_hash: str) -> Any:
         from tamtree_nodes.packages import PackageUnavailable
 
-        from tamtree_server.code_package_store import cached_paths
+        from tamtree_server.code.package_store import cached_paths
 
         key = _request_package_key.get()
         if not key:

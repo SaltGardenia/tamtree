@@ -1006,7 +1006,7 @@ async def _install_flows(
     registry: PluginRegistry,
     bindings: _FlowBindings,
 ) -> None:
-    from tamtree_server.code_packages import ensure_package_sets, node_package_sets
+    from tamtree_server.code.packages import ensure_package_sets, node_package_sets
     from tamtree_server.studio import _flow_routing
     from tamtree_server.v1 import _check_skill_attachments, _validate_definition
 

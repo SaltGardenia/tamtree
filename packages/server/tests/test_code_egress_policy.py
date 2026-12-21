@@ -7,7 +7,7 @@ are covered in `test_studio_code.py`.
 """
 
 import pytest
-from tamtree_server.code_egress import (
+from tamtree_server.code.egress import (
     UNRESTRICTED,
     EgressPolicy,
     PolicyViolation,

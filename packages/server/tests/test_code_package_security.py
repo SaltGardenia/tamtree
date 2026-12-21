@@ -28,7 +28,7 @@ from typing import Any, cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_nodes.packages import PackageUnavailable
-from tamtree_server.code_package_store import PgCodePackageStore, _cache_key, _sentinel_ok
+from tamtree_server.code.package_store import PgCodePackageStore, _cache_key, _sentinel_ok
 
 pytestmark = pytest.mark.code_security
 
@@ -192,7 +192,7 @@ async def test_install_telemetry_counts_a_miss_then_a_hit(
         return resolved
 
     monkeypatch.setattr(store, "_lockfile", _fake_lockfile)
-    monkeypatch.setattr("tamtree_server.code_package_store._cache_root", lambda: tmp_path / "cache")
+    monkeypatch.setattr("tamtree_server.code.package_store._cache_root", lambda: tmp_path / "cache")
 
     before_miss = _cache_count("python", "miss")
     before_hit = _cache_count("python", "hit")

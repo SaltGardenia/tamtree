@@ -25,7 +25,7 @@ from tamtree_plugin_sdk.testing import ToolRuntimeContract
 grpc = pytest.importorskip("grpc", reason="needs tamtree-kernel[runtime-client]")
 rt = pytest.importorskip("tamtree_runtime_proto", reason="needs tamtree-kernel[runtime-client]")
 
-from tamtree_server.code_executor import CodeExecutorService, _input_from_spec  # noqa: E402
+from tamtree_server.code.executor import CodeExecutorService, _input_from_spec  # noqa: E402
 
 pytestmark = pytest.mark.code_security
 
@@ -249,7 +249,7 @@ async def test_the_code_node_runs_through_the_executor_with_binaries(executor_ur
     from tamtree_nodes import CodeNode
     from tamtree_nodes.testing import NodeTestContext
     from tamtree_plugin_sdk import Item
-    from tamtree_server.code_executor import CodeExecutorRuntime
+    from tamtree_server.code.executor import CodeExecutorRuntime
 
     local = SubprocessToolRuntime()
     local.set_code_executor(CodeExecutorRuntime(executor_url))
@@ -281,7 +281,7 @@ async def test_packages_resolve_from_the_shared_cache(
 ) -> None:
     """The app builds and sends the key; the executor reads the entry from
     the same cache and re-checks its sentinel."""
-    from tamtree_server.code_executor import CodeExecutorRuntime
+    from tamtree_server.code.executor import CodeExecutorRuntime
 
     key = "abc123"
     site = tmp_path / "python" / key / "site-packages"
@@ -318,7 +318,7 @@ async def test_packages_resolve_from_the_shared_cache(
 async def test_a_tampered_cache_entry_is_not_used(
     executor_url: str, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tamtree_server.code_executor import CodeExecutorRuntime
+    from tamtree_server.code.executor import CodeExecutorRuntime
 
     (tmp_path / "python" / "abc123" / "site-packages").mkdir(parents=True)
     (tmp_path / "python" / "abc123" / ".complete").write_text("someotherkey")
@@ -340,7 +340,7 @@ async def test_a_tampered_cache_entry_is_not_used(
 
 
 async def test_an_unreachable_executor_fails_the_step_and_names_itself() -> None:
-    from tamtree_server.code_executor import CodeExecutorRuntime
+    from tamtree_server.code.executor import CodeExecutorRuntime
 
     local = SubprocessToolRuntime()
     local.set_code_executor(CodeExecutorRuntime("127.0.0.1:1"))
@@ -356,7 +356,7 @@ async def test_an_unreachable_executor_fails_the_step_and_names_itself() -> None
 
 
 async def test_the_executor_url_scheme_is_optional(executor_url: str) -> None:
-    from tamtree_server.code_executor import CodeExecutorRuntime
+    from tamtree_server.code.executor import CodeExecutorRuntime
 
     result = await CodeExecutorRuntime(f"grpc://{executor_url}").execute(
         _CODE,
@@ -393,7 +393,7 @@ async def test_a_strict_executor_without_a_netns_refuses_network_off_code(
 
 
 def test_strict_isolation_gaps_name_every_missing_control() -> None:
-    from tamtree_server.code_executor import isolation_gaps
+    from tamtree_server.code.executor import isolation_gaps
 
     gaps = isolation_gaps(
         {
@@ -418,7 +418,7 @@ def test_strict_isolation_gaps_name_every_missing_control() -> None:
 
 
 def test_wiring_sets_the_rule_and_the_executor(monkeypatch: pytest.MonkeyPatch) -> None:
-    from tamtree_server.code_executor import CodeExecutorRuntime
+    from tamtree_server.code.executor import CodeExecutorRuntime
     from tamtree_server.settings import Settings
     from tamtree_server.tool_runtime_wiring import configure_code_execution
 

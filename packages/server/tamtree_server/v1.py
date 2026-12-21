@@ -761,7 +761,7 @@ async def _check_code_packages(conn: AsyncConnection, definition: FlowDefinition
     Validation only — ensuring the `code_package_sets` rows and dispatching
     resolution happens after the definition is written, in `sync_code_packages`,
     so a save that is going to fail validation never creates a set."""
-    from tamtree_server.code_packages import node_package_sets
+    from tamtree_server.code.packages import node_package_sets
 
     try:
         node_package_sets(definition)
@@ -777,7 +777,7 @@ async def _check_code_egress(conn: AsyncConnection, definition: FlowDefinition) 
     node declares; this bounds what may be declared in the first place."""
     from tamtree_nodes.code import build_hosts, resolve_network_level
 
-    from tamtree_server.code_egress import PolicyViolation, check_egress, load_policy
+    from tamtree_server.code.egress import PolicyViolation, check_egress, load_policy
 
     code_nodes = [node for node in definition.nodes if node.type == "tamtree.code"]
     if not code_nodes:

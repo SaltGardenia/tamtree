@@ -30,7 +30,7 @@ def _run_code_executor(address: str | None) -> None:
     no telemetry with credentials. Its container is given none of them."""
     import os
 
-    from tamtree_server.code_executor import DEFAULT_ADDRESS, serve
+    from tamtree_server.code.executor import DEFAULT_ADDRESS, serve
 
     serve(address or os.environ.get("TAMTREE_CODE_EXECUTOR_ADDRESS") or DEFAULT_ADDRESS)
 

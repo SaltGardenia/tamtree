@@ -272,7 +272,7 @@ async def _package_set_id(
 
     from tamtree_nodes.packages import set_hash
 
-    from tamtree_server.code_packages import PackageSetRef, ensure_package_sets
+    from tamtree_server.code.packages import PackageSetRef, ensure_package_sets
 
     ref = PackageSetRef(
         node_id="app",

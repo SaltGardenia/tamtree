@@ -1842,7 +1842,7 @@ async def import_template(
     # The package sets the install created, resolved the way a studio
     # save resolves them — after the commit, so the workflow finds the row.
     if result.package_sets:
-        from tamtree_server.code_packages import dispatch_resolution
+        from tamtree_server.code.packages import dispatch_resolution
 
         await dispatch_resolution(deps, ctx.workspace_id, result.package_sets)
     return ImportResponse(

@@ -37,7 +37,7 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.budgets_api": {"tamtree_server.v1"},
     "tamtree_server.callbacks": {"tamtree_server.v1"},
     "tamtree_server.change_proposals_api": {"tamtree_server.v1"},
-    "tamtree_server.code_egress_api": {"tamtree_server.v1"},
+    "tamtree_server.code.egress_api": {"tamtree_server.v1"},
     "tamtree_server.composer_api": {"tamtree_server.v1"},
     "tamtree_server.credentials_api": {"tamtree_server.v1"},
     "tamtree_server.draft_history": {"tamtree_server.v1"},

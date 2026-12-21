@@ -51,7 +51,7 @@ from tamtree_server.authz_api import authz_router
 from tamtree_server.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.change_proposals_api import change_proposals_router
-from tamtree_server.code_egress_api import code_egress_router
+from tamtree_server.code.egress_api import code_egress_router
 from tamtree_server.composer_api import composer_router
 from tamtree_server.credentials import configure as configure_credentials
 from tamtree_server.credentials_api import credentials_router
