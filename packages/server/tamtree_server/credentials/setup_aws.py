@@ -50,7 +50,7 @@ from tamtree_plugin_sdk.credential_setup import (
     ValueBlock,
 )
 
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "AWS_PURPOSE_CHOICE",

@@ -16,10 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.host import UsageEntry
+from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
-from tamtree_server.crypto import EnvelopeCrypto, credential_aad
-from tamtree_server.host_services import ServerHostServices
-from tamtree_server.settings import Settings
+from tamtree_server.platform.host_services import ServerHostServices
+from tamtree_server.platform.settings import Settings
 
 ROOT = b"\xa7" * 32
 

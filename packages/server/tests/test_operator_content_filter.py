@@ -12,7 +12,7 @@ from typing import Any, cast
 import pytest
 from opentelemetry.sdk.trace.export import SpanExportResult
 from opentelemetry.trace import SpanContext, Status, StatusCode, TraceFlags
-from tamtree_server.telemetry import FilteredSpan, OperatorContentFilter
+from tamtree_server.platform.telemetry import FilteredSpan, OperatorContentFilter
 
 WS_A = "11111111-1111-4111-8111-111111111111"
 

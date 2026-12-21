@@ -20,7 +20,7 @@ import uuid
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tamtree_server.authz import Authz
+    from tamtree_server.auth.authz import Authz
 
 #: Held workspace-wide, it shows every member's Ask runs.
 ALL_RUNS_PERMISSION = "read:audit"
@@ -73,7 +73,7 @@ def may_see_run(
 def run_filter(authz: Authz | None, flow_col: str) -> tuple[str, dict[str, object]]:
     """A run listing's access condition: the projects the caller may read runs
     in (`authz.flow_filter`), without another member's Ask runs."""
-    from tamtree_server.authz import flow_filter  # authz imports this package
+    from tamtree_server.auth.authz import flow_filter  # authz imports this package
 
     scope, params = flow_filter(authz, "read:runs", flow_col)
     mine, mine_params = visible_runs_sql(authz, flow_col)

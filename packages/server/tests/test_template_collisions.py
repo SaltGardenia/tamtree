@@ -28,10 +28,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.templates.collisions import duplicate_name, normalize_name
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import api_memory_backing, install_memory_store
 from temporalio.client import Client as TemporalClient
 

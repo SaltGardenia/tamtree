@@ -39,19 +39,19 @@ from tamtree_plugin_sdk.groups import (
     GROUP_VECTOR_STORES,
 )
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.host_services import ServerHostServices
+from tamtree_server.platform.app import create_app
+from tamtree_server.platform.host_services import ServerHostServices
+from tamtree_server.platform.settings import Settings
 from tamtree_server.plugins.scaffold import ScaffoldError
 from tamtree_server.plugins.scaffold_extension import (
     render_declarative_extension_scaffold,
     render_plugin_scaffold,
 )
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store
 
 CSRF = {"X-Tamtree-Client": "studio"}

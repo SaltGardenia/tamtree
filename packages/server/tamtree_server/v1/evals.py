@@ -22,8 +22,7 @@ from fastapi import APIRouter
 from sqlalchemy import text
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.authz import flow_filter, require_on, resolve_ref
-from tamtree_server.deps import workspace_tx as _eval_tx
+from tamtree_server.auth.authz import flow_filter, require_on, resolve_ref
 from tamtree_server.evals.api import _SUITE_SELECT as SUITE_SELECT
 from tamtree_server.evals.api import (
     EvalRunCreate,
@@ -37,7 +36,8 @@ from tamtree_server.evals.api import (
 )
 from tamtree_server.evals.runs import EVAL_RUN_COLUMNS, EvalRunOut
 from tamtree_server.evals.runs import eval_run_out as _eval_run_out
-from tamtree_server.v1 import ApiError, DepsDep, V1AuthzDep, check_budget, scope
+from tamtree_server.platform.deps import workspace_tx as _eval_tx
+from tamtree_server.v1.api import ApiError, DepsDep, V1AuthzDep, check_budget, scope
 
 __all__ = ["evals_v1_router"]
 

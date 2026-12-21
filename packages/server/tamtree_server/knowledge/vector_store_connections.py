@@ -35,7 +35,7 @@ from tamtree_plugin_sdk.extension_manifest import extension_manifest_of
 from tamtree_plugin_sdk.manifest import ParamField
 from tamtree_plugin_sdk.vectorstore import ConnectionConfigurable
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.knowledge.vector_store_resolution import (
     CONNECTION_SELECT,
@@ -44,13 +44,13 @@ from tamtree_server.knowledge.vector_store_resolution import (
     resolve_kb_adapter,
 )
 from tamtree_server.knowledge.vector_stores import UnknownVectorStoreError, resolve_adapter
-from tamtree_server.store_health import (
+from tamtree_server.platform.store_health import (
     StoreHealthOut,
     check_store_health,
     host_breakers,
     host_budget,
 )
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 # `adapter_for_connection` and `resolve_kb_adapter` live in
 # `vector_store_resolution` so the workers can reach them without this router;

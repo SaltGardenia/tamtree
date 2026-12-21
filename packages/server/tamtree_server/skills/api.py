@@ -20,10 +20,10 @@ from tamtree_kernel.git_auth import (
 )
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.flows.versioning import lock_parent, next_version
-from tamtree_server.settings import Settings
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
 from tamtree_server.skills.gen_gateway import (
     SkillGenerateIn,
     SkillGenerateOut,
@@ -46,7 +46,7 @@ from tamtree_server.skills.upstream import (
     ls_remote,
 )
 from tamtree_server.skills.upstream import redact as redact_upstream
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["skills_router"]
 

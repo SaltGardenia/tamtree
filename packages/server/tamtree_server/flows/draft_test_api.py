@@ -27,14 +27,13 @@ from tamtree_kernel import FlowDefinition, PluginRegistry, WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     MaybeAuthzDep,
 )
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.code.run import (
     build_editor_scope,
 )
-from tamtree_server.deps import workspace_tx
 from tamtree_server.evals.case_fixture import fixture_mocks, fixture_overrides, load_case_fixture
 from tamtree_server.flows.expression_preview import PreviewIn, PreviewOut, preview_fields
 from tamtree_server.flows.expression_preview import item_json as preview_item_json
@@ -58,6 +57,7 @@ from tamtree_server.models.usage_ledger import (
     record_usage,
 )
 from tamtree_server.models.usage_ledger import node_id as node_id_for
+from tamtree_server.platform.deps import workspace_tx
 from tamtree_server.runs.api import StudioRunOut, _fetch_run, _studio_run_out, get_run_definition
 from tamtree_server.runs.child_flows import unpublished_child_flows, unpublished_children_message
 from tamtree_server.runs.plan import (
@@ -73,7 +73,7 @@ from tamtree_server.runs.plan import (
     start_gates,
 )
 from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     V1Deps,

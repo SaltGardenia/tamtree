@@ -20,9 +20,9 @@ PACKAGES = Path(__file__).resolve().parents[2]
 #: The only modules that may turn a role or scopes into a decision.
 POLICY_MODULES: frozenset[str] = frozenset(
     {
-        "server/tamtree_server/permissions.py",
-        "server/tamtree_server/authz.py",
-        "server/tamtree_server/key_scopes.py",
+        "server/tamtree_server/auth/permissions.py",
+        "server/tamtree_server/auth/authz.py",
+        "server/tamtree_server/auth/key_scopes.py",
     }
 )
 
@@ -41,23 +41,27 @@ ROLE_COMPARISON = re.compile(
 #: (path under `packages/`, a regex the line must match, why it is not a decision).
 ALLOWED: tuple[tuple[str, str, str], ...] = (
     (
-        "server/tamtree_server/auth.py",
+        "server/tamtree_server/auth/session.py",
         r"policy, context\.workspace_id, .*context\.role",
         "feeds the role to the authorization policy (`resolve_grants`), which decides",
     ),
-    ("server/tamtree_server/auth.py", r"role=ctx\.role or \"\"", "builds `MeOut.role` for display"),
     (
-        "server/tamtree_server/auth.py",
+        "server/tamtree_server/auth/session.py",
+        r"role=ctx\.role or \"\"",
+        "builds `MeOut.role` for display",
+    ),
+    (
+        "server/tamtree_server/auth/session.py",
         r"role=context\.role or \"\"",
         "builds `MeOut.role` for display",
     ),
     (
-        "server/tamtree_server/account_api.py",
+        "server/tamtree_server/auth/account_api.py",
         r"role=ctx\.role or \"\"",
         "builds `MeOut.role` for display, and re-mints the caller's own session unchanged",
     ),
     (
-        "server/tamtree_server/mfa.py",
+        "server/tamtree_server/auth/mfa.py",
         r"role=ctx\.role or \"\"",
         "re-mints the caller's own session unchanged after the second factor turns on or off",
     ),

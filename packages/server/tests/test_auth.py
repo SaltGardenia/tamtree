@@ -17,9 +17,14 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps, LoginThrottle, require_workspace, resolve_jwt_secret
-from tamtree_server.settings import Settings
+from tamtree_server.auth.session import (
+    AuthDeps,
+    LoginThrottle,
+    require_workspace,
+    resolve_jwt_secret,
+)
+from tamtree_server.platform.app import create_app
+from tamtree_server.platform.settings import Settings
 
 JWT_SECRET = "x" * 32
 CSRF = {"X-Tamtree-Client": "studio"}

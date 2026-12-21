@@ -16,9 +16,9 @@ from tamtree_engine import ObjectStore
 from tamtree_kernel import PluginRegistry
 from temporalio.client import Client as TemporalClient
 
-from tamtree_server.api_errors import ApiError
-from tamtree_server.crypto import EnvelopeCrypto
+from tamtree_server.auth.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import tenant_tx
+from tamtree_server.platform.api_errors import ApiError
 from tamtree_server.runs.events import RunEventStream
 
 __all__ = ["IngressDepsDep", "V1Deps", "base_deps", "workspace_tx"]

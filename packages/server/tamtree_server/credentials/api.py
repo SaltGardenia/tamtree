@@ -19,7 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.credential_setup import SetupBlock
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.oauth import oauth_status
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.credentials.builtin_types import (
     CredentialTypeSpec,
     merged_credential_types,
@@ -34,11 +36,9 @@ from tamtree_server.credentials.setup import (
     render_step,
     setup_pending,
 )
-from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.oauth import oauth_status
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["credentials_router"]
 

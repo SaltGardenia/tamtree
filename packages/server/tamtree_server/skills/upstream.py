@@ -31,7 +31,7 @@ from tamtree_kernel.git_auth import (
     require_git_config_env_support,
 )
 
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = ["UPSTREAM_CHECK_TTL_HOURS", "UpstreamError", "ls_remote", "redact"]
 

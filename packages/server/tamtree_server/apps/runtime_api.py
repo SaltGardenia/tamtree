@@ -46,10 +46,10 @@ from tamtree_server.apps.runtime import (
 )
 from tamtree_server.apps.runtime_egress import load_workspace_allowlist
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 logger = logging.getLogger(__name__)
 

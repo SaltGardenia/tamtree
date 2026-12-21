@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from tamtree_server.app import create_app
+from tamtree_server.platform.app import create_app
 
 
 def test_health_returns_200_ok() -> None:

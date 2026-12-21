@@ -21,10 +21,10 @@ from tamtree_plugin_sdk.groups import GROUP_SEARCH_PROVIDERS
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 from tamtree_plugin_sdk.search import SearchProviderError, SearchResult
 from tamtree_plugin_sdk.tools import ToolLimits
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.tools.builtin import WebSearchRuntime
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 

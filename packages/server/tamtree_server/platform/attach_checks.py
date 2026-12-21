@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from tamtree_server.v1 import ApiError
+from tamtree_server.v1.api import ApiError
 
 __all__ = [
     "check_knowledge_base_ids",

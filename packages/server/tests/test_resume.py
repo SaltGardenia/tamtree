@@ -38,10 +38,10 @@ from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk import CallbackWait, ExecutionContext, Item, NodeManifest, ResumeEvent
 from tamtree_plugin_sdk.groups import GROUP_NODES
 from tamtree_plugin_sdk.standard_webhooks import signed_headers
-from tamtree_server.app import create_webhook_app
-from tamtree_server.crypto import EnvelopeCrypto, credential_aad
+from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
+from tamtree_server.platform.app import create_webhook_app
 from tamtree_server.runs.resume_tokens import RESUME_PATH, DbResumeTokenStore
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.testing import WorkflowEnvironment
@@ -283,7 +283,7 @@ class _CountingLimiter:
         self.counts: dict[str, int] = {}
 
     async def acquire(self, limits: Any) -> bool:
-        from tamtree_server.ratelimit import RateLimited
+        from tamtree_server.platform.ratelimit import RateLimited
 
         count = self.counts[limits.key_ref] = self.counts.get(limits.key_ref, 0) + 1
         if limits.rate_limit_rpm is not None and count > limits.rate_limit_rpm:

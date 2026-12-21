@@ -16,7 +16,7 @@ from tamtree_kernel import FlowDefinition, WorkspaceContext
 from tamtree_plugin_sdk import ToolLimits, ToolSpec
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.code.gen import (
     CodeGenIn,
     CodeGenOut,
@@ -32,7 +32,6 @@ from tamtree_server.code.run import (
     sanitize_error,
     strip_control,
 )
-from tamtree_server.deps import workspace_tx
 from tamtree_server.flows.bench_agent import (
     ExplainIn,
     ExplainOut,
@@ -60,9 +59,10 @@ from tamtree_server.models.usage_ledger import (
     record_usage,
 )
 from tamtree_server.models.usage_ledger import node_id as node_id_for
-from tamtree_server.ratelimit import KeyLimits, RateLimited
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.platform.deps import workspace_tx
+from tamtree_server.platform.ratelimit import KeyLimits, RateLimited
+from tamtree_server.platform.settings import Settings
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     V1Deps,

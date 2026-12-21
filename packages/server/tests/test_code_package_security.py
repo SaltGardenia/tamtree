@@ -172,7 +172,7 @@ async def test_st_10_a_built_entry_records_its_own_key(
 
 
 def _cache_count(language: str, result: str) -> float:
-    from tamtree_server.telemetry import _PKG_CACHE
+    from tamtree_server.platform.telemetry import _PKG_CACHE
 
     return float(_PKG_CACHE.labels(language=language, result=result)._value.get())
 

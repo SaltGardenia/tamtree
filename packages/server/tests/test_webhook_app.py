@@ -7,9 +7,9 @@ exporter is a plugin's, and then only the telemetry-exporter family.
 
 import pytest
 from tamtree_plugin_sdk import GROUP_TELEMETRY_EXPORTERS
+from tamtree_server.platform.settings import Settings
 from tamtree_server.plugins import boot as plugin_boot
 from tamtree_server.plugins.boot import build_registry
-from tamtree_server.settings import Settings
 from tamtree_server.webhooks.app import _telemetry_registry, create_webhook_app
 
 

@@ -16,11 +16,10 @@ from tamtree_engine import (
 from tamtree_kernel import FlowDefinition, WorkspaceContext
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     AuthzDep,
 )
-from tamtree_server.deps import workspace_tx
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.flows.edit_lock import (
     SESSION_HEADER,
     acquire_edit_lock,
@@ -37,7 +36,8 @@ from tamtree_server.flows.studio_shared import (
     _restore_draft,
     _session_user_id,
 )
-from tamtree_server.v1 import (
+from tamtree_server.platform.deps import workspace_tx
+from tamtree_server.v1.api import (
     DEFAULT_PAGE_LIMIT,
     ApiError,
     DepsDep,

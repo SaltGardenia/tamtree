@@ -72,7 +72,7 @@ async def _v1(
     body: dict[str, Any] | None = None,
 ) -> httpx.Response:
     """One in-process `/v1` request, through the app's full stack."""
-    from tamtree_server.key_gate import MCP_INNER
+    from tamtree_server.auth.key_gate import MCP_INNER
 
     token = MCP_INNER.set(mode)
     try:
@@ -269,7 +269,7 @@ def origin_allowed(origin: str | None) -> bool:
     `Origin` must be this instance's own public origin."""
     if origin is None:
         return True
-    from tamtree_server.settings import current_settings
+    from tamtree_server.platform.settings import current_settings
 
     return origin.strip().lower() == _origin_of(current_settings().public_url)
 

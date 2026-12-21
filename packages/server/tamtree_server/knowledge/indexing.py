@@ -46,7 +46,7 @@ from tamtree_server.knowledge.retrieval import (
     KnowledgeBaseUnboundError,
 )
 from tamtree_server.knowledge.vector_store_resolution import resolve_kb_adapter
-from tamtree_server.telemetry import record_soft_failure
+from tamtree_server.platform.telemetry import record_soft_failure
 
 if TYPE_CHECKING:
     from tamtree_nodes.chunking import ChunkPiece

@@ -46,13 +46,13 @@ from tamtree_kernel.hooks import AuthorizationPolicy, Grants, WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.crypto import EnvelopeCrypto
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.profile import PROFILE_COLUMNS, ProfileFields, profile_from_row
 from tamtree_server.db.tenant import set_app_setting, set_tenant
-from tamtree_server.profile import PROFILE_COLUMNS, ProfileFields, profile_from_row
-from tamtree_server.ratelimit import KeyLimits
-from tamtree_server.settings import Settings
-from tamtree_server.telemetry import record_soft_failure
-from tamtree_server.v1 import ApiError
+from tamtree_server.platform.ratelimit import KeyLimits
+from tamtree_server.platform.settings import Settings
+from tamtree_server.platform.telemetry import record_soft_failure
+from tamtree_server.v1.api import ApiError
 
 __all__ = [
     "VISITOR_TTL_S",
@@ -177,8 +177,8 @@ async def api_key_context(
     table when `None`), looked up on every request — never cached — so a
     demotion or removal takes effect on the next call. A creator with no
     membership here resolves the key to `None`."""
-    from tamtree_server.authz import policy_of
-    from tamtree_server.key_scopes import key_grants
+    from tamtree_server.auth.authz import policy_of
+    from tamtree_server.auth.key_scopes import key_grants
 
     policy = policy if policy is not None else policy_of(None)
 
@@ -806,7 +806,7 @@ async def require_workspace(request: Request) -> WorkspaceContext:
     request.state.workspace = context
     # The member's grants, resolved once per request and
     # parked beside the context for the route gate and handlers (`AuthzDep`).
-    from tamtree_server.authz import Authz, is_extended, policy_of, resolve_grants
+    from tamtree_server.auth.authz import Authz, is_extended, policy_of, resolve_grants
 
     policy = policy_of(getattr(request.app.state, "registry", None))
     grants = await resolve_grants(
@@ -906,7 +906,7 @@ async def build_me(
     session cache, so none may lack the permission list. Grants are resolved
     for the workspace and role being returned, which after a switch or a
     re-mint is not the request's own."""
-    from tamtree_server.authz import Authz, policy_of, resolve_grants
+    from tamtree_server.auth.authz import Authz, policy_of, resolve_grants
 
     policy = policy_of(getattr(request.app.state, "registry", None))
     grants = await resolve_grants(policy, workspace_id, user_id, role)
@@ -973,7 +973,7 @@ async def _session_capabilities(
     request: Request, deps: "AuthDeps", workspace_id: str
 ) -> MeCapabilities:
     """`_capabilities` plus the flags that depend on the current workspace."""
-    from tamtree_server.mailer import email_configured
+    from tamtree_server.platform.mailer import email_configured
 
     capabilities = _capabilities(request)
     async with deps.db.begin() as conn:
@@ -1222,7 +1222,7 @@ async def login(body: LoginBody, request: Request, response: Response) -> MeOut 
 
     # The password was right; an account with a second
     # factor gets a pending sign-in, and the session waits for the code.
-    from tamtree_server.mfa import has_second_factor
+    from tamtree_server.auth.mfa import has_second_factor
 
     async with deps.db.connect() as conn:
         second_factor = await has_second_factor(conn, str(user.id))

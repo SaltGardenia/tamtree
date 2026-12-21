@@ -18,7 +18,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.ids import uuid7
-from tamtree_server.crypto import (
+from tamtree_server.auth.crypto import (
     _VERSION_AAD,
     _VERSION_LEGACY,
     CredentialDecryptionError,

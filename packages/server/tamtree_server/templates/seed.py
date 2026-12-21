@@ -36,10 +36,10 @@ from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.agents.crew_member_agents import materialize_blank_members
-from tamtree_server.auth import generate_api_key
+from tamtree_server.auth.session import generate_api_key
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.tools.dev import DEV_ACTION_ENTRYPOINT
-from tamtree_server.v1 import _validate_definition
+from tamtree_server.v1.api import _validate_definition
 
 __all__ = [
     "DEV_EMAIL",
@@ -117,7 +117,7 @@ def default_examples_dir() -> Path:
     site-packages, so the source-relative fallback below would miss). Otherwise
     the from-source checkout's `examples/` (the product loop is from-source by
     definition)."""
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     configured = Settings().examples_dir
     if configured:

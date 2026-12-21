@@ -12,8 +12,8 @@ from sqlalchemy import text
 from tamtree_engine import StepMock
 from tamtree_kernel import FlowDefinition, WorkspaceContext
 
-from tamtree_server.api_errors import ApiError
-from tamtree_server.deps import V1Deps, workspace_tx
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.deps import V1Deps, workspace_tx
 
 __all__ = ["fixture_mocks", "fixture_overrides", "load_case_fixture"]
 

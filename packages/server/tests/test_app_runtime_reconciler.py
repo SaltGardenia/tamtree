@@ -38,7 +38,7 @@ from tamtree_server.apps.runtime_reconciler import (
     runtime_endpoint,
     secret_shortfall,
 )
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 FLOOR: dict[str, Any] = {
     "runtime_class": "gvisor",

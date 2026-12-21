@@ -396,7 +396,7 @@ async def test_retention_default_is_ninety_days() -> None:
 async def test_retention_window_is_operator_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
     """`TAMTREE_ERROR_REPORT_RETENTION_DAYS` (migration 0083) is only a
     documented knob if actually reads it."""
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     monkeypatch.setenv("TAMTREE_ERROR_REPORT_RETENTION_DAYS", "7")
     assert Settings().error_report_retention_days == 7
@@ -414,7 +414,7 @@ async def test_every_shared_knob_reaches_the_worker() -> None:
 
     from tamtree_engine import EngineSettings
     from tamtree_server.cli.runtime import _engine_settings
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     tree = ast.parse(inspect.getsource(_engine_settings))
     passed = {

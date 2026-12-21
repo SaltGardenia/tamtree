@@ -27,13 +27,13 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.registry import PluginRefusedError
 from tamtree_plugin_sdk.extensions import GuardrailContext
 from tamtree_server.cli import main
+from tamtree_server.platform.settings import Settings
 from tamtree_server.plugins.boot import (
     DevPluginsRefused,
     build_registry,
     dev_plugin_targets,
     install_dev_plugins,
 )
-from tamtree_server.settings import Settings
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PLUGINS_DIR = REPO_ROOT / "examples" / "plugins"

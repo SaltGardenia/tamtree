@@ -34,10 +34,8 @@ from tamtree_plugin_sdk.knowledge_provider import (
 )
 from tamtree_plugin_sdk.vectorstore import DEFAULT_DISTANCE_METRIC, DISTANCE_METRICS
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.evals.golden_set import MAX_GOLDEN_CASES, draft_cases, sample_chunks
-from tamtree_server.keyset import PageLimit, keyset
 from tamtree_server.knowledge.indexing import WORKFLOW_SOURCE_KIND
 from tamtree_server.knowledge.pipeline import (
     KbPipeline,
@@ -60,14 +58,16 @@ from tamtree_server.knowledge.retrieval import (
 from tamtree_server.knowledge.sync import SYNC_INTERVALS, kind_is_re_syncable
 from tamtree_server.knowledge.vector_store_connections import resolve_kb_adapter
 from tamtree_server.knowledge.vector_stores import UnknownVectorStoreError, resolve_adapter
-from tamtree_server.plugins.declarative import resolve_knowledge_source
-from tamtree_server.store_health import (
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.keyset import PageLimit, keyset
+from tamtree_server.platform.store_health import (
     StoreHealthOut,
     check_store_health,
     host_breakers,
     host_budget,
 )
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.plugins.declarative import resolve_knowledge_source
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["knowledge_router"]
 
@@ -1871,7 +1871,7 @@ async def _preview_fetch(url: str) -> tuple[bytes, str, str]:
     from tamtree_nodes.knowledge import MAX_DOCUMENT_BYTES
     from tamtree_plugin_sdk.http_client import SafeHttpClient
 
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     client = SafeHttpClient(
         block_private=Settings().egress_block_private_effective(),

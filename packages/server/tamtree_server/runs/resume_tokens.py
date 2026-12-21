@@ -35,7 +35,7 @@ from tamtree_engine import ResumeTokenRecord, ResumeTokenRequest
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.suspension import ResumeHandle
 
-from tamtree_server.crypto import EnvelopeCrypto
+from tamtree_server.auth.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import tenant_tx as _tenant
 
 TOKEN_PREFIX = "rt_"

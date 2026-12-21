@@ -2,7 +2,7 @@
 activity concurrency follows it unless set on its own."""
 
 from tamtree_server.db import create_engine
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 
 def test_activity_concurrency_defaults_from_the_pool() -> None:

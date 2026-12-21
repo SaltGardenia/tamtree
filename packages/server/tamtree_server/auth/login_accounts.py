@@ -30,11 +30,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import _redeem_and_join
+from tamtree_server.auth.identities import IdentityTaken, find_identity, link_identity
+from tamtree_server.auth.session import _redeem_and_join
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.identities import IdentityTaken, find_identity, link_identity
+from tamtree_server.platform.api_errors import ApiError
 
 __all__ = [
     "AccountRefused",

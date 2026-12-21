@@ -19,9 +19,9 @@ from tamtree_engine import draft_definition_key, trigger_input_key
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
-from tamtree_server.v1 import V1Deps
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
+from tamtree_server.v1.api import V1Deps
 from temporalio.client import Client as TemporalClient
 
 CSRF = {"X-Tamtree-Client": "studio"}

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from tamtree_server.app import create_app
+from tamtree_server.platform.app import create_app
 
 INDEX_HTML = '<!doctype html><div id="root"></div>'
 APP_JS = "console.log('tamtree')"

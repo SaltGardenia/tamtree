@@ -17,14 +17,14 @@ from tamtree_ai.tools.mcp_sync import sync_mcp_server
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.tools import ToolLimits, ToolRuntime, ToolSpec
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import AuthzDep, flow_filter
+from tamtree_server.auth.authz import AuthzDep, flow_filter
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.credentials.api import _provider, _validate_payload
 from tamtree_server.credentials.builtin_types import merged_credential_types
 from tamtree_server.credentials.envelope import credential_auth_headers
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["tools_router"]
 

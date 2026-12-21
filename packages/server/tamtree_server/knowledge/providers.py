@@ -56,7 +56,7 @@ from tamtree_server.knowledge.mcp_provider import McpKnowledgeProvider
 from tamtree_server.knowledge.retrieval_budget import RetrievalBudget, guarded, is_transient
 from tamtree_server.knowledge.vector_store_resolution import resolve_kb_adapter
 from tamtree_server.knowledge.vector_stores import quarantine_hint
-from tamtree_server.telemetry import record_soft_failure
+from tamtree_server.platform.telemetry import record_soft_failure
 
 __all__ = [
     "MAX_NEIGHBOR_RADIUS",

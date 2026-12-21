@@ -18,8 +18,8 @@ body-target check. Failures answer with the `/v1` error envelope (`ApiError`).
 
 from typing import Any, Literal
 
-from tamtree_server.api_errors import ApiError
-from tamtree_server.key_gate import V1AuthDep, V1AuthzDep, scope_dependency
+from tamtree_server.auth.key_gate import V1AuthDep, V1AuthzDep, scope_dependency
+from tamtree_server.platform.api_errors import ApiError
 
 __all__ = ["ApiError", "V1AuthDep", "V1AuthzDep", "scope"]
 
@@ -32,7 +32,7 @@ def scope(
     feature: str | None = None,
 ) -> Any:
     """The route's one scope declaration. `wide` and `partial` mean what they
-    mean on a core `/v1` route (`tamtree_server.authz.Rule`). With `feature`,
+    mean on a core `/v1` route (`tamtree_server.auth.authz.Rule`). With `feature`,
     the registered `EntitlementGate` must turn that feature on for the key's
     workspace, after the scope check, or the route answers
     `402 entitlement_denied` with `detail.feature`."""

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from _pytest.monkeypatch import MonkeyPatch
 from tamtree_server import cli
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 SERVER_PYPROJECT = Path(cli.__file__).parents[2] / "pyproject.toml"
 

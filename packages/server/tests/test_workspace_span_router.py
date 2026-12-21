@@ -14,7 +14,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.defaults import NoWorkspaceSpanRouter
 from tamtree_kernel.defaults import register as register_defaults
 from tamtree_kernel.registry import _Registrar
-from tamtree_server import telemetry
+from tamtree_server.platform import telemetry
 
 WS = "11111111-1111-4111-8111-111111111111"
 

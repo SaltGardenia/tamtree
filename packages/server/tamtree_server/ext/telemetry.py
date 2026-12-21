@@ -8,7 +8,7 @@ of an endpoint for display, a run's trace id for building links, and a test
 span to check a destination with.
 """
 
-from tamtree_server.telemetry import (
+from tamtree_server.platform.telemetry import (
     ExportRecorder,
     emit_test_span,
     endpoint_host,

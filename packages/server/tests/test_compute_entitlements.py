@@ -15,7 +15,7 @@ from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.defaults import AllowAllEntitlementGate
 from tamtree_kernel.flowdef import NodeInstance
 from tamtree_kernel.hooks import WorkspaceContext
-from tamtree_server.v1 import ApiError, check_compute_entitlements
+from tamtree_server.v1.api import ApiError, check_compute_entitlements
 
 
 class _Gate:

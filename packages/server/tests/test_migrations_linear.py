@@ -314,7 +314,7 @@ def test_a_downgrade_may_drop_freely(tmp_path: Path) -> None:
 
 def test_the_lock_timeout_setting_cannot_carry_sql() -> None:
     from pydantic import ValidationError
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     assert Settings.model_validate({"TAMTREE_MIGRATION_LOCK_TIMEOUT": "1min"})
     with pytest.raises(ValidationError):

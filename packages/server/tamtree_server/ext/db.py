@@ -12,7 +12,7 @@ extension's migration runs `tenant_table_sql` for every table it creates.
 import re
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.deps import IngressDepsDep, V1Deps, base_deps, workspace_tx
+from tamtree_server.platform.deps import IngressDepsDep, V1Deps, base_deps, workspace_tx
 
 __all__ = [
     "IngressDepsDep",

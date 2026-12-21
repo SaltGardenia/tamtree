@@ -13,8 +13,8 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from prometheus_client import REGISTRY
 from tamtree_engine import StepRecord
-from tamtree_server import telemetry
-from tamtree_server.app import create_app
+from tamtree_server.platform import telemetry
+from tamtree_server.platform.app import create_app
 
 
 def _sample(name: str, labels: dict[str, str] | None = None) -> float:

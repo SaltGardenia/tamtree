@@ -42,8 +42,8 @@ def _run_worker(queues: list[str], namespace: str | None, debug: bool = False) -
     from tamtree_engine.temporal import run_worker
 
     from tamtree_server.audit.sink import record_plugin_inventory
+    from tamtree_server.platform.settings import Settings
     from tamtree_server.plugins.plugin_set import record_plugin_set_boot
-    from tamtree_server.settings import Settings
 
     settings = Settings()
     # Argument validation before any boot I/O: a typo in `--queues` should say
@@ -110,7 +110,7 @@ def _run_worker(queues: list[str], namespace: str | None, debug: bool = False) -
             extension_engine = create_engine(settings.worker_database_url())
             context = await attach_to_worker(context, extension_engine, settings)
         # After the extension's boot, which may have registered the router.
-        from tamtree_server.telemetry import install_workspace_span_router
+        from tamtree_server.platform.telemetry import install_workspace_span_router
 
         install_workspace_span_router(context.registry.workspace_span_router())
         await run_worker(context)

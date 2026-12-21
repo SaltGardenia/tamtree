@@ -19,12 +19,12 @@ from tamtree_kernel.registry import unwrap_registrar
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_PROVIDERS
 from tamtree_plugin_sdk.http_client import SafeHttpClient, credential_auth_headers
 
+from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.credentials.builtin_types import (
     CREDENTIAL_TYPES,
     CredentialTypeSpec,
     oauth_type_spec,
 )
-from tamtree_server.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.db.tenant import set_tenant
 
 if TYPE_CHECKING:
@@ -103,7 +103,7 @@ class EnvelopeEncryptionProvider:
             )
         spec = oauth_type_spec(credential_type, self._registry)
         if spec is not None:
-            from tamtree_server.oauth import needs_refresh
+            from tamtree_server.auth.oauth import needs_refresh
 
             if needs_refresh(data):
                 return await self._refresh_serialized(
@@ -191,8 +191,8 @@ class EnvelopeEncryptionProvider:
         The vendor call runs with the lock and a pooled connection held — bounded
         by the HTTP client's timeout, and only ever on the rare expiring read.
         """
-        from tamtree_server.oauth import maybe_refresh_oauth_tokens
-        from tamtree_server.settings import Settings
+        from tamtree_server.auth.oauth import maybe_refresh_oauth_tokens
+        from tamtree_server.platform.settings import Settings
 
         settings = Settings()
         async with self._engine.begin() as conn:
@@ -229,8 +229,8 @@ class EnvelopeEncryptionProvider:
         without calling the vendor. TikTok retires a refresh token on use, so a
         second refresh for the same refusal would break the credential.
         """
-        from tamtree_server.oauth import maybe_refresh_oauth_tokens
-        from tamtree_server.settings import Settings
+        from tamtree_server.auth.oauth import maybe_refresh_oauth_tokens
+        from tamtree_server.platform.settings import Settings
 
         async with self._engine.begin() as conn:
             await _lock_for_refresh(conn, credential_id)

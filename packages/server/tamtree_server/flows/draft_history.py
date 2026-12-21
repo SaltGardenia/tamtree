@@ -326,7 +326,7 @@ async def check_draft_base(
     newest_id = str(newest.id) if newest is not None else None
     if newest_id == base_revision_id:
         return
-    from tamtree_server.v1 import ApiError  # v1 imports this module
+    from tamtree_server.v1.api import ApiError  # v1 imports this module
 
     raise ApiError(
         409,

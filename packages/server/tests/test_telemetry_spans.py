@@ -19,7 +19,7 @@ from tamtree_engine import StepRecord
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.events import CREW_STEP_ID
 from tamtree_plugin_sdk.groups import GROUP_TELEMETRY_EXPORTERS
-from tamtree_server import telemetry
+from tamtree_server.platform import telemetry
 
 
 class _Settings:

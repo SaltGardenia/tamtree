@@ -41,10 +41,10 @@ from tamtree_plugin_sdk import SafeHttpClient
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 
 from tamtree_server.audit.writer import _actor_user_id, record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import AuthzDep
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.settings import Settings
+from tamtree_server.auth.authz import AuthzDep
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
 from tamtree_server.skills.api import _dispatch_skill_scan
 from tamtree_server.templates.bases import record_flow_bases
 from tamtree_server.templates.catalog import (
@@ -98,7 +98,7 @@ from tamtree_server.templates.workspace_templates import (
     publish_workspace_template,
     template_slug,
 )
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["gallery_dir", "templates_router"]
 

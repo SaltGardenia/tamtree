@@ -67,7 +67,7 @@ from tamtree_server.apps.runtime_reconciler import (
     runtime_release_name,
     secret_shortfall,
 )
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 #: Exported by `deploy/cluster/up.sh`. Absent means no cluster was provisioned for
 #: this run, and every test here skips — a suite that creates its own cluster is

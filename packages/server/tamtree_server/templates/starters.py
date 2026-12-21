@@ -18,8 +18,8 @@ import logging
 from fastapi import Request
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.deps import base_deps
-from tamtree_server.settings import Settings
+from tamtree_server.platform.deps import base_deps
+from tamtree_server.platform.settings import Settings
 
 logger = logging.getLogger(__name__)
 

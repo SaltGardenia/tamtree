@@ -10,7 +10,7 @@ import { START_PAGES, startPath } from '../start-pages';
  *  (`profile.py`). These pin the two sides together, so adding one here
  *  without the other fails a test instead of a save. */
 const PROFILE_PY = readFileSync(
-  resolve(__dirname, '../../../../server/tamtree_server/profile.py'),
+  resolve(__dirname, '../../../../server/tamtree_server/auth/profile.py'),
   'utf8',
 );
 

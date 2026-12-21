@@ -35,8 +35,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.platform.settings import Settings
 from tamtree_server.plugins.boot import parse_allowlist
 from tamtree_server.plugins.plugin_set import (
     EMPTY_SET_HASH,
@@ -45,8 +46,7 @@ from tamtree_server.plugins.plugin_set import (
     plugin_set_hash,
     refuse_unallowed_distributions,
 )
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["plugin_set_router"]
 

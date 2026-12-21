@@ -24,12 +24,12 @@ from tamtree_engine.models import DigestKey
 from tamtree_engine.stores import trigger_input_key
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs.digests import PostgresDigestStore
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment
 

@@ -16,10 +16,10 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import text
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.models.cost_bands import cost_band_columns
-from tamtree_server.v1 import DepsDep
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.v1.api import DepsDep
 
 __all__ = ["insights_router"]
 

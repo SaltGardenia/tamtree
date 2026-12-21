@@ -15,13 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.tools import ToolResult
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps, generate_api_key
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps, generate_api_key
 from tamtree_server.credentials.envelope import configure as configure_credentials
-from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.idempotency import PostgresIdempotencyStore
 from tamtree_server.mcp.server import mcp_lifespan
-from tamtree_server.v1 import V1Deps
+from tamtree_server.platform.app import create_app
+from tamtree_server.platform.idempotency import PostgresIdempotencyStore
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 ROOT_KEY = b"\x01" * 32
@@ -897,7 +897,7 @@ async def test_the_key_rate_limit_counts_tool_calls_not_mcp_requests(
     """MP2: the mount does not count its own request or its `GET /v1/me`
     preflight. A tool call is counted once, by its own `/v1` request, and a
     refusal comes back as that route's 429 envelope in an MCP error payload."""
-    from tamtree_server.ratelimit import RateLimited
+    from tamtree_server.platform.ratelimit import RateLimited
 
     class _CountingLimiter:
         def __init__(self) -> None:
@@ -946,7 +946,7 @@ class _ProjectDrafter:
 
     async def grants(self, workspace_id: str, user_id: str, role: str | None) -> Any:
         from tamtree_kernel.hooks import Grants
-        from tamtree_server.permissions import ROLE_PERMISSIONS
+        from tamtree_server.auth.permissions import ROLE_PERMISSIONS
 
         if user_id == self.user_id:
             return Grants(

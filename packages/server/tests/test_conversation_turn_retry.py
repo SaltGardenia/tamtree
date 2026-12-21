@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 from tamtree_engine import draft_definition_key
-from tamtree_server.api_errors import ApiError
-from tamtree_server.v1 import retry_conversation_turn
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.v1.api import retry_conversation_turn
 from tests import test_conversation_queue as queue_tests
 from tests.test_conversation_queue import Chat
 

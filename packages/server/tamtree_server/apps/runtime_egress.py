@@ -62,7 +62,7 @@ from tamtree_engine.models import EgressGatewayResult
 from tamtree_kernel.egress_hosts import non_public_host_reason
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "GATEWAY_RELEASE",

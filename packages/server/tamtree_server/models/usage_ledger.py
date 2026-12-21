@@ -44,7 +44,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from tamtree_kernel.pricing import CostSource, PriceRow, resolve_cost
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.telemetry import record_soft_failure
+from tamtree_server.platform.telemetry import record_soft_failure
 
 logger = logging.getLogger(__name__)
 

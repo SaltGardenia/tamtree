@@ -26,7 +26,7 @@ def _db_upgrade() -> int:
     from alembic.config import Config
 
     from tamtree_server.db.preflight import packaged_heads
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     heads = packaged_heads(MIGRATIONS_DIR)
     if heads is not None and len(heads) > 1:
@@ -99,7 +99,7 @@ def _db_upgrade_extension() -> int:
         migrations = None if extension is None else extension.migrations()
         if extension is None or migrations is None:
             return 0
-        from tamtree_server.settings import Settings
+        from tamtree_server.platform.settings import Settings
 
         upgrade_extension(Settings().database_url, extension.name, migrations)
     except (ApplicationExtensionError, ExtensionMigrationError) as exc:
@@ -131,7 +131,7 @@ def _provision_roles() -> None:
 
     from tamtree_server.db import create_engine
     from tamtree_server.db.scram import scram_sha_256_verifier
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
     admin = make_url(settings.database_url)
@@ -181,7 +181,7 @@ def _db_top_queries(limit: int, order_by: str) -> int:
 
     from tamtree_server.db import create_engine
     from tamtree_server.db.top_queries import OrderBy, TopQueriesUnavailable, top_queries
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     settings = Settings()
     ranking: OrderBy = "mean" if order_by == "mean" else "calls" if order_by == "calls" else "total"

@@ -30,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
-from tamtree_server.account_api import account_router
 from tamtree_server.agents.api import agents_router
 from tamtree_server.agents.composer_api import composer_router
 from tamtree_server.agents.memories_api import memories_router
@@ -42,7 +41,22 @@ from tamtree_server.ask.api import assistant_router
 from tamtree_server.audit.access_log import redact_access_log
 from tamtree_server.audit.sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.audit.sweep import audit_sweep_middleware
-from tamtree_server.auth import (
+from tamtree_server.auth.account_api import account_router
+from tamtree_server.auth.authz import RoleTablePolicy, enforce_studio_authz
+from tamtree_server.auth.authz_api import authz_router
+from tamtree_server.auth.crypto import (
+    CredentialDecryptionError,
+    EnvelopeCrypto,
+    resolve_previous_root_key,
+    resolve_root_key,
+)
+from tamtree_server.auth.identities import identities_router
+from tamtree_server.auth.keys_api import keys_router
+from tamtree_server.auth.login_providers import login_providers_router
+from tamtree_server.auth.mfa import mfa_router
+from tamtree_server.auth.oauth_api import oauth_router
+from tamtree_server.auth.permissions import freeze as freeze_permissions
+from tamtree_server.auth.session import (
     AuthDeps,
     SessionAuthProvider,
     SessionWorkspaceResolver,
@@ -50,19 +64,10 @@ from tamtree_server.auth import (
     resolve_jwt_secret,
     studio_router,
 )
-from tamtree_server.authz import RoleTablePolicy, enforce_studio_authz
-from tamtree_server.authz_api import authz_router
-from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.code.egress_api import code_egress_router
 from tamtree_server.credentials.api import credentials_router
 from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.credentials.functions_api import aws_setup_router, functions_router
-from tamtree_server.crypto import (
-    CredentialDecryptionError,
-    EnvelopeCrypto,
-    resolve_previous_root_key,
-    resolve_root_key,
-)
 from tamtree_server.db import (
     check_schema_revision,
     create_engine,
@@ -79,22 +84,19 @@ from tamtree_server.flows.triggers_api import triggers_router
 from tamtree_server.flows.versions_api import versions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
-from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
-from tamtree_server.http_common import _malformed_value_handler
-from tamtree_server.http_common import add_security_headers as _add_security_headers
-from tamtree_server.identities import identities_router
-from tamtree_server.keys_api import keys_router
 from tamtree_server.knowledge.api import knowledge_router
 from tamtree_server.knowledge.search_api import search_router
 from tamtree_server.knowledge.vector_store_connections import vector_store_connections_router
-from tamtree_server.login_providers import login_providers_router
-from tamtree_server.mfa import mfa_router
 from tamtree_server.models.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.models.collections_api import model_collections_router
 from tamtree_server.models.insights_api import insights_router
 from tamtree_server.models.observability_api import observability_router
-from tamtree_server.oauth_api import oauth_router
-from tamtree_server.permissions import freeze as freeze_permissions
+from tamtree_server.platform.callbacks import callbacks_v1_router
+from tamtree_server.platform.http_common import STATUS_CODES as _STATUS_CODES
+from tamtree_server.platform.http_common import _malformed_value_handler
+from tamtree_server.platform.http_common import add_security_headers as _add_security_headers
+from tamtree_server.platform.settings import Settings
+from tamtree_server.platform.telemetry import configure_telemetry, install_workspace_span_router
 from tamtree_server.plugins.api import plugins_router
 from tamtree_server.plugins.boot import build_registry
 from tamtree_server.plugins.extensions_api import extensions_router
@@ -104,11 +106,9 @@ from tamtree_server.records.api import records_router
 from tamtree_server.runs.api import runs_router
 from tamtree_server.runs.conversations_api import conversations_router
 from tamtree_server.runs.resume_route import resume_router
-from tamtree_server.settings import Settings
-from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
-from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
-from tamtree_server.v1 import router as v1_router
-from tamtree_server.v1_authoring import authoring_v1_router
+from tamtree_server.v1.api import ApiError, V1Deps, extension_openapi, rate_limit_headers
+from tamtree_server.v1.api import router as v1_router
+from tamtree_server.v1.authoring import authoring_v1_router
 
 # The webhook role is its own app now; both names stay importable from here.
 from tamtree_server.webhooks.app import create_webhook_app as create_webhook_app
@@ -164,7 +164,7 @@ try:
         feedback_v1_router,
     )
     from tamtree_server.evals.flow_tests_api import flow_tests_router
-    from tamtree_server.v1_evals import evals_v1_router
+    from tamtree_server.v1.evals import evals_v1_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     evals_router = None  # type: ignore[assignment]
     flow_tests_router = None  # type: ignore[assignment]
@@ -287,7 +287,7 @@ def _start_notification_sweep(
     deps = getattr(app.state, "v1", None)
     if settings.notification_sweep_seconds <= 0 or deps is None:
         return None
-    from tamtree_server.notifications import start_notification_sweep
+    from tamtree_server.platform.notifications import start_notification_sweep
     from tamtree_server.workspaces.email_settings_api import smtp_provider
 
     try:
@@ -347,7 +347,7 @@ def _configure_services(
     crypto = EnvelopeCrypto(resolve_root_key(settings))
     configure_credentials(engine=engine, crypto=crypto)
     # user-profile follow-up: the operator's fallback mail server, if any.
-    from tamtree_server.mailer import configure_instance_mail
+    from tamtree_server.platform.mailer import configure_instance_mail
 
     configure_instance_mail(settings)
     # pgvector backs agent memory only; knowledge lives in the KB's own store.
@@ -356,7 +356,7 @@ def _configure_services(
     configure_pgvector_memory(engine=engine)
     # Built here rather than at V1Deps so `registry.host` can carry it;
     # the same instance is handed to /v1 below.
-    from tamtree_server.objectstore import build_object_store
+    from tamtree_server.platform.objectstore import build_object_store
 
     object_store = build_object_store(
         settings.object_store_url,
@@ -594,7 +594,7 @@ async def _start_v1(
         )
     # Per-key limit enforcement for the `/v1` gate (fail-open —
     # the limiter logs and admits if Redis is unreachable).
-    from tamtree_server.ratelimit import KeyRateLimiter
+    from tamtree_server.platform.ratelimit import KeyRateLimiter
 
     app.state.rate_limiter = KeyRateLimiter(Redis.from_url(settings.redis_url))
     # The login throttle and the register limit share one window
@@ -655,7 +655,7 @@ async def _assistant_message_poster(
     ctx: Any,
 ) -> Any:
     """`ask.api.MessagePoster`: `/api/conversations/{id}/message`'s handler."""
-    from tamtree_server.v1 import MessageIn, post_conversation_message
+    from tamtree_server.v1.api import MessageIn, post_conversation_message
 
     return await post_conversation_message(
         conversation_id,

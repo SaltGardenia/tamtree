@@ -13,9 +13,9 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.cli import main as cli_main
+from tamtree_server.platform.app import create_app
 from tamtree_server.templates.seed import (
     DEV_API_KEY_NAME,
     DEV_EMAIL,
@@ -28,7 +28,7 @@ from tamtree_server.templates.seed import (
     flow_corpus_dir,
     seed_dev,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 

@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.ids import uuid7
-from tamtree_server.crypto import EnvelopeCrypto, _open, _seal, credential_aad
+from tamtree_server.auth.crypto import EnvelopeCrypto, _open, _seal, credential_aad
 
 ROOT_A = b"\xa1" * 32
 ROOT_B = b"\xb2" * 32

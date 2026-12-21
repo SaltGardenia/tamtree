@@ -26,12 +26,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import TQ_DEFAULT, EngineSettings, InMemoryObjectStore, RuntimeContext
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.client import ScheduleOverlapPolicy
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.service import RPCError, RPCStatusCode

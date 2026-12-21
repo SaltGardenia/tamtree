@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from _pytest.monkeypatch import MonkeyPatch
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 
 def test_reads_a_secret_from_the_file_named_by_the_file_variable(

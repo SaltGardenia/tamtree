@@ -38,7 +38,7 @@ from tamtree_server.apps.runtime_egress import (
     gateway_host,
     load_workspace_allowlist,
 )
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 
 class FakeGateway:

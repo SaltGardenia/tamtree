@@ -20,13 +20,13 @@ from tamtree_kernel import FlowDefinition
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import (
+from tamtree_server.auth.authz import (
     AuthzDep,
     folder_filter,
 )
-from tamtree_server.deps import workspace_tx
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.flows.studio_shared import _STEP_TEST_TIMEOUT, _check_code_run_rate, _fetch_flow
+from tamtree_server.platform.deps import workspace_tx
 from tamtree_server.plugins.declarative import declarative_trigger_specs_on
 from tamtree_server.runs.digests import (
     active_digests,
@@ -38,7 +38,7 @@ from tamtree_server.runs.triggers import (
     preview_schedule_times,
     trigger_config_payload,
 )
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     check_budget,

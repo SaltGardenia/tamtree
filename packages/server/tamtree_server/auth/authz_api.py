@@ -28,11 +28,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import RESOURCE_TYPES, Authz, AuthzDep, ResourceRef
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.permissions import CATALOGUE, FIXED_ROLES, ROLE_PERMISSIONS
-from tamtree_server.v1 import DepsDep
+from tamtree_server.auth.authz import RESOURCE_TYPES, Authz, AuthzDep, ResourceRef
+from tamtree_server.auth.permissions import CATALOGUE, FIXED_ROLES, ROLE_PERMISSIONS
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.v1.api import DepsDep
 
 __all__ = ["authz_router"]
 

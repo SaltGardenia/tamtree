@@ -18,11 +18,11 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
-from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.ratelimit import RateLimited
-from tamtree_server.v1 import V1Deps
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
+from tamtree_server.platform.ratelimit import RateLimited
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 ROOT_KEY = b"\x02" * 32

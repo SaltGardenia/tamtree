@@ -32,8 +32,8 @@ from tamtree_engine import TQ_CREW
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.groups import GROUP_NODES
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.system_flows.guard import RERUN_ROUTES
 from tamtree_server.system_flows.runs import run_filter, visible_runs_sql
 from temporalio.contrib.pydantic import pydantic_data_converter
@@ -315,7 +315,7 @@ _PACKAGE = Path(__file__).resolve().parents[1] / "tamtree_server"
 #: Functions that read `read:runs` rows but list no runs of a generated flow.
 _NOT_RUN_LISTINGS = frozenset(
     {
-        ("v1_evals.py", "list_suites_v1"),  # eval suites, which never hold an Ask flow
+        ("v1/evals.py", "list_suites_v1"),  # eval suites, which never hold an Ask flow
         (
             "knowledge/search_api.py",
             "_live_details",

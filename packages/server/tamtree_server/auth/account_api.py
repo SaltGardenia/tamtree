@@ -17,7 +17,16 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import (
+from tamtree_server.auth.profile import (
+    AVATAR_PRESETS,
+    PROFILE_COLUMNS,
+    Preferences,
+    clean_phone,
+    parse_preferences,
+    profile_from_row,
+    valid_timezone,
+)
+from tamtree_server.auth.session import (
     MeOut,
     WorkspaceDep,
     _auth_deps,
@@ -29,17 +38,13 @@ from tamtree_server.auth import (
     build_me,
 )
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.mailer import MailError, MailNotConfigured, email_configured, send_email
-from tamtree_server.profile import (
-    AVATAR_PRESETS,
-    PROFILE_COLUMNS,
-    Preferences,
-    clean_phone,
-    parse_preferences,
-    profile_from_row,
-    valid_timezone,
+from tamtree_server.platform.mailer import (
+    MailError,
+    MailNotConfigured,
+    email_configured,
+    send_email,
 )
-from tamtree_server.v1 import ApiError, DepsDep
+from tamtree_server.v1.api import ApiError, DepsDep
 from tamtree_server.workspaces.email_settings_api import EMAIL_RE, smtp_provider
 
 __all__ = ["account_router"]

@@ -15,11 +15,11 @@ packages/server/tamtree_server/ask/api.py:list_sessions  predicates from a filte
 packages/server/tamtree_server/ask/api.py:patch_assistant  column names from a fixed set in code (instructions, model_profile, model_tier, agent_ids, tool_ids); values bound
 packages/server/tamtree_server/workspace_assets/service.py:asset_facets  predicates from a filter or keyset helper; fixed fragments, values bound
 packages/server/tamtree_server/workspace_assets/service.py:list_asset_groups  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/attach_checks.py:_check_exist  table name chosen by the caller from code constants
-packages/server/tamtree_server/authz.py:_require_on_target  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
-packages/server/tamtree_server/authz.py:resolve_ref  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
-packages/server/tamtree_server/authz_api.py:_exists  table name chosen by the caller from code constants
-packages/server/tamtree_server/authz_api.py:_projects  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; ids bound
+packages/server/tamtree_server/platform/attach_checks.py:_check_exist  table name chosen by the caller from code constants
+packages/server/tamtree_server/auth/authz.py:_require_on_target  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
+packages/server/tamtree_server/auth/authz.py:resolve_ref  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; id bound
+packages/server/tamtree_server/auth/authz_api.py:_exists  table name chosen by the caller from code constants
+packages/server/tamtree_server/auth/authz_api.py:_projects  RESOURCE_TYPES project_sql, from the _PROJECT_SQL constant; ids bound
 packages/server/tamtree_server/models/budgets_api.py:_usage_summary  cost_band_columns() builds fixed column expressions
 packages/server/tamtree_server/flows/change_proposals_api.py:list_proposals  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/cli/db.py:_provision_roles._run  role is from the _RUNTIME_ROLES allow-list; the literal is a SCRAM verifier, never the password (PASSWORD cannot be bound)
@@ -57,10 +57,10 @@ packages/server/tamtree_server/templates/collisions.py:_existing_names  table na
 packages/server/tamtree_server/templates/install.py:_Installer.add_content_version  table and version table looked up from a local constant mapping
 packages/server/tamtree_server/templates/export.py:_rows  callers pass constant SQL
 packages/server/tamtree_server/tools/api.py:list_tools  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/v1.py:list_approvals  _correlation_predicates gives fixed fragments; values bound
-packages/server/tamtree_server/v1.py:list_flows  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/v1.py:list_runs  run_list_predicates and _correlation_predicates give fixed fragments; values bound
-packages/server/tamtree_server/v1_evals.py:list_suites_v1  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/v1/api.py:list_approvals  _correlation_predicates gives fixed fragments; values bound
+packages/server/tamtree_server/v1/api.py:list_flows  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
+packages/server/tamtree_server/v1/api.py:list_runs  run_list_predicates and _correlation_predicates give fixed fragments; values bound
+packages/server/tamtree_server/v1/evals.py:list_suites_v1  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/knowledge/vector_store_connections.py:update_connection  SET list built from dict keys the function itself writes; values bound
 packages/server/tamtree_server/flows/versioning.py:lock_parent  parent is a key of VERSIONED, checked by _tables()
 packages/server/tamtree_server/flows/versioning.py:next_version  table from _tables(), a lookup in VERSIONED

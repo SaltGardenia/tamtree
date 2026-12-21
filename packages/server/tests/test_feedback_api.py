@@ -20,14 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.evals.feedback_api import (
     feedback_router,
     feedback_runs_router,
     feedback_v1_router,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.platform.app import create_app
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 

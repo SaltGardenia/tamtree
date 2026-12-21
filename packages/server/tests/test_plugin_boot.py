@@ -4,13 +4,13 @@ refusal) and the `TAMTREE_PLUGINS_ALLOWED` allowlist parse."""
 from pathlib import Path
 
 import pytest
+from tamtree_server.platform.settings import Settings
 from tamtree_server.plugins.boot import (
     DevPluginsRefused,
     dev_plugin_targets,
     install_dev_plugins,
     parse_allowlist,
 )
-from tamtree_server.settings import Settings
 
 
 def test_dev_plugin_targets_only_dirs_with_pyproject(tmp_path: Path) -> None:

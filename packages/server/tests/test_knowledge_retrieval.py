@@ -22,15 +22,15 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.groups import GROUP_EMBEDDING_PROVIDERS, GROUP_RERANKERS
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
-from tamtree_server.crypto import EnvelopeCrypto
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.knowledge.ingest import PostgresKbStore, ServerIngestor
 from tamtree_server.knowledge.retrieval import (
     KnowledgeBaseNotFoundError,
     KnowledgeRetrievalService,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.platform.app import create_app
+from tamtree_server.v1.api import V1Deps
 from tamtree_testkit.vectorstore import (
     MEMORY_STORE,
     InMemoryVectorStore,

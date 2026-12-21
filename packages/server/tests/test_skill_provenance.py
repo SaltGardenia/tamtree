@@ -18,8 +18,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.extensions import SkillDocument
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
 from tamtree_server.skills.provenance import (
     frontmatter_version,
     redact_repo_url,
@@ -27,7 +27,7 @@ from tamtree_server.skills.provenance import (
     repo_directory,
     upsert_source_ref,
 )
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 

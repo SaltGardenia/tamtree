@@ -101,7 +101,7 @@ class Result:
 
 
 def _studio_runs_page() -> str:
-    from tamtree_server.authz import flow_filter
+    from tamtree_server.auth.authz import flow_filter
     from tamtree_server.db.run_order import by_run_id
     from tamtree_server.runs.api import runs_page_sql
 
@@ -116,7 +116,7 @@ def _run_detail() -> str:
 
 
 def _end_users_page() -> str:
-    from tamtree_server.keyset import keyset
+    from tamtree_server.platform.keyset import keyset
     from tamtree_server.workspaces.endusers_api import _SELECT
 
     ks = keyset(None, 50, key="u.created_at", row_id="u.id", descending=True)

@@ -41,7 +41,8 @@ from tamtree_plugin_sdk.groups import (
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS, ExtensionTier
 from tamtree_plugin_sdk.vectorstore import ChunkIterable, NeighborSearchable
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.platform.settings import Settings
 from tamtree_server.plugins.api import disabled_plugins
 from tamtree_server.plugins.declarative import (
     DECLARATIVE_SPEC_MODELS,
@@ -54,8 +55,7 @@ from tamtree_server.plugins.scaffold_extension import (
     scaffold_blocker,
     scaffold_command,
 )
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["extensions_router", "family_group"]
 

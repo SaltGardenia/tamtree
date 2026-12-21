@@ -43,8 +43,8 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # FORCE RLS.
         ("agents/conversation_queue.py", "conversation_messages"),
         ("agents/conversation_queue.py", "conversations"),
-        ("crypto.py", "credentials"),
-        ("crypto.py", "workspace_keys"),
+        ("auth/crypto.py", "credentials"),
+        ("auth/crypto.py", "workspace_keys"),
         ("workspaces/endusers_api.py", "end_users"),
         ("evals/gateway.py", "eval_runs"),
         ("evals/api.py", "eval_cases"),
@@ -54,7 +54,7 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("flows/git_sync.py", "knowledge_bases"),
         ("flows/git_sync.py", "model_profiles"),
         ("flows/git_sync.py", "skills"),
-        ("keys_api.py", "api_keys"),
+        ("auth/keys_api.py", "api_keys"),
         ("knowledge/api.py", "kb_documents"),
         ("knowledge/api.py", "knowledge_bases"),
         ("knowledge/ingest.py", "kb_documents"),
@@ -93,8 +93,8 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # `app.workspace_id` first, and the table has FORCE RLS, so an id-only
         # predicate cannot reach another tenant's row.
         ("knowledge/vector_store_connections.py", "vector_store_connections"),
-        ("v1.py", "conversations"),
-        ("v1.py", "flows"),
+        ("v1/api.py", "conversations"),
+        ("v1/api.py", "flows"),
         ("webhooks/widgets_api.py", "widgets"),
         ("workspaces/api.py", "workspace_invites"),
     }

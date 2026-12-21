@@ -5,7 +5,7 @@ answer the two settings it is called with, so an extension applies the same
 policy as the core without reading the core's settings.
 """
 
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = ["block_private", "https_required"]
 

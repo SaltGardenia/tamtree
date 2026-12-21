@@ -27,8 +27,8 @@ from typing import Any, Literal
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from tamtree_server.auth.profile import Preferences
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.profile import Preferences
 
 __all__ = [
     "ALLOWED_PORTS",

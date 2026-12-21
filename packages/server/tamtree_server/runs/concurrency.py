@@ -21,7 +21,7 @@ engine-fired surfaces skip the fire and leave a denied
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from tamtree_server.settings import current_settings
+from tamtree_server.platform.settings import current_settings
 
 __all__ = ["CONCURRENCY_LIMIT_CODE", "CONCURRENCY_LIMIT_MESSAGE", "concurrency_exceeded"]
 

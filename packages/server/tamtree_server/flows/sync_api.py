@@ -30,7 +30,7 @@ from tamtree_server.flows.git_sync import (
     snapshot_to_zip,
 )
 from tamtree_server.templates.package_io import TemplateError
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     V1AuthDep,

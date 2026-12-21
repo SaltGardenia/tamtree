@@ -77,13 +77,10 @@ from tamtree_server.agents.conversation_queue import (
     settle,
     start_routed_turn,
 )
-from tamtree_server.api_errors import ApiError
 from tamtree_server.apps.core import STATUS_FAILED as APP_VERSION_FAILED
 from tamtree_server.apps.runtime import APP_RUNTIME_FEATURE
 from tamtree_server.audit.writer import current_surface, record_audit
-from tamtree_server.db.tenant import set_tenant, tenant_tx
-from tamtree_server.deps import V1Deps, base_deps
-from tamtree_server.key_gate import (
+from tamtree_server.auth.key_gate import (
     V1_SCOPES,
     V1AuthDep,
     V1AuthzDep,
@@ -91,6 +88,9 @@ from tamtree_server.key_gate import (
     scope,
     scope_dependency,
 )
+from tamtree_server.db.tenant import set_tenant, tenant_tx
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.deps import V1Deps, base_deps
 from tamtree_server.runs.admission import budget_exceeded_conn, check_budget, check_concurrency
 from tamtree_server.runs.child_flows import unpublished_child_flows, unpublished_children_message
 from tamtree_server.runs.events import TERMINAL_EVENTS, run_sse_frames
@@ -205,7 +205,7 @@ class FlowValidationApiError(ApiError):
 
 
 if TYPE_CHECKING:
-    from tamtree_server.authz import Authz
+    from tamtree_server.auth.authz import Authz
 
 
 def _deps(request: Request, context: V1AuthDep) -> V1Deps:
@@ -437,8 +437,8 @@ async def validate_definition_for_workspace(
     feel like a half-feature. The paths that stay on the plain call are the ones
     with no workspace to ask about: the first-party seed.
     """
+    from tamtree_server.platform.settings import Settings
     from tamtree_server.plugins.declarative import resolve_node_manifests
-    from tamtree_server.settings import Settings
 
     _validate_definition(
         definition,
@@ -662,7 +662,7 @@ async def _check_skill_attachments(
     apart."""
     # Function-level import: attach_checks imports ApiError from this module,
     # so importing it at call time (not module load) avoids the cycle.
-    from tamtree_server.attach_checks import check_skill_versions
+    from tamtree_server.platform.attach_checks import check_skill_versions
 
     await check_skill_versions(conn, _pinned_skill_versions(definition, registry))
     await _check_agent_attachment(conn, definition, registry)
@@ -859,7 +859,7 @@ def require_scope(request: Request, context: WorkspaceContext | None, required: 
     common case and one option needs more (`POST /flows` with `publish`)."""
     if context is None:  # injected mode — no key auth configured
         return
-    from tamtree_server.authz import current_authz
+    from tamtree_server.auth.authz import current_authz
 
     current_authz(request, context).require(required)
 
@@ -955,7 +955,7 @@ async def list_flows(
     limit: int = DEFAULT_PAGE_LIMIT,
     cursor: str | None = None,
 ) -> FlowPage:
-    from tamtree_server.authz import folder_filter
+    from tamtree_server.auth.authz import folder_filter
 
     limit, cursor = _page_query(limit, cursor)
     scope_sql, params = folder_filter(authz, "read:workspace", "f.folder_id")
@@ -2019,7 +2019,7 @@ async def create_conversation(
 ) -> ConversationOut:
     """One durable chat thread on a crew flow (the conversation
     outlives every workflow it routes to)."""
-    from tamtree_server.authz import require_on, resolve_ref
+    from tamtree_server.auth.authz import require_on, resolve_ref
 
     async with _tx(deps) as conn:
         flow = (

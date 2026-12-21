@@ -23,12 +23,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine import TQ_DEFAULT, EngineSettings, InMemoryObjectStore, RuntimeContext
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
-from tamtree_server.auth import AuthDeps
+from tamtree_server.auth.session import AuthDeps
 from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.client import ScheduleActionStartWorkflow, ScheduleOverlapPolicy
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.service import RPCError
@@ -582,7 +582,7 @@ async def test_a_declarative_interval_is_clamped_not_refused(
     """The interval belongs to the package author, not the installer, so a spec
     asking to poll faster than this deployment allows gets the floor — being
     unable to activate would punish the wrong person."""
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     workspace_id = await _workspace_of(api, admin_engine)
     await _install_trigger_spec(app_engine, workspace_id)

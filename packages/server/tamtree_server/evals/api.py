@@ -36,9 +36,8 @@ from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk import NodeManifest
 
 from tamtree_server.agents.crew_turns import crew_turn_input
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import Authz, AuthzDep, flow_filter, require_on, resolve_ref
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.auth.authz import Authz, AuthzDep, flow_filter, require_on, resolve_ref
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.evals.case_files import (
     CaseFileError,
     export_suite,
@@ -73,8 +72,9 @@ from tamtree_server.evals.runs import (
 from tamtree_server.evals.runs import (
     eval_run_out as _eval_run_out,
 )
-from tamtree_server.keyset import PageLimit, keyset
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.keyset import PageLimit, keyset
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps
 
 __all__ = ["evals_router"]
 

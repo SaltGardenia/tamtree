@@ -44,9 +44,16 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 
-from tamtree_server.api_errors import ApiError
 from tamtree_server.audit.writer import record_audit
-from tamtree_server.auth import (
+from tamtree_server.auth.identities import IdentityTaken, link_identity, touch_identity
+from tamtree_server.auth.login_accounts import (
+    AccountRefused,
+    ExternalIdentity,
+    parse_domain_map,
+    resolve_account,
+)
+from tamtree_server.auth.oauth import authorization_code_form, build_authorize_url, pkce_pair
+from tamtree_server.auth.session import (
     JWT_ALG,
     AuthDeps,
     WorkspaceDep,
@@ -59,15 +66,8 @@ from tamtree_server.auth import (
     set_mfa_pending_cookie,
 )
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.identities import IdentityTaken, link_identity, touch_identity
-from tamtree_server.login_accounts import (
-    AccountRefused,
-    ExternalIdentity,
-    parse_domain_map,
-    resolve_account,
-)
-from tamtree_server.oauth import authorization_code_form, build_authorize_url, pkce_pair
-from tamtree_server.settings import Settings
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "HttpFetcher",
@@ -732,7 +732,7 @@ async def _finish_login(
     identity: ExternalIdentity,
     flow: dict[str, Any],
 ) -> RedirectResponse:
-    from tamtree_server.mfa import has_second_factor
+    from tamtree_server.auth.mfa import has_second_factor
 
     invite_token = flow.get("inv") or None
     try:

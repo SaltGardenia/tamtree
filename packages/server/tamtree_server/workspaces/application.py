@@ -6,7 +6,7 @@ the answer. The API app, the worker and the CLI all ask here, so they cannot
 disagree. Everything is a no-op when none is installed.
 
 A worker imports this module at boot, so it imports nothing the worker's import
-budget excludes (`tamtree_server.auth`, `tamtree_server.v1`): the one route that
+budget excludes (`tamtree_server.auth.session`, `tamtree_server.v1.api`): the one route that
 needs a session, `GET /api/edition`, lives in `edition_api`.
 """
 
@@ -100,7 +100,7 @@ def override_application_extension(extension: object | None) -> Callable[[], Non
 def _swap_authorization(extension: ApplicationExtension | None) -> None:
     # The catalogue is closed by the first `create_app` in a test process, so
     # an extension installed afterwards swaps its rows in past the freeze.
-    from tamtree_server.authz import _swap_extension_authorization
+    from tamtree_server.auth.authz import _swap_extension_authorization
 
     if extension is None:
         _swap_extension_authorization(None, None)
@@ -112,8 +112,8 @@ def install_extension_authorization() -> None:
     """Add the installed extension's permissions, route rows and path
     parameters to the core's authorization. `create_app` calls it before the
     catalogue closes; once they are in, a second call is a no-op."""
-    from tamtree_server.authz import install_extension_authorization as install
-    from tamtree_server.authz import installed_extension_name
+    from tamtree_server.auth.authz import install_extension_authorization as install
+    from tamtree_server.auth.authz import installed_extension_name
 
     extension = application_extension()
     if extension is None or installed_extension_name() == extension.name:
@@ -241,7 +241,7 @@ def extension_mcp_tools() -> list[tuple[str, ExtensionMcpTool]]:
 def _check_api_route(name: str, route: object) -> None:
     from fastapi.routing import APIRoute
 
-    from tamtree_server.permissions import api_scopes
+    from tamtree_server.auth.permissions import api_scopes
 
     if not isinstance(route, APIRoute):
         raise ApplicationExtensionError(

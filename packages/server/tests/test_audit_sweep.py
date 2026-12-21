@@ -19,16 +19,16 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
 from tamtree_server.audit.sweep import (
     ACTION_OVERRIDES,
     HANDLER_OWNED,
     derive_audit_action,
     sweep_coverage,
 )
-from tamtree_server.auth import AuthDeps
-from tamtree_server.authz import ROUTE_TABLE
-from tamtree_server.v1 import V1Deps
+from tamtree_server.auth.authz import ROUTE_TABLE
+from tamtree_server.auth.session import AuthDeps
+from tamtree_server.platform.app import create_app
+from tamtree_server.v1.api import V1Deps
 
 CSRF = {"X-Tamtree-Client": "studio"}
 
@@ -190,7 +190,7 @@ def test_an_extension_route_can_declare_its_own_audit_row() -> None:
     """`ExtensionRoute.audited_by_handler` puts the route in the sweep's
     handler-owned set, under its mounted path; the flag off leaves it generic."""
     from tamtree_kernel.application import ExtensionAuthorization, ExtensionRoute
-    from tamtree_server.authz import (
+    from tamtree_server.auth.authz import (
         _swap_extension_authorization,
         extension_handler_audited,
         installed_extension_name,

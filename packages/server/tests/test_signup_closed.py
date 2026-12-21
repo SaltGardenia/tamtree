@@ -6,8 +6,8 @@ from typing import Any
 import httpx
 import pytest
 from fastapi import FastAPI
-from tamtree_server import auth
-from tamtree_server.v1 import ApiError
+from tamtree_server.auth import session as auth
+from tamtree_server.v1.api import ApiError
 
 from .test_workspace_api import CSRF, _client, _email, _invite, _register, owner, ws_app
 
@@ -74,7 +74,7 @@ async def test_a_later_account_is_refused() -> None:
 
 
 def test_the_default_is_closed() -> None:
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     assert Settings.model_fields["allow_open_signup"].default is False
 
@@ -84,7 +84,7 @@ __all__ = ["owner", "ws_app"]  # fixtures shared with test_workspace_api
 
 def test_webhook_links_use_their_own_origin_when_set() -> None:
     """Resume and test-capture links follow TAMTREE_WEBHOOK_PUBLIC_URL."""
-    from tamtree_server.settings import Settings
+    from tamtree_server.platform.settings import Settings
 
     same = Settings.model_validate({"TAMTREE_PUBLIC_URL": "https://studio.example"})
     assert same.webhook_url() == "https://studio.example"

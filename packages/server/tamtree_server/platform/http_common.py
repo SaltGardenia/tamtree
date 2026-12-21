@@ -12,8 +12,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from tamtree_server.api_errors import ApiError
-from tamtree_server.settings import Settings
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.settings import Settings
 
 __all__ = ["STATUS_CODES", "add_security_headers", "install_error_envelope"]
 

@@ -29,7 +29,7 @@ from tamtree_engine import AttachmentRef, HumanMessage
 from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.agents.conversation_queue import start_routed_turn
-from tamtree_server.auth import (
+from tamtree_server.auth.session import (
     STREAM_TICKET_TTL_S,
     VISITOR_TTL_S,
     VisitorClaims,
@@ -41,10 +41,10 @@ from tamtree_server.auth import (
     visitor_token_needs_refresh,
 )
 from tamtree_server.db.tenant import set_app_setting, set_tenant
-from tamtree_server.ratelimit import KeyLimits, RateLimited
+from tamtree_server.platform.ratelimit import KeyLimits, RateLimited
+from tamtree_server.platform.settings import Settings
 from tamtree_server.runs.events import run_sse_frames
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.v1.api import (
     MESSAGE_DISPOSITION_DESCRIPTION,
     ApiError,
     MessageAccepted,

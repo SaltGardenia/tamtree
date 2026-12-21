@@ -29,12 +29,12 @@ from tamtree_kernel.flowdef import FlowDefinition, NodeInstance
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import AuthzDep, flow_filter, require_on, resolve_ref
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.auth.authz import AuthzDep, flow_filter, require_on, resolve_ref
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.flows.draft_history import record_draft_revision
 from tamtree_server.flows.edit_lock import SESSION_HEADER, check_edit_lock
-from tamtree_server.v1 import (
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     V1Deps,

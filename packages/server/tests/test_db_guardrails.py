@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import text
 from tamtree_server.db import create_engine
 from tamtree_server.db.top_queries import TopQueriesUnavailable, top_queries
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 SERVER = Path(__file__).resolve().parents[1] / "tamtree_server"
 

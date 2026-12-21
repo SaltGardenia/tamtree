@@ -31,10 +31,10 @@ from sqlalchemy import text
 from tamtree_engine import WorkspaceObjectStore
 from tamtree_engine.assets import KEEP_TAG, LIVE
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.platform.settings import Settings
+from tamtree_server.v1.api import (
     DEFAULT_PAGE_LIMIT,
     ApiError,
     DepsDep,

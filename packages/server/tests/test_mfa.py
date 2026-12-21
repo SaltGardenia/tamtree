@@ -16,16 +16,16 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
-from tamtree_server.app import create_app
-from tamtree_server.auth import (
+from tamtree_server.auth.crypto import EnvelopeCrypto
+from tamtree_server.auth.mfa import RECOVERY_CODE_COUNT, TOTP_PERIOD_S, match_totp, totp_code
+from tamtree_server.auth.session import (
     MFA_PENDING_COOKIE,
     SESSION_COOKIE,
     AuthDeps,
     _mint_mfa_pending,
 )
-from tamtree_server.crypto import EnvelopeCrypto
-from tamtree_server.mfa import RECOVERY_CODE_COUNT, TOTP_PERIOD_S, match_totp, totp_code
-from tamtree_server.v1 import V1Deps
+from tamtree_server.platform.app import create_app
+from tamtree_server.v1.api import V1Deps
 
 JWT_SECRET = "mfa-test-secret-0123456789abcdef"
 CSRF = {"X-Tamtree-Client": "studio"}

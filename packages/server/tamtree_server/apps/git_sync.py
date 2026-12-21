@@ -42,7 +42,7 @@ from tamtree_kernel.git_auth import (
     url_carries_userinfo,
 )
 
-from tamtree_server.settings import Settings
+from tamtree_server.platform.settings import Settings
 
 __all__ = [
     "ALLOW_LOCAL_URLS_ENV",

@@ -36,7 +36,14 @@ def _pending(task: str) -> pytest.MarkDecorator:
 
 
 _API = ["alembic", "mako", "boto3", "psycopg"]
-_WORKER = ["alembic", "mako", "boto3", "tamtree_server.v1", "tamtree_server.auth", "litellm"]
+_WORKER = [
+    "alembic",
+    "mako",
+    "boto3",
+    "tamtree_server.v1.api",
+    "tamtree_server.auth.session",
+    "litellm",
+]
 
 #: (role, module that must not load, the task that removes it or None if gone).
 _BUDGET: list[tuple[str, str, str | None]] = [
@@ -52,9 +59,9 @@ _BUDGET: list[tuple[str, str, str | None]] = [
             "litellm",
             "openai",
             "mcp",
-            "tamtree_server.v1",
+            "tamtree_server.v1.api",
             "tamtree_server.flows.studio",
-            "tamtree_server.app",
+            "tamtree_server.platform.app",
             "tamtree_nodes",
         )
     ],
@@ -110,7 +117,7 @@ def test_the_probe_reaches_the_role_itself(role: str) -> None:
     row above. Each role must at least have loaded its own entry point."""
     expected = {
         "registry": "tamtree_ai.nodes",
-        "api": "tamtree_server.app",
+        "api": "tamtree_server.platform.app",
         "webhook": "tamtree_server.webhooks.app",
     }.get(role, "tamtree_engine.temporal")
     assert expected in _loaded(role)

@@ -3,7 +3,7 @@ proxy adds its own — and the widget embed stays frameable."""
 
 import pytest
 from fastapi.testclient import TestClient
-from tamtree_server.app import create_app, create_webhook_app
+from tamtree_server.platform.app import create_app, create_webhook_app
 
 
 def test_every_response_carries_the_baseline(monkeypatch: pytest.MonkeyPatch) -> None:

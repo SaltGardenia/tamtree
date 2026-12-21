@@ -19,8 +19,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.events import CREW_STEP_ID
 from tamtree_kernel.guardrails import GuardrailEventRecord
-from tamtree_server import telemetry
 from tamtree_server.guardrails.gateway import PgGuardrailGateway
+from tamtree_server.platform import telemetry
 
 
 def _sample(name: str, labels: dict[str, str] | None = None) -> float:

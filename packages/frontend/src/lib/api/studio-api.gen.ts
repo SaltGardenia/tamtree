@@ -17479,16 +17479,16 @@ export interface components {
             items: components["schemas"]["tamtree_server__skills__api__SkillOut"][];
         };
         /** SkillImportOut */
-        tamtree_server__v1_authoring__SkillImportOut: {
+        tamtree_server__v1__authoring__SkillImportOut: {
             /** Created */
             created: string[];
             /** Items */
-            items: components["schemas"]["tamtree_server__v1_authoring__SkillOut"][];
+            items: components["schemas"]["tamtree_server__v1__authoring__SkillOut"][];
             /** Updated */
             updated: string[];
         };
         /** SkillOut */
-        tamtree_server__v1_authoring__SkillOut: {
+        tamtree_server__v1__authoring__SkillOut: {
             /** Content Md */
             content_md: string;
             /**
@@ -17519,9 +17519,9 @@ export interface components {
             version: number;
         };
         /** SkillPage */
-        tamtree_server__v1_authoring__SkillPage: {
+        tamtree_server__v1__authoring__SkillPage: {
             /** Items */
-            items: components["schemas"]["tamtree_server__v1_authoring__SkillOut"][];
+            items: components["schemas"]["tamtree_server__v1__authoring__SkillOut"][];
         };
     };
     responses: never;

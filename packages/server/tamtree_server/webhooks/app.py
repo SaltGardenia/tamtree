@@ -26,10 +26,10 @@ from fastapi import FastAPI
 from tamtree_kernel import PluginRegistry
 
 from tamtree_server.audit.access_log import redact_access_log
-from tamtree_server.deps import V1Deps
-from tamtree_server.http_common import add_security_headers, install_error_envelope
+from tamtree_server.platform.deps import V1Deps
+from tamtree_server.platform.http_common import add_security_headers, install_error_envelope
+from tamtree_server.platform.settings import Settings
 from tamtree_server.runs.resume_route import resume_router
-from tamtree_server.settings import Settings
 from tamtree_server.webhooks.ingress import webhook_router
 
 __all__ = ["create_webhook_app", "webhook_app", "webhook_lifespan"]
@@ -61,18 +61,18 @@ async def webhook_lifespan(app: FastAPI) -> AsyncIterator[None]:
     from temporalio.client import Client
     from temporalio.contrib.pydantic import pydantic_data_converter
 
-    from tamtree_server.crypto import EnvelopeCrypto, resolve_root_key
+    from tamtree_server.auth.crypto import EnvelopeCrypto, resolve_root_key
     from tamtree_server.db import (
         check_schema_revision,
         create_engine,
         require_non_superuser,
         resolve_default_workspace,
     )
-    from tamtree_server.objectstore import build_object_store
-    from tamtree_server.ratelimit import KeyRateLimiter
+    from tamtree_server.platform.objectstore import build_object_store
+    from tamtree_server.platform.ratelimit import KeyRateLimiter
+    from tamtree_server.platform.telemetry import configure_telemetry
     from tamtree_server.runs.events import RedisRunEventStream
     from tamtree_server.runs.run_events import PersistentRunEventSink
-    from tamtree_server.telemetry import configure_telemetry
 
     settings = Settings()
     # as in the api: requests run on the non-owner runtime

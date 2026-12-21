@@ -17,8 +17,8 @@ from tamtree_ai.providers.aws_role_credentials import AwsRoleReference, register
 from tamtree_ai.providers.model_types import ModelProfile
 from tamtree_plugin_sdk import AwsCredentials, NodeConfigurationError, StepExecutionError
 
+from tamtree_server.auth.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.credentials.builtin_types import aws_credential_params
-from tamtree_server.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.db.tenant import set_tenant
 
 __all__ = ["MODELS_SESSION_NAME", "PostgresModelResolver", "bedrock_role_keys"]

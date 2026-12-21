@@ -13,7 +13,7 @@ import pytest
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel.application import ApplicationExtensionError, ExtensionMcpTool
-from tamtree_server.app import create_app
+from tamtree_server.platform.app import create_app
 from tamtree_testkit.application import FakeApplicationExtension, installed_application_extension
 
 from .test_extension_api_routes import AUTHORIZATION, ThingList, _api_router, _app, _mint, _owner

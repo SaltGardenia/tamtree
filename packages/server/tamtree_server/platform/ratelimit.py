@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 from redis.asyncio import Redis
 
-from tamtree_server.telemetry import record_soft_failure
+from tamtree_server.platform.telemetry import record_soft_failure
 
 __all__ = ["Admission", "KeyLimits", "KeyRateLimiter", "RateLimited", "RateWindow"]
 

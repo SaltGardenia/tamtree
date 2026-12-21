@@ -29,10 +29,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.deps import workspace_tx as _tx
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
 from tamtree_server.evals.api import _case_input_from_doc, _normalize_assertions
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps, scope
+from tamtree_server.platform.deps import workspace_tx as _tx
+from tamtree_server.v1.api import ApiError, DepsDep, V1Deps, scope
 
 __all__ = ["feedback_router", "feedback_runs_router", "feedback_v1_router"]
 

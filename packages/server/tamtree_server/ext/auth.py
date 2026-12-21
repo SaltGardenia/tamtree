@@ -8,9 +8,9 @@ caller's `Authz`, the only place access is decided: `authz.can(permission)`,
 
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.api_errors import ApiError
-from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.authz import Authz, AuthzDep, ResourceRef
+from tamtree_server.auth.authz import Authz, AuthzDep, ResourceRef
+from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.platform.api_errors import ApiError
 
 __all__ = [
     "ApiError",

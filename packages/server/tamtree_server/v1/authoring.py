@@ -29,10 +29,10 @@ from tamtree_kernel import FlowDefinition
 from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.audit.writer import record_audit
+from tamtree_server.auth.keys_api import KeyList
 from tamtree_server.flows.drafts_api import DraftRevisionPage
-from tamtree_server.keys_api import KeyList
-from tamtree_server.settings import Settings
-from tamtree_server.v1 import (
+from tamtree_server.platform.settings import Settings
+from tamtree_server.v1.api import (
     ApiError,
     DepsDep,
     FlowOut,
@@ -1149,7 +1149,7 @@ async def set_plugin_enabled_v1(
 async def list_keys_v1(deps: DepsDep) -> KeyList:
     """This workspace's API keys — name, prefix, scopes, owner, expiry, last
     use. Never a token or a hash. Keys are minted only in the studio."""
-    from tamtree_server.keys_api import _KEY_COLUMNS, key_out
+    from tamtree_server.auth.keys_api import _KEY_COLUMNS, key_out
 
     async with _tx(deps) as conn:
         rows = (
@@ -1199,8 +1199,8 @@ async def read_me(request: Request, deps: DepsDep, context: V1AuthDep) -> ApiKey
     the scope-collection test): a key can always read itself. A client uses it
     to show or skip what the key cannot do; `/v1/mcp` filters `tools/list`
     with it."""
-    from tamtree_server.authz import Authz
-    from tamtree_server.permissions import api_scopes
+    from tamtree_server.auth.authz import Authz
+    from tamtree_server.auth.permissions import api_scopes
 
     authz = getattr(request.state, "authz", None)
     if context is None or not isinstance(authz, Authz):
@@ -1247,7 +1247,7 @@ async def read_me(request: Request, deps: DepsDep, context: V1AuthDep) -> ApiKey
 async def revoke_key_v1(key_id: str, deps: DepsDep, context: V1AuthDep) -> Response:
     """Revoke a key. It stops verifying on its next request. Revoking the key
     making this call is allowed — it is the panic button."""
-    from tamtree_server.keys_api import revoke_key
+    from tamtree_server.auth.keys_api import revoke_key
 
     try:
         uuid.UUID(key_id)

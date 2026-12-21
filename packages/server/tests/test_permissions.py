@@ -5,7 +5,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from tamtree_server.permissions import (
+from tamtree_server.auth.permissions import (
     ANY_MEMBER,
     CATALOGUE,
     FIXED_ROLES,
@@ -18,7 +18,7 @@ from tamtree_server.permissions import (
     freeze,
     register_permissions,
 )
-from tamtree_server.v1 import V1_SCOPES
+from tamtree_server.v1.api import V1_SCOPES
 
 SNAPSHOT = json.loads((Path(__file__).parent / "fixtures" / "authz_snapshot.json").read_text())
 
@@ -135,7 +135,7 @@ def test_an_extension_cannot_add_a_bad_name() -> None:
 
 
 def test_the_process_catalogue_is_frozen_once_an_app_exists() -> None:
-    from tamtree_server.app import create_app
+    from tamtree_server.platform.app import create_app
 
     create_app()
     freeze()

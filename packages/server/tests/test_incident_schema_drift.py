@@ -36,7 +36,6 @@ from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.groups import GROUP_NODES
 from tamtree_server.agents.resolver import PostgresAgentResolver
-from tamtree_server.app import create_app
 from tamtree_server.cli import main as cli_main
 from tamtree_server.db.preflight import (
     SKIP_ENV_VAR,
@@ -45,10 +44,11 @@ from tamtree_server.db.preflight import (
     head_revision,
 )
 from tamtree_server.flows.provider import PostgresFlowProvider
+from tamtree_server.platform.app import create_app
 from tamtree_server.runs.error_store import PostgresErrorReporter
 from tamtree_server.runs.events import RedisRunEventStream
 from tamtree_server.runs.store import PostgresRunStore
-from tamtree_server.v1 import V1Deps
+from tamtree_server.v1.api import V1Deps
 from temporalio.client import WorkflowFailureError
 from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment

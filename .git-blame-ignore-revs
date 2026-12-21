@@ -100,3 +100,12 @@ dc45c74d279dcf78c068f9d22978f4acd410677c
 
 # refactor(server): split flows/studio.py by resource (L9, move)
 e653773845c7ffb8c91bf575e41dc399758a5a07
+
+# refactor(server): move the v1 modules into v1/ (G1, move)
+f81185a645f04678e395cd7388d49e4b297b63de
+
+# refactor(server): move the auth modules into auth/ (G1, move)
+b24d408a8027eefec906df2ee486b9a2462c90a3
+
+# refactor(server): move the platform modules into platform/ (G1, move)
+aa4898f2904e53d1b537afdde29b79696faa2717

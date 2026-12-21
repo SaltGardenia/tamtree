@@ -45,7 +45,7 @@ class SpanRecorder:
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import SimpleSpanProcessor
         from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-        from tamtree_server import telemetry
+        from tamtree_server.platform import telemetry
 
         self.exporter = InMemorySpanExporter()
         self.provider = TracerProvider(id_generator=cast(Any, telemetry._ForcedIdGenerator()))
@@ -65,7 +65,7 @@ def spans() -> Iterator[SpanRecorder]:
     three assert against `_emit_span`'s output, and each standing up its own
     provider would be the same twenty lines three times.
     """
-    from tamtree_server import telemetry
+    from tamtree_server.platform import telemetry
 
     recorder = SpanRecorder()
     saved = telemetry._TRACER

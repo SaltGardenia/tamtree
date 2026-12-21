@@ -44,8 +44,8 @@ from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 from tamtree_plugin_sdk.http_client import SafeHttpClient
 from tamtree_plugin_sdk.manifest import HttpOperationSpec, NodeManifest
 
-from tamtree_server.bounded_cache import BoundedTTLCache
 from tamtree_server.db.tenant import set_tenant
+from tamtree_server.platform.bounded_cache import BoundedTTLCache
 
 if TYPE_CHECKING:
     from tamtree_nodes.chunking import FieldMap
