@@ -64,7 +64,7 @@ def _worker_registry(
     settings: "Settings", db_engine: "AsyncEngine", object_store: "ObjectStore"
 ) -> "PluginRegistry":
     from tamtree_server.audit.sink import PgAuditSink
-    from tamtree_server.plugin_boot import build_registry
+    from tamtree_server.plugins.boot import build_registry
     from tamtree_server.telemetry import configure_telemetry
 
     # Allowlisted discovery + TAMTREE_DEV_PLUGINS_DIR dev installs
@@ -269,7 +269,6 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.apps.runtime_reconciler import build_workspace_runtime_reconciler
     from tamtree_server.callback_delivery import HttpOutputDeliverer
     from tamtree_server.code.package_gateway import PgCodePackageGateway
-    from tamtree_server.declarative_extensions import PostgresDeclarativeNodeGate
     from tamtree_server.digests import PostgresDigestStore
     from tamtree_server.errorstore import PostgresErrorReporter
     from tamtree_server.evals.gateway import PgEvalGateway
@@ -282,6 +281,7 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     from tamtree_server.knowledge.sync import PgKbSyncScanner
     from tamtree_server.models.resolver import PostgresModelResolver
     from tamtree_server.partitions import PgPartitionMaintainer
+    from tamtree_server.plugins.declarative import PostgresDeclarativeNodeGate
     from tamtree_server.resume_tokens import DbResumeTokenStore
     from tamtree_server.runstore import PostgresPluginGate, PostgresRunStore
     from tamtree_server.settings import Settings

@@ -45,8 +45,8 @@ from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.host_services import ServerHostServices
-from tamtree_server.scaffold import ScaffoldError
-from tamtree_server.scaffold_extension import (
+from tamtree_server.plugins.scaffold import ScaffoldError
+from tamtree_server.plugins.scaffold_extension import (
     render_declarative_extension_scaffold,
     render_plugin_scaffold,
 )

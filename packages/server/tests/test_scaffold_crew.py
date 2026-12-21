@@ -14,7 +14,7 @@ import pytest
 import yaml
 from tamtree_authoring.project import compile_project
 from tamtree_server.cli import main
-from tamtree_server.scaffold import ScaffoldError, render_python_crew_scaffold
+from tamtree_server.plugins.scaffold import ScaffoldError, render_python_crew_scaffold
 
 
 def test_render_produces_expected_layout() -> None:

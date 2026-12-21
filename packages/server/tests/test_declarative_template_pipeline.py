@@ -20,7 +20,7 @@ from tamtree_kernel import (
     TemplateMeta,
     TemplateSpec,
 )
-from tamtree_server.declarative_extensions import declarative_source_specs
+from tamtree_server.plugins.declarative import declarative_source_specs
 from tamtree_server.templates.install import install_template_package
 from tamtree_server.templates.package_io import (
     TemplateError,
@@ -255,7 +255,7 @@ def test_a_declarative_nodes_own_endpoint_passes_the_slot_lint() -> None:
 async def test_a_package_installs_a_node_and_a_flow_that_uses_it(
     app_engine: AsyncEngine,
 ) -> None:
-    from tamtree_server.declarative_extensions import declarative_node_specs
+    from tamtree_server.plugins.declarative import declarative_node_specs
 
     workspace_id = await _workspace(app_engine, "tplnode")
     async with app_engine.begin() as conn:

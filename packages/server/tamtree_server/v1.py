@@ -437,7 +437,7 @@ async def validate_definition_for_workspace(
     feel like a half-feature. The paths that stay on the plain call are the ones
     with no workspace to ask about: the first-party seed.
     """
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
     from tamtree_server.settings import Settings
 
     _validate_definition(
@@ -990,8 +990,8 @@ async def list_node_types(deps: DepsDep, q: str | None = None) -> NodeTypesOut:
     `?q=` keeps the types whose name, display name, category
     or description contains every word of it (case-insensitive), and each item
     carries a one-line summary — the catalog search an agent starts from."""
-    from tamtree_server.declarative_extensions import resolve_node_manifests
-    from tamtree_server.plugins_api import disabled_plugins
+    from tamtree_server.plugins.api import disabled_plugins
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     disabled = await disabled_plugins(deps, deps.workspace_id)
     manifests = await resolve_node_manifests(

@@ -47,13 +47,13 @@ from tamtree_kernel.declarative_node_spec import DeclarativeNodeSpec
 from tamtree_kernel.knowledge_source_spec import KnowledgeSourceSpec
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 
-from tamtree_server.declarative_extensions import (
+from tamtree_server.draft_history import record_draft_revision
+from tamtree_server.plugins.declarative import (
     DeclarativeExtensionClash,
     SpecVersionError,
     declarative_node_manifests_on,
     upsert_declarative_extension,
 )
-from tamtree_server.draft_history import record_draft_revision
 from tamtree_server.templates.package_io import (
     _KB_FIELDS,
     TemplateError,

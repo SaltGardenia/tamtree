@@ -42,13 +42,13 @@ from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS, ExtensionTier
 from tamtree_plugin_sdk.vectorstore import ChunkIterable, NeighborSearchable
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.declarative_extensions import (
+from tamtree_server.plugins.api import disabled_plugins
+from tamtree_server.plugins.declarative import (
     DECLARATIVE_SPEC_MODELS,
     declarative_extension_rows,
 )
-from tamtree_server.declarative_ops import run_operation_once
-from tamtree_server.plugins_api import disabled_plugins
-from tamtree_server.scaffold_extension import (
+from tamtree_server.plugins.declarative_ops import run_operation_once
+from tamtree_server.plugins.scaffold_extension import (
     FAMILIES,
     TIERS,
     scaffold_blocker,

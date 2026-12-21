@@ -1714,7 +1714,7 @@ async def _install_api_source(engine: AsyncEngine, kb_id: str) -> str:
     registered session, so the KB is the only handle a test has on it.
     """
     from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES
-    from tamtree_server.declarative_extensions import upsert_declarative_extension
+    from tamtree_server.plugins.declarative import upsert_declarative_extension
 
     async with engine.begin() as conn:
         workspace_id = str(

@@ -240,7 +240,7 @@ def test_seed_installs_dev_plugins_before_discovery(monkeypatch: pytest.MonkeyPa
     # `make bootstrap`'s seed must editable-install TAMTREE_DEV_PLUGINS_DIR the
     # way the API and worker do, so discovery never meets a plugin whose entry
     # point is registered but whose package is not importable yet.
-    import tamtree_server.plugin_boot as plugin_boot
+    import tamtree_server.plugins.boot as plugin_boot
 
     calls: list[str] = []
 

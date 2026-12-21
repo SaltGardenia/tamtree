@@ -71,7 +71,6 @@ from tamtree_server.db import (
     resolve_default_workspace,
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
-from tamtree_server.extensions_api import extensions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES
@@ -90,10 +89,11 @@ from tamtree_server.models.insights_api import insights_router
 from tamtree_server.models.observability_api import observability_router
 from tamtree_server.oauth_api import oauth_router
 from tamtree_server.permissions import freeze as freeze_permissions
-from tamtree_server.plugin_boot import build_registry
-from tamtree_server.plugin_set import record_plugin_set_boot
-from tamtree_server.plugin_set_api import plugin_set_router
-from tamtree_server.plugins_api import plugins_router
+from tamtree_server.plugins.api import plugins_router
+from tamtree_server.plugins.boot import build_registry
+from tamtree_server.plugins.extensions_api import extensions_router
+from tamtree_server.plugins.plugin_set import record_plugin_set_boot
+from tamtree_server.plugins.plugin_set_api import plugin_set_router
 from tamtree_server.records.api import records_router
 from tamtree_server.resume_route import resume_router
 from tamtree_server.settings import Settings

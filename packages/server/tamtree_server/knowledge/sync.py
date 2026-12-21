@@ -38,7 +38,7 @@ from tamtree_engine.models import KbSyncDueKb
 from tamtree_kernel import PluginRegistry
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.declarative_extensions import resolve_knowledge_source
+from tamtree_server.plugins.declarative import resolve_knowledge_source
 
 __all__ = [
     "RE_SYNCABLE_ATTR",

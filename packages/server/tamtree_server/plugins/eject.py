@@ -37,8 +37,8 @@ from tamtree_kernel.knowledge_source_spec import KnowledgeSourceSpec
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS
 
-from tamtree_server.scaffold import ScaffoldError, slug_to_package
-from tamtree_server.scaffold_extension import family_group, render_plugin_scaffold
+from tamtree_server.plugins.scaffold import ScaffoldError, slug_to_package
+from tamtree_server.plugins.scaffold_extension import family_group, render_plugin_scaffold
 
 __all__ = ["EJECTABLE_FAMILIES", "render_eject", "spec_from_resource_file"]
 
@@ -367,7 +367,7 @@ def _expected(validated: Any, group: str, record: dict[str, Any]) -> Any:
                 str(record[key]) for key in mapping.embed_keys if record.get(key) is not None
             ),
         }
-    from tamtree_server.declarative_extensions import _record_to_item_json
+    from tamtree_server.plugins.declarative import _record_to_item_json
 
     return _record_to_item_json(record, validated)
 

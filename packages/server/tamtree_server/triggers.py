@@ -61,7 +61,7 @@ from temporalio.client import (
 from temporalio.service import RPCError
 
 from tamtree_server.api_errors import ApiError
-from tamtree_server.declarative_extensions import declarative_trigger_specs_on
+from tamtree_server.plugins.declarative import declarative_trigger_specs_on
 from tamtree_server.settings import Settings
 
 __all__ = [

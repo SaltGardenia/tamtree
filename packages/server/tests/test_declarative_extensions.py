@@ -18,7 +18,7 @@ from tamtree_kernel.knowledge_source_spec import KnowledgeSourceSpec
 from tamtree_plugin_sdk.extensions import IngestContext
 from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES
 from tamtree_plugin_sdk.testing import FakeIngestContext
-from tamtree_server.declarative_extensions import (
+from tamtree_server.plugins.declarative import (
     DeclarativeExtensionClash,
     DeclarativeKnowledgeSource,
     SpecVersionError,
@@ -438,9 +438,7 @@ async def test_it_stores_every_record_in_one_document(monkeypatch: pytest.Monkey
             },
         )
     )
-    monkeypatch.setattr(
-        "tamtree_server.declarative_extensions.SafeHttpClient", lambda **_kwargs: http
-    )
+    monkeypatch.setattr("tamtree_server.plugins.declarative.SafeHttpClient", lambda **_kwargs: http)
 
     iterator = await source.fetch({"project": "ACME", "credential_id": "cred-1"}, ctx)
     docs = [doc async for doc in iterator]
@@ -482,15 +480,13 @@ async def test_fetch_returns_an_iterator_rather_than_being_a_generator(
     source = DeclarativeKnowledgeSource(KnowledgeSourceSpec.model_validate(SPEC))
     ctx = _Ctx(credentials={"cred-1": {"api_key": "t"}})
     http = _StubHttp(httpx.Response(200, json={"data": {"items": [{"id": 1, "subject": "s"}]}}))
-    monkeypatch.setattr(
-        "tamtree_server.declarative_extensions.SafeHttpClient", lambda **_kwargs: http
-    )
+    monkeypatch.setattr("tamtree_server.plugins.declarative.SafeHttpClient", lambda **_kwargs: http)
     iterator = await source.fetch({"project": "ACME", "credential_id": "cred-1"}, ctx)
     assert hasattr(iterator, "__anext__")
 
 
 def test_a_record_missing_its_id_key_is_a_clear_error() -> None:
-    from tamtree_server.declarative_extensions import _validated_record
+    from tamtree_server.plugins.declarative import _validated_record
 
     spec = KnowledgeSourceSpec.model_validate(SPEC)
     with pytest.raises(ValueError, match="cannot be identified stably"):
@@ -498,7 +494,7 @@ def test_a_record_missing_its_id_key_is_a_clear_error() -> None:
 
 
 def test_a_non_object_record_names_the_likely_cause() -> None:
-    from tamtree_server.declarative_extensions import _validated_record
+    from tamtree_server.plugins.declarative import _validated_record
 
     spec = KnowledgeSourceSpec.model_validate(SPEC)
     with pytest.raises(ValueError, match="record_path"):
@@ -660,7 +656,7 @@ async def test_a_credential_is_taken_from_the_context() -> None:
             self.asked_for.append(credential_id)
             return await super().credential(credential_id)
 
-    from tamtree_server.declarative_extensions import _resolve_credential
+    from tamtree_server.plugins.declarative import _resolve_credential
 
     spec = KnowledgeSourceSpec.model_validate(SPEC)
     ctx = _CtxWithCredential()
@@ -688,7 +684,7 @@ async def test_a_credential_is_taken_from_the_context() -> None:
 
 
 async def test_a_source_with_no_auth_needs_no_credential() -> None:
-    from tamtree_server.declarative_extensions import _resolve_credential
+    from tamtree_server.plugins.declarative import _resolve_credential
 
     spec = KnowledgeSourceSpec.model_validate(
         {**SPEC, "credentials": [], "operation": {"url": "https://api.acme.example/x"}}
@@ -699,7 +695,7 @@ async def test_a_source_with_no_auth_needs_no_credential() -> None:
 async def test_an_authenticating_source_with_nothing_bound_says_so() -> None:
     """Sending the request unauthenticated would surface as a 401 the author has
     to work backwards from; this names what is actually wrong."""
-    from tamtree_server.declarative_extensions import _resolve_credential
+    from tamtree_server.plugins.declarative import _resolve_credential
 
     spec = KnowledgeSourceSpec.model_validate(SPEC)
     with pytest.raises(ValueError, match="binds no `credential_id`"):

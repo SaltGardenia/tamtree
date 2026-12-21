@@ -128,7 +128,6 @@ from tamtree_server.code.run import (
 )
 from tamtree_server.db.run_order import by_run_id
 from tamtree_server.db.sql_like import like_contains
-from tamtree_server.declarative_extensions import declarative_trigger_specs_on
 from tamtree_server.deps import workspace_tx
 from tamtree_server.digests import (
     active_digests,
@@ -170,6 +169,7 @@ from tamtree_server.models.usage_ledger import (
     record_usage,
 )
 from tamtree_server.models.usage_ledger import node_id as node_id_for
+from tamtree_server.plugins.declarative import declarative_trigger_specs_on
 from tamtree_server.publishing import dispatch_promotion, stage_publish
 from tamtree_server.ratelimit import KeyLimits, RateLimited
 from tamtree_server.run_admission import NewRun, RunAudit, admit_run, start_run
@@ -3053,7 +3053,7 @@ async def restore_draft_step(
             for n in draft.nodes
         ]
     else:
-        from tamtree_server.declarative_extensions import resolve_node_manifests
+        from tamtree_server.plugins.declarative import resolve_node_manifests
 
         ids = {n.id for n in draft.nodes} | {node.id}
         draft.nodes = [*draft.nodes, node]
@@ -3492,7 +3492,7 @@ async def preview_expressions(
         ),
         None,
     )
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=ctx.workspace_id, engine=deps.db
@@ -3924,7 +3924,7 @@ async def _code_run_scope(
         with contextlib.suppress(Exception):
             definition = FlowDefinition.model_validate(flow.draft_definition)
     pinned = (definition.pinned_data if definition else None) or {}
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=workspace_id, engine=deps.db
@@ -4166,7 +4166,7 @@ async def step_contract(
     schema and no run yields an empty contract, which is honestly "nothing is
     known about this step yet" — the state the editor was permanently in before
     this route existed."""
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     async with _tx(deps, ctx.workspace_id) as conn:
         flow = await _fetch_flow(conn, ctx.workspace_id, flow_id)
@@ -4634,8 +4634,8 @@ async def _bench_model_call(
     )
     if node_type is None:
         raise ApiError(404, "not_found", f"step {node_id!r} is not in this workflow")
-    from tamtree_server.declarative_extensions import resolve_node_manifests
     from tamtree_server.models.resolver import PostgresModelResolver
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=ctx.workspace_id, engine=deps.db

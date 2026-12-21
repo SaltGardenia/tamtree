@@ -64,7 +64,7 @@ def _page(title: str, intro: str, body: str) -> str:
 
 def _node_types() -> str:
     from tamtree_kernel import PluginRegistry
-    from tamtree_server.plugin_set import FIRST_PARTY_DISTRIBUTIONS
+    from tamtree_server.plugins.plugin_set import FIRST_PARTY_DISTRIBUTIONS
 
     registry = PluginRegistry()
     registry.discover()

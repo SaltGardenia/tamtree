@@ -50,7 +50,7 @@ def _telemetry_registry(settings: Settings) -> PluginRegistry | None:
         return None
     from tamtree_plugin_sdk import GROUP_TELEMETRY_EXPORTERS
 
-    from tamtree_server.plugin_boot import build_registry
+    from tamtree_server.plugins.boot import build_registry
 
     return build_registry(settings, groups=frozenset({GROUP_TELEMETRY_EXPORTERS}))
 

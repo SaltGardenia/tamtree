@@ -31,7 +31,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.hooks import AuditEntry, AuditSink
 
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.plugin_set import installed_plugin_set, plugin_set_hash
+from tamtree_server.plugins.plugin_set import installed_plugin_set, plugin_set_hash
 from tamtree_server.telemetry import record_soft_failure
 
 __all__ = ["PgAuditSink", "record_plugin_inventory"]

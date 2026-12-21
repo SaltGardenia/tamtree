@@ -28,12 +28,12 @@ def _new(args: "argparse.Namespace") -> int:
     import functools
     import sys
 
-    from tamtree_server.scaffold import (
+    from tamtree_server.plugins.scaffold import (
         ScaffoldError,
         render_mcp_tool_scaffold,
         render_python_crew_scaffold,
     )
-    from tamtree_server.scaffold_extension import (
+    from tamtree_server.plugins.scaffold_extension import (
         render_declarative_extension_scaffold,
         render_plugin_scaffold,
     )

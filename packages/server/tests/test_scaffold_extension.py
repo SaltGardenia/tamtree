@@ -31,8 +31,8 @@ from tamtree_plugin_sdk.groups import GROUP_KNOWLEDGE_SOURCES, GROUP_NODES, GROU
 from tamtree_plugin_sdk.testing import FakeIngestContext
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS, ExtensionTier
 from tamtree_server.cli import main
-from tamtree_server.scaffold import ScaffoldError
-from tamtree_server.scaffold_extension import (
+from tamtree_server.plugins.scaffold import ScaffoldError
+from tamtree_server.plugins.scaffold_extension import (
     FAMILIES,
     TIERS,
     render_declarative_extension_scaffold,

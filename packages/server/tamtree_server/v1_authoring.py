@@ -80,8 +80,8 @@ class NodeTypeDetailOut(BaseModel):
     "/node-types/{node_type}", dependencies=[scope("read:workspace", partial="shared")]
 )
 async def get_node_type(node_type: str, deps: DepsDep) -> NodeTypeDetailOut:
-    from tamtree_server.declarative_extensions import resolve_node_manifests
-    from tamtree_server.plugins_api import disabled_plugins
+    from tamtree_server.plugins.api import disabled_plugins
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     manifests = await resolve_node_manifests(
         deps.registry, workspace_id=deps.workspace_id, engine=deps.db
@@ -1009,7 +1009,7 @@ class SettingsOut(BaseModel):
 async def get_settings_v1(deps: DepsDep, context: V1AuthDep) -> SettingsOut:
     from tamtree_server.models.api import list_profiles
     from tamtree_server.models.budgets_api import get_budget
-    from tamtree_server.plugins_api import list_plugins
+    from tamtree_server.plugins.api import list_plugins
 
     ctx = _ctx(deps, context)
     budget = await get_budget(ctx, deps)
@@ -1125,7 +1125,7 @@ class PluginEnabledIn(BaseModel):
 async def set_plugin_enabled_v1(
     plugin_name: str, body: PluginEnabledIn, deps: DepsDep, context: V1AuthDep
 ) -> PluginStateOut:
-    from tamtree_server.plugins_api import PluginPatch, patch_plugin
+    from tamtree_server.plugins.api import PluginPatch, patch_plugin
 
     ctx = _ctx(deps, context)
     plugin = await patch_plugin(plugin_name, PluginPatch(enabled=body.enabled), ctx, deps)

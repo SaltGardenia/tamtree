@@ -1679,7 +1679,7 @@ async def node_types(request: Request, ctx: WorkspaceDep) -> dict[str, Any]:
     vocabulary. `tier` on each manifest is provenance for the badge, never a
     behavioural branch (the rule).
     """
-    from tamtree_server.declarative_extensions import resolve_node_manifests
+    from tamtree_server.plugins.declarative import resolve_node_manifests
 
     registry = getattr(request.app.state, "registry", None)
     if registry is None:
@@ -1688,7 +1688,7 @@ async def node_types(request: Request, ctx: WorkspaceDep) -> dict[str, Any]:
     v1 = getattr(request.app.state, "v1", None)
     engine = None
     if v1 is not None:
-        from tamtree_server.plugins_api import disabled_plugins
+        from tamtree_server.plugins.api import disabled_plugins
 
         disabled = await disabled_plugins(v1, ctx.workspace_id)
         engine = v1.db
