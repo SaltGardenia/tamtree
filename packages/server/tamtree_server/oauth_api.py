@@ -11,8 +11,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from tamtree_server.auth import WorkspaceDep
-from tamtree_server.credential_types import oauth_type_spec
-from tamtree_server.credentials_api import _CREDENTIAL_SELECT, _fetch, _provider
+from tamtree_server.credentials.api import _CREDENTIAL_SELECT, _fetch, _provider
+from tamtree_server.credentials.builtin_types import oauth_type_spec
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.oauth import (
     OAuthState,

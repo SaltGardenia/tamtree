@@ -43,7 +43,7 @@ def _configure_services(
     from tamtree_server.objectstore import build_object_store
 
     crypto = EnvelopeCrypto(resolve_root_key(settings))
-    from tamtree_server.credentials import configure as configure_credentials
+    from tamtree_server.credentials.envelope import configure as configure_credentials
 
     configure_credentials(engine=db_engine, crypto=crypto)
     # pgvector backs agent memory only; knowledge lives in the KB's own store.

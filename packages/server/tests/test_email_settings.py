@@ -16,7 +16,7 @@ from tamtree_kernel.registry import PluginRegistry
 from tamtree_server import mailer
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.mailer import MailError, SmtpConfig, build_message, vet_address
 from tamtree_server.profile import Preferences

@@ -18,7 +18,7 @@ from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk import IngestContext, SourceDocument
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_PROVIDERS, GROUP_KNOWLEDGE_SOURCES
 from tamtree_plugin_sdk.http_client import SafeHttpClient
-from tamtree_server.credentials import EnvelopeEncryptionProvider
+from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 from tamtree_server.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.host_services import ServerHostServices
 from tamtree_server.knowledge_ingest import _IngestContext

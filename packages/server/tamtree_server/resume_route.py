@@ -307,7 +307,7 @@ async def _signing_policy(deps: V1Deps, found: _Token) -> tuple[str | None, bool
     `require_signed_callbacks` says no. No connection, no policy."""
     if found.connection_id is None or deps.crypto is None:
         return None, False
-    from tamtree_server.credentials import EnvelopeEncryptionProvider
+    from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 
     try:
         fields = await EnvelopeEncryptionProvider(deps.db, deps.crypto).get(

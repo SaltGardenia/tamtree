@@ -55,8 +55,9 @@ from tamtree_server.authz_api import authz_router
 from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.change_proposals_api import change_proposals_router
 from tamtree_server.code.egress_api import code_egress_router
-from tamtree_server.credentials import configure as configure_credentials
-from tamtree_server.credentials_api import credentials_router
+from tamtree_server.credentials.api import credentials_router
+from tamtree_server.credentials.envelope import configure as configure_credentials
+from tamtree_server.credentials.functions_api import aws_setup_router, functions_router
 from tamtree_server.crypto import (
     CredentialDecryptionError,
     EnvelopeCrypto,
@@ -71,7 +72,6 @@ from tamtree_server.db import (
 )
 from tamtree_server.db.extension_migrations import check_extension_revision
 from tamtree_server.extensions_api import extensions_router
-from tamtree_server.functions_api import aws_setup_router, functions_router
 from tamtree_server.guardrails.api import guardrail_events_router, guardrails_router
 from tamtree_server.guardrails.policies_api import policies_router
 from tamtree_server.http_common import STATUS_CODES as _STATUS_CODES

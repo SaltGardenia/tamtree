@@ -19,7 +19,7 @@ from tamtree_plugin_sdk.credential_types import CredentialFieldSpec, CredentialT
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_TYPES
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto, credential_aad
 from tamtree_server.oauth import load_oauth_state, oauth_status, parse_token_response
 from tamtree_server.oauth_api import assert_response_has_no_oauth_secrets

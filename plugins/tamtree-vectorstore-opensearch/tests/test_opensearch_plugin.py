@@ -152,7 +152,7 @@ def test_every_auth_mode_names_a_built_in_credential_type() -> None:
     rule paying off.
 
     Asserted against the literal names rather than against
-    `tamtree_server.credential_types`: a plugin's own test suite must run with no
+    `tamtree_server.credentials.builtin_types`: a plugin's own test suite must run with no
     Tamtree server installed, and importing one here would make that false.
     """
     declared = {requirement.type for requirement in OpenSearchAdapter.manifest.credentials}

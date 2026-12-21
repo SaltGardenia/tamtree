@@ -35,7 +35,7 @@ from tamtree_plugin_sdk.http_client import check_egress_host
 
 from tamtree_server.auth import require_workspace
 from tamtree_server.bounded_cache import BoundedTTLCache
-from tamtree_server.functions_api import _credential
+from tamtree_server.credentials.functions_api import _credential
 from tamtree_server.settings import Settings
 from tamtree_server.v1 import ApiError, DepsDep
 

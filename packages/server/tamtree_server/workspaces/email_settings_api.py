@@ -17,7 +17,7 @@ from sqlalchemy import text
 
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep
-from tamtree_server.credentials import EnvelopeEncryptionProvider
+from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.mailer import MailError, allowed_ports, config_from, instance_mail, send_with
 from tamtree_server.settings import Settings

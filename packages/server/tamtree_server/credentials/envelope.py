@@ -19,7 +19,7 @@ from tamtree_kernel.registry import unwrap_registrar
 from tamtree_plugin_sdk.groups import GROUP_CREDENTIAL_PROVIDERS
 from tamtree_plugin_sdk.http_client import SafeHttpClient, credential_auth_headers
 
-from tamtree_server.credential_types import (
+from tamtree_server.credentials.builtin_types import (
     CREDENTIAL_TYPES,
     CredentialTypeSpec,
     oauth_type_spec,
@@ -365,7 +365,7 @@ async def test_connection(
             # which the trust check above says nothing about.
             from tamtree_nodes.functions.aws_identity import probe_buckets
 
-            from tamtree_server.credential_setup_aws import storage_buckets
+            from tamtree_server.credentials.setup_aws import storage_buckets
 
             buckets = [name for name in storage_buckets(data).split(",") if name]
             # All's S3 part is optional, so no buckets is nothing to check;

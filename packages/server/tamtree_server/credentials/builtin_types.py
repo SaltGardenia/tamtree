@@ -13,7 +13,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.credential_setup import CredentialSetupStep, TextBlock, ValueBlock
 from tamtree_plugin_sdk.credential_types import CredentialFieldSpec, CredentialTypeSpec
 
-from tamtree_server.credential_setup_aws import AWS_PURPOSE_CHOICE
+from tamtree_server.credentials.setup_aws import AWS_PURPOSE_CHOICE
 
 __all__ = [
     "AWS_SIGV4_RUNTIME_KEYS",

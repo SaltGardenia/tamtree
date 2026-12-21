@@ -1223,7 +1223,7 @@ def role_app(app_engine: AsyncEngine, crypto: EnvelopeCrypto) -> FastAPI:
     """`models_app`, plus the credential provider `/api/credentials` writes
     through (a discovered registry), so a test can create the AWS role
     connection a model points at."""
-    from tamtree_server.credentials import configure as configure_credentials
+    from tamtree_server.credentials.envelope import configure as configure_credentials
 
     configure_credentials(engine=app_engine, crypto=crypto)
     registry = PluginRegistry()

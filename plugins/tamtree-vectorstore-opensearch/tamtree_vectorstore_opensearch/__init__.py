@@ -104,7 +104,7 @@ CREDENTIAL_TYPE_BY_MODE: Final[dict[str, str]] = {
 }
 
 #: The `aws_sigv4` payload keys this adapter reads, mirroring
-#: `tamtree_server.credential_types.AWS_SIGV4_RUNTIME_KEYS` — the same four the
+#: `tamtree_server.credentials.builtin_types.AWS_SIGV4_RUNTIME_KEYS` — the same four the
 #: Bedrock path resolves through `aws_credential_params()`. Copied rather than
 #: imported: a plugin may not import `tamtree_server` (import-linter Rule 7), and
 #: the shape is the credential type's, which is stable vocabulary. The reserved

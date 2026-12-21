@@ -39,7 +39,7 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.change_proposals_api": {"tamtree_server.v1"},
     "tamtree_server.code.egress_api": {"tamtree_server.v1"},
     "tamtree_server.agents.composer_api": {"tamtree_server.v1"},
-    "tamtree_server.credentials_api": {"tamtree_server.v1"},
+    "tamtree_server.credentials.api": {"tamtree_server.v1"},
     "tamtree_server.draft_history": {"tamtree_server.v1"},
     "tamtree_server.edit_lock": {"tamtree_server.v1"},
     "tamtree_server.workspaces.email_settings_api": {"tamtree_server.v1"},
@@ -50,7 +50,7 @@ ALLOWED: dict[str, set[str]] = {
     # Split out of evals.api (L9, 2026-12-21): the same `v1.DepsDep` import, not a new use.
     "tamtree_server.evals.flow_tests_api": {"tamtree_server.v1"},
     "tamtree_server.flow_refs": {"tamtree_server.v1"},
-    "tamtree_server.functions_api": {"tamtree_server.v1"},
+    "tamtree_server.credentials.functions_api": {"tamtree_server.v1"},
     "tamtree_server.git_sync": {"tamtree_server.studio", "tamtree_server.v1"},
     "tamtree_server.guardrails.api": {"tamtree_server.v1"},
     "tamtree_server.models.insights_api": {"tamtree_server.v1"},

@@ -20,7 +20,13 @@ from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk.credential_setup import SetupBlock
 
 from tamtree_server.auth import WorkspaceDep, require_workspace
-from tamtree_server.credential_setup import (
+from tamtree_server.credentials.builtin_types import (
+    CredentialTypeSpec,
+    merged_credential_types,
+    oauth_type_spec,
+)
+from tamtree_server.credentials.envelope import EnvelopeEncryptionProvider, test_connection
+from tamtree_server.credentials.setup import (
     HostSetupContext,
     invalid_choice,
     needs_fields,
@@ -28,12 +34,6 @@ from tamtree_server.credential_setup import (
     render_step,
     setup_pending,
 )
-from tamtree_server.credential_types import (
-    CredentialTypeSpec,
-    merged_credential_types,
-    oauth_type_spec,
-)
-from tamtree_server.credentials import EnvelopeEncryptionProvider, test_connection
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.oauth import oauth_status

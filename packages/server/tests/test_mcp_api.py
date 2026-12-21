@@ -17,7 +17,7 @@ from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.tools import ToolResult
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps, generate_api_key
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.idempotency import PostgresIdempotencyStore
 from tamtree_server.mcp_server import mcp_lifespan

@@ -46,7 +46,7 @@ from tamtree_kernel.flowdef import FlowDefinition
 from tamtree_plugin_sdk import Item
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.credentials import configure as configure_credentials
+from tamtree_server.credentials.envelope import configure as configure_credentials
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.v1 import V1Deps
 

@@ -30,8 +30,8 @@ from tamtree_plugin_sdk.credential_setup import (
 )
 from tamtree_plugin_sdk.credential_types import CredentialTypeSpec
 
-from tamtree_server.credential_setup_aws import AwsRoleSetupProvider
-from tamtree_server.credential_types import merged_credential_types
+from tamtree_server.credentials.builtin_types import merged_credential_types
+from tamtree_server.credentials.setup_aws import AwsRoleSetupProvider
 
 __all__ = [
     "BUILTIN_SETUP_PROVIDERS",

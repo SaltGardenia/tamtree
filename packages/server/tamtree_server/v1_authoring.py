@@ -104,7 +104,7 @@ class CredentialTypesOut(BaseModel):
 async def list_credential_types_v1(deps: DepsDep) -> CredentialTypesOut:
     """Every credential type this instance knows, with its fields (names and
     which are secret — never values) and its setup steps."""
-    from tamtree_server.credentials_api import list_credential_types
+    from tamtree_server.credentials.api import list_credential_types
 
     page = await list_credential_types(deps)
     return CredentialTypesOut(items=[spec.model_dump(mode="json") for spec in page.items])
@@ -882,7 +882,7 @@ class CredentialMetaPage(BaseModel):
 async def list_credentials_v1(deps: DepsDep, context: V1AuthDep) -> CredentialMetaPage:
     """Every credential's metadata: name, type, whether a secret is stored and
     whether its setup is finished. No field value of any kind is returned."""
-    from tamtree_server.credentials_api import list_credentials
+    from tamtree_server.credentials.api import list_credentials
 
     page = await list_credentials(_ctx(deps, context), deps)
     return CredentialMetaPage(
@@ -914,7 +914,7 @@ class CredentialSetupOut(BaseModel):
 async def begin_credential_setup(
     body: CredentialSetupIn, deps: DepsDep, context: V1AuthDep
 ) -> CredentialSetupOut:
-    from tamtree_server.credential_types import merged_credential_types
+    from tamtree_server.credentials.builtin_types import merged_credential_types
 
     types = merged_credential_types(deps.registry)
     if body.type not in types:
@@ -955,7 +955,7 @@ class CredentialTestOut(BaseModel):
 async def test_credential_v1(
     credential_id: str, deps: DepsDep, context: V1AuthDep
 ) -> CredentialTestOut:
-    from tamtree_server.credentials_api import test_credential
+    from tamtree_server.credentials.api import test_credential
 
     result = await test_credential(credential_id, _ctx(deps, context), deps)
     return CredentialTestOut(**result.model_dump())
@@ -967,7 +967,7 @@ async def test_credential_v1(
 async def delete_credential_v1(credential_id: str, deps: DepsDep, context: V1AuthDep) -> Response:
     """Delete a credential. Refused 409 while an MCP server or a skill depends
     on it — there is no `force` here; that stays a studio decision."""
-    from tamtree_server.credentials_api import _check_uuid, delete_credential
+    from tamtree_server.credentials.api import _check_uuid, delete_credential
 
     _check_uuid(credential_id, "credential")
     ctx = _ctx(deps, context)

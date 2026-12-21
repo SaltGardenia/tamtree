@@ -396,7 +396,7 @@ async def _sender_verified(
     credential_id = refs.get("webhook_secret") if isinstance(refs, dict) else None
     if not credential_id:
         return False  # verification on, no secret: refuse rather than fall open
-    from tamtree_server.credentials_api import _provider
+    from tamtree_server.credentials.api import _provider
 
     try:
         data = await _provider(deps).get(workspace_id, str(credential_id))
