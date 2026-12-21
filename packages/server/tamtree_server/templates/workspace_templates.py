@@ -41,8 +41,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_engine import ObjectStore
 
-from .template_catalog import DerivedCatalog
-from .template_io import TemplateError
+from tamtree_server.templates.catalog import DerivedCatalog
+from tamtree_server.templates.package_io import TemplateError
 
 __all__ = [
     "PublishResult",

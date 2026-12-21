@@ -49,7 +49,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_ai.skills.markdown import SkillMarkdownError, parse_skill_markdown
 from tamtree_kernel import ResourceEnvelope
 
-from tamtree_server.template_io import TemplateError, TemplatePackage
+from tamtree_server.templates.package_io import TemplateError, TemplatePackage
 
 # kind -> the table whose `(workspace_id, name)` unique it would violate.
 # Ordered as the install path creates them, so a collision list reads in

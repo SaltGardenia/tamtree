@@ -131,7 +131,7 @@ async def list_templates_v1(
     """The template catalog (bundled gallery, this workspace's published
     templates, and the registry tiers the workspace turned on), filtered by
     `?q=` over name, title, summary and tags."""
-    from tamtree_server.templates_api import list_catalog
+    from tamtree_server.templates.api import list_catalog
 
     page = await list_catalog(request, _ctx(deps, context), deps)
     words = (q or "").lower().split()
@@ -644,7 +644,7 @@ async def install_template_v1(
     be of the slot's type; a slot with no binding (and none from an earlier
     install) stops the install and comes back with a setup link. A used model
     slot must be bound in `models` to a profile id (`GET /v1/models`)."""
-    from tamtree_server.templates_api import (
+    from tamtree_server.templates.api import (
         ImportRequest,
         InspectRequest,
         import_template,

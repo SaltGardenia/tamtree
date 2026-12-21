@@ -44,21 +44,23 @@ from tamtree_server.audit.writer import _actor_user_id, record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import AuthzDep
 from tamtree_server.deps import workspace_tx as _tx
-from tamtree_server.seed import default_examples_dir
 from tamtree_server.settings import Settings
 from tamtree_server.skills.api import _dispatch_skill_scan
-from tamtree_server.template_catalog import (
+from tamtree_server.templates.bases import record_flow_bases
+from tamtree_server.templates.catalog import (
     DerivedCatalog,
     Shape,
     derive_catalog,
     extract_shape,
 )
-from tamtree_server.template_collisions import (
+from tamtree_server.templates.collisions import (
     Collision,
     detect_collisions,
     resolve_dispositions,
 )
-from tamtree_server.template_io import (
+from tamtree_server.templates.export import export_flow_package
+from tamtree_server.templates.install import install_template_package
+from tamtree_server.templates.package_io import (
     MANIFEST_PATH,
     MAX_PACKAGE_BYTES,
     InstallResult,
@@ -73,7 +75,7 @@ from tamtree_server.template_io import (
     scan_package_for_secrets,
     unsatisfied_plugin_requirement,
 )
-from tamtree_server.template_registry import (
+from tamtree_server.templates.registry import (
     MAX_INDEX_BYTES,
     IndexResult,
     PackageVerificationError,
@@ -85,11 +87,8 @@ from tamtree_server.template_registry import (
     read_registry_config,
     write_registry_config,
 )
-from tamtree_server.templates.bases import record_flow_bases
-from tamtree_server.templates.export import export_flow_package
-from tamtree_server.templates.install import install_template_package
-from tamtree_server.v1 import ApiError, DepsDep, V1Deps
-from tamtree_server.workspace_templates import (
+from tamtree_server.templates.seed import default_examples_dir
+from tamtree_server.templates.workspace_templates import (
     WorkspaceTemplateRow,
     delete_workspace_template,
     find_workspace_template_by_name,
@@ -99,6 +98,7 @@ from tamtree_server.workspace_templates import (
     publish_workspace_template,
     template_slug,
 )
+from tamtree_server.v1 import ApiError, DepsDep, V1Deps
 
 __all__ = ["gallery_dir", "templates_router"]
 

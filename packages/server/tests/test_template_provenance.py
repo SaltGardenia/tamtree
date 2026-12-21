@@ -35,8 +35,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.template_io import InstallResult
-from tamtree_server.templates_api import _RESOURCE_KIND_FIELDS, _known_kind
+from tamtree_server.templates.api import _RESOURCE_KIND_FIELDS, _known_kind
+from tamtree_server.templates.package_io import InstallResult
 from tamtree_server.v1 import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store
 
@@ -355,7 +355,7 @@ async def test_a_failure_after_recording_rolls_back_the_provenance_rows(
     back too — the reinstall-conflict test above only proves a failure
     *before* they are written leaves no duplicate, which every write path
     gets for free from the unique constraint."""
-    from tamtree_server import templates_api
+    from tamtree_server.templates import api as templates_api
 
     async def _boom(*args: object, **kwargs: object) -> None:
         raise RuntimeError("boom")

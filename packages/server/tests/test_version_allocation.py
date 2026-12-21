@@ -14,7 +14,7 @@ ALLOWED = {
     "apps/core.py": "app versions: allocated inside the caller's lock on the app row",
     "publishing.py": "flow versions: publish locks the flow row first",
     "apps/api.py": "a read (latest version for a list), not an allocation",
-    "seed.py": "dev/demo seeding, one process, before anyone can edit",
+    "templates/seed.py": "dev/demo seeding, one process, before anyone can edit",
     "version_cleanup.py": "reads the newest versions to decide what to keep",
     "studio.py": "reads a flow's latest version to compare against its draft",
 }

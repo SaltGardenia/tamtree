@@ -54,7 +54,7 @@ from tamtree_server.declarative_extensions import (
     upsert_declarative_extension,
 )
 from tamtree_server.draft_history import record_draft_revision
-from tamtree_server.template_io import (
+from tamtree_server.templates.package_io import (
     _KB_FIELDS,
     TemplateError,
     _node_manifests,

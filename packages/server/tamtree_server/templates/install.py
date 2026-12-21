@@ -39,7 +39,7 @@ from tamtree_server.declarative_extensions import (
 )
 from tamtree_server.draft_history import record_draft_revision
 from tamtree_server.skills.provenance import upsert_source_ref
-from tamtree_server.template_io import (
+from tamtree_server.templates.package_io import (
     _KB_FIELDS,
     InstallResult,
     TemplateError,
@@ -58,7 +58,7 @@ from tamtree_server.versioning import next_version as allocate_version
 if TYPE_CHECKING:  # `template_collisions` imports this module, so the
     # runtime dependency stays one-way and the plan type is a type only.
     from tamtree_server.agents_api import _VersionFields
-    from tamtree_server.template_collisions import InstallPlan
+    from tamtree_server.templates.collisions import InstallPlan
 
 
 def _display_name(resource: ResourceEnvelope) -> str:

@@ -701,7 +701,7 @@ def _shipped_expressions() -> list[str]:
         elif path.suffix in (".yaml", ".yml"):
             for document in yaml.safe_load_all(path.read_text()):
                 walk(document)
-    walk((root / "packages/server/tamtree_server/seed.py").read_text())
+    walk((root / "packages/server/tamtree_server/templates/seed.py").read_text())
     return [expression.strip() for expression in found if expression.strip()]
 
 

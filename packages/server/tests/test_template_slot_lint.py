@@ -9,7 +9,7 @@ from tamtree_kernel import (
     TemplateMeta,
     TemplateSpec,
 )
-from tamtree_server.template_io import (
+from tamtree_server.templates.package_io import (
     TemplateError,
     TemplatePackage,
     lint_external_slot_refs,

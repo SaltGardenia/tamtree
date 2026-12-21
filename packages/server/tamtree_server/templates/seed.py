@@ -122,7 +122,7 @@ def default_examples_dir() -> Path:
     configured = Settings().examples_dir
     if configured:
         return Path(configured)
-    return Path(__file__).resolve().parents[3] / "examples"
+    return Path(__file__).resolve().parents[4] / "examples"
 
 
 def flow_corpus_dir(examples_dir: Path | None = None) -> Path:

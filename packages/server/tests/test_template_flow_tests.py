@@ -28,8 +28,8 @@ from tamtree_evals import FlowFixture, mentioned_steps, parse_assertions, stale_
 from tamtree_kernel import PluginRegistry, spec_errors
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
-from tamtree_server.template_io import TemplateError, load_package_dir, parse_package_zip
-from tamtree_server.templates_api import gallery_dir
+from tamtree_server.templates.api import gallery_dir
+from tamtree_server.templates.package_io import TemplateError, load_package_dir, parse_package_zip
 from tamtree_server.v1 import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store
 from temporalio.client import Client as TemporalClient

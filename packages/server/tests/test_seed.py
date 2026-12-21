@@ -16,7 +16,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.cli import main as cli_main
-from tamtree_server.seed import (
+from tamtree_server.templates.seed import (
     DEV_API_KEY_NAME,
     DEV_EMAIL,
     DEV_PASSWORD,

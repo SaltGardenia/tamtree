@@ -42,7 +42,7 @@ from tamtree_kernel import PluginRegistry
 from tamtree_server.app import create_app
 from tamtree_server.auth import AuthDeps
 from tamtree_server.settings import Settings
-from tamtree_server.template_registry import clear_index_cache
+from tamtree_server.templates.registry import clear_index_cache
 from tamtree_server.v1 import V1Deps
 from tamtree_testkit.vectorstore import install_memory_store
 from temporalio.client import Client as TemporalClient
@@ -413,7 +413,7 @@ async def test_unreachable_with_a_cache_serves_it_with_an_age(
     # and make that re-fetch fail.
     from datetime import timedelta
 
-    from tamtree_server import template_registry
+    from tamtree_server.templates import registry as template_registry
 
     cached = template_registry._CACHE[INDEX_URL]
     cached.fetched_at = cached.fetched_at - timedelta(

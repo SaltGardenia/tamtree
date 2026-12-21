@@ -45,7 +45,7 @@ packages/server/tamtree_server/search_api.py:_live_details  constant SQL with an
 packages/server/tamtree_server/search_api.py:_runs  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/search_api.py:_visible  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/search_api.py:list_recent  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/seed.py:_lookup_id  table name chosen by the caller from code constants
+packages/server/tamtree_server/templates/seed.py:_lookup_id  table name chosen by the caller from code constants
 packages/server/tamtree_server/studio.py:_conversation_rollups  matched is a predicate built by the caller from fixed fragments
 packages/server/tamtree_server/studio.py:get_flows_rollup.sql  callers pass constant SQL templates
 packages/server/tamtree_server/studio.py:list_flow_versions  limit is an int bounded by Query(ge=1, le=100)
@@ -53,7 +53,7 @@ packages/server/tamtree_server/studio.py:list_flows  authz scope fragment from p
 packages/server/tamtree_server/studio.py:list_runs  runs_page_sql() over keyset predicates and constant sort keys; values bound
 packages/server/tamtree_server/studio.py:list_runs_grouped  _stream_after() builds a predicate from constant column names; cursor bound
 packages/server/tamtree_server/studio.py:list_trigger_attention  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
-packages/server/tamtree_server/template_collisions.py:_existing_names  table name chosen by the caller from code constants
+packages/server/tamtree_server/templates/collisions.py:_existing_names  table name chosen by the caller from code constants
 packages/server/tamtree_server/templates/install.py:_Installer.add_content_version  table and version table looked up from a local constant mapping
 packages/server/tamtree_server/templates/export.py:_rows  callers pass constant SQL
 packages/server/tamtree_server/tools_api.py:list_tools  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound

@@ -171,7 +171,7 @@ try:
     # markdown via `tamtree_ai` (skillmd/skillscan); the kernel environment
     # boots without that plugin, so these surfaces mount only when present.
     from tamtree_server.sync_api import sync_router
-    from tamtree_server.templates_api import templates_router
+    from tamtree_server.templates.api import templates_router
 except ModuleNotFoundError:  # kernel-only boot (tamtree-kernel-smoke)
     sync_router = None  # type: ignore[assignment]
     templates_router = None  # type: ignore[assignment]
