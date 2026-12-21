@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { CountChip, LabelDefaultVariant } from '../../components/ui';
+import { LabelDefaultVariant } from '../../components/ui';
 import { CLOUD_FUNCTION_CONNECTION_MENU } from '../../lib/api/cloud-functions';
 import { cn } from '../../lib/ui/utils';
 import { useCodeGen } from '../code/CodeGenSection';
@@ -35,6 +35,8 @@ import { CompactSettingsList } from './CompactSettingsList';
 import { FieldRow, SettingFieldRow } from './FieldRow';
 import { codeFieldProps } from './code-field-props';
 import { credentialSlots } from './credential-slots';
+import { KvCardAccessory } from './KvCardAccessory';
+import { StepSettingsGroup } from './StepSettingsGroup';
 import { KeyValueParamField } from './KeyValueParamField';
 import { useCodeErrorMarker } from './use-code-error-marker';
 import { useCodeSources } from './use-code-sources';
@@ -124,9 +126,8 @@ import { StepSummary } from '../steppanel/step-summary';
 import { tileFor } from '../canvas/tiles';
 import { NodeSettingsSection } from './NodeSettingsSection';
 import { SchemaBuilder } from './SchemaBuilder';
-import { KvModeTabs, type KvMode } from './KeyValueEditor';
+import type { KvMode } from './KeyValueEditor';
 import { keyValueParam } from './key-value-params';
-import { kvRowCount, kvRowsLabel } from './key-value-rows';
 import { OVERRIDE_BASE_VERSIONS, withoutBaseVersions } from '../members/member-capabilities';
 import {
   AGENT_PIN_PARAM,
@@ -194,16 +195,6 @@ const COMMITS_ON_CHANGE = new Set<ParamField['type']>([
   'loop_body_reference',
   'notice',
 ]);
-
-/** "3 fields", "1 header" — the count beside a card title.
- *
- *  `KeyValueEditor`'s own header pluralizes (`plural()`), and a card header
- *  that says "0 field" beside a card whose empty state says "No fields yet" is
- *  the same noun disagreeing with itself two lines apart. Found in the browser;
- *  every unit test in range asserts the rows, not the chip. */
-function KvCountChip({ count, noun }: { count: number; noun: string }) {
-  return <CountChip count={count} label={`${noun}${count === 1 ? '' : 's'}`} />;
-}
 
 /** Stage E: scroll to and focus the field row named `name` inside `root`,
  *  opening any collapsed `<details>` it sits in first — a link that names
@@ -1471,27 +1462,15 @@ export function ParamPanel({
                 defaultOpen={Boolean(spec.openWhenFilled) && (summary.count ?? 0) > 0}
                 accessory={
                   codeCard ? undefined : kvCardField ? (
-                    /* The mock's one header row: title, how many, and the view
-                       switch. The count comes from the same pure converter the
-                       editor's own rows do (`kvRowsFromValue`), so the number
-                       beside the title cannot disagree with the rows under it. */
-                    <span className="flex items-center gap-2">
-                      <KvCountChip
-                        count={kvRowCount(
-                          values[kvCardField.name] ?? kvCardField.default ?? null,
-                          kvCardSpec!.shape,
-                        )}
-                        noun={kvCardSpec!.noun}
-                      />
-                      <KvModeTabs
-                        mode={kvMode(kvCardField.name)}
-                        onModeChange={(next) =>
-                          setKvModes((current) => ({ ...current, [kvCardField.name]: next }))
-                        }
-                        rowsLabel={kvRowsLabel(kvCardSpec!.noun, kvCardSpec!.shape)}
-                        ariaLabel={`${kvCardField.label} view`}
-                      />
-                    </span>
+                    <KvCardAccessory
+                      field={kvCardField}
+                      spec={kvCardSpec!}
+                      value={values[kvCardField.name] ?? kvCardField.default ?? null}
+                      mode={kvMode(kvCardField.name)}
+                      onModeChange={(next) =>
+                        setKvModes((current) => ({ ...current, [kvCardField.name]: next }))
+                      }
+                    />
                   ) : spec.collapsible ? (
                     <CardBadge
                       count={valueSummary != null ? null : summary.count}
@@ -1525,17 +1504,7 @@ export function ParamPanel({
             <>
               {lead.map(renderCard)}
               {settings.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2.5 pt-1">
-                    <span className="text-xs font-bold tracking-wider text-ink-3 uppercase">
-                      Step settings
-                    </span>
-                    <span className="h-px flex-1 bg-line" aria-hidden />
-                  </div>
-                  <div className="flex flex-col overflow-hidden rounded-md border border-line-2 bg-surface">
-                    {settings.map(renderCard)}
-                  </div>
-                </div>
+                <StepSettingsGroup>{settings.map(renderCard)}</StepSettingsGroup>
               )}
             </>
           );
