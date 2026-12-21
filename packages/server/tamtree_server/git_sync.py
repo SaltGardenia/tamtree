@@ -251,7 +251,7 @@ async def export_workspace(conn: AsyncConnection, registry: PluginRegistry) -> W
     tool_rows = await _all("SELECT id, name FROM tools")
     credential_rows = await _all("SELECT id, name FROM credentials")
 
-    from tamtree_server.agents_api import _SELECT as _AGENT_SELECT
+    from tamtree_server.agents.api import _SELECT as _AGENT_SELECT
 
     agent_rows = await _all(f"{_AGENT_SELECT} ORDER BY a.name")
     flow_rows = await _all(
@@ -832,7 +832,7 @@ async def _upsert_agent(
     skill_versions: dict[str, str],
     report: SyncReport,
 ) -> None:
-    from tamtree_server.agents_api import _insert_version, _VersionFields
+    from tamtree_server.agents.api import _insert_version, _VersionFields
 
     spec = agent.spec
     name = agent.metadata.name

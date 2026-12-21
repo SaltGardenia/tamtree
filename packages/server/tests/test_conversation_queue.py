@@ -22,14 +22,14 @@ from tamtree_engine import CONVERSATION_BUSY, HumanMessage, InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.ids import uuid7
-from tamtree_server import conversation_queue
-from tamtree_server.api_errors import ApiError
-from tamtree_server.conversation_queue import (
+from tamtree_server.agents import conversation_queue
+from tamtree_server.agents.conversation_queue import (
     QUEUE_MAX,
     PgConversationQueueSweeper,
     advance_conversation,
     start_routed_turn,
 )
+from tamtree_server.api_errors import ApiError
 from tamtree_server.v1 import V1Deps, route_conversation_message
 from temporalio.client import (
     Client,

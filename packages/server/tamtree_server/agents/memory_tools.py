@@ -22,7 +22,7 @@ from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk.extensions import MemoryRecord, MemoryStore
 from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolSpec
 
-from tamtree_server.memorystores import UnknownMemoryStoreError, resolve_store
+from tamtree_server.agents.memory_stores import UnknownMemoryStoreError, resolve_store
 
 __all__ = ["MemoryReadRuntime", "MemoryWriteRuntime"]
 

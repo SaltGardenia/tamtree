@@ -73,7 +73,7 @@ from tamtree_plugin_sdk.retrieval import (
 )
 from tamtree_plugin_sdk.vectorstore import Chunk, ScoredChunk, rrf_fuse
 
-from tamtree_server.context_packing import PackOrder, budget_for_window, pack
+from tamtree_server.agents.context_packing import PackOrder, budget_for_window, pack
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.knowledge_pipeline import (
     ServerPipelineContext,

@@ -43,7 +43,7 @@ def ws_app(app_engine: AsyncEngine, object_store: InMemoryObjectStore) -> FastAP
     # The pgvector memory store + vector adapter run on the SAME app-role
     # engine as the API (as in prod boot) — the erase exercises their RLS
     # paths as tamtree_app.
-    from tamtree_server.pgvector_memory import configure as configure_pgvector_memory
+    from tamtree_server.agents.pgvector_memory import configure as configure_pgvector_memory
 
     configure_pgvector_memory(engine=app_engine)
     registry = PluginRegistry()

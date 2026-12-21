@@ -172,7 +172,7 @@ async def _erase_memories(deps: V1Deps, workspace_id: str, end_user_id: str) -> 
     `MemoryStore` (its own engine/connection — same seam every memory
     writer uses). An unknown store means no memories could ever have been
     written through it, so resolution failure is logged and skipped."""
-    from tamtree_server.memorystores import UnknownMemoryStoreError, resolve_store
+    from tamtree_server.agents.memory_stores import UnknownMemoryStoreError, resolve_store
 
     try:
         store = resolve_store(deps.registry)

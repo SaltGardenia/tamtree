@@ -48,7 +48,7 @@ from tamtree_plugin_sdk.retrieval import RetrievalUsed as SdkRetrievalUsed
 from tamtree_plugin_sdk.retrieval import RetrievedChunk as SdkRetrievedChunk
 from tamtree_plugin_sdk.vectorstore import DEFAULT_DISTANCE_METRIC, Chunk
 
-from tamtree_server.context_packing import PackOrder
+from tamtree_server.agents.context_packing import PackOrder
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.knowledge_pipeline import StageRef, parse_query_pipeline
 from tamtree_server.knowledge_providers import (

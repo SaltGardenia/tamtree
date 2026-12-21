@@ -47,7 +47,7 @@ def _configure_services(
 
     configure_credentials(engine=db_engine, crypto=crypto)
     # pgvector backs agent memory only; knowledge lives in the KB's own store.
-    from tamtree_server.pgvector_memory import configure as configure_pgvector_memory
+    from tamtree_server.agents.pgvector_memory import configure as configure_pgvector_memory
 
     configure_pgvector_memory(engine=db_engine)
     # Built before discovery so `registry.host` can carry it.
@@ -261,14 +261,14 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
     and hand the worker its run store + event stream."""
     from tamtree_engine import RuntimeContext
 
-    from tamtree_server.agentresolver import PostgresAgentResolver
+    from tamtree_server.agents.conversation_queue import PgConversationQueueSweeper
+    from tamtree_server.agents.resolver import PostgresAgentResolver
     from tamtree_server.apps.builds import build_app_build_reconciler
     from tamtree_server.apps.deployments import build_app_deployment_reconciler
     from tamtree_server.apps.runtime import build_channel_credentials
     from tamtree_server.apps.runtime_reconciler import build_workspace_runtime_reconciler
     from tamtree_server.callback_delivery import HttpOutputDeliverer
     from tamtree_server.code.package_gateway import PgCodePackageGateway
-    from tamtree_server.conversation_queue import PgConversationQueueSweeper
     from tamtree_server.declarative_extensions import PostgresDeclarativeNodeGate
     from tamtree_server.digests import PostgresDigestStore
     from tamtree_server.errorstore import PostgresErrorReporter

@@ -130,7 +130,7 @@ def _widget_open() -> str:
 
 
 def _agents_own_spend() -> str:
-    from tamtree_server.agents_api import _ROLLUP_OWN_SPEND
+    from tamtree_server.agents.api import _ROLLUP_OWN_SPEND
 
     return _ROLLUP_OWN_SPEND
 

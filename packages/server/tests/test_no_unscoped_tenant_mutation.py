@@ -33,7 +33,7 @@ MIGRATIONS = SERVER_ROOT / "migrations" / "versions"
 # transaction.
 KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
     {
-        ("agents_api.py", "agents"),
+        ("agents/api.py", "agents"),
         ("workspace_assets/service.py", "assets"),
         ("change_proposals_api.py", "flows"),
         ("code/package_gateway.py", "code_package_sets"),
@@ -41,8 +41,8 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # connection, and every caller scopes it first: the /v1 message route,
         # `PgRunStore._begin`, and the sweeper's `_scoped`. Both tables have
         # FORCE RLS.
-        ("conversation_queue.py", "conversation_messages"),
-        ("conversation_queue.py", "conversations"),
+        ("agents/conversation_queue.py", "conversation_messages"),
+        ("agents/conversation_queue.py", "conversations"),
         ("crypto.py", "credentials"),
         ("crypto.py", "workspace_keys"),
         ("workspaces/endusers_api.py", "end_users"),
@@ -58,11 +58,11 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         ("knowledge_api.py", "kb_documents"),
         ("knowledge_api.py", "knowledge_bases"),
         ("knowledge_ingest.py", "kb_documents"),
-        ("memories_api.py", "agent_memories"),
+        ("agents/memories_api.py", "agent_memories"),
         ("workspaces/organization_api.py", "folders"),
         ("workspaces/organization_api.py", "projects"),
         ("workspaces/organization_api.py", "tags"),
-        ("personas_api.py", "personas"),
+        ("agents/personas_api.py", "personas"),
         ("guardrails/policies_api.py", "policies"),
         ("workspaces/privacy_api.py", "end_users"),
         ("workspaces/privacy_api.py", "kb_documents"),

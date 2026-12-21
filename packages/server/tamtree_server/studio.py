@@ -86,7 +86,8 @@ from tamtree_kernel.errors import TamtreeRunError
 from tamtree_kernel.ids import uuid7
 from tamtree_plugin_sdk import Item, ToolLimits, ToolSpec
 
-from tamtree_server.agent_pins import agent_pins, strip_agent_pins
+from tamtree_server.agents.crew_member_agents import materialize_blank_members
+from tamtree_server.agents.pins import agent_pins, strip_agent_pins
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.authz import (
@@ -126,7 +127,6 @@ from tamtree_server.code.run import (
     strip_control,
     variable_defaults,
 )
-from tamtree_server.crew_member_agents import materialize_blank_members
 from tamtree_server.db.run_order import by_run_id
 from tamtree_server.db.sql_like import like_contains
 from tamtree_server.declarative_extensions import declarative_trigger_specs_on

@@ -35,7 +35,7 @@ from tamtree_engine.worklog import install_worker_log_hygiene
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.groups import GROUP_NODES
-from tamtree_server.agentresolver import PostgresAgentResolver
+from tamtree_server.agents.resolver import PostgresAgentResolver
 from tamtree_server.app import create_app
 from tamtree_server.cli import main as cli_main
 from tamtree_server.db.preflight import (

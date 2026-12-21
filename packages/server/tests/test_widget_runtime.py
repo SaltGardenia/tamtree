@@ -30,9 +30,9 @@ from tamtree_engine.temporal import create_worker
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.groups import GROUP_NODES
+from tamtree_server.agents.conversation_queue import crew_workflow_id
 from tamtree_server.app import create_app
 from tamtree_server.auth import mint_visitor_token
-from tamtree_server.conversation_queue import crew_workflow_id
 from tamtree_server.events import RedisRunEventStream
 from tamtree_server.flowprovider import PostgresFlowProvider
 from tamtree_server.ratelimit import KeyRateLimiter

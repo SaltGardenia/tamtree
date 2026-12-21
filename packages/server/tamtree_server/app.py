@@ -31,7 +31,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from tamtree_server.account_api import account_router
-from tamtree_server.agents_api import agents_router
+from tamtree_server.agents.api import agents_router
+from tamtree_server.agents.composer_api import composer_router
+from tamtree_server.agents.memories_api import memories_router
+from tamtree_server.agents.personas_api import personas_router
+from tamtree_server.agents.turn_try_api import turn_try_router
 from tamtree_server.apps.api import apps_router, apps_v1_router
 from tamtree_server.apps.runtime_api import app_runtime_router
 from tamtree_server.ask.api import assistant_router
@@ -51,7 +55,6 @@ from tamtree_server.authz_api import authz_router
 from tamtree_server.callbacks import callbacks_v1_router
 from tamtree_server.change_proposals_api import change_proposals_router
 from tamtree_server.code.egress_api import code_egress_router
-from tamtree_server.composer_api import composer_router
 from tamtree_server.credentials import configure as configure_credentials
 from tamtree_server.credentials_api import credentials_router
 from tamtree_server.crypto import (
@@ -78,7 +81,6 @@ from tamtree_server.identities import identities_router
 from tamtree_server.keys_api import keys_router
 from tamtree_server.knowledge_api import knowledge_router
 from tamtree_server.login_providers import login_providers_router
-from tamtree_server.memories_api import memories_router
 from tamtree_server.mfa import mfa_router
 from tamtree_server.models.budgets_api import budgets_router, usage_v1_router
 from tamtree_server.models.collections_api import model_collections_router
@@ -86,7 +88,6 @@ from tamtree_server.models.insights_api import insights_router
 from tamtree_server.models.observability_api import observability_router
 from tamtree_server.oauth_api import oauth_router
 from tamtree_server.permissions import freeze as freeze_permissions
-from tamtree_server.personas_api import personas_router
 from tamtree_server.plugin_boot import build_registry
 from tamtree_server.plugin_set import record_plugin_set_boot
 from tamtree_server.plugin_set_api import plugin_set_router
@@ -97,7 +98,6 @@ from tamtree_server.search_api import search_router
 from tamtree_server.settings import Settings
 from tamtree_server.studio import publish_flow, studio_flows_router
 from tamtree_server.telemetry import configure_telemetry, install_workspace_span_router
-from tamtree_server.turn_try_api import turn_try_router
 from tamtree_server.v1 import ApiError, V1Deps, extension_openapi, rate_limit_headers
 from tamtree_server.v1 import router as v1_router
 from tamtree_server.v1_authoring import authoring_v1_router
@@ -344,7 +344,7 @@ def _configure_services(
 
     configure_instance_mail(settings)
     # pgvector backs agent memory only; knowledge lives in the KB's own store.
-    from tamtree_server.pgvector_memory import configure as configure_pgvector_memory
+    from tamtree_server.agents.pgvector_memory import configure as configure_pgvector_memory
 
     configure_pgvector_memory(engine=engine)
     # Built here rather than at V1Deps so `registry.host` can carry it;

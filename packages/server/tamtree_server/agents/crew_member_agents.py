@@ -138,7 +138,7 @@ async def _create_member_agent(
     conn: AsyncConnection, workspace_id: str, name: str, member: dict[str, Any]
 ) -> tuple[str, dict[str, Any]]:
     """Create the agent; returns its id and the keys the member must keep."""
-    from tamtree_server.agents_api import _builtin_entries, _insert_version, _VersionFields
+    from tamtree_server.agents.api import _builtin_entries, _insert_version, _VersionFields
 
     keep: dict[str, Any] = {}
     model_profile_id = None

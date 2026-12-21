@@ -35,7 +35,7 @@ file packages/frontend/src/pages/knowledge/KnowledgeNewPage.tsx 1132
 file packages/frontend/src/pages/RunDetailPage.tsx 1715
 file packages/frontend/src/pages/SettingsPage.tsx 1677
 file packages/frontend/src/pages/ToolsPage.tsx 1060
-file packages/server/tamtree_server/agents_api.py 2022
+file packages/server/tamtree_server/agents/api.py 2022
 file packages/server/tamtree_server/apps/runtime_reconciler.py 1531
 file packages/server/tamtree_server/auth.py 1702
 file packages/server/tamtree_server/knowledge_api.py 2374

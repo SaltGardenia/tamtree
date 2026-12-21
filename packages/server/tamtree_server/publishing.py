@@ -38,7 +38,7 @@ from tamtree_kernel.hooks import WorkspaceContext
 from tamtree_kernel.ids import uuid7
 from temporalio.client import Client as TemporalClient
 
-from tamtree_server.agent_pins import pin_agent_versions
+from tamtree_server.agents.pins import pin_agent_versions
 from tamtree_server.triggers import rearm_published_triggers
 
 if TYPE_CHECKING:

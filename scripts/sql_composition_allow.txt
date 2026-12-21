@@ -7,9 +7,9 @@
 # entry needs the same review as the SQL it permits.
 
 packages/engine/tamtree_engine/assets.py:list_assets  predicates from a filter or keyset helper; fixed fragments, values bound
-packages/server/tamtree_server/agents_api.py:_insert_join  table name chosen by the caller from code constants
-packages/server/tamtree_server/agents_api.py:_summaries  callers pass constant SQL
-packages/server/tamtree_server/agents_api.py:list_agents  predicates from a filter or keyset helper; fixed fragments, values bound
+packages/server/tamtree_server/agents/api.py:_insert_join  table name chosen by the caller from code constants
+packages/server/tamtree_server/agents/api.py:_summaries  callers pass constant SQL
+packages/server/tamtree_server/agents/api.py:list_agents  predicates from a filter or keyset helper; fixed fragments, values bound
 packages/server/tamtree_server/apps/builds.py:pinned_app_versions_by_source  source is one of two constant SELECTs in a local tuple
 packages/server/tamtree_server/ask/api.py:list_sessions  predicates from a filter or keyset helper; fixed fragments, values bound
 packages/server/tamtree_server/ask/api.py:patch_assistant  column names from a fixed set in code (instructions, model_profile, model_tier, agent_ids, tool_ids); values bound
@@ -23,7 +23,7 @@ packages/server/tamtree_server/authz_api.py:_projects  RESOURCE_TYPES project_sq
 packages/server/tamtree_server/models/budgets_api.py:_usage_summary  cost_band_columns() builds fixed column expressions
 packages/server/tamtree_server/change_proposals_api.py:list_proposals  authz scope fragment from project_filter/folder_filter/_scope_clause; ids are bound
 packages/server/tamtree_server/cli/db.py:_provision_roles._run  role is from the _RUNTIME_ROLES allow-list; the literal is a SCRAM verifier, never the password (PASSWORD cannot be bound)
-packages/server/tamtree_server/crew_member_agents.py:_existing  table name chosen by the caller from code constants
+packages/server/tamtree_server/agents/crew_member_agents.py:_existing  table name chosen by the caller from code constants
 packages/server/tamtree_server/db/preflight.py:_database_revision  table defaults to alembic_version; no caller passes another
 packages/server/tamtree_server/workspaces/endusers_api.py:list_end_users  predicates from a filter or keyset helper; fixed fragments, values bound
 packages/server/tamtree_server/evals/api.py:list_cases  predicates from a filter or keyset helper; fixed fragments, values bound

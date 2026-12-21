@@ -27,6 +27,9 @@ from tamtree_kernel import PluginRegistry
 from tamtree_kernel.workspace_runtime import GrpcWorkspaceRuntime, StaticEndpointResolver
 from tamtree_plugin_sdk.tools import ToolRuntime, ToolSpec
 
+from tamtree_server.agents.memory_tools import ENTRYPOINT_READ as MEMORY_READ
+from tamtree_server.agents.memory_tools import ENTRYPOINT_WRITE as MEMORY_WRITE
+from tamtree_server.agents.memory_tools import MemoryReadRuntime, MemoryWriteRuntime
 from tamtree_server.apps.runtime import PostgresEndpointResolver, build_channel_credentials
 from tamtree_server.apps.runtime_reconciler import build_workspace_runtime_waker
 from tamtree_server.ask.tools import ENTRYPOINTS as ASK_ENTRYPOINTS
@@ -57,9 +60,6 @@ from tamtree_server.dev_tools import (
 from tamtree_server.idempotency import PostgresIdempotencyStore
 from tamtree_server.knowledge_search import ENTRYPOINT as KNOWLEDGE_SEARCH
 from tamtree_server.knowledge_search import KnowledgeSearchRuntime
-from tamtree_server.memory_tools import ENTRYPOINT_READ as MEMORY_READ
-from tamtree_server.memory_tools import ENTRYPOINT_WRITE as MEMORY_WRITE
-from tamtree_server.memory_tools import MemoryReadRuntime, MemoryWriteRuntime
 from tamtree_server.models.resolver import PostgresModelResolver
 from tamtree_server.settings import Settings
 

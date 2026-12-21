@@ -35,8 +35,8 @@ from tamtree_engine import TQ_CREW, TQ_DEFAULT
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.ids import uuid7
 
+from tamtree_server.agents.crew_member_agents import materialize_blank_members
 from tamtree_server.auth import generate_api_key
-from tamtree_server.crew_member_agents import materialize_blank_members
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.dev_tools import DEV_ACTION_ENTRYPOINT
 from tamtree_server.v1 import _validate_definition
