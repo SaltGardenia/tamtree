@@ -63,7 +63,7 @@ def _configure_services(
 def _worker_registry(
     settings: "Settings", db_engine: "AsyncEngine", object_store: "ObjectStore"
 ) -> "PluginRegistry":
-    from tamtree_server.audit_sink import PgAuditSink
+    from tamtree_server.audit.sink import PgAuditSink
     from tamtree_server.plugin_boot import build_registry
     from tamtree_server.telemetry import configure_telemetry
 

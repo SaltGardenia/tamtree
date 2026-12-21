@@ -61,8 +61,8 @@ ALLOWED: tuple[tuple[str, str, str], ...] = (
         r"role=ctx\.role or \"\"",
         "re-mints the caller's own session unchanged after the second factor turns on or off",
     ),
-    ("server/tamtree_server/audit.py", r"\"actor_role\": ctx\.role", "audit metadata"),
-    ("server/tamtree_server/audit_sweep.py", r"\"role\": ctx\.role", "denial audit metadata"),
+    ("server/tamtree_server/audit/writer.py", r"\"actor_role\": ctx\.role", "audit metadata"),
+    ("server/tamtree_server/audit/sweep.py", r"\"role\": ctx\.role", "denial audit metadata"),
     (
         "server/tamtree_server/workspaces/api.py",
         r"metadata=\{\"role\": ctx\.role\}",

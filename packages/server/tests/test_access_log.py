@@ -2,7 +2,7 @@
 
 import logging
 
-from tamtree_server.access_log import CapabilityPathFilter, redact_access_log, redact_path
+from tamtree_server.audit.access_log import CapabilityPathFilter, redact_access_log, redact_path
 
 
 def test_resume_and_test_capture_tokens_are_redacted() -> None:

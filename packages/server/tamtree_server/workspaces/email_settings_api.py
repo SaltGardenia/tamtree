@@ -15,7 +15,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep
 from tamtree_server.credentials import EnvelopeEncryptionProvider
 from tamtree_server.db.tenant import set_tenant

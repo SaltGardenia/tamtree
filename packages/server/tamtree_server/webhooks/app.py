@@ -25,7 +25,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from tamtree_kernel import PluginRegistry
 
-from tamtree_server.access_log import redact_access_log
+from tamtree_server.audit.access_log import redact_access_log
 from tamtree_server.deps import V1Deps
 from tamtree_server.http_common import add_security_headers, install_error_envelope
 from tamtree_server.resume_route import resume_router

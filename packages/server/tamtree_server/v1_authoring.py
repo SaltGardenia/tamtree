@@ -28,7 +28,7 @@ from sqlalchemy import text
 from tamtree_kernel import FlowDefinition
 from tamtree_kernel.hooks import WorkspaceContext
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.keys_api import KeyList
 from tamtree_server.settings import Settings
 from tamtree_server.studio import DraftRevisionPage

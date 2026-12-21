@@ -76,7 +76,7 @@ from tamtree_server.app_runtime_egress import (
     build_egress_gateway_reconciler,
     gateway_host,
 )
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.settings import Settings
 

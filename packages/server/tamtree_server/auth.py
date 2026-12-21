@@ -45,7 +45,7 @@ from tamtree_engine import ObjectStore
 from tamtree_kernel.hooks import AuthorizationPolicy, Grants, WorkspaceContext
 from tamtree_kernel.ids import uuid7
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.crypto import EnvelopeCrypto
 from tamtree_server.db.tenant import set_app_setting, set_tenant
 from tamtree_server.profile import PROFILE_COLUMNS, ProfileFields, profile_from_row

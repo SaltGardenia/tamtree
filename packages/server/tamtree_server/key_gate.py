@@ -17,7 +17,7 @@ from fastapi.routing import APIRoute
 from tamtree_kernel.hooks import WorkspaceContext
 
 from tamtree_server.api_errors import ApiError
-from tamtree_server.audit import KEY_AUDIT_EXTRAS
+from tamtree_server.audit.writer import KEY_AUDIT_EXTRAS
 from tamtree_server.deps import base_deps
 from tamtree_server.permissions import CORE_API_SCOPES
 from tamtree_server.ratelimit import KeyRateLimiter, RateLimited, RateWindow

@@ -41,7 +41,7 @@ def _run_worker(queues: list[str], namespace: str | None, debug: bool = False) -
     from tamtree_engine import ALL_TASK_QUEUES
     from tamtree_engine.temporal import run_worker
 
-    from tamtree_server.audit_sink import record_plugin_inventory
+    from tamtree_server.audit.sink import record_plugin_inventory
     from tamtree_server.plugin_set import record_plugin_set_boot
     from tamtree_server.settings import Settings
 

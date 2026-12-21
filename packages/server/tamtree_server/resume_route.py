@@ -53,7 +53,7 @@ from tamtree_plugin_sdk.suspension import ResumeEvent
 from temporalio.service import RPCError, RPCStatusCode
 
 from tamtree_server.api_errors import ApiError
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.db.tenant import set_app_setting, set_tenant
 from tamtree_server.deps import IngressDepsDep, V1Deps
 from tamtree_server.ratelimit import KeyLimits, RateLimited

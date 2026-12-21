@@ -31,7 +31,7 @@ from tamtree_engine.stores import InMemoryObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.hooks import AuditEntry
 from tamtree_server.app import create_app
-from tamtree_server.audit_sink import PgAuditSink, record_plugin_inventory
+from tamtree_server.audit.sink import PgAuditSink, record_plugin_inventory
 from tamtree_server.auth import AuthDeps
 from tamtree_server.credentials import EnvelopeEncryptionProvider
 from tamtree_server.crypto import EnvelopeCrypto
@@ -245,7 +245,7 @@ async def test_record_audit_keeps_api_key_principals(
     """Key-authenticated `/v1` calls attribute their rows via the principal
     stash (no `users` row to point at) — the exact context `_v1_auth` builds."""
     from tamtree_kernel.hooks import WorkspaceContext
-    from tamtree_server.audit import record_audit
+    from tamtree_server.audit.writer import record_audit
 
     ws_id = str(uuid.uuid4())
     async with admin_engine.begin() as conn:

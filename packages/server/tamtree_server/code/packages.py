@@ -123,7 +123,7 @@ async def sync_code_packages(
     `resolving` because the system client was unavailable is retried by the next
     save, and execution against an unresolved set is a plain node error — never
     an implicit network grant."""
-    from tamtree_server.audit import record_audit
+    from tamtree_server.audit.writer import record_audit
 
     refs = node_package_sets(definition)
     if not refs:

@@ -37,7 +37,7 @@ from tamtree_kernel.hooks import WorkspaceContext
 from temporalio.client import Client as TemporalClient
 from temporalio.exceptions import WorkflowAlreadyStartedError
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.telemetry import record_soft_failure
 
 __all__ = ["NewRun", "RunAudit", "admit_run", "run_workflow_id", "start_run"]

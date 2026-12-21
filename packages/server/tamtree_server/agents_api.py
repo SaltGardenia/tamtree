@@ -41,7 +41,7 @@ from tamtree_server.attach_checks import (
     check_skill_versions,
     check_tool_ids,
 )
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.builtin_tools import code_run_hint, resolve_search_setup, search_setup_hint
 from tamtree_server.cost_bands import cost_band_columns

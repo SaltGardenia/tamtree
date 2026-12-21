@@ -29,7 +29,7 @@ FORBIDDEN_PREFIXES = (
     "tamtree_server.deps",
     "tamtree_server.auth",
     "tamtree_server.authz",
-    "tamtree_server.audit",
+    "tamtree_server.audit.writer",
     "tamtree_server.run_admission",
     "tamtree_server.budget_gate",
     "tamtree_server.concurrency",

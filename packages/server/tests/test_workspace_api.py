@@ -357,7 +357,7 @@ async def test_audit_target_type_filter(
     rows directly instead of paging through a raw window that's mostly
     workspace/invite noise it would just discard client-side."""
     from tamtree_kernel.hooks import WorkspaceContext
-    from tamtree_server.audit import record_audit
+    from tamtree_server.audit.writer import record_audit
 
     studio, workspace_id = owner
     await _invite(studio, _email("noise"))  # an "workspace_invite" row, not policy/guardrail

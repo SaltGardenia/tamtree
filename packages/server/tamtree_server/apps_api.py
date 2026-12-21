@@ -52,7 +52,7 @@ from tamtree_server.apps import (
     publish_version,
 )
 from tamtree_server.apps_git import GitSyncError, fetch_app_source
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.code.packages import dispatch_resolution
 from tamtree_server.deps import workspace_tx as _tx

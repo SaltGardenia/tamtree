@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from tamtree_kernel.egress_hosts import non_public_host_reason
 
-from tamtree_server.audit import record_audit
+from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth import WorkspaceDep, require_workspace
 from tamtree_server.deps import workspace_tx as _tx
 from tamtree_server.v1 import ApiError, DepsDep
