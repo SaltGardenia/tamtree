@@ -47,6 +47,8 @@ ALLOWED: dict[str, set[str]] = {
     "tamtree_server.evals.api": {"tamtree_server.v1"},
     "tamtree_server.extensions_api": {"tamtree_server.v1"},
     "tamtree_server.evals.feedback_api": {"tamtree_server.v1"},
+    # Split out of evals.api (L9, 2026-12-21): the same `v1.DepsDep` import, not a new use.
+    "tamtree_server.evals.flow_tests_api": {"tamtree_server.v1"},
     "tamtree_server.flow_refs": {"tamtree_server.v1"},
     "tamtree_server.functions_api": {"tamtree_server.v1"},
     "tamtree_server.git_sync": {"tamtree_server.studio", "tamtree_server.v1"},
