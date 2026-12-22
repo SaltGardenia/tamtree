@@ -51,7 +51,7 @@ async def _rescan_workspace_skills(deps: V1Deps, workspace_id: str) -> None:
     if deps.temporal_system is None:
         return
     from tamtree_engine import TQ_DEFAULT, SkillScanInput
-    from tamtree_engine.workflows import SkillScanWorkflow
+    from tamtree_engine.workflows.jobs import SkillScanWorkflow
 
     async with _tx(deps, workspace_id) as conn:
         rows = (

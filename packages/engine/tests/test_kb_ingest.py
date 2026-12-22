@@ -19,7 +19,7 @@ from tamtree_engine.models import (
 )
 from tamtree_engine.runtime import TQ_DEFAULT
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import KbIngestWorkflow, _ingest_error_message
+from tamtree_engine.workflows.jobs import KbIngestWorkflow, _ingest_error_message
 from tamtree_kernel import PluginRegistry
 from temporalio.client import Client, WorkflowFailureError
 from temporalio.contrib.pydantic import pydantic_data_converter

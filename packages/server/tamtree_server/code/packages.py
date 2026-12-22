@@ -165,7 +165,7 @@ async def dispatch_resolution(deps: Any, workspace_id: str, set_ids: list[str]) 
     if deps is None or getattr(deps, "temporal_system", None) is None:
         return
     from tamtree_engine import TQ_DEFAULT, CodePackageResolveInput
-    from tamtree_engine.workflows import CodePackageResolveWorkflow
+    from tamtree_engine.workflows.jobs import CodePackageResolveWorkflow
     from tamtree_kernel.ids import uuid7
 
     for set_id in set_ids:

@@ -338,7 +338,7 @@ def _noop_heartbeat(*details: Any) -> None:
 
 
 #: The categories whose tool failure the model reads as a result, as in
-#: `tamtree_engine.workflows._TOOL_FAILURE_IS_A_RESULT`.
+#: `tamtree_engine.workflows.crew._TOOL_FAILURE_IS_A_RESULT`.
 _TOOL_FAILURE_IS_A_RESULT = frozenset({ErrorCategory.TRANSIENT, ErrorCategory.PLATFORM})
 #: `tamtree_engine.activities.crew.TOOL_RESULT_INLINE_BYTES`.
 _TOOL_RESULT_INLINE_BYTES = 32 * 1024

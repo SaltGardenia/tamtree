@@ -22,7 +22,7 @@ from tamtree_engine import (
 )
 from tamtree_engine.stores import crew_fs_key, step_output_key
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import CODE_RUN_MAX_CALLS
+from tamtree_engine.workflows.crew import CODE_RUN_MAX_CALLS
 from tamtree_kernel import PluginRegistry
 from tamtree_plugin_sdk import ToolLimits, ToolResult, ToolSpec
 from tamtree_plugin_sdk.groups import GROUP_NODES

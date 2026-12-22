@@ -192,7 +192,7 @@ async def _dispatch_thread_erase(
         return False
     from tamtree_engine.models import PrivacyEraseInput
     from tamtree_engine.runtime import TQ_HEAVY
-    from tamtree_engine.workflows import PrivacyEraseWorkflow
+    from tamtree_engine.workflows.jobs import PrivacyEraseWorkflow
     from tamtree_kernel.ids import uuid7
 
     await deps.temporal_system.execute_workflow(

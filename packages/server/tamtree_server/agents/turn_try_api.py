@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import text
 from tamtree_engine import CrewRunInput, draft_definition_key, trigger_input_key
-from tamtree_engine.workflows import CrewWorkflow
+from tamtree_engine.workflows.crew import CrewWorkflow
 from tamtree_kernel.ids import uuid7
 
 from tamtree_server.agents.crew_turns import crew_turn_input

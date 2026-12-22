@@ -12,7 +12,7 @@ from typing import Any
 
 from tamtree_engine.models import PlanNode, WorkflowPlan
 from tamtree_engine.runtime import EngineSettings
-from tamtree_engine.workflows import (
+from tamtree_engine.workflows.pipeline import (
     _DEV_NODE_TIMEOUT,
     _node_step_heartbeat,
     _node_step_retry,

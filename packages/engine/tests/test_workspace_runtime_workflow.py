@@ -23,7 +23,7 @@ from tamtree_engine import (
 )
 from tamtree_engine.runtime import TQ_DEFAULT
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import WorkspaceRuntimeSweepWorkflow
+from tamtree_engine.workflows.sweeps import WorkspaceRuntimeSweepWorkflow
 from tamtree_kernel import PluginRegistry
 from temporalio.client import Client
 from temporalio.contrib.pydantic import pydantic_data_converter

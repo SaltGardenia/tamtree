@@ -23,7 +23,7 @@ from tamtree_engine.stores import (
     trigger_input_key,
 )
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import PipelineWorkflow
+from tamtree_engine.workflows.pipeline import PipelineWorkflow
 
 __all__ = ["LocalRunResult", "run_flow_locally"]
 

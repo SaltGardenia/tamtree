@@ -469,7 +469,7 @@ async def _cleanup_deleted_workspace(
         try:
             from tamtree_engine.models import PrivacyEraseInput
             from tamtree_engine.runtime import TQ_HEAVY
-            from tamtree_engine.workflows import PrivacyEraseWorkflow
+            from tamtree_engine.workflows.jobs import PrivacyEraseWorkflow
 
             await deps.temporal_system.execute_workflow(
                 PrivacyEraseWorkflow.run,

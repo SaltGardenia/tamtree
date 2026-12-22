@@ -31,7 +31,7 @@ from tamtree_kernel import PluginRegistry
 
 _PACKAGES = Path(__file__).resolve().parents[2]
 _WORKFLOW_SOURCES = [
-    _PACKAGES / "engine/tamtree_engine/workflows.py",
+    *sorted((_PACKAGES / "engine/tamtree_engine/workflows").glob("*.py")),
     _PACKAGES / "engine/tamtree_engine/temporal.py",
 ]
 

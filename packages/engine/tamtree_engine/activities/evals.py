@@ -229,7 +229,8 @@ class EvalActivities:
         crew case keeps its members' persistent threads to itself."""
         # Local import: workflow classes register with the sandbox; the
         # activity only needs their run handles.
-        from tamtree_engine.workflows import CrewWorkflow, PipelineWorkflow
+        from tamtree_engine.workflows.crew import CrewWorkflow
+        from tamtree_engine.workflows.pipeline import PipelineWorkflow
 
         client = await self._client()
         try:

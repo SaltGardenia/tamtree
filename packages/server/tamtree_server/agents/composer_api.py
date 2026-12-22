@@ -292,7 +292,7 @@ async def post_composer_message(
 
     from tamtree_engine.models import ComposerTurnInput
     from tamtree_engine.runtime import TQ_CREW
-    from tamtree_engine.workflows import ComposerWorkflow
+    from tamtree_engine.workflows.jobs import ComposerWorkflow
     from temporalio.service import RPCError
 
     try:
