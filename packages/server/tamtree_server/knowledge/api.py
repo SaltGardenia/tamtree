@@ -1581,7 +1581,7 @@ async def _trigger_ingest(deps: V1Deps, workspace_id: str, document_id: str) -> 
         return
     from tamtree_engine.models import KbIngestInput
     from tamtree_engine.runtime import TQ_HEAVY
-    from tamtree_engine.workflows import KbIngestWorkflow
+    from tamtree_engine.workflows.jobs import KbIngestWorkflow
 
     await deps.temporal_system.start_workflow(
         KbIngestWorkflow.run,

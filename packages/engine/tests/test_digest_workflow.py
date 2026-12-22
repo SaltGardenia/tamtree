@@ -26,7 +26,7 @@ from tamtree_engine.models import (
     RunInput,
     RunOutput,
 )
-from tamtree_engine.workflows import DigestWorkflow
+from tamtree_engine.workflows.triggers import DigestWorkflow
 from tamtree_kernel import PluginRegistry
 from temporalio import workflow
 from temporalio.client import Client, WorkflowExecutionStatus

@@ -72,7 +72,7 @@ from tamtree_engine.stores import (
     nested_trigger_input_key,
 )
 
-# A node step is scheduled with `heartbeat_timeout=30s` (`workflows.py`), which
+# A node step is scheduled with `heartbeat_timeout=30s` (`workflows/pipeline.py`), which
 # exists so a crashed worker is noticed in 30 s rather than after the whole
 # `start_to_close` window. But `_execute_step` used to heartbeat only on entry
 # and on return, so that 30 s doubled as an undocumented ceiling on how long a

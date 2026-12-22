@@ -232,36 +232,32 @@ from tamtree_engine.stores import (
     tool_calls_key,
     trigger_input_key,
 )
-from tamtree_engine.workflows import (
+from tamtree_engine.workflows.crew import CrewMemberWorkflow, CrewWorkflow
+from tamtree_engine.workflows.evals import EvalRunWorkflow, OnlineEvalWorkflow, PromotionWorkflow
+from tamtree_engine.workflows.jobs import ComposerWorkflow, SkillScanWorkflow, StepTestWorkflow
+from tamtree_engine.workflows.pipeline import CallbackDeliveryWorkflow, PipelineWorkflow
+from tamtree_engine.workflows.sweeps import (
     AppBuildSweepWorkflow,
     AppImageGcWorkflow,
     AssetExpiryWorkflow,
     AssetTrashPurgeWorkflow,
     BinaryGcWorkflow,
-    CallbackDeliveryWorkflow,
-    ComposerWorkflow,
     ConversationQueueSweepWorkflow,
-    CrewMemberWorkflow,
-    CrewWorkflow,
     DigestSweepWorkflow,
-    DigestWorkflow,
-    EvalRunWorkflow,
     GuardrailDriftWorkflow,
     KbSyncSweepWorkflow,
-    OnlineEvalWorkflow,
     PartitionMaintenanceWorkflow,
-    PipelineWorkflow,
-    PollFireWorkflow,
-    PollSampleWorkflow,
-    PromotionWorkflow,
     ResumeTokenSweepWorkflow,
-    ScheduleFireWorkflow,
     SearchReconcileWorkflow,
-    SkillScanWorkflow,
-    StepTestWorkflow,
     StrandedRunSweepWorkflow,
     TraceRetentionWorkflow,
     WorkspaceRuntimeSweepWorkflow,
+)
+from tamtree_engine.workflows.triggers import (
+    DigestWorkflow,
+    PollFireWorkflow,
+    PollSampleWorkflow,
+    ScheduleFireWorkflow,
 )
 
 __version__ = "0.1.0.dev0"

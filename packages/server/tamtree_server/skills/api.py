@@ -295,7 +295,7 @@ async def _dispatch_skill_scan(deps: V1Deps, workspace_id: str, skill_version_id
     if deps.temporal_system is None:
         return
     from tamtree_engine import TQ_DEFAULT, SkillScanInput
-    from tamtree_engine.workflows import SkillScanWorkflow
+    from tamtree_engine.workflows.jobs import SkillScanWorkflow
 
     await deps.temporal_system.start_workflow(
         SkillScanWorkflow.run,

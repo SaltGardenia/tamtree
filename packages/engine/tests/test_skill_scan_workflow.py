@@ -11,7 +11,7 @@ import pytest
 from tamtree_engine import EngineSettings, RuntimeContext, SkillScanInput, SkillScanResult
 from tamtree_engine.runtime import TQ_DEFAULT
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import SkillScanWorkflow
+from tamtree_engine.workflows.jobs import SkillScanWorkflow
 from tamtree_kernel import PluginRegistry
 from temporalio.client import Client, WorkflowFailureError
 from temporalio.contrib.pydantic import pydantic_data_converter

@@ -32,7 +32,8 @@ from tamtree_engine import (
     StrandedRunSweepInput,
     TraceRetentionInput,
 )
-from tamtree_engine.workflows import (
+from tamtree_engine.workflows.evals import OnlineEvalWorkflow
+from tamtree_engine.workflows.sweeps import (
     AppBuildSweepWorkflow,
     AppImageGcWorkflow,
     AssetExpiryWorkflow,
@@ -42,7 +43,6 @@ from tamtree_engine.workflows import (
     DigestSweepWorkflow,
     GuardrailDriftWorkflow,
     KbSyncSweepWorkflow,
-    OnlineEvalWorkflow,
     PartitionMaintenanceWorkflow,
     ResumeTokenSweepWorkflow,
     SearchReconcileWorkflow,

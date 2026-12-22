@@ -39,7 +39,7 @@ from tamtree_engine import (
 from tamtree_engine.activities.evals import EvalActivities
 from tamtree_engine.lifecycle import RunLifecycleStatus
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import EvalRunWorkflow, OnlineEvalWorkflow
+from tamtree_engine.workflows.evals import EvalRunWorkflow, OnlineEvalWorkflow
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.errors import TamtreeRunError
 from tamtree_plugin_sdk import NodeManifest

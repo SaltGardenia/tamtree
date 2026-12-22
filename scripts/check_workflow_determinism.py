@@ -29,7 +29,7 @@ from pathlib import Path
 ROOTS = (Path("packages"), Path("plugins"))
 
 # Modules that hold workflow code but no `@workflow.defn` class of their own.
-HELPER_MODULES: tuple[Path, ...] = ()
+HELPER_MODULES: tuple[Path, ...] = (Path("packages/engine/tamtree_engine/workflows/_shared.py"),)
 
 # Fully qualified calls that give a different answer on replay.
 FORBIDDEN_CALLS = {
