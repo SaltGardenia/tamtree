@@ -42,7 +42,6 @@ class RetrieveNode(Node):
     end.
     """
 
-    name: ClassVar[str] = "tamtree.retrieve"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.retrieve",
         display_name="Search Knowledge",
@@ -193,7 +192,6 @@ class CheckNode(Node):
     it again.
     """
 
-    name: ClassVar[str] = "tamtree.check"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.check",
         display_name="Check",

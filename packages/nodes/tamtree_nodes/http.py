@@ -30,10 +30,10 @@ import httpx
 from tamtree_plugin_sdk import (
     ExecutionContext,
     Item,
-    Node,
     NodeManifest,
     SentLog,
     StepExecutionError,
+    TargetDescribing,
     dry_run_json,
     send_or_dry_run,
 )
@@ -136,9 +136,8 @@ def _response_mime(response: Any) -> str:
     return raw.split(";", 1)[0].strip() or "application/octet-stream"
 
 
-class HttpRequestNode(Node):
-    name: ClassVar[str] = "tamtree.http_request"
-
+class HttpRequestNode(TargetDescribing):
+    @override
     @classmethod
     def describe_target(cls, params: Mapping[str, Any]) -> str | None:
         """The method and host a live run calls. A URL that is

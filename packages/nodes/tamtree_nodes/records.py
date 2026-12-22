@@ -352,7 +352,6 @@ def _now() -> datetime.datetime:
 class FindRecordsNode(Node):
     """Registered as `tamtree.records_find`."""
 
-    name: ClassVar[str] = "tamtree.records_find"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.records_find",
         display_name="Google Sheets — Find records",
@@ -522,7 +521,6 @@ class TakeNextRecordNode(Node):
     as "If the run fails" says.
     """
 
-    name: ClassVar[str] = "tamtree.records_claim"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.records_claim",
         display_name="Google Sheets — Take next record",
@@ -709,7 +707,6 @@ class RecordTriggerNode(Node):
     run sees what a real one would.
     """
 
-    name: ClassVar[str] = "tamtree.records_trigger"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.records_trigger",
         display_name="Google Sheets — When a record matches",
@@ -856,7 +853,6 @@ class RecordTriggerNode(Node):
 class UpdateRecordNode(Node):
     """Registered as `tamtree.records_update`."""
 
-    name: ClassVar[str] = "tamtree.records_update"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.records_update",
         display_name="Google Sheets — Update record",
@@ -1057,7 +1053,6 @@ class UpdateRecordNode(Node):
 class AddRecordNode(Node):
     """Registered as `tamtree.records_add`."""
 
-    name: ClassVar[str] = "tamtree.records_add"
     manifest: ClassVar[NodeManifest] = _manifest(
         name="tamtree.records_add",
         display_name="Google Sheets — Add record",

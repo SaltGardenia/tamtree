@@ -12,6 +12,16 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Added
 
+- **Plugin SDK 2.16.0: `TargetDescribing`.** A node that says what a live run
+  reaches (`describe_target`, shown in the editor before a run) can now
+  subclass `TargetDescribing` and mark the method `@override`, so a type
+  checker reports a misspelled hook or a wrong signature. `ProgrammaticNode`
+  already does. Nodes that only define the method keep working. A hook that
+  raises is now logged once per node type, instead of being dropped silently.
+- **`NodeContract.test_describe_target_shape`.** If your node defines
+  `describe_target`, it must be a classmethod that returns a string or `None`
+  for empty params. A node that defines it as a plain method now fails this
+  test: add `@classmethod`.
 - **Install with one command.** `curl -fsSL
   https://raw.githubusercontent.com/tamtree-ai/tamtree/main/deploy/install.sh | sh`
   downloads the latest release into `./tamtree`, creates `.env` with two fresh
@@ -197,6 +207,16 @@ section as the GitHub Release notes (see `RELEASING.md`).
   are unchanged, so running and recorded workflows replay as before. Import a
   workflow from `tamtree_engine` or from its new module;
   `from tamtree_engine.workflows import …` no longer works.
+- **Two plugins can no longer register the same name.** If two installed
+  plugins register a node, tool or other extension under the same name in the
+  same group, Tamtree now refuses to start and names both plugins. Before, the
+  one loaded last silently replaced the other. To fix it, uninstall one of the
+  plugins, or rename the extension in the one you maintain.
+- **Nodes register under their `manifest.name`.** A node no longer needs a
+  `name` attribute, and one without it now registers under the type its
+  manifest declares instead of the entry-point name. A node whose `name`
+  differs from `manifest.name` is refused at load, naming both: remove the
+  `name` attribute. `NodeContract` checks the same thing in your own tests.
 
 ### Fixed
 

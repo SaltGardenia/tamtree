@@ -104,7 +104,6 @@ _EXCERPT = 300
 class CloudFunctionNode(Node):
     """Registered as `tamtree.cloud_function`."""
 
-    name: ClassVar[str] = "tamtree.cloud_function"
     manifest: ClassVar[NodeManifest] = node_manifest(
         name="tamtree.cloud_function",
         display_name="Cloud Function",
