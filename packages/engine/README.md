@@ -11,9 +11,11 @@ largest single-purpose non-server package: 27 source files, 11,073 lines.
 
 ## What's here
 
-- `workflows.py` (1,778 lines) — every `@workflow.defn` class, doc-commented
-  as "the normative pseudocode, implemented exactly" against the
-  architecture spec.
+- `workflows/` — every `@workflow.defn` class, doc-commented as "the
+  normative pseudocode, implemented exactly" against the architecture spec:
+  `pipeline.py` (`PipelineWorkflow`), `crew.py` (`CrewWorkflow`,
+  `CrewMemberWorkflow`), `triggers.py`, `jobs.py`, `sweeps.py`, `evals.py`,
+  and `_shared.py` for the policies and helpers several of them use.
 - `activities/` — `pipeline.py`, `crew.py`, `composer.py`, `evals.py`,
   `guardrails.py`, `knowledge.py`, `promotions.py`, `skillscan.py`,
   `codepackages.py`: class-based `@activity.defn` implementations, the only
@@ -62,4 +64,4 @@ other `packages/*`. Depended on by `packages/server` (~40 modules),
 ## Start here
 
 `stores.py` first — it's the contract boundary a new Core engineer needs
-before `workflows.py` makes sense.
+before `workflows/` makes sense.
