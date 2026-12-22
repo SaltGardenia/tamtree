@@ -1,6 +1,6 @@
 """Crew member delegations: the run a member's child sees, the thread it
 runs on, and the gate that keeps a member with one ongoing thread to one task
-at a time. Pure helpers for `CrewWorkflow`, kept out of `workflows.py`."""
+at a time. Pure helpers for `CrewWorkflow`, kept out of `workflows/crew.py`."""
 
 from __future__ import annotations
 

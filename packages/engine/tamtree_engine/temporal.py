@@ -46,39 +46,43 @@ with workflow.unsafe.imports_passed_through():
     from tamtree_engine.activities.boundary import run_error_boundary
     from tamtree_engine.digest import DigestSignaller
     from tamtree_engine.runtime import NAMESPACE_RUNS, NAMESPACE_SYSTEM, RuntimeContext
-    from tamtree_engine.workflows import (
+    from tamtree_engine.workflows.crew import CrewMemberWorkflow, CrewWorkflow
+    from tamtree_engine.workflows.evals import (
+        EvalRunWorkflow,
+        OnlineEvalWorkflow,
+        PromotionWorkflow,
+    )
+    from tamtree_engine.workflows.jobs import (
+        CodePackageResolveWorkflow,
+        ComposerWorkflow,
+        KbIngestWorkflow,
+        PrivacyEraseWorkflow,
+        SkillScanWorkflow,
+        StepTestWorkflow,
+    )
+    from tamtree_engine.workflows.pipeline import CallbackDeliveryWorkflow, PipelineWorkflow
+    from tamtree_engine.workflows.sweeps import (
         AppBuildSweepWorkflow,
         AppImageGcWorkflow,
         AssetExpiryWorkflow,
         AssetTrashPurgeWorkflow,
         BinaryGcWorkflow,
-        CallbackDeliveryWorkflow,
-        CodePackageResolveWorkflow,
-        ComposerWorkflow,
         ConversationQueueSweepWorkflow,
-        CrewMemberWorkflow,
-        CrewWorkflow,
         DigestSweepWorkflow,
-        DigestWorkflow,
-        EvalRunWorkflow,
         GuardrailDriftWorkflow,
-        KbIngestWorkflow,
         KbSyncSweepWorkflow,
-        OnlineEvalWorkflow,
         PartitionMaintenanceWorkflow,
-        PipelineWorkflow,
-        PollFireWorkflow,
-        PollSampleWorkflow,
-        PrivacyEraseWorkflow,
-        PromotionWorkflow,
         ResumeTokenSweepWorkflow,
-        ScheduleFireWorkflow,
         SearchReconcileWorkflow,
-        SkillScanWorkflow,
-        StepTestWorkflow,
         StrandedRunSweepWorkflow,
         TraceRetentionWorkflow,
         WorkspaceRuntimeSweepWorkflow,
+    )
+    from tamtree_engine.workflows.triggers import (
+        DigestWorkflow,
+        PollFireWorkflow,
+        PollSampleWorkflow,
+        ScheduleFireWorkflow,
     )
     from tamtree_engine.worklog import install_worker_log_hygiene
 

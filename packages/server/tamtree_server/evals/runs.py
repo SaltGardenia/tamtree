@@ -132,7 +132,7 @@ async def insert_eval_run(
 async def start_eval_run(deps: V1Deps, workspace_id: str, eval_run_id: str) -> None:
     """Start the system workflow that fans the cases out, once the row is committed."""
     from tamtree_engine import TQ_DEFAULT, EvalRunInput
-    from tamtree_engine.workflows import EvalRunWorkflow
+    from tamtree_engine.workflows.evals import EvalRunWorkflow
 
     assert deps.temporal_system is not None
     await deps.temporal_system.start_workflow(

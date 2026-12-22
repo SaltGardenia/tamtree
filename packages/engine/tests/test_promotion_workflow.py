@@ -32,7 +32,7 @@ from tamtree_engine import (
 )
 from tamtree_engine.lifecycle import RunLifecycleStatus
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import PromotionWorkflow
+from tamtree_engine.workflows.evals import PromotionWorkflow
 from tamtree_kernel import PluginRegistry
 from temporalio.client import Client
 from temporalio.contrib.pydantic import pydantic_data_converter

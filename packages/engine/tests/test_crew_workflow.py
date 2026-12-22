@@ -30,7 +30,7 @@ from tamtree_engine import (
 from tamtree_engine.lifecycle import RunLifecycleStatus
 from tamtree_engine.models import PrivacyEraseInput
 from tamtree_engine.temporal import create_worker
-from tamtree_engine.workflows import PrivacyEraseWorkflow
+from tamtree_engine.workflows.jobs import PrivacyEraseWorkflow
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_plugin_sdk import NodeManifest
 from tamtree_plugin_sdk.groups import GROUP_NODES

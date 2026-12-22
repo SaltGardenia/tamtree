@@ -2,7 +2,7 @@
 worker-crash detection, not a ceiling on node duration.
 
 Before this, `_execute_step` heartbeated only on entry and on return, so the 30 s
-`heartbeat_timeout` (`workflows.py`) silently killed any step slower than that
+`heartbeat_timeout` (`workflows/pipeline.py`) silently killed any step slower than that
 whatever the author's `timeout_s` said — reproduced against a real Temporal with
 a 40 s node and `timeout_s: 120`. `_heartbeating` wraps the node's execution in a
 background heartbeater, so a slow step survives up to `timeout_s` while a crashed

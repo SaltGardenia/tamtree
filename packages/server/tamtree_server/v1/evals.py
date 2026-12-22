@@ -127,7 +127,7 @@ async def trigger_eval_run_v1(
         ).first()
     assert row is not None
     from tamtree_engine import TQ_DEFAULT, EvalRunInput
-    from tamtree_engine.workflows import EvalRunWorkflow
+    from tamtree_engine.workflows.evals import EvalRunWorkflow
 
     await deps.temporal_system.start_workflow(
         EvalRunWorkflow.run,

@@ -25,7 +25,7 @@ from tamtree_engine.activities.pipeline.step import _authoring_run_error, _bag_l
 from tamtree_engine.expressions import ExpressionError
 from tamtree_engine.models import DeliveryRequest, EmitOutputInput, FinalizeRunInput
 from tamtree_engine.temporal import _WORKFLOW_RUNNER, create_worker
-from tamtree_engine.workflows import _run_error
+from tamtree_engine.workflows._shared import _run_error
 from tamtree_kernel import FlowDefinition, PluginRegistry
 from tamtree_kernel.errors import ErrorCategory, RunError
 from tamtree_kernel.flowdef import NodeInstance

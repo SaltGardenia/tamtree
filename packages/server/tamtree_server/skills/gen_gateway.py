@@ -438,7 +438,7 @@ class SkillGenerator:
         row never points at something that is not there), quota checked in the
         INSERT's own transaction, then the workflow started."""
         from tamtree_engine import RunInput, trigger_input_key
-        from tamtree_engine.workflows import PipelineWorkflow
+        from tamtree_engine.workflows.pipeline import PipelineWorkflow
 
         run_id = str(uuid7())
         input_ref = trigger_input_key(workspace_id, run_id)

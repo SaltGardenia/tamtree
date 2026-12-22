@@ -191,6 +191,12 @@ section as the GitHub Release notes (see `RELEASING.md`).
   `google_sheets` are `google.identity` and `google.sheets`. The entry points
   follow, so run `uv sync` (or reinstall `tamtree-nodes`) after upgrading. Code
   that imports these modules, or a log filter naming them, needs the new path.
+- **Engine workflows split into modules.** `tamtree_engine.workflows` is now a
+  package: `pipeline` (`PipelineWorkflow`, `CallbackDeliveryWorkflow`), `crew`,
+  `triggers`, `jobs`, `sweeps` and `evals`. Workflow type names and patch IDs
+  are unchanged, so running and recorded workflows replay as before. Import a
+  workflow from `tamtree_engine` or from its new module;
+  `from tamtree_engine.workflows import …` no longer works.
 
 ### Fixed
 

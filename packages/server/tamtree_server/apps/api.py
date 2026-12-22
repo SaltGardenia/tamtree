@@ -518,7 +518,7 @@ async def _kick_build_sweep(deps: V1Deps, version_id: str) -> None:
     if deps.temporal_system is None or not Settings().app_builder_configured():
         return
     from tamtree_engine import TQ_DEFAULT, AppBuildSweepInput
-    from tamtree_engine.workflows import AppBuildSweepWorkflow
+    from tamtree_engine.workflows.sweeps import AppBuildSweepWorkflow
     from temporalio.exceptions import WorkflowAlreadyStartedError
 
     try:
