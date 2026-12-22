@@ -36,3 +36,14 @@ never sets and Compose does not pass through. An operator who turns that tracing
 sends model inputs and outputs through orjson.dumps (PYSEC-2026-4406). Bump as soon as \
 a fixed orjson ships."""
 expires = 2027-03-11
+
+[[python]]
+package = "pillow"
+version = "13.0.0"
+ids = ["CVE-2026-137940"]
+reason = """No fixed release exists: 13.0.0 is the latest and is affected. The crash needs \
+ImageMath integer divide or modulo on a crafted mode-I image. Tamtree never imports PIL; \
+it comes in only through fastembed, whose image models we do not use (the \
+tamtree-embeddings-fastembed plugin builds TextEmbedding only), and fastembed never calls \
+ImageMath. Added 2026-12-22."""
+expires = 2027-03-22
