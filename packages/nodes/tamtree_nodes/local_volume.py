@@ -40,7 +40,7 @@ from tamtree_plugin_sdk.extension_manifest import ExtensionManifest
 from tamtree_plugin_sdk.extensions import IngestContext, SourceDocument
 from tamtree_plugin_sdk.manifest import ParamField
 
-from tamtree_nodes.knowledge import MAX_DOCUMENT_BYTES
+from tamtree_nodes.knowledge.sources import MAX_DOCUMENT_BYTES
 
 __all__ = [
     "DEFAULT_GLOB",

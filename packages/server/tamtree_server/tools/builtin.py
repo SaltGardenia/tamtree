@@ -139,7 +139,7 @@ class WebFetchRuntime(_HttpBuiltin):
     """`web_fetch(url)`: GET a page and return its readable text.
 
     HTML goes through the same block parser knowledge ingestion uses for a
-    website crawl (`tamtree_nodes.chunking.parse_blocks`), so scripts and
+    website crawl (`tamtree_nodes.knowledge.chunking.parse_blocks`), so scripts and
     styles are dropped the same way and there is one extractor, not two."""
 
     name = WEB_FETCH
@@ -165,7 +165,7 @@ class WebFetchRuntime(_HttpBuiltin):
         except Exception as error:  # surfaced to the model, never a crash
             return _fail(_network_error(url, error), start)
 
-        from tamtree_nodes.chunking import extract_title, parse_blocks
+        from tamtree_nodes.knowledge.chunking import extract_title, parse_blocks
 
         mime = _mime(response)
         if mime.startswith("text/") or mime in _TEXT_MIMES or mime.endswith("/pdf") or not mime:

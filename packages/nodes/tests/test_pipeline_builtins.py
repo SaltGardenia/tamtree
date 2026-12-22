@@ -5,8 +5,8 @@ member returns exactly what the function it wraps always returned.
 """
 
 import pytest
-from tamtree_nodes.chunking import chunk_document, parse_blocks
-from tamtree_nodes.pipeline_builtins import (
+from tamtree_nodes.knowledge.chunking import chunk_document, parse_blocks
+from tamtree_nodes.knowledge.pipeline_builtins import (
     AutoChunker,
     FixedChunker,
     HeadingChunker,
@@ -127,7 +127,7 @@ async def test_parsers_return_exactly_what_parse_blocks_did(
 
 @pytest.mark.parametrize("strategy", ["auto", "heading", "fixed", "whole"])
 async def test_chunkers_return_exactly_what_chunk_document_did(strategy: str) -> None:
-    from tamtree_nodes.pipeline_builtins import CHUNKERS
+    from tamtree_nodes.knowledge.pipeline_builtins import CHUNKERS
 
     chunker = next(c() for c in CHUNKERS if c.name == strategy)
     blocks = parse_blocks(_MARKDOWN, "text/markdown")
@@ -155,7 +155,7 @@ async def test_the_records_chunker_maps_rows_when_given_source_and_field_map() -
 
 def test_a_block_is_the_sdk_block() -> None:
     """One type from parser to chunker, plugin or built-in."""
-    from tamtree_nodes.chunking import Block as NodesBlock
+    from tamtree_nodes.knowledge.chunking import Block as NodesBlock
 
     assert NodesBlock is Block
 
@@ -179,7 +179,7 @@ def _docx() -> bytes:
 
 class TestDocxParser(DocumentParserContract):
     def make_parser(self) -> DocumentParser:
-        from tamtree_nodes.pipeline_builtins import DocxParser
+        from tamtree_nodes.knowledge.pipeline_builtins import DocxParser
 
         return DocxParser()
 

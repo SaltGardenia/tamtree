@@ -281,7 +281,7 @@ async def test_search_rounds_ask_for_a_deep_search_only_above_one() -> None:
 
 
 def test_round_lines_say_what_each_round_did() -> None:
-    from tamtree_nodes.rag import _round_line
+    from tamtree_nodes.knowledge.rag import _round_line
 
     assert _round_line({"round": 1, "queries": ["q"], "new": 2, "follow_up": ["x"]}) == (
         'Round 1: searched "q" — 2 new; searching again for "x"'

@@ -18,7 +18,7 @@ from tamtree_engine.models import IngestPlan, IngestResult
 from tamtree_engine.stores import ModelResolver, ObjectStore
 from tamtree_kernel import PluginRegistry
 from tamtree_kernel.ids import uuid7
-from tamtree_nodes.knowledge import normalize_exclude_selectors
+from tamtree_nodes.knowledge.sources import normalize_exclude_selectors
 from tamtree_plugin_sdk.extensions import SourceDocument
 from tamtree_plugin_sdk.host import HostServices
 from tamtree_plugin_sdk.http_client import SafeHttpClient
@@ -52,7 +52,7 @@ from tamtree_server.plugins.declarative import (
 )
 
 if TYPE_CHECKING:
-    from tamtree_nodes.chunking import Block, FieldMap
+    from tamtree_nodes.knowledge.chunking import Block, FieldMap
     from tamtree_nodes.prep import PrepConfig, Redactor
 
 logger = logging.getLogger(__name__)
@@ -269,7 +269,7 @@ def _declared_field_map(source: object) -> "FieldMap | None":
     not crash an ingest, because the whole point of asking reflectively is that
     a source need not know the question was going to be asked.
     """
-    from tamtree_nodes.chunking import FieldMap
+    from tamtree_nodes.knowledge.chunking import FieldMap
 
     declared = getattr(source, "field_map", None)
     return declared if isinstance(declared, FieldMap) else None
@@ -876,7 +876,7 @@ class ServerIngestor:
     async def ingest(
         self, plan: IngestPlan, *, heartbeat: Callable[[], None] | None = None
     ) -> IngestResult:
-        from tamtree_nodes.chunking import field_map_from_config
+        from tamtree_nodes.knowledge.chunking import field_map_from_config
         from tamtree_nodes.prep import prep_config_from
 
         # One resolution point, two tiers behind it: registry first, then
@@ -1012,7 +1012,7 @@ class ServerIngestor:
         """Fetch → reconcile → skip-or-parse → write. Split out of `ingest` only
         so the transient fetched copies are cleaned up on every way out of it;
         `fetched` is the caller's list, filled here, for exactly that reason."""
-        from tamtree_nodes.chunking import (
+        from tamtree_nodes.knowledge.chunking import (
             Block,
             ChunkPiece,
             chunk_records,
@@ -1282,7 +1282,7 @@ class ServerIngestor:
         warnings: list[str],
     ) -> "list[Block]":
         """The KB's parser, or the built-in for the mime type (fallback)."""
-        from tamtree_nodes.chunking import parse_blocks
+        from tamtree_nodes.knowledge.chunking import parse_blocks
 
         async def builtin() -> "list[Block]":
             # Off the event loop: pypdf on a long manual is minutes
@@ -1315,7 +1315,7 @@ class ServerIngestor:
         warnings: list[str],
     ) -> list[Any]:
         """The KB's chunker, or `chunk_strategy` through the built-in."""
-        from tamtree_nodes.chunking import chunk_document
+        from tamtree_nodes.knowledge.chunking import chunk_document
         from tamtree_plugin_sdk.pipeline import ChunkerConfig
 
         async def builtin() -> list[Any]:
@@ -1496,7 +1496,7 @@ class ServerIngestor:
         no single text to condense, and summarizing one would destroy the field
         structure the mapping exists to create.
         """
-        from tamtree_nodes.chunking import Block
+        from tamtree_nodes.knowledge.chunking import Block
         from tamtree_nodes.prep import redact_metadata
 
         text_in = "\n\n".join(block.text for block in blocks if block.text)

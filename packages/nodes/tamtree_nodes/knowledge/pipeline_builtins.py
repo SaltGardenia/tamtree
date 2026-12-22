@@ -18,7 +18,7 @@ from typing import ClassVar, override
 from tamtree_plugin_sdk import Chunker, DocumentParser
 from tamtree_plugin_sdk.pipeline import Block, ChunkDraft, ChunkerConfig, PipelineContext
 
-from tamtree_nodes.chunking import (
+from tamtree_nodes.knowledge.chunking import (
     DOCX_MIME,
     HTML_MIMES,
     MARKDOWN_MIMES,

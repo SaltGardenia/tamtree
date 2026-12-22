@@ -653,7 +653,7 @@ def _pack_sentences(text: str, *, target_tokens: int, overlap_pct: int) -> list[
     target = max(1, target_tokens)
     sentences = [part.strip() for part in _SENTENCE_BOUNDARY.split(text) if part.strip()]
     if len(sentences) <= 1:
-        from tamtree_nodes.knowledge import chunk_text
+        from tamtree_nodes.knowledge.sources import chunk_text
 
         return chunk_text(text, target_tokens=target, overlap_pct=overlap_pct)
 

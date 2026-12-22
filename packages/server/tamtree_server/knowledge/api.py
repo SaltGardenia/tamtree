@@ -1562,7 +1562,7 @@ def _validated_field_map(body: DocumentCreate) -> dict[str, list[str]] | None:
     """
     if body.field_map is None:
         return None
-    from tamtree_nodes.chunking import field_map_from_config
+    from tamtree_nodes.knowledge.chunking import field_map_from_config
 
     parsed = field_map_from_config(body.field_map.model_dump())
     if parsed is None:
@@ -1672,7 +1672,7 @@ async def create_document(  # noqa: C901
             source_config["content_selector"] = selector
         # Deferred: `tamtree_nodes` is a plugin package and this module is on
         # the `create_app` import path (boots the API without it).
-        from tamtree_nodes.knowledge import normalize_exclude_selectors
+        from tamtree_nodes.knowledge.sources import normalize_exclude_selectors
 
         excludes = normalize_exclude_selectors(body.exclude_selectors)
         if excludes:
@@ -1827,7 +1827,7 @@ async def preview_document(
     caller-supplied URL. Handing that to viewers would widen who can aim the
     server's outbound requests for no one's benefit.
     """
-    from tamtree_nodes.chunking import record_format
+    from tamtree_nodes.knowledge.chunking import record_format
 
     async with _tx(deps, ctx.workspace_id) as conn:
         await _kb_exists(conn, kb_id)
@@ -1868,7 +1868,7 @@ async def _preview_fetch(url: str) -> tuple[bytes, str, str]:
     URL the preview accepts is one the ingest can also fetch — the alternative
     is a picker that works against an address the ingest then refuses.
     """
-    from tamtree_nodes.knowledge import MAX_DOCUMENT_BYTES
+    from tamtree_nodes.knowledge.sources import MAX_DOCUMENT_BYTES
     from tamtree_plugin_sdk.http_client import SafeHttpClient
 
     from tamtree_server.platform.settings import Settings
@@ -1889,8 +1889,8 @@ async def _preview_fetch(url: str) -> tuple[bytes, str, str]:
 
 def _preview_fields(data: bytes, fmt: str) -> DocumentPreview:
     """Sampled bytes → the field list the picker renders."""
-    from tamtree_nodes.chunking import decode_records
     from tamtree_nodes.declarative import DeclarativeOperationError
+    from tamtree_nodes.knowledge.chunking import decode_records
 
     sample, sampled_fraction = _preview_sample(data, fmt)
     try:
@@ -1979,7 +1979,7 @@ def _type_guess(value: object) -> str:
 def _preview_value(value: object) -> str:
     """One sample value, short. Truncated because a field can hold an entire
     article body and the picker shows three of these on one line."""
-    from tamtree_nodes.chunking import render_value
+    from tamtree_nodes.knowledge.chunking import render_value
 
     return render_value(value)[:80]
 

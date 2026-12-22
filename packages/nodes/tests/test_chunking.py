@@ -10,7 +10,7 @@ import io
 import json
 
 import pytest
-from tamtree_nodes.chunking import (
+from tamtree_nodes.knowledge.chunking import (
     MAX_RECORDS,
     Block,
     DocumentTooLargeError,
@@ -27,7 +27,7 @@ from tamtree_nodes.chunking import (
     resolve_strategy,
     scope_html,
 )
-from tamtree_nodes.knowledge import chunk_text
+from tamtree_nodes.knowledge.sources import chunk_text
 
 MARKDOWN = b"""Preamble before any heading.
 

@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pypdf
 from tamtree_kernel import PluginRegistry
-from tamtree_nodes.knowledge import (
+from tamtree_nodes.knowledge.sources import (
     MAX_CRAWL_PAGES,
     CrawlKnowledgeSource,
     UploadKnowledgeSource,

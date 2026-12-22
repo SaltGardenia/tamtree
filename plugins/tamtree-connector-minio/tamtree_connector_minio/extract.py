@@ -7,7 +7,7 @@ currently needs a Code node in the middle. `extract_text` removes that step.
 
 `pypdf` and `beautifulsoup4` are imported **lazily, inside the branch that needs
 them**, so a plain-text or Markdown object never pays for either — the same
-posture `tamtree_nodes.chunking` takes. They are vendored as dependencies of
+posture `tamtree_nodes.knowledge.chunking` takes. They are vendored as dependencies of
 this distribution rather than reused from `tamtree_nodes` because a plugin
 reaches the platform through the SDK, never by importing another package.
 """

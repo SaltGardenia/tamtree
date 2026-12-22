@@ -30,7 +30,7 @@ from tamtree_engine import (
 )
 from tamtree_engine.temporal import create_worker
 from tamtree_kernel import FlowDefinition, PluginRegistry
-from tamtree_nodes.knowledge_node import CheckNode, RetrieveNode
+from tamtree_nodes.knowledge.retrieve_check import CheckNode, RetrieveNode
 from tamtree_nodes.utility import ManualTriggerNode, SetNode
 from tamtree_plugin_sdk import ExecutionContext, Item, NodeManifest
 from tamtree_plugin_sdk.extensions import DetectorVerdict, GuardrailContext
