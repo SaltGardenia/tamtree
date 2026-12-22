@@ -257,6 +257,11 @@ section as the GitHub Release notes (see `RELEASING.md`).
   when the provider reported no cost, so a streamed step now takes its billed
   cost only from the provider's own frame. Without that, an estimate would have
   been recorded as `billed`. Costs the provider does report are unchanged.
+- **pypdf 7.4.2** (from 6.21.4), for CVE-2026-150312. The nodes package and
+  the MinIO connector now require `pypdf>=7.2.0`. PDF text extraction is
+  unchanged.
+- **wcmatch 13.0.2** (from 11.2), for CVE-2026-141598. It comes in through the
+  agent harness's file tools, whose glob results are unchanged.
 
 ### Upgrading
 

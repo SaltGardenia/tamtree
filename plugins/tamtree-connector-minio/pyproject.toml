@@ -10,7 +10,7 @@ dependencies = [
     # Text extraction. Imported lazily inside `extract.py` — a plain-text object
     # never pays for either. Vendored rather than reused from `tamtree_nodes`
     # because a plugin reaches the platform through the SDK only.
-    "pypdf>=6.21.4",
+    "pypdf>=7.2.0",
     "beautifulsoup4>=4.12",
 ]
 
