@@ -212,3 +212,8 @@ every rule below from the source, with no database
   `_APP_SELECT`, not `_COLUMNS` or `_SELECT`.
 - **Explain a lock or a race in a comment** next to the SQL that takes it, as
   `apps/` does for version allocation and the per-workspace build cap.
+
+`pytest server` also prepares every `text()` statement whose SQL is fixed in
+the source against a freshly migrated database (`scripts/constant_sql.py`,
+`test_constant_sql.py`), so a misspelled table, column, function or cast fails
+there rather than on the first request that runs it.
