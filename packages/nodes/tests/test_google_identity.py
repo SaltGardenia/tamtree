@@ -15,7 +15,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from tamtree_nodes.google_identity import (
+from tamtree_nodes.google.identity import (
     BOT_KEY_ENV,
     GoogleIdentityUnavailable,
     bot_account_id,
@@ -24,7 +24,7 @@ from tamtree_nodes.google_identity import (
     ensure_workspace_bot,
     is_workspace_bot,
 )
-from tamtree_nodes.google_sheets import GoogleSheetsRecordSource
+from tamtree_nodes.google.sheets import GoogleSheetsRecordSource
 from tamtree_plugin_sdk import RecordQuery, RecordSourceError
 from tamtree_plugin_sdk.testing import FakeExecutionContext
 

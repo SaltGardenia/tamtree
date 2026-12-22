@@ -314,7 +314,7 @@ async def _with_workspace_bot(
     is only known once the bot exists."""
     if type_ != "google_workspace_bot":
         return data
-    from tamtree_nodes.google_identity import GoogleIdentityUnavailable, ensure_workspace_bot
+    from tamtree_nodes.google.identity import GoogleIdentityUnavailable, ensure_workspace_bot
 
     try:
         async with httpx.AsyncClient(timeout=30) as http:
@@ -676,7 +676,7 @@ async def _probe_workspace_bot(workspace_id: str, data: dict[str, str]) -> tuple
     """sheet-records 3b: the bot works when Google hands Tamtree a token as it.
     Which sheets it can open is up to whoever shares them, so that is not
     tested here; a step that cannot open one says whom to share it with."""
-    from tamtree_nodes.google_identity import GoogleIdentityUnavailable, bot_token
+    from tamtree_nodes.google.identity import GoogleIdentityUnavailable, bot_token
 
     started = time.monotonic()
     email = data.get("client_email", "")

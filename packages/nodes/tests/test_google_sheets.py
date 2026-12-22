@@ -17,7 +17,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from tamtree_nodes.connectors.launch import GoogleSheetsAppendNode
-from tamtree_nodes.google_sheets import (
+from tamtree_nodes.google.sheets import (
     MARKER_COLUMN,
     TOKEN_URL,
     GoogleSheetsRecordSource,

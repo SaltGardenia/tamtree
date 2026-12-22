@@ -43,7 +43,7 @@ git = "tamtree_nodes.skills:GitSkillSource"
 core = "tamtree_nodes.functions:FUNCTION_PROVIDERS"
 
 [project.entry-points."tamtree.record_sources"]
-google_sheets = "tamtree_nodes.google_sheets:GoogleSheetsRecordSource"
+google_sheets = "tamtree_nodes.google.sheets:GoogleSheetsRecordSource"
 
 # The built-in parsers and chunkers, re-registered
 # as family members with no behaviour change.

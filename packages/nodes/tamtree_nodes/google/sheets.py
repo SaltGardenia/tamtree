@@ -49,7 +49,7 @@ from tamtree_plugin_sdk import (
     matches,
 )
 
-from tamtree_nodes.google_identity import (
+from tamtree_nodes.google.identity import (
     GoogleIdentityUnavailable,
     bot_token,
     clear_cache,
