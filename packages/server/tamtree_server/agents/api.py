@@ -438,7 +438,7 @@ def _builtin_entries(value: object) -> list[BuiltinToolEntry]:
 
 def _tool_flag_map(ids: object, flags: object) -> dict[str, bool]:
     """Zip a `tool_ids` array with its parallel `tool_allow_autonomous` array
-    (same `attach_order`, from `_SELECT`/`_VERSION_DETAIL_SELECT`) into a
+    (same `attach_order`, from `_AGENT_SELECT`/`_VERSION_DETAIL_SELECT`) into a
     tool_id -> allow_autonomous map, keeping only the True entries -- the same
     "absent means False" shape `_VersionFields.tool_allow_autonomous` uses."""
     id_list = _ids(ids)
@@ -470,7 +470,7 @@ def _agent_out(row: object) -> AgentOut:
     )
 
 
-_SELECT = (
+_AGENT_SELECT = (
     "SELECT a.id, a.name, a.description, a.created_at, a.updated_at,"
     " COALESCE(v.version, 0) AS version,"
     " COALESCE(v.instructions, '') AS instructions,"
@@ -602,7 +602,7 @@ async def _hydrate(
 
 
 async def _load(conn: AsyncConnection, agent_id: str) -> AgentOut:
-    row = (await conn.execute(text(f"{_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()
+    row = (await conn.execute(text(f"{_AGENT_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()
     if row is None:
         raise ApiError(404, "not_found", f"agent {agent_id} not found")
     agent = _agent_out(row)
@@ -1361,7 +1361,7 @@ async def list_agents(
     ks = keyset(cursor, limit, key="a.name", row_id="a.id", descending=False, text_key=True)
     async with _tx(deps, ctx.workspace_id) as conn:
         rows = (
-            await conn.execute(text(f"{_SELECT} WHERE TRUE{ks.where}{ks.order}"), ks.params)
+            await conn.execute(text(f"{_AGENT_SELECT} WHERE TRUE{ks.where}{ks.order}"), ks.params)
         ).all()
         rows, next_cursor = ks.page(rows, "name")
         items = [_agent_out(row) for row in rows]
@@ -1736,7 +1736,9 @@ async def update_agent(
         # then merges onto this one's version instead of a stale one.
         if not await lock_parent(conn, "agents", agent_id):
             raise ApiError(404, "not_found", f"agent {agent_id} not found")
-        base = (await conn.execute(text(f"{_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()
+        base = (
+            await conn.execute(text(f"{_AGENT_SELECT} WHERE a.id = :id"), {"id": agent_id})
+        ).first()
         if base is None:
             raise ApiError(404, "not_found", f"agent {agent_id} not found")
         require_version(body.expected_version, int(base.version), resource="agent")
@@ -1870,7 +1872,7 @@ def _merge_version(body: AgentUpdate, base: object) -> _VersionFields:
 
 
 def _version_ids(base: object) -> "AgentVersionIds":
-    """An `_SELECT` row's version, as the fields a crew record can change."""
+    """An `_AGENT_SELECT` row's version, as the fields a crew record can change."""
     from tamtree_ai.crew.agent_overrides import AgentVersionIds
 
     return AgentVersionIds(
@@ -1907,7 +1909,9 @@ async def derive_agent(
     from tamtree_ai.crew.agent_overrides import OverrideNotSavable, merge_override_ids
 
     async with _tx(deps, ctx.workspace_id) as conn:
-        base = (await conn.execute(text(f"{_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()
+        base = (
+            await conn.execute(text(f"{_AGENT_SELECT} WHERE a.id = :id"), {"id": agent_id})
+        ).first()
         if base is None:
             raise ApiError(404, "not_found", f"agent {agent_id} not found")
 

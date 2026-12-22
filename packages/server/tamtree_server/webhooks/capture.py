@@ -89,20 +89,18 @@ async def arm_capture(
     row = (
         await conn.execute(
             text(
-                """
-                INSERT INTO webhook_captures
-                  (id, workspace_id, flow_id, node_id, token, expires_at, armed_at)
-                VALUES (:id, :ws, :flow, :node, :token, :expires, :armed)
-                ON CONFLICT (workspace_id, flow_id, node_id) DO UPDATE SET
-                  token = EXCLUDED.token,
-                  expires_at = EXCLUDED.expires_at,
-                  armed_at = EXCLUDED.armed_at,
-                  captured_at = NULL,
-                  payload = NULL,
-                  headers = NULL,
-                  content_type = NULL
-                RETURNING token, expires_at, armed_at, captured_at, payload
-                """
+                "INSERT INTO webhook_captures"
+                "   (id, workspace_id, flow_id, node_id, token, expires_at, armed_at)"
+                " VALUES (:id, :ws, :flow, :node, :token, :expires, :armed)"
+                " ON CONFLICT (workspace_id, flow_id, node_id) DO UPDATE SET"
+                "   token = EXCLUDED.token,"
+                "   expires_at = EXCLUDED.expires_at,"
+                "   armed_at = EXCLUDED.armed_at,"
+                "   captured_at = NULL,"
+                "   payload = NULL,"
+                "   headers = NULL,"
+                "   content_type = NULL"
+                " RETURNING token, expires_at, armed_at, captured_at, payload"
             ),
             {
                 "id": str(uuid7()),
@@ -198,17 +196,15 @@ async def record_delivery(
     moment = now or datetime.now(UTC)
     result = await conn.execute(
         text(
-            """
-            UPDATE webhook_captures
-               SET payload = CAST(:payload AS jsonb),
-                   headers = CAST(:headers AS jsonb),
-                   content_type = :content_type,
-                   captured_at = :now
-             WHERE workspace_id = :ws
-               AND token = :token
-               AND captured_at IS NULL
-               AND expires_at > :now
-            """
+            "UPDATE webhook_captures"
+            "    SET payload = CAST(:payload AS jsonb),"
+            "        headers = CAST(:headers AS jsonb),"
+            "        content_type = :content_type,"
+            "        captured_at = :now"
+            "  WHERE workspace_id = :ws"
+            "    AND token = :token"
+            "    AND captured_at IS NULL"
+            "    AND expires_at > :now"
         ),
         {
             "ws": workspace_id,

@@ -280,47 +280,48 @@ class EditorInsights(BaseModel):
     editor_llm_cost_usd: float
 
 
-_EDITOR_RUNS = """
-SELECT
-  count(*) FILTER (WHERE replay_scope IS NULL) AS full_runs,
-  count(*) FILTER (WHERE replay_scope IS NOT NULL) AS scoped_runs
-FROM runs
-WHERE workspace_id = :ws AND flow_version = 0 AND trigger_type = 'api'
-  AND created_at >= now() - make_interval(days => :days)
-"""
+_EDITOR_RUNS = (
+    "SELECT"
+    "   count(*) FILTER (WHERE replay_scope IS NULL) AS full_runs,"
+    "   count(*) FILTER (WHERE replay_scope IS NOT NULL) AS scoped_runs"
+    " FROM runs"
+    " WHERE workspace_id = :ws AND flow_version = 0 AND trigger_type = 'api'"
+    "   AND created_at >= now() - make_interval(days => :days)"
+)
 
-_STEP_TESTS = """
-SELECT count(*) FROM audit_log
-WHERE workspace_id = :ws AND action = 'step.test'
-  AND created_at >= now() - make_interval(days => :days)
-"""
+_STEP_TESTS = (
+    "SELECT count(*) FROM audit_log"
+    " WHERE workspace_id = :ws AND action = 'step.test'"
+    "   AND created_at >= now() - make_interval(days => :days)"
+)
 
-_FIRST_GREEN = """
-SELECT count(*) AS created,
-  count(first_green) AS green,
-  percentile_cont(0.5) WITHIN GROUP (
-    ORDER BY extract(epoch FROM first_green - created_at) / 60
-  ) AS median_minutes
-FROM (
-  SELECT f.created_at,
-    (SELECT min(r.completed_at) FROM runs r
-      WHERE r.workspace_id = f.workspace_id AND r.flow_id = f.id
-        AND r.flow_version = 0 AND r.status = 'succeeded') AS first_green
-  FROM flows f
-  WHERE f.workspace_id = :ws AND f.created_at >= now() - make_interval(days => :days)
-) per_flow
-"""
+_FIRST_GREEN = (
+    "SELECT count(*) AS created,"
+    "   count(first_green) AS green,"
+    "   percentile_cont(0.5) WITHIN GROUP ("
+    "     ORDER BY extract(epoch FROM first_green - created_at) / 60"
+    "   ) AS median_minutes"
+    " FROM ("
+    "   SELECT f.created_at,"
+    "     (SELECT min(r.completed_at) FROM runs r"
+    "       WHERE r.workspace_id = f.workspace_id AND r.flow_id = f.id"
+    "         AND r.flow_version = 0 AND r.status = 'succeeded') AS first_green"
+    "   FROM flows f"
+    "   WHERE f.workspace_id = :ws AND f.created_at >= now() - make_interval(days => :days)"
+    " ) per_flow"
+)
 
-_EDITOR_SPEND = """
-SELECT COALESCE(SUM(l.cost_usd), 0) AS cost
-FROM usage_ledger l
-LEFT JOIN runs r ON r.id = l.run_id
-WHERE l.workspace_id = :ws AND l.created_at >= now() - make_interval(days => :days)
-  AND (
-    (l.run_id IS NOT NULL AND r.flow_version = 0 AND r.trigger_type = 'api')
-    OR (l.run_id IS NULL AND split_part(l.node_id, ':', 1) IN ('steptest', 'codegen', 'composer'))
-  )
-"""
+_EDITOR_SPEND = (
+    "SELECT COALESCE(SUM(l.cost_usd), 0) AS cost"
+    " FROM usage_ledger l"
+    " LEFT JOIN runs r ON r.id = l.run_id"
+    " WHERE l.workspace_id = :ws AND l.created_at >= now() - make_interval(days => :days)"
+    "   AND ("
+    "     (l.run_id IS NOT NULL AND r.flow_version = 0 AND r.trigger_type = 'api')"
+    "     OR (l.run_id IS NULL AND split_part(l.node_id, ':', 1) IN ('steptest', 'codegen',"
+    " 'composer'))"
+    "   )"
+)
 
 
 @insights_router.get("/insights/editor")

@@ -19,54 +19,54 @@ __all__ = ["TenantCheckpointer"]
 # H-5b: the last `keep_last` checkpoints of each namespace stay. A
 # namespace is counted on its own, so a subgraph's latest is never pruned to
 # make room for the root's.
-_PRUNE_SQL = """
-DELETE FROM checkpoints c
-USING (
-  SELECT checkpoint_ns, checkpoint_id,
-         row_number() OVER (PARTITION BY checkpoint_ns ORDER BY checkpoint_id DESC) AS newest
-  FROM checkpoints
-  WHERE thread_id = %(thread_id)s
-) ranked
-WHERE c.thread_id = %(thread_id)s
-  AND c.checkpoint_ns = ranked.checkpoint_ns
-  AND c.checkpoint_id = ranked.checkpoint_id
-  AND ranked.newest > %(keep_last)s
-"""
+_PRUNE_SQL = (
+    "DELETE FROM checkpoints c"
+    " USING ("
+    "   SELECT checkpoint_ns, checkpoint_id,"
+    "          row_number() OVER (PARTITION BY checkpoint_ns ORDER BY checkpoint_id DESC) AS newest"
+    "   FROM checkpoints"
+    "   WHERE thread_id = %(thread_id)s"
+    " ) ranked"
+    " WHERE c.thread_id = %(thread_id)s"
+    "   AND c.checkpoint_ns = ranked.checkpoint_ns"
+    "   AND c.checkpoint_id = ranked.checkpoint_id"
+    "   AND ranked.newest > %(keep_last)s"
+)
 
-_PRUNE_WRITES_SQL = """
-DELETE FROM checkpoint_writes w
-WHERE w.thread_id = %(thread_id)s
-  AND NOT EXISTS (
-    SELECT 1 FROM checkpoints c
-    WHERE c.thread_id = w.thread_id
-      AND c.checkpoint_ns = w.checkpoint_ns
-      AND c.checkpoint_id = w.checkpoint_id
-  )
-"""
+_PRUNE_WRITES_SQL = (
+    "DELETE FROM checkpoint_writes w"
+    " WHERE w.thread_id = %(thread_id)s"
+    "   AND NOT EXISTS ("
+    "     SELECT 1 FROM checkpoints c"
+    "     WHERE c.thread_id = w.thread_id"
+    "       AND c.checkpoint_ns = w.checkpoint_ns"
+    "       AND c.checkpoint_id = w.checkpoint_id"
+    "   )"
+)
 
 # A channel value is stored once per version and shared by every checkpoint
 # that points at it (`channel_versions`); one no checkpoint left points at is
 # never read again. This is where the bytes are: measured each step saving
 # the whole message list anew.
-_PRUNE_BLOBS_SQL = """
-DELETE FROM checkpoint_blobs b
-WHERE b.thread_id = %(thread_id)s
-  AND NOT EXISTS (
-    SELECT 1 FROM checkpoints c
-    WHERE c.thread_id = b.thread_id
-      AND c.checkpoint_ns = b.checkpoint_ns
-      AND (c.checkpoint -> 'channel_versions') ->> b.channel = b.version
-  )
-"""
+_PRUNE_BLOBS_SQL = (
+    "DELETE FROM checkpoint_blobs b"
+    " WHERE b.thread_id = %(thread_id)s"
+    "   AND NOT EXISTS ("
+    "     SELECT 1 FROM checkpoints c"
+    "     WHERE c.thread_id = b.thread_id"
+    "       AND c.checkpoint_ns = b.checkpoint_ns"
+    "       AND (c.checkpoint -> 'channel_versions') ->> b.channel = b.version"
+    "   )"
+)
 
 
 # Crew step mode: a member stepping in its own child workflow keeps its
 # thread under the conversation's (`<conversation>/m/...`), so the erase finds
 # it by that prefix. `left()` rather than `LIKE`: an id may hold `_` or `%`.
-_SUB_THREADS_SQL = """
-SELECT DISTINCT thread_id FROM checkpoints
-WHERE left(thread_id, length(%(prefix)s)) = %(prefix)s
-"""
+_SUB_THREADS_SQL = (
+    "SELECT DISTINCT thread_id FROM checkpoints"
+    " WHERE left(thread_id, length(%(prefix)s)) = %(prefix)s"
+)
 
 
 class TenantCheckpointer:

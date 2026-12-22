@@ -92,7 +92,7 @@ class ApplyProposal(BaseModel):
 # -- helpers ----------------------------------------------------------------
 
 
-_COLUMNS = (
+_PROPOSAL_COLUMNS = (
     "id, flow_id, node_id, param, member_name, agent_id, run_id,"
     " current_value, proposed_value, rationale, status, applied_at, created_at"
 )
@@ -252,7 +252,7 @@ async def create_proposal(
                     "  run_id, current_value, proposed_value, rationale, created_by)"
                     " VALUES (:id, :ws, :flow_id, :node_id, :param, :member_name, :agent_id,"
                     " :run_id, :current_value, :proposed_value, :rationale, :created_by)"
-                    f" RETURNING {_COLUMNS}"
+                    f" RETURNING {_PROPOSAL_COLUMNS}"
                 ),
                 {
                     "id": proposal_id,
@@ -295,7 +295,7 @@ async def list_proposals(
         rows = (
             await conn.execute(
                 text(
-                    f"SELECT {_COLUMNS} FROM change_proposals"
+                    f"SELECT {_PROPOSAL_COLUMNS} FROM change_proposals"
                     f" WHERE {' AND '.join(clauses)} ORDER BY created_at DESC"
                 ),
                 params,
@@ -314,7 +314,7 @@ async def get_proposal(proposal_id: str, ctx: WorkspaceDep, deps: DepsDep) -> Ch
 async def _fetch(conn: AsyncConnection, proposal_id: str) -> Any:
     row = (
         await conn.execute(
-            text(f"SELECT {_COLUMNS} FROM change_proposals WHERE id = :id"),
+            text(f"SELECT {_PROPOSAL_COLUMNS} FROM change_proposals WHERE id = :id"),
             {"id": proposal_id},
         )
     ).first()
@@ -398,7 +398,7 @@ async def apply_proposal(
                 text(
                     "UPDATE change_proposals SET status = 'applied', applied_at = now(),"
                     " updated_at = now() WHERE id = :id"
-                    f" RETURNING {_COLUMNS}"
+                    f" RETURNING {_PROPOSAL_COLUMNS}"
                 ),
                 {"id": proposal_id},
             )
@@ -415,7 +415,7 @@ async def dismiss_proposal(proposal_id: str, ctx: WorkspaceDep, deps: DepsDep) -
                 text(
                     "UPDATE change_proposals SET status = 'dismissed', updated_at = now()"
                     " WHERE id = :id AND status = 'open'"
-                    f" RETURNING {_COLUMNS}"
+                    f" RETURNING {_PROPOSAL_COLUMNS}"
                 ),
                 {"id": proposal_id},
             )

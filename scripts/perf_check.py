@@ -117,10 +117,10 @@ def _run_detail() -> str:
 
 def _end_users_page() -> str:
     from tamtree_server.platform.keyset import keyset
-    from tamtree_server.workspaces.endusers_api import _SELECT
+    from tamtree_server.workspaces.endusers_api import _END_USER_SELECT
 
     ks = keyset(None, 50, key="u.created_at", row_id="u.id", descending=True)
-    return f"{_SELECT} WHERE TRUE{ks.where}{ks.order}".replace(":ks_limit", "51")
+    return f"{_END_USER_SELECT} WHERE TRUE{ks.where}{ks.order}".replace(":ks_limit", "51")
 
 
 def _widget_open() -> str:

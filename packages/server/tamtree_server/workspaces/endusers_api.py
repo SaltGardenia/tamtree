@@ -63,7 +63,7 @@ class EndUserMerge(BaseModel):
     source_id: str = Field(min_length=1)
 
 
-_SELECT = (
+_END_USER_SELECT = (
     "SELECT u.id, u.display_name, u.created_at, u.updated_at,"
     " (SELECT count(*) FROM conversations c WHERE c.end_user_id = u.id) AS conversation_count,"
     " COALESCE((SELECT json_agg(json_build_object("
@@ -88,7 +88,9 @@ def _end_user_out(row: object) -> EndUserOut:
 
 
 async def _load(conn: AsyncConnection, end_user_id: str) -> EndUserOut:
-    row = (await conn.execute(text(f"{_SELECT} WHERE u.id = :id"), {"id": end_user_id})).first()
+    row = (
+        await conn.execute(text(f"{_END_USER_SELECT} WHERE u.id = :id"), {"id": end_user_id})
+    ).first()
     if row is None:
         raise ApiError(404, "not_found", f"end user {end_user_id} not found")
     return _end_user_out(row)
@@ -180,7 +182,9 @@ async def list_end_users(
     ks = keyset(cursor, limit, key="u.created_at", row_id="u.id", descending=True)
     async with _tx(deps, ctx.workspace_id) as conn:
         rows = (
-            await conn.execute(text(f"{_SELECT} WHERE TRUE{ks.where}{ks.order}"), ks.params)
+            await conn.execute(
+                text(f"{_END_USER_SELECT} WHERE TRUE{ks.where}{ks.order}"), ks.params
+            )
         ).all()
     rows, next_cursor = ks.page(rows, "created_at")
     return EndUserPage(items=[_end_user_out(row) for row in rows], next_cursor=next_cursor)

@@ -100,11 +100,11 @@ class PublishResult:
     created: bool
 
 
-_COLUMNS = """
-  id::text AS id, name, slug, version, manifest, catalog, shape,
-  source_url, package_key, published_by::text AS published_by,
-  published_at, updated_at
-"""
+_TEMPLATE_COLUMNS = (
+    "id::text AS id, name, slug, version, manifest, catalog, shape,"
+    " source_url, package_key, published_by::text AS published_by,"
+    " published_at, updated_at"
+)
 
 
 def _row(record: Any) -> WorkspaceTemplateRow:
@@ -151,7 +151,7 @@ async def list_workspace_templates(conn: AsyncConnection) -> list[WorkspaceTempl
     """This workspace's published tier, newest first. RLS scopes it — the
     caller's transaction has already set `app.workspace_id`."""
     result = await conn.execute(
-        text(f"SELECT {_COLUMNS} FROM templates ORDER BY published_at DESC")
+        text(f"SELECT {_TEMPLATE_COLUMNS} FROM templates ORDER BY published_at DESC")
     )
     return [_row(record) for record in result]
 
@@ -167,7 +167,7 @@ async def find_workspace_template_by_name(
 
 async def _find_by_name(conn: AsyncConnection, name: str) -> WorkspaceTemplateRow | None:
     result = await conn.execute(
-        text(f"SELECT {_COLUMNS} FROM templates WHERE name = :name"),
+        text(f"SELECT {_TEMPLATE_COLUMNS} FROM templates WHERE name = :name"),
         {"name": name},
     )
     record = result.first()
@@ -185,7 +185,7 @@ async def find_workspace_template_by_slug(
 
 async def _find_by_slug(conn: AsyncConnection, slug: str) -> WorkspaceTemplateRow | None:
     result = await conn.execute(
-        text(f"SELECT {_COLUMNS} FROM templates WHERE slug = :slug"),
+        text(f"SELECT {_TEMPLATE_COLUMNS} FROM templates WHERE slug = :slug"),
         {"slug": slug},
     )
     record = result.first()
@@ -251,14 +251,12 @@ async def publish_workspace_template(
         await store.put_bytes(existing.package_key, package)
         await conn.execute(
             text(
-                """
-                UPDATE templates
-                   SET manifest = CAST(:manifest AS jsonb),
-                       catalog = CAST(:catalog AS jsonb),
-                       shape = CAST(:shape AS jsonb),
-                       updated_at = now()
-                 WHERE id = CAST(:id AS uuid)
-                """
+                "UPDATE templates"
+                "    SET manifest = CAST(:manifest AS jsonb),"
+                "        catalog = CAST(:catalog AS jsonb),"
+                "        shape = CAST(:shape AS jsonb),"
+                "        updated_at = now()"
+                "  WHERE id = CAST(:id AS uuid)"
             ),
             {
                 "id": existing.id,
@@ -290,15 +288,13 @@ async def publish_workspace_template(
     await store.put_bytes(key, package)
     await conn.execute(
         text(
-            """
-            INSERT INTO templates
-              (id, workspace_id, name, slug, version, manifest, catalog, shape,
-               source, package_key, published_by)
-            VALUES
-              (CAST(:id AS uuid), CAST(:workspace_id AS uuid), :name, :slug, :version,
-               CAST(:manifest AS jsonb), CAST(:catalog AS jsonb), CAST(:shape AS jsonb),
-               'workspace', :package_key, CAST(:published_by AS uuid))
-            """
+            "INSERT INTO templates"
+            "   (id, workspace_id, name, slug, version, manifest, catalog, shape,"
+            "    source, package_key, published_by)"
+            " VALUES"
+            "   (CAST(:id AS uuid), CAST(:workspace_id AS uuid), :name, :slug, :version,"
+            "    CAST(:manifest AS jsonb), CAST(:catalog AS jsonb), CAST(:shape AS jsonb),"
+            "    'workspace', :package_key, CAST(:published_by AS uuid))"
         ),
         {
             "id": template_id,
@@ -335,7 +331,7 @@ async def delete_workspace_template(
         raise TemplateError("not_found", "template not found") from None
 
     result = await conn.execute(
-        text(f"SELECT {_COLUMNS} FROM templates WHERE id = CAST(:id AS uuid)"),
+        text(f"SELECT {_TEMPLATE_COLUMNS} FROM templates WHERE id = CAST(:id AS uuid)"),
         {"id": template_id},
     )
     record = result.first()

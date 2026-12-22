@@ -157,81 +157,84 @@ def _scope_clause(scope: ListScope, column: str, name: str) -> tuple[str, dict[s
     return f"{column} = ANY(CAST(:{name} AS uuid[]))", {name: list(scope.project_ids)}
 
 
-_DOCUMENTS_SQL = """
-WITH p AS (
-  SELECT websearch_to_tsquery('simple', :q) || websearch_to_tsquery('english', :q) AS full_q,
-         CASE WHEN CAST(:prefix AS text) IS NULL THEN NULL
-              ELSE to_tsquery('simple', :prefix) END AS prefix_q
-), hits AS (
-  SELECT d.kind, d.entity_id, d.title, d.subtitle, d.url, d.meta, d.body, d.updated_at,
-         (CASE WHEN lower(d.title) = lower(:q) THEN 2 ELSE 0 END
-          + CASE WHEN d.title ILIKE :starts ESCAPE '\\' THEN 1 ELSE 0 END
-          + word_similarity(:q, d.title)
-          + ts_rank_cd(d.tsv, coalesce(nullif(p.full_q, ''::tsquery), p.prefix_q), 32)
-          + CASE WHEN p.prefix_q IS NOT NULL AND d.tsv @@ p.prefix_q THEN 0.1 ELSE 0 END
-         )::float8 AS score,
-         p.full_q
-    FROM search_documents d
-    LEFT JOIN folders fo ON fo.id = d.folder_id
-   CROSS JOIN p
-   WHERE d.workspace_id = CAST(:ws AS uuid)
-     AND d.kind = ANY(CAST(:kinds AS text[]))
-     AND (d.tsv @@ p.full_q
-          OR (p.prefix_q IS NOT NULL AND d.tsv @@ p.prefix_q)
-          OR :q <% d.title)
-     AND (d.kind <> 'flow' OR {flow_scope})
-     AND (d.kind <> 'flow' OR NOT EXISTS (
-          SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT NULL))
-), ranked AS (
-  SELECT h.*,
-         row_number() OVER (PARTITION BY kind ORDER BY score DESC, updated_at DESC, entity_id)
-           AS rn,
-         count(*) OVER (PARTITION BY kind) AS total
-    FROM hits h
+_DOCUMENTS_SQL = (
+    "WITH p AS ("
+    "   SELECT websearch_to_tsquery('simple', :q) || websearch_to_tsquery('english', :q) AS full_q,"
+    "          CASE WHEN CAST(:prefix AS text) IS NULL THEN NULL"
+    "               ELSE to_tsquery('simple', :prefix) END AS prefix_q"
+    " ), hits AS ("
+    "   SELECT d.kind, d.entity_id, d.title, d.subtitle, d.url, d.meta, d.body, d.updated_at,"
+    "          (CASE WHEN lower(d.title) = lower(:q) THEN 2 ELSE 0 END"
+    "           + CASE WHEN d.title ILIKE :starts ESCAPE '\\' THEN 1 ELSE 0 END"
+    "           + word_similarity(:q, d.title)"
+    "           + ts_rank_cd(d.tsv, coalesce(nullif(p.full_q, ''::tsquery), p.prefix_q), 32)"
+    "           + CASE WHEN p.prefix_q IS NOT NULL AND d.tsv @@ p.prefix_q THEN 0.1 ELSE 0 END"
+    "          )::float8 AS score,"
+    "          p.full_q"
+    "     FROM search_documents d"
+    "     LEFT JOIN folders fo ON fo.id = d.folder_id"
+    "    CROSS JOIN p"
+    "    WHERE d.workspace_id = CAST(:ws AS uuid)"
+    "      AND d.kind = ANY(CAST(:kinds AS text[]))"
+    "      AND (d.tsv @@ p.full_q"
+    "           OR (p.prefix_q IS NOT NULL AND d.tsv @@ p.prefix_q)"
+    "           OR :q <% d.title)"
+    "      AND (d.kind <> 'flow' OR {flow_scope})"
+    "      AND (d.kind <> 'flow' OR NOT EXISTS ("
+    "           SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT"
+    " NULL))"
+    " ), ranked AS ("
+    "   SELECT h.*,"
+    "          row_number() OVER (PARTITION BY kind ORDER BY score DESC, updated_at DESC,"
+    " entity_id)"
+    "            AS rn,"
+    "          count(*) OVER (PARTITION BY kind) AS total"
+    "     FROM hits h"
+    " )"
+    " SELECT kind, entity_id, title, subtitle, url, meta, score, total,"
+    "        CASE WHEN body IS NULL OR full_q = ''::tsquery THEN NULL"
+    "             ELSE ts_headline('english', translate(body, chr(2) || chr(3), ''), full_q,"
+    "                              'StartSel=' || chr(2) || ', StopSel=' || chr(3)"
+    "                              || ', MaxWords=24, MinWords=8, MaxFragments=1') END AS headline"
+    "   FROM ranked"
+    "  WHERE rn > :offset AND rn <= :offset + :limit"
+    "  ORDER BY kind, rn"
 )
-SELECT kind, entity_id, title, subtitle, url, meta, score, total,
-       CASE WHEN body IS NULL OR full_q = ''::tsquery THEN NULL
-            ELSE ts_headline('english', translate(body, chr(2) || chr(3), ''), full_q,
-                             'StartSel=' || chr(2) || ', StopSel=' || chr(3)
-                             || ', MaxWords=24, MinWords=8, MaxFragments=1') END AS headline
-  FROM ranked
- WHERE rn > :offset AND rn <= :offset + :limit
- ORDER BY kind, rn
-"""
 
-_RUN_COLUMNS = """
-       r.id::text AS id, r.status::text AS status, r.trigger_type::text AS trigger_type,
-       r.started_at, r.completed_at, r.created_at, r.total_cost_usd,
-       split_part(r.error->>'message', E'\n', 1) AS error,
-       f.id::text AS flow_id,
-       CASE WHEN f.owner_kind IS NULL THEN f.name ELSE 'Ask' END AS flow_name"""
+_RUN_COLUMNS = (
+    "r.id::text AS id, r.status::text AS status, r.trigger_type::text AS trigger_type,"
+    " r.started_at, r.completed_at, r.created_at, r.total_cost_usd,"
+    " split_part(r.error->>'message', E'\n', 1) AS error,"
+    " f.id::text AS flow_id,"
+    " CASE WHEN f.owner_kind IS NULL THEN f.name ELSE 'Ask' END AS flow_name"
+)
 
-_RUNS_SQL = """
-SELECT {columns},
-       count(*) OVER () AS total
-  FROM runs r
-  JOIN flows f ON f.id = r.flow_id
-  LEFT JOIN folders fo ON fo.id = f.folder_id
- WHERE r.workspace_id = CAST(:ws AS uuid)
-   AND r.id BETWEEN CAST(:lo AS uuid) AND CAST(:hi AS uuid)
-   AND {run_scope}
- ORDER BY r.created_at DESC
- LIMIT :limit OFFSET :offset
-"""
+_RUNS_SQL = (
+    "SELECT {columns},"
+    "        count(*) OVER () AS total"
+    "   FROM runs r"
+    "   JOIN flows f ON f.id = r.flow_id"
+    "   LEFT JOIN folders fo ON fo.id = f.folder_id"
+    "  WHERE r.workspace_id = CAST(:ws AS uuid)"
+    "    AND r.id BETWEEN CAST(:lo AS uuid) AND CAST(:hi AS uuid)"
+    "    AND {run_scope}"
+    "  ORDER BY r.created_at DESC"
+    "  LIMIT :limit OFFSET :offset"
+)
 
 # The newest runs of the workflows that matched (runs are not indexed).
-_RELATED_RUNS_SQL = """
-SELECT {columns},
-       count(*) OVER () AS total
-  FROM runs r
-  JOIN flows f ON f.id = r.flow_id
-  LEFT JOIN folders fo ON fo.id = f.folder_id
- WHERE r.workspace_id = CAST(:ws AS uuid)
-   AND r.flow_id = ANY(CAST(:flows AS uuid[]))
-   AND {run_scope}
- ORDER BY r.created_at DESC
- LIMIT :limit OFFSET :offset
-"""
+_RELATED_RUNS_SQL = (
+    "SELECT {columns},"
+    "        count(*) OVER () AS total"
+    "   FROM runs r"
+    "   JOIN flows f ON f.id = r.flow_id"
+    "   LEFT JOIN folders fo ON fo.id = f.folder_id"
+    "  WHERE r.workspace_id = CAST(:ws AS uuid)"
+    "    AND r.flow_id = ANY(CAST(:flows AS uuid[]))"
+    "    AND {run_scope}"
+    "  ORDER BY r.created_at DESC"
+    "  LIMIT :limit OFFSET :offset"
+)
 
 
 async def _documents(
@@ -359,46 +362,46 @@ async def _runs(
 
 # -- live details: read for the returned hits only, never stored -------------------
 
-_FLOW_LIVE_SQL = """
-SELECT f.id::text AS id,
-       (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                 'id', lr.id::text, 'status', lr.status::text, 'at', lr.created_at)
-                 ORDER BY lr.created_at DESC), '[]'::jsonb)
-          FROM (SELECT id, status, created_at FROM runs
-                 WHERE workspace_id = CAST(:ws AS uuid) AND flow_id = f.id
-                 ORDER BY created_at DESC LIMIT 5) lr) AS last_runs,
-       ARRAY(SELECT count(r.id)::int
-               FROM generate_series(6, 0, -1) g
-               LEFT JOIN runs r
-                 ON r.workspace_id = CAST(:ws AS uuid) AND r.flow_id = f.id
-                AND r.created_at >= date_trunc('day', now()) - g * interval '1 day'
-                AND r.created_at <  date_trunc('day', now()) - (g - 1) * interval '1 day'
-              GROUP BY g ORDER BY g DESC) AS runs_7d
-  FROM flows f
-  LEFT JOIN folders fo ON fo.id = f.folder_id
- WHERE f.workspace_id = CAST(:ws AS uuid)
-   AND f.id = ANY(CAST(:ids AS uuid[]))
-   AND {run_scope}
-"""
+_FLOW_LIVE_SQL = (
+    "SELECT f.id::text AS id,"
+    "        (SELECT coalesce(jsonb_agg(jsonb_build_object("
+    "                  'id', lr.id::text, 'status', lr.status::text, 'at', lr.created_at)"
+    "                  ORDER BY lr.created_at DESC), '[]'::jsonb)"
+    "           FROM (SELECT id, status, created_at FROM runs"
+    "                  WHERE workspace_id = CAST(:ws AS uuid) AND flow_id = f.id"
+    "                  ORDER BY created_at DESC LIMIT 5) lr) AS last_runs,"
+    "        ARRAY(SELECT count(r.id)::int"
+    "                FROM generate_series(6, 0, -1) g"
+    "                LEFT JOIN runs r"
+    "                  ON r.workspace_id = CAST(:ws AS uuid) AND r.flow_id = f.id"
+    "                 AND r.created_at >= date_trunc('day', now()) - g * interval '1 day'"
+    "                 AND r.created_at <  date_trunc('day', now()) - (g - 1) * interval '1 day'"
+    "               GROUP BY g ORDER BY g DESC) AS runs_7d"
+    "   FROM flows f"
+    "   LEFT JOIN folders fo ON fo.id = f.folder_id"
+    "  WHERE f.workspace_id = CAST(:ws AS uuid)"
+    "    AND f.id = ANY(CAST(:ids AS uuid[]))"
+    "    AND {run_scope}"
+)
 
-_KNOWLEDGE_LIVE_SQL = """
-SELECT k.id::text AS id, count(d.id)::int AS doc_count
-  FROM knowledge_bases k
-  LEFT JOIN kb_documents d ON d.kb_id = k.id AND d.parent_document_id IS NULL
- WHERE k.workspace_id = CAST(:ws AS uuid) AND k.id = ANY(CAST(:ids AS uuid[]))
- GROUP BY k.id
-"""
+_KNOWLEDGE_LIVE_SQL = (
+    "SELECT k.id::text AS id, count(d.id)::int AS doc_count"
+    "   FROM knowledge_bases k"
+    "   LEFT JOIN kb_documents d ON d.kb_id = k.id AND d.parent_document_id IS NULL"
+    "  WHERE k.workspace_id = CAST(:ws AS uuid) AND k.id = ANY(CAST(:ids AS uuid[]))"
+    "  GROUP BY k.id"
+)
 
-_EVAL_LIVE_SQL = """
-SELECT s.id::text AS id, lr.score AS last_score, lr.status AS last_status,
-       lr.created_at AS last_run_at
-  FROM eval_suites s
-  LEFT JOIN LATERAL (
-    SELECT score, status, created_at FROM eval_runs
-     WHERE workspace_id = CAST(:ws AS uuid) AND suite_id = s.id
-     ORDER BY created_at DESC LIMIT 1) lr ON TRUE
- WHERE s.workspace_id = CAST(:ws AS uuid) AND s.id = ANY(CAST(:ids AS uuid[]))
-"""
+_EVAL_LIVE_SQL = (
+    "SELECT s.id::text AS id, lr.score AS last_score, lr.status AS last_status,"
+    "        lr.created_at AS last_run_at"
+    "   FROM eval_suites s"
+    "   LEFT JOIN LATERAL ("
+    "     SELECT score, status, created_at FROM eval_runs"
+    "      WHERE workspace_id = CAST(:ws AS uuid) AND suite_id = s.id"
+    "      ORDER BY created_at DESC LIMIT 1) lr ON TRUE"
+    "  WHERE s.workspace_id = CAST(:ws AS uuid) AND s.id = ANY(CAST(:ids AS uuid[]))"
+)
 
 
 def _jsonable(value: Any) -> Any:
@@ -527,50 +530,52 @@ class RecentItems(BaseModel):
     items: list[RecentHit]
 
 
-_RECENT_DOCS_SQL = """
-SELECT ri.kind, ri.entity_id, ri.opened_at, d.title, d.subtitle, d.url, d.meta
-  FROM recent_items ri
-  JOIN search_documents d
-    ON d.workspace_id = ri.workspace_id AND d.kind = ri.kind AND d.entity_id = ri.entity_id
-  LEFT JOIN folders fo ON fo.id = d.folder_id
- WHERE ri.workspace_id = CAST(:ws AS uuid) AND ri.user_id = CAST(:user AS uuid)
-   AND ri.kind = ANY(CAST(:kinds AS text[]))
-   AND (d.kind <> 'flow' OR {flow_scope})
-   AND (d.kind <> 'flow' OR NOT EXISTS (
-        SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT NULL))
- ORDER BY ri.opened_at DESC
- LIMIT :limit
-"""
+_RECENT_DOCS_SQL = (
+    "SELECT ri.kind, ri.entity_id, ri.opened_at, d.title, d.subtitle, d.url, d.meta"
+    "   FROM recent_items ri"
+    "   JOIN search_documents d"
+    "     ON d.workspace_id = ri.workspace_id AND d.kind = ri.kind AND d.entity_id = ri.entity_id"
+    "   LEFT JOIN folders fo ON fo.id = d.folder_id"
+    "  WHERE ri.workspace_id = CAST(:ws AS uuid) AND ri.user_id = CAST(:user AS uuid)"
+    "    AND ri.kind = ANY(CAST(:kinds AS text[]))"
+    "    AND (d.kind <> 'flow' OR {flow_scope})"
+    "    AND (d.kind <> 'flow' OR NOT EXISTS ("
+    "         SELECT 1 FROM flows af WHERE af.id::text = d.entity_id AND af.owner_kind IS NOT"
+    " NULL))"
+    "  ORDER BY ri.opened_at DESC"
+    "  LIMIT :limit"
+)
 
 # Run ids were checked to be uuids when recorded, so the cast is safe; it is
 # done in a CTE of run rows only, so no other kind's id ever meets it.
-_RECENT_RUNS_SQL = """
-WITH mine AS (
-  SELECT CAST(entity_id AS uuid) AS run_id, opened_at
-    FROM recent_items
-   WHERE workspace_id = CAST(:ws AS uuid) AND user_id = CAST(:user AS uuid) AND kind = 'run'
+_RECENT_RUNS_SQL = (
+    "WITH mine AS ("
+    "   SELECT CAST(entity_id AS uuid) AS run_id, opened_at"
+    "     FROM recent_items"
+    "    WHERE workspace_id = CAST(:ws AS uuid) AND user_id = CAST(:user AS uuid) AND kind = 'run'"
+    " )"
+    " SELECT r.id::text AS id, r.status::text AS status, mine.opened_at,"
+    "        f.id::text AS flow_id, f.name AS flow_name"
+    "   FROM mine"
+    "   JOIN runs r ON r.id = mine.run_id AND r.workspace_id = CAST(:ws AS uuid)"
+    "   JOIN flows f ON f.id = r.flow_id"
+    "   LEFT JOIN folders fo ON fo.id = f.folder_id"
+    "  WHERE {run_scope}"
+    "  ORDER BY mine.opened_at DESC"
+    "  LIMIT :limit"
 )
-SELECT r.id::text AS id, r.status::text AS status, mine.opened_at,
-       f.id::text AS flow_id, f.name AS flow_name
-  FROM mine
-  JOIN runs r ON r.id = mine.run_id AND r.workspace_id = CAST(:ws AS uuid)
-  JOIN flows f ON f.id = r.flow_id
-  LEFT JOIN folders fo ON fo.id = f.folder_id
- WHERE {run_scope}
- ORDER BY mine.opened_at DESC
- LIMIT :limit
-"""
 
-_VISIBLE_DOC_SQL = """
-SELECT 1 FROM search_documents d LEFT JOIN folders fo ON fo.id = d.folder_id
- WHERE d.workspace_id = CAST(:ws AS uuid) AND d.kind = :kind AND d.entity_id = :id
-   AND (d.kind <> 'flow' OR {flow_scope})
-"""
+_VISIBLE_DOC_SQL = (
+    "SELECT 1 FROM search_documents d LEFT JOIN folders fo ON fo.id = d.folder_id"
+    "  WHERE d.workspace_id = CAST(:ws AS uuid) AND d.kind = :kind AND d.entity_id = :id"
+    "    AND (d.kind <> 'flow' OR {flow_scope})"
+)
 
-_VISIBLE_RUN_SQL = """
-SELECT 1 FROM runs r JOIN flows f ON f.id = r.flow_id LEFT JOIN folders fo ON fo.id = f.folder_id
- WHERE r.workspace_id = CAST(:ws AS uuid) AND r.id = CAST(:id AS uuid) AND {run_scope}
-"""
+_VISIBLE_RUN_SQL = (
+    "SELECT 1 FROM runs r JOIN flows f ON f.id = r.flow_id LEFT JOIN folders fo ON fo.id ="
+    " f.folder_id"
+    "  WHERE r.workspace_id = CAST(:ws AS uuid) AND r.id = CAST(:id AS uuid) AND {run_scope}"
+)
 
 
 def _member(ctx: WorkspaceContext) -> str:

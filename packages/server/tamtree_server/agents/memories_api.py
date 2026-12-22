@@ -58,7 +58,7 @@ class MemoryUpdate(BaseModel):
 
 # `embedding IS NOT NULL` (never the vector itself — it is large and useless to
 # a JSON client); `has_embedding` tells the UI whether the fact is recall-able.
-_SELECT = (
+_MEMORY_SELECT = (
     "SELECT id, scope, scope_key, text, embed_profile,"
     " (embedding IS NOT NULL) AS has_embedding, metadata, created_at, updated_at"
     " FROM agent_memories"
@@ -83,7 +83,7 @@ def _memory_out(row: object) -> MemoryOut:
 
 
 async def _load(conn: AsyncConnection, memory_id: str) -> MemoryOut:
-    row = (await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": memory_id})).first()
+    row = (await conn.execute(text(f"{_MEMORY_SELECT} WHERE id = :id"), {"id": memory_id})).first()
     if row is None:
         raise ApiError(404, "not_found", f"memory {memory_id} not found")
     return _memory_out(row)
@@ -113,7 +113,7 @@ async def list_memories(
         clauses.append("text ILIKE :q")
         params["q"] = f"%{q}%"
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-    sql = f"{_SELECT}{where} ORDER BY updated_at DESC LIMIT :limit"
+    sql = f"{_MEMORY_SELECT}{where} ORDER BY updated_at DESC LIMIT :limit"
     async with _tx(deps, ctx.workspace_id) as conn:
         rows = (await conn.execute(text(sql), params)).all()
     return MemoryPage(items=[_memory_out(row) for row in rows])

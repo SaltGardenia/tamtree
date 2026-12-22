@@ -182,3 +182,33 @@ the parts fit together ([Architecture](https://docs.tamtree.io/architecture/)).
   only; GPL/LGPL/AGPL/SSPL/BUSL/fair-code are refused in CI.
 - No telemetry, no n8n code or packages, no payloads through Temporal
   history, no table without `workspace_id`+RLS except `users`.
+
+## Writing SQL
+
+Queries are SQLAlchemy `text()` with bound parameters. `make lint` checks
+every rule below from the source, with no database
+(`scripts/check_sql_composition.py`, `scripts/check_sql_style.py`).
+
+- **Values are always bound** (`:name`), never put into the SQL text, not even
+  constants. Write `status = :status`, not `status = '{STATUS}'`.
+- **Identifiers come only from the code**: an UPPER_CASE constant, a `Literal`
+  type or a helper in `tamtree_server/db/sql_parts.py`. Never from a request.
+- **Cast a bound value with `CAST(:x AS type)`**, for every `jsonb`, `uuid`
+  and array value. Not `:x::type`: SQLAlchemy does not read `:x` as a
+  parameter when `::` follows it.
+- **Multi-line SQL is adjacent string literals**, one clause a line, each line
+  after the first starting with a space. Not triple-quoted strings:
+
+  ```python
+  text(
+      "SELECT id, name FROM apps"
+      " WHERE workspace_id = :ws"
+      " ORDER BY name"
+  )
+  ```
+
+- **SQL keywords are upper case.** Functions (`count`, `coalesce`) may be either.
+- **Name a column-list or select constant after its table**: `_APP_COLUMNS`,
+  `_APP_SELECT`, not `_COLUMNS` or `_SELECT`.
+- **Explain a lock or a race in a comment** next to the SQL that takes it, as
+  `apps/` does for version allocation and the per-workspace build cap.

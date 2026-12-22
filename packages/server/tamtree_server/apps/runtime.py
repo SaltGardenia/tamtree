@@ -104,7 +104,7 @@ KERNEL_ISOLATED_CLASSES = frozenset({"gvisor", "runsc"})
 CHANNEL_STABLE = "stable"
 CHANNEL_CANARY = "canary"
 
-_COLUMNS = (
+_RUNTIME_COLUMNS = (
     "workspace_id, status, status_reason, endpoint, contract_version, agent_version,"
     " image_digest, isolation, cpu_millis, memory_mb, max_timeout_s, idle_gc_seconds,"
     " release_channel, egress_port, mtls_resource_version, last_health_at, last_used_at,"
@@ -272,7 +272,7 @@ async def load_runtime(conn: AsyncConnection, workspace_id: str) -> WorkspaceRun
     """
     row = (
         await conn.execute(
-            text(f"SELECT {_COLUMNS} FROM workspace_runtimes WHERE workspace_id = :ws"),
+            text(f"SELECT {_RUNTIME_COLUMNS} FROM workspace_runtimes WHERE workspace_id = :ws"),
             {"ws": workspace_id},
         )
     ).first()

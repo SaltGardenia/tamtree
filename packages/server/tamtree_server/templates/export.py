@@ -261,7 +261,7 @@ async def _closure_agents(
 ) -> dict[str, Any]:
     """Agents referenced from Agent-root nodes, and from their crew members
     (every member is based on an agent, so a crew travels with them)."""
-    from tamtree_server.agents.api import _SELECT as _AGENT_SELECT
+    from tamtree_server.agents.api import _AGENT_SELECT
 
     agent_ids: list[str] = []
     for node in _ai_root_nodes(definitions, manifests):

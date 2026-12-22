@@ -238,7 +238,7 @@ class GuardrailSummaryOut(BaseModel):
     created_at: datetime | None = None
 
 
-_SELECT = (
+_GUARDRAIL_SELECT = (
     "SELECT detector, enabled, action, fail_closed, tier_override, config, auto_seed"
     " FROM guardrails"
 )
@@ -334,7 +334,9 @@ async def list_guardrails(request: Request, ctx: WorkspaceDep, deps: DepsDep) ->
     """Every registered detector with its workspace override (or defaults)."""
     detectors = _registry(request).guardrails()
     async with _tx(deps, ctx.workspace_id) as conn:
-        overrides = {str(row.detector): row for row in (await conn.execute(text(_SELECT))).all()}
+        overrides = {
+            str(row.detector): row for row in (await conn.execute(text(_GUARDRAIL_SELECT))).all()
+        }
     items: list[GuardrailRuleOut] = []
     for name in sorted(detectors):
         detector = detectors[name]
@@ -1003,7 +1005,9 @@ async def _build_summary_data(
             actions_taken,
             detector_errors,
         ) = await _action_totals(conn, days)
-        overrides = {str(row.detector): row for row in (await conn.execute(text(_SELECT))).all()}
+        overrides = {
+            str(row.detector): row for row in (await conn.execute(text(_GUARDRAIL_SELECT))).all()
+        }
         policy_rows = (
             await conn.execute(
                 text(
