@@ -42,7 +42,7 @@ telling the user the truth about what is about to happen.
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -54,7 +54,12 @@ from tamtree_server.templates.package_io import TemplateError, TemplatePackage
 # kind -> the table whose `(workspace_id, name)` unique it would violate.
 # Ordered as the install path creates them, so a collision list reads in
 # install order rather than alphabetically.
-COLLIDING_KINDS: dict[str, str] = {
+# Put into SQL as identifiers, so only these names type-check.
+CollidingTable = Literal[
+    "personas", "policies", "skills", "knowledge_bases", "agents", "eval_suites", "flows"
+]
+
+COLLIDING_KINDS: dict[str, CollidingTable] = {
     "Persona": "personas",
     "Policy": "policies",
     "Skill": "skills",
@@ -67,7 +72,7 @@ COLLIDING_KINDS: dict[str, str] = {
 
 # Promote mode adds flows. Kept out of `COLLIDING_KINDS` because outside
 # promote mode a flow must not collide at all.
-PROMOTE_KINDS: dict[str, str] = {**COLLIDING_KINDS, "Flow": "flows"}
+PROMOTE_KINDS: dict[str, CollidingTable] = {**COLLIDING_KINDS, "Flow": "flows"}
 
 # The value is what the *server* is willing to allow, before the
 # per-collision delta gate narrows `agent` further; the UI's recommendation
@@ -212,7 +217,9 @@ def _name_collides(resource: ResourceEnvelope) -> bool:
     return not (resource.kind == "EvalSuite" and resource.spec.get("suite_kind") == "flow_tests")
 
 
-async def _existing_names(conn: AsyncConnection, workspace_id: str, table: str) -> list[Any]:
+async def _existing_names(
+    conn: AsyncConnection, workspace_id: str, table: CollidingTable
+) -> list[Any]:
     shared_only = _SHARED_ONLY.get(table, "")
     return list(
         await conn.execute(

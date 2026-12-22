@@ -12,6 +12,7 @@ here too, so the scan-status rule lives in one place.
 
 import uuid
 from collections.abc import Sequence
+from typing import Literal
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -37,7 +38,13 @@ def _validate_uuids(ids: Sequence[str], label: str) -> None:
             raise ApiError(422, "validation_error", f"invalid {label} id {value!r}") from error
 
 
-async def _check_exist(conn: AsyncConnection, table: str, ids: Sequence[str], label: str) -> None:
+# Put into SQL as an identifier, so only these names type-check.
+AttachTable = Literal["knowledge_bases", "policies", "personas", "model_profiles"]
+
+
+async def _check_exist(
+    conn: AsyncConnection, table: AttachTable, ids: Sequence[str], label: str
+) -> None:
     """Every id in `ids` must resolve to a row visible in this workspace."""
     if not ids:
         return

@@ -35,11 +35,11 @@ file packages/frontend/src/pages/knowledge/KnowledgeNewPage.tsx 1132
 file packages/frontend/src/pages/RunDetailPage.tsx 1715
 file packages/frontend/src/pages/SettingsPage.tsx 1677
 file packages/frontend/src/pages/ToolsPage.tsx 1060
-file packages/server/tamtree_server/agents/api.py 2022
+file packages/server/tamtree_server/agents/api.py 2027
 file packages/server/tamtree_server/apps/runtime_reconciler.py 1531
 file packages/server/tamtree_server/auth/session.py 1702
 file packages/server/tamtree_server/knowledge/api.py 2374
 file packages/server/tamtree_server/knowledge/ingest.py 1809
 file packages/server/tamtree_server/plugins/scaffold_extension.py 2031
-file packages/server/tamtree_server/templates/api.py 2553
+file packages/server/tamtree_server/templates/api.py 2558
 file packages/server/tamtree_server/v1/api.py 2929

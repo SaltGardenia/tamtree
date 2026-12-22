@@ -87,10 +87,11 @@ async def _read_config(deps: DepsDep, workspace_id: str) -> ObservabilityConfig:
         row = (
             await conn.execute(
                 text(
-                    f"SELECT settings->>'{CAPTURE_SETTING}' AS capture,"
-                    f" settings->>'{RETENTION_SETTING}' AS retention FROM workspaces"
+                    "SELECT settings->>CAST(:capture_key AS text) AS capture,"
+                    " settings->>CAST(:retention_key AS text) AS retention FROM workspaces"
                     " WHERE id = NULLIF(current_setting('app.workspace_id', true), '')::uuid"
-                )
+                ),
+                {"capture_key": CAPTURE_SETTING, "retention_key": RETENTION_SETTING},
             )
         ).first()
     if row is None:

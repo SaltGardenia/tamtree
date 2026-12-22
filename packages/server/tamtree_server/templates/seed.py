@@ -26,7 +26,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, Literal, TextIO
 
 from argon2 import PasswordHasher
 from sqlalchemy import text
@@ -174,10 +174,13 @@ async def _ensure_workspace(conn: AsyncConnection) -> str:
     return str(row.id)
 
 
-async def _lookup_id(conn: AsyncConnection, table: str, workspace_id: str, name: str) -> str | None:
-    """The id of a workspace-scoped row with this name, or None.
-
-    `table` is always a literal from this module — never user input."""
+async def _lookup_id(
+    conn: AsyncConnection,
+    table: Literal["agents", "tools", "model_profiles", "flows", "eval_suites"],
+    workspace_id: str,
+    name: str,
+) -> str | None:
+    """The id of a workspace-scoped row with this name, or None."""
     row = (
         await conn.execute(
             text(f"SELECT id FROM {table} WHERE workspace_id = :ws AND name = :name"),
