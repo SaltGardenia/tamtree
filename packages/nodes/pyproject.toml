@@ -11,7 +11,7 @@ dependencies = [
     "tamtree-exec",
     "psycopg[binary]>=3.3",
     "boto3>=1.35",
-    "pypdf>=6.21.4",
+    "pypdf>=7.2.0",
     # DOM-scoped extraction and crawl link discovery. Imported
     # lazily wherever it is used, exactly like pypdf — a text or PDF ingest
     # never pays for it.
