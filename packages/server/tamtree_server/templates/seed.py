@@ -176,7 +176,7 @@ async def _ensure_workspace(conn: AsyncConnection) -> str:
 
 async def _lookup_id(
     conn: AsyncConnection,
-    table: Literal["agents", "tools", "model_profiles", "flows"],
+    table: Literal["agents", "tools", "model_profiles", "flows", "eval_suites"],
     workspace_id: str,
     name: str,
 ) -> str | None:

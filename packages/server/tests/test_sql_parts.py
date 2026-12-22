@@ -16,15 +16,15 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from tamtree_server.authz import ListScope, flow_filter, folder_filter, project_filter
+from tamtree_server.auth.authz import ListScope, flow_filter, folder_filter, project_filter
 from tamtree_server.db.sql_parts import set_clause
-from tamtree_server.keyset import (
+from tamtree_server.knowledge.search_api import _scope_clause
+from tamtree_server.platform.keyset import (
     encode_cursor,
     encode_numeric_cursor,
     encode_text_cursor,
     keyset,
 )
-from tamtree_server.search_api import _scope_clause
 
 # Values that would break the SQL if they were pasted into it.
 HOSTILE = "x'); DROP TABLE flows; --"
