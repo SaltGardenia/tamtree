@@ -6,7 +6,7 @@
 
 COMPOSE := docker compose -f deploy/docker/docker-compose.dev.yml
 
-.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check proto plugins-recycle plugins-requirements-check journey eval-ask clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
+.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check sql-style-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check proto plugins-recycle plugins-requirements-check journey eval-ask clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
 
 # A bare `make` lists the targets rather than running the first one — nobody
 # wants `make` to mean `make bootstrap` by accident. Every target's `## text`
@@ -247,6 +247,7 @@ lint: ## ruff + mypy + import-linter + migration history + pnpm lint/typecheck
 	$(MAKE) --no-print-directory edition-check
 	$(MAKE) --no-print-directory internal-refs-check
 	$(MAKE) --no-print-directory sql-composition-check
+	$(MAKE) --no-print-directory sql-style-check
 	$(MAKE) --no-print-directory workflow-determinism-check
 	$(MAKE) --no-print-directory folder-size-check
 	$(MAKE) --no-print-directory module-paths-check
@@ -283,6 +284,12 @@ internal-refs-check: ## published text cites no internal codes
 # source with `ast`, so it needs no database and fails before any test runs.
 sql-composition-check: ## no value that is not fixed in code is put into text() SQL
 	python3 scripts/check_sql_composition.py
+
+# One way to write SQL: CAST(:x AS type), adjacent literals rather than triple
+# quotes, upper-case keywords, constants named after their table. The rules are
+# in CONTRIBUTING.md ("Writing SQL").
+sql-style-check: ## SQL in Python source follows the written style
+	python3 scripts/check_sql_style.py
 
 # Temporal replays workflow code, so it must not read the clock, draw a random
 # number or do I/O itself. Caught here, from the source, not at replay time.
