@@ -73,11 +73,8 @@ such as UFW. Do not widen them to `0.0.0.0` — the bundled Qdrant has no API ke
   carries the gRPC client (`tamtree-kernel[runtime-client]`, requested by the root
   project) since 2026-08-31. Should it ever be missing, a Code step refuses with
   a message naming the extra — it never falls back to the worker's sandbox,
-  which hosted mode forbids. ⛔ **While the publish chain is being
-  rehearsed**, `tamtree-runtime-proto` is on TestPyPI rather than PyPI, and the
-  root `pyproject.toml` pins that one package to it through an explicit index.
-  Building this image needs no extra flags — uv reads the pin from the lock —
-  but the dependency is not on PyPI yet.
+  which hosted mode forbids. The stubs come from the workspace package
+  `packages/runtime-proto`, so the build needs no external index.
 
 For **AWS Bedrock**, add the worker's `AWS_*` credentials to the `x-app-env`
 anchor in `docker-compose.yml` and create a `Bedrock (AWS)` model profile — see

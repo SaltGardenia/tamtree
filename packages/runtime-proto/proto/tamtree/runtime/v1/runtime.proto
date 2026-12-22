@@ -1,0 +1,296 @@
+// The App Runtime wire contract.
+//
+// This is the whole coupling between Tamtree and the runtime: Tamtree's
+// `GrpcWorkspaceRuntime` driver dials this service, and nothing else crosses
+// between the app and the process that runs code. Additive-only
+// within v1, enforced by `buf breaking` — a field removed or a tag renumbered
+// is a major bump and the health handshake below is what refuses the mismatch.
+//
+// Two things deliberately absent from every message here:
+//
+//   * **Secrets.** The platform mounts a workspace's scoped secret into the pod
+//     as env/files. Nothing on this wire carries a credential value, so a
+//     captured request is not a credential leak, and the agent needs no secret
+//     store of its own.
+//   * **Tamtree's tool taxonomy.** The runtime executes *code*, not "tools". It
+//     knows nothing of `ToolSpec.kind`, MCP, or native runtimes; the driver
+//     translates. That keeps the product free to reshape its own vocabulary
+//     without a contract change out here.
+
+syntax = "proto3";
+
+package tamtree.runtime.v1;
+
+// One execution's inputs — shared by the sync and async entry points, because
+// "run this" is the same request whether the caller waits for it or not.
+message ExecutionSpec {
+  // The workspace whose pod this is. The agent asserts it matches the identity
+  // its mTLS certificate was issued for and refuses otherwise: a pod that would
+  // execute another tenant's work on request is a tenant boundary with a
+  // parameter.
+  string workspace_id = 1;
+
+  // Required for a side-effecting execution, and the reason a Temporal retry
+  // after a lost checkpoint does not double-charge a customer's payment API.
+  // The dedup record of record lives in Tamtree's Postgres `idempotency_keys`;
+  // the agent's own in-memory view is a fast path, never the authority.
+  string idempotency_key = 2;
+
+  oneof target {
+    InlineCode inline = 3;
+    AppRef app = 4;
+  }
+
+  // The tool input, as UTF-8 JSON. **Bytes, not `google.protobuf.Struct`**: a
+  // Struct stores every number as a double, so an item carrying `{"n": 2}`
+  // comes back as `{"n": 2.0}` and the two drivers stop agreeing about a
+  // customer's data. The payload is JSON at both ends already — the subprocess
+  // driver writes exactly this to the sandbox's stdin — so carrying it as JSON
+  // is both lossless and one conversion fewer.
+  //
+  // Over the 10 MB inline cap it travels as `input_ref` instead — the same
+  // payload discipline Temporal history is held to.
+  bytes input_json = 5;
+  ObjectRef input_ref = 6;
+
+  Limits limits = 7;
+
+  // Input binaries, as short-lived presigned URLs the agent fetches into the
+  // execution's work dir. Bytes never inline.
+  repeated BinaryRef binaries = 8;
+}
+
+// A Code node's snippet: authored inside a workflow, versioned with it, and
+// wrapped as an anonymous single-file App at dispatch (two nodes at the
+// surface, one execution path underneath).
+message InlineCode {
+  Language language = 1;
+  string source = 2;
+
+  // The resolved package set, already locked at save time by the control plane
+  // (`code_package_sets`). The agent installs nothing it was not handed: a
+  // resolution at run time is a supply-chain decision made under a deadline.
+  string package_set_hash = 3;
+}
+
+// A published App: immutable, versioned, built by Pipeline B into a
+// per-workspace image. `app@version#entrypoint` is what an App node pins, so a
+// push to the customer's main branch never silently changes a running workflow.
+message AppRef {
+  string app_id = 1;
+  string version = 2;
+  string entrypoint = 3;
+}
+
+enum Language {
+  LANGUAGE_UNSPECIFIED = 0;
+  LANGUAGE_PYTHON = 1;
+  LANGUAGE_NODE = 2;
+}
+
+// Resource limits, applied inside the pod as defense-in-depth. They are not the
+// tenant boundary — the pod's gVisor runtimeClass and NetworkPolicy are — and
+// the agent treats them as a floor it may tighten, never a ceiling it may raise.
+message Limits {
+  uint32 timeout_s = 1;
+  uint32 memory_mb = 2;
+
+  // Whether *any* egress is permitted — the derived view, kept because Tamtree's
+  // own `ToolLimits.allow_network` is a read-only property over the level below
+  // and a caller that only asks "can this reach out at all" should not have to
+  // know the levels. `network` is authoritative: where the two disagree, the
+  // agent honours the level and ignores this.
+  bool allow_network = 3;
+
+  // The level itself, which is what a runtime actually enforces. Added after
+  // the first cut of this file, when the client turned out to be flattening
+  // three states into two: `NETWORK_LEVEL_FULL` and `NETWORK_LEVEL_ALLOWLIST`
+  // both set `allow_network = true`, and only one of them is bounded by
+  // `egress_allowlist`.
+  NetworkLevel network = 10;
+
+  // Host suffixes, matched on the *resolved* host per hop by the egress sidecar.
+  // Enforced in the sidecar rather than in a client library because tenant
+  // code holds raw sockets, and a library it can bypass is not a control.
+  repeated string egress_allowlist = 4;
+}
+
+enum NetworkLevel {
+  NETWORK_LEVEL_UNSPECIFIED = 0;
+  NETWORK_LEVEL_OFF = 1;
+  NETWORK_LEVEL_ALLOWLIST = 2;
+  NETWORK_LEVEL_FULL = 3;
+}
+
+// A payload too large to inline, in the workspace's own object-store prefix.
+// The URL is presigned and short-lived; the agent must not persist it.
+message ObjectRef {
+  string url = 1;
+  uint64 size_bytes = 2;
+  string sha256 = 3;
+}
+
+message BinaryRef {
+  string name = 1;
+  string mime_type = 2;
+  string url = 3;
+  uint64 size_bytes = 4;
+}
+
+// The result of one execution — the wire form of Tamtree's `ToolResult`.
+message ExecutionResult {
+  bool ok = 1;
+  // UTF-8 JSON, for the reason `ExecutionSpec.input_json` is.
+  bytes output_json = 2;
+  ObjectRef output_ref = 3;
+  ExecutionError error = 4;
+  uint64 duration_ms = 5;
+
+  // True when the agent recognised the idempotency key and replayed a stored
+  // result rather than executing again.
+  bool deduplicated = 6;
+
+  repeated BinaryRef binaries = 7;
+
+  // Captured stdout/stderr, truncated to the agent's retention cap. Diagnostic
+  // only: the tail of a log is not a result, and a step that needs data returns
+  // it in `output`.
+  string stdout_tail = 8;
+  string stderr_tail = 9;
+}
+
+// A failure, in Tamtree's own taxonomy (`tamtree_sdk.errors`).
+message ExecutionError {
+  // A dotted code — `workflow.egress_blocked`, `transient.network`. A *string*
+  // rather than an enum on purpose: the reader derives the category from the
+  // prefix, so a newer agent's code still classifies correctly on an older
+  // client. An enum would turn forward compatibility into an unknown value.
+  string code = 1;
+
+  // Tenant-facing text. Must already be sanitized: no host paths, no image
+  // digests, no other tenant's anything.
+  string message = 2;
+
+  // Whether another attempt could plausibly succeed. The agent answers because
+  // it knows what actually happened — an OOM kill and a refused egress are both
+  // failures and only one is worth retrying.
+  bool retryable = 3;
+}
+
+message ExecuteRequest {
+  ExecutionSpec spec = 1;
+}
+
+message ExecuteResponse {
+  ExecutionResult result = 1;
+}
+
+message SubmitRequest {
+  ExecutionSpec spec = 1;
+}
+
+message SubmitResponse {
+  string job_id = 1;
+}
+
+message WatchRequest {
+  string job_id = 1;
+
+  // Resume point. A Temporal activity that heartbeats off this stream
+  // re-attaches by `job_id` after a worker restart and asks for what it missed,
+  // rather than re-running an execution that never stopped.
+  uint64 from_seq = 2;
+}
+
+// One event in a job's ordered stream — `WatchResponse` rather than `JobEvent`
+// because buf's naming rule ties a response type to its RPC, and a lint gate
+// worth having is one we do not carve exceptions into. `seq` is monotonic per
+// job, which is what makes `from_seq` a resume point rather than a hope.
+message WatchResponse {
+  uint64 seq = 1;
+  oneof event {
+    LogLine log = 2;
+    ExecutionResult result = 3;
+    Heartbeat heartbeat = 4;
+  }
+}
+
+message LogLine {
+  LogStream stream = 1;
+  string text = 2;
+  uint64 emitted_at_ms = 3;
+}
+
+enum LogStream {
+  LOG_STREAM_UNSPECIFIED = 0;
+  LOG_STREAM_STDOUT = 1;
+  LOG_STREAM_STDERR = 2;
+}
+
+message Heartbeat {
+  uint64 elapsed_ms = 1;
+}
+
+message CancelRequest {
+  string job_id = 1;
+  string reason = 2;
+}
+
+message CancelResponse {
+  bool cancelled = 1;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  ServingStatus status = 1;
+
+  // The **major** of this contract. The client refuses to dispatch to an agent
+  // whose major it does not know. This is the whole version negotiation
+  // — there is no capability handshake, because a runtime that has to explain
+  // itself has already lost the argument about what it guarantees.
+  uint32 contract_version = 2;
+
+  // The agent build, for operators. Never a dispatch input: a client that
+  // branched on it would be pinning behaviour the contract does not promise.
+  string agent_version = 3;
+
+  IsolationReport isolation = 4;
+}
+
+enum ServingStatus {
+  SERVING_STATUS_UNSPECIFIED = 0;
+  SERVING_STATUS_SERVING = 1;
+  SERVING_STATUS_NOT_SERVING = 2;
+  SERVING_STATUS_STARTING = 3;
+}
+
+// What the pod can actually prove about its own isolation. The control plane
+// reads this before admitting hosted multi-tenant Code nodes: they run only on
+// a runtime that reports the floor. Self-report
+// is not proof — the escape suite is — but a pod that knows it is running
+// without gVisor should never be the one a hosted workspace is admitted onto.
+message IsolationReport {
+  string runtime_class = 1;
+  bool network_policy_enforced = 2;
+  bool seccomp_enforced = 3;
+  bool read_only_root_fs = 4;
+}
+
+service RuntimeService {
+  // Sync execution. The deadline is the caller's gRPC deadline, set from the
+  // node's `timeout_s`; the agent kills the execution when it expires rather
+  // than orphaning it.
+  rpc Execute(ExecuteRequest) returns (ExecuteResponse);
+
+  // Async execution, for jobs longer than an activity should block on
+  // (batch 7). Declared in v1 so log streaming and hour-long Apps land without
+  // a contract change; until batch 7 the agent answers UNIMPLEMENTED, which is
+  // an honest answer a client can branch on.
+  rpc Submit(SubmitRequest) returns (SubmitResponse);
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+  rpc Cancel(CancelRequest) returns (CancelResponse);
+
+  // Liveness plus the version handshake and the isolation report.
+  rpc Health(HealthRequest) returns (HealthResponse);
+}

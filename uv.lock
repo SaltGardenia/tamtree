@@ -23,6 +23,7 @@ members = [
     "tamtree-nodes",
     "tamtree-plugin-sdk",
     "tamtree-runner",
+    "tamtree-runtime-proto",
     "tamtree-server",
     "tamtree-social-publish",
     "tamtree-testkit",
@@ -4217,7 +4218,7 @@ requires-dist = [
     { name = "pytest-asyncio", marker = "extra == 'testing'" },
     { name = "tamtree-exec", editable = "packages/exec" },
     { name = "tamtree-plugin-sdk", editable = "packages/plugin-sdk" },
-    { name = "tamtree-runtime-proto", marker = "extra == 'runtime-client'", specifier = ">=0.1,<1", index = "https://test.pypi.org/simple/" },
+    { name = "tamtree-runtime-proto", marker = "extra == 'runtime-client'", editable = "packages/runtime-proto" },
 ]
 provides-extras = ["testing", "runtime-client"]
 
@@ -4289,15 +4290,18 @@ requires-dist = [{ name = "tamtree-kernel", editable = "packages/kernel" }]
 [[package]]
 name = "tamtree-runtime-proto"
 version = "0.1.0"
-source = { registry = "https://test.pypi.org/simple/" }
+source = { editable = "packages/runtime-proto" }
 dependencies = [
     { name = "grpcio" },
     { name = "grpcio-tools" },
     { name = "protobuf" },
 ]
-sdist = { url = "https://test-files.pythonhosted.org/packages/77/8d/73fe4ffebf20e29d65e47b1c68d1c61bc33e03e67ed92d703bda23a00fc4/tamtree_runtime_proto-0.1.0.tar.gz", hash = "sha256:d59e5679c4fcf4f4562169458cb3601cba215afab5b7294b17d3a6b0b523f229", size = 17563, upload-time = "2026-08-30T22:08:29.31Z" }
-wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/ae/60/194b024e37cbff3780602fbbcc095d5cbc83a257bce6099047736ec03d88/tamtree_runtime_proto-0.1.0-py3-none-any.whl", hash = "sha256:46706ceff53125346190b9b6503fe7b35660967a48f3d79aa26a29fce4349bff", size = 13528, upload-time = "2026-08-30T22:08:28.168Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "grpcio", specifier = ">=1.60" },
+    { name = "grpcio-tools" },
+    { name = "protobuf", specifier = ">=7.35.1" },
 ]
 
 [[package]]

@@ -51,6 +51,7 @@ COPY packages/evals/pyproject.toml packages/evals/
 COPY packages/nodes/pyproject.toml packages/nodes/
 COPY packages/runner/pyproject.toml packages/runner/
 COPY packages/plugin-sdk/pyproject.toml packages/plugin-sdk/
+COPY packages/runtime-proto/pyproject.toml packages/runtime-proto/
 # `uv sync --frozen` resolves the whole workspace, so **every** member in the
 # root `[tool.uv.workspace] members` list must be present on disk — including
 # the ones this image never installs. Missing one fails the build outright
@@ -76,6 +77,8 @@ COPY packages/evals packages/evals
 COPY packages/nodes packages/nodes
 COPY packages/runner packages/runner
 COPY packages/plugin-sdk packages/plugin-sdk
+# The runtime contract: the wire the app and the code executor talk over.
+COPY packages/runtime-proto packages/runtime-proto
 # First-party plugins the root project requests as `tamtree-server` extras
 # (root pyproject.toml) — the only plugins/ members whose code the image ships.
 COPY plugins/tamtree-social-publish plugins/tamtree-social-publish
