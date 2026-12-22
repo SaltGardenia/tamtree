@@ -109,6 +109,12 @@ def _failed_unless_cancelled(
     return RunOutput(run_id=run_id, status="failed", error=message)
 
 
+def _budget_cancelled(child: RunOutput) -> bool:
+    """A child run cancelled because the workspace budget ran out: the
+    parent cancels too rather than routing it through on_error."""
+    return child.status == "cancelled" and child.error == "budget_exceeded"
+
+
 def _is_tenant_fault(error: RunError) -> bool:
     """Whose failure this is, and therefore whether the *workflow*
     failed or merely reported a business outcome.

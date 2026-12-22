@@ -50,6 +50,7 @@ with workflow.unsafe.imports_passed_through():
         PreparePipelineCallInput,
         RecordSegmentUsageInput,
         ResumeCrewFromHumanInput,
+        ResumeValue,
         RunCodeToolInput,
         RunInput,
         RunOutput,
@@ -71,6 +72,7 @@ from tamtree_engine.workflows._shared import (
     _HOUSEKEEPING_TIMEOUT,
     _RETRY_CEILING,
     _TRANSIENT_RETRY,
+    _budget_cancelled,
     _error_message,
     _failed_unless_cancelled,
     _is_tenant_fault,
@@ -382,6 +384,20 @@ def _may_roll_over(turns: int, crew: CrewSpec) -> bool:
     return not workflow.patched(_CREW_TURN_LIMIT_PATCH)
 
 
+def _turn_limit_answer(crew: CrewSpec, last_said: str | None) -> str | None:
+    """Every turn used, no answer. Failing is the default: finishing
+    "succeeded" with nothing to show is how a looping crew used to
+    pass for a working one. `return_last` answers with what the lead last said."""
+    if crew.on_max_iterations == "fail":
+        message = (
+            f"Stopped at the {crew.max_iterations}-turn limit for one run before the crew answered."
+        )
+        raise ApplicationError(
+            message, RunError.of("workflow.turn_limit", message), non_retryable=True
+        )
+    return last_said or None
+
+
 @workflow.defn
 class CrewWorkflow:
     """The normative pseudocode, implemented exactly.
@@ -648,7 +664,7 @@ class CrewWorkflow:
             return RunOutput(run_id=inp.run_id, status="failed", error=err.message, run_error=err)
         raise error
 
-    async def _execute(self, inp: CrewRunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
+    async def _execute(self, inp: CrewRunInput) -> RunOutput:
         # finalize_run takes the plain run coordinates.
         run = RunInput(
             run_id=inp.run_id,
@@ -663,27 +679,10 @@ class CrewWorkflow:
             start_to_close_timeout=timedelta(seconds=30),
             retry_policy=_TRANSIENT_RETRY,  # a crew load is a DB read
         )
-        turns, resume = inp.start_turns, inp.resume_value  # set on Continue-As-New
-        if self._first_input_open:
-            # The Update-with-Start that opened this turn carries its
-            # message. Postgres always has it too, so a lost Update costs
-            # `_FIRST_INPUT_WAIT`, never the turn.
-            with contextlib.suppress(TimeoutError):  # the builtin, as below
-                await workflow.wait_condition(lambda: bool(self._inbox), timeout=_FIRST_INPUT_WAIT)
-            self._first_input_open = False
-            if self._inbox:
-                self._inbox_ids.pop(0)
-                resume = self._inbox.pop(0).resume_payload()
-            else:
-                taken = await workflow.execute_activity_method(
-                    CrewActivities.take_turn_input,
-                    TakeTurnInputInput(run=inp),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-                if taken is None:
-                    return await self._finish(inp, run, "cancelled", cancel_reason="superseded")
-                resume = taken.resume_payload()
+        turns = inp.start_turns  # set on Continue-As-New
+        resume = await self._first_turn_input(inp, run)
+        if isinstance(resume, RunOutput):
+            return resume
         answer: str | None = None
         citations: list[dict[str, Any]] = []
         structured: dict[str, Any] | None = None
@@ -698,135 +697,32 @@ class CrewWorkflow:
         binary: dict[str, BinaryRef] = dict(inp.carried_binary)
         workflow.deprecate_patch(_CREW_STEP_MODE_PATCH)
         while turns < crew.max_iterations:
-            segment_input = CrewSegmentInput(
-                run=inp,
-                thread_id=inp.conversation_id,
-                resume_value=resume,
-                turn_budget=min(
-                    crew.segment_max_turns,  # default 10
-                    crew.max_iterations - turns,
-                ),
-                segment_seq=turns,  # deterministic usage-step key
-                max_cost_usd=crew.max_cost_usd,
-            )
-            try:
-                seg: SegmentResult = await workflow.execute_activity_method(
-                    CrewActivities.run_crew_segment,
-                    segment_input,
-                    start_to_close_timeout=_STEP_TIMEOUT,
-                    heartbeat_timeout=_STEP_HEARTBEAT,
-                    retry_policy=_SEGMENT_RETRY,
-                    # A step's workspace fairness.
-                    priority=Priority(fairness_key=inp.workspace_id),
-                )
-            except ActivityError as error:
-                if is_cancelled_exception(error):
-                    raise  # a Stop, not a failed segment: `run` finalizes it
-                cause = error.cause
-                if isinstance(cause, ActivityTimeoutError) and cause.last_heartbeat_details:
-                    # Crew segment resilience: the final attempt died with
-                    # its spend unrecorded; its last heartbeat carried it. No
-                    # patch marker: no earlier history has heartbeat details.
-                    await workflow.execute_activity_method(
-                        CrewActivities.record_segment_usage,
-                        RecordSegmentUsageInput(
-                            segment=segment_input, details=list(cause.last_heartbeat_details)
-                        ),
-                        start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                        retry_policy=_HOUSEKEEPING_RETRY,
-                    )
-                if not inp.nested:  # nested: let the parent finalize the shared run
-                    await self._finalize(
-                        FinalizeRunInput(run=run, status="failed", error=_run_error(error)),
-                        inp.conversation_id,
-                    )
-                    await _start_error_flow(
-                        run,
-                        crew.error_flow_id,
-                        failed_node_id=None,
-                        message=_error_message(error),
-                    )
-                raise
+            seg = await self._run_segment(inp, run, crew, turns, resume)
             if inp.input_message_id is not None:
                 # The first segment claimed the message; later segments
                 # and a Continue-As-New have nothing left to claim.
                 inp = inp.model_copy(update={"input_message_id": None})
-            if seg.superseded:
-                return await self._finish(inp, run, "cancelled", cancel_reason="superseded")
+            stop = await self._segment_stop(inp, run, crew, seg)
+            if stop is not None:
+                return stop
             turns += seg.turns_used
             binary.update(seg.binary)  # Keep refs from non-final segments too
             if seg.kind == "turn_budget" and seg.answer:
                 last_said = seg.answer
-            resume = None
-            if seg.budget_exceeded:
-                # Kill-switch: cancel at the segment boundary — never
-                # start another segment once the workspace budget is spent.
-                return await self._finish(inp, run, "cancelled", cancel_reason="budget_exceeded")
-            if seg.cost_capped:
-                # The author's own limit for one run, so a classified
-                # tenant error rather than a cancel — and never retried. The
-                # trace and usage rows the run wrote stay; a nested crew
-                # reports it upward as a failed step (`_fail_terminally`).
-                message = f"Stopped at the ${crew.max_cost_usd or 0:,.2f} cost limit for one run."
-                raise ApplicationError(
-                    message, RunError.of("workflow.cost_limit", message), non_retryable=True
-                )
             if seg.kind == "final_answer":
                 answer = seg.answer
                 citations = seg.citations
                 structured = seg.structured
                 answered = True
                 break
-            if seg.kind == "pipeline_call":
-                # The lead agent called `run_pipeline`. Run the child
-                # pipeline (shared run, prefixed steps) and resume the parked
-                # segment with its result — or an error for the agent to react.
-                outcome = await self._pipeline_call_resume(inp, run, seg.pipeline_call or {}, turns)
-                if isinstance(outcome, RunOutput):  # nested budget cancel propagated up
-                    return outcome
-                resume = outcome
-                if _may_roll_over(turns, crew):
-                    workflow.continue_as_new(inp.next_segment(turns, resume, binary))
-                continue
-            if seg.kind == "tool_calls":
-                # Phase H: the lead paused on several calls in one turn.
-                # Run each, then resume the thread once with all the results.
-                outcome = await self._tool_calls_resume(inp, run, seg, turns, crew)
-                if isinstance(outcome, RunOutput):  # nested budget cancel propagated up
-                    return outcome
-                resume = outcome
-                binary.update(self._member_binary)  # Refs a member's tools wrote
-                self._member_binary = {}
-                if _may_roll_over(turns, crew):
-                    workflow.continue_as_new(inp.next_segment(turns, resume, binary))
-                continue
-            if seg.kind == "code_run":
-                # The agent called `code_run`. It runs on engine-workers
-                # (`tq-default`), never in the ai-worker that ran the segment.
-                resume = await self._code_run_resume(inp, seg.code_run or {}, turns)
-                if _may_roll_over(turns, crew):
-                    workflow.continue_as_new(inp.next_segment(turns, resume, binary))
-                continue
-            if seg.kind == "awaiting_human":
-                resume = await self._wait_for_human(
-                    inp, crew, seg.human_kind or "input", seg.prompt or "", seg.pending_tool
-                )
-            # seg.kind == "turn_budget": loop continues with a fresh segment
+            resumed = await self._resume_segment(inp, run, crew, seg, turns, binary)
+            if isinstance(resumed, RunOutput):  # nested budget cancel propagated up
+                return resumed
+            resume = resumed
             if _may_roll_over(turns, crew):
                 workflow.continue_as_new(inp.next_segment(turns, resume, binary))
         if not answered and workflow.patched(_CREW_TURN_LIMIT_PATCH):
-            # Every turn used, no answer. Failing is the default: finishing
-            # "succeeded" with nothing to show is how a looping crew used to
-            # pass for a working one.
-            if crew.on_max_iterations == "fail":
-                message = (
-                    f"Stopped at the {crew.max_iterations}-turn limit for one run"
-                    " before the crew answered."
-                )
-                raise ApplicationError(
-                    message, RunError.of("workflow.turn_limit", message), non_retryable=True
-                )
-            answer = last_said or None
+            answer = _turn_limit_answer(crew, last_said)
         if answer:
             # Async guardrail tier: judge the final answer off the
             # hot path — it already streamed to the user during the segment.
@@ -839,6 +735,144 @@ class CrewWorkflow:
         return await self._finish(
             inp, run, "succeeded", answer=answer, binary=binary, structured=structured
         )
+
+    async def _first_turn_input(self, inp: CrewRunInput, run: RunInput) -> ResumeValue | RunOutput:
+        """What the first segment resumes with: the carried value, or, on
+        the generation an Update-with-Start opened, that turn's message. A
+        `RunOutput` means the message was superseded and the run finished."""
+        if not self._first_input_open:
+            return inp.resume_value
+        # The Update-with-Start that opened this turn carries its
+        # message. Postgres always has it too, so a lost Update costs
+        # `_FIRST_INPUT_WAIT`, never the turn.
+        with contextlib.suppress(TimeoutError):  # the builtin, as below
+            await workflow.wait_condition(lambda: bool(self._inbox), timeout=_FIRST_INPUT_WAIT)
+        self._first_input_open = False
+        if self._inbox:
+            self._inbox_ids.pop(0)
+            return self._inbox.pop(0).resume_payload()
+        taken = await workflow.execute_activity_method(
+            CrewActivities.take_turn_input,
+            TakeTurnInputInput(run=inp),
+            start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+            retry_policy=_HOUSEKEEPING_RETRY,
+        )
+        if taken is None:
+            return await self._finish(inp, run, "cancelled", cancel_reason="superseded")
+        return taken.resume_payload()
+
+    async def _run_segment(
+        self, inp: CrewRunInput, run: RunInput, crew: CrewSpec, turns: int, resume: ResumeValue
+    ) -> SegmentResult:
+        """One segment of the lead's thread. A failed segment fails the run
+        (a nested crew leaves that to its parent); a Stop propagates to `run`."""
+        segment_input = CrewSegmentInput(
+            run=inp,
+            thread_id=inp.conversation_id,
+            resume_value=resume,
+            turn_budget=min(
+                crew.segment_max_turns,  # default 10
+                crew.max_iterations - turns,
+            ),
+            segment_seq=turns,  # deterministic usage-step key
+            max_cost_usd=crew.max_cost_usd,
+        )
+        try:
+            return await workflow.execute_activity_method(
+                CrewActivities.run_crew_segment,
+                segment_input,
+                start_to_close_timeout=_STEP_TIMEOUT,
+                heartbeat_timeout=_STEP_HEARTBEAT,
+                retry_policy=_SEGMENT_RETRY,
+                # A step's workspace fairness.
+                priority=Priority(fairness_key=inp.workspace_id),
+            )
+        except ActivityError as error:
+            if is_cancelled_exception(error):
+                raise  # a Stop, not a failed segment: `run` finalizes it
+            cause = error.cause
+            if isinstance(cause, ActivityTimeoutError) and cause.last_heartbeat_details:
+                # Crew segment resilience: the final attempt died with
+                # its spend unrecorded; its last heartbeat carried it. No
+                # patch marker: no earlier history has heartbeat details.
+                await workflow.execute_activity_method(
+                    CrewActivities.record_segment_usage,
+                    RecordSegmentUsageInput(
+                        segment=segment_input, details=list(cause.last_heartbeat_details)
+                    ),
+                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+                    retry_policy=_HOUSEKEEPING_RETRY,
+                )
+            if not inp.nested:  # nested: let the parent finalize the shared run
+                await self._finalize(
+                    FinalizeRunInput(run=run, status="failed", error=_run_error(error)),
+                    inp.conversation_id,
+                )
+                await _start_error_flow(
+                    run,
+                    crew.error_flow_id,
+                    failed_node_id=None,
+                    message=_error_message(error),
+                )
+            raise
+
+    async def _segment_stop(
+        self, inp: CrewRunInput, run: RunInput, crew: CrewSpec, seg: SegmentResult
+    ) -> RunOutput | None:
+        """Whether this segment ends the run before its kind is acted on:
+        superseded, over the workspace budget, or over the run's cost cap."""
+        if seg.superseded:
+            return await self._finish(inp, run, "cancelled", cancel_reason="superseded")
+        if seg.budget_exceeded:
+            # Kill-switch: cancel at the segment boundary — never
+            # start another segment once the workspace budget is spent.
+            return await self._finish(inp, run, "cancelled", cancel_reason="budget_exceeded")
+        if seg.cost_capped:
+            # The author's own limit for one run, so a classified
+            # tenant error rather than a cancel — and never retried. The
+            # trace and usage rows the run wrote stay; a nested crew
+            # reports it upward as a failed step (`_fail_terminally`).
+            message = f"Stopped at the ${crew.max_cost_usd or 0:,.2f} cost limit for one run."
+            raise ApplicationError(
+                message, RunError.of("workflow.cost_limit", message), non_retryable=True
+            )
+        return None
+
+    async def _resume_segment(
+        self,
+        inp: CrewRunInput,
+        run: RunInput,
+        crew: CrewSpec,
+        seg: SegmentResult,
+        turns: int,
+        binary: dict[str, BinaryRef],
+    ) -> ResumeValue | RunOutput:
+        """What the next segment resumes with, after acting on why this one
+        paused. A `RunOutput` is a nested budget cancel to propagate up."""
+        if seg.kind == "pipeline_call":
+            # The lead agent called `run_pipeline`. Run the child
+            # pipeline (shared run, prefixed steps) and resume the parked
+            # segment with its result — or an error for the agent to react.
+            return await self._pipeline_call_resume(inp, run, seg.pipeline_call or {}, turns)
+        if seg.kind == "tool_calls":
+            # Phase H: the lead paused on several calls in one turn.
+            # Run each, then resume the thread once with all the results.
+            outcome = await self._tool_calls_resume(inp, run, seg, turns, crew)
+            if not isinstance(outcome, RunOutput):
+                binary.update(self._member_binary)  # Refs a member's tools wrote
+                self._member_binary = {}
+            return outcome
+        if seg.kind == "code_run":
+            # The agent called `code_run`. It runs on engine-workers
+            # (`tq-default`), never in the ai-worker that ran the segment.
+            return await self._code_run_resume(inp, seg.code_run or {}, turns)
+        if seg.kind == "awaiting_human":
+            reply: ResumeValue = await self._wait_for_human(
+                inp, crew, seg.human_kind or "input", seg.prompt or "", seg.pending_tool
+            )
+            return reply
+        # seg.kind == "turn_budget": the loop goes on with a fresh segment
+        return None
 
     async def _wait_for_human(
         self,
@@ -1093,7 +1127,7 @@ class CrewWorkflow:
         if plan.error is not None:
             return {"error": plan.error}
         child = await self._run_pipeline_child(inp, plan)
-        if child.status == "cancelled" and child.error == "budget_exceeded":
+        if _budget_cancelled(child):
             return await self._finish(inp, run, "cancelled", cancel_reason="budget_exceeded")
         if child.status == "failed":
             return {"error": child.error or "pipeline call failed"}
