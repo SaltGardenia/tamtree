@@ -134,7 +134,7 @@ def test_a_failing_hook_has_no_target_and_is_logged_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     describe = _describer(("tamtree.http_request", _BrokenTargetNode()))
-    with caplog.at_level(logging.WARNING, logger="tamtree_server.studio"):
+    with caplog.at_level(logging.WARNING, logger="tamtree_server.flows.draft_test_api"):
         assert describe("tamtree.http_request", {}) is None
         assert describe("tamtree.http_request", {}) is None
     failures = [r for r in caplog.records if "describe_target failed" in r.getMessage()]
