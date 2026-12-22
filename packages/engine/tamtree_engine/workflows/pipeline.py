@@ -35,8 +35,10 @@ with workflow.unsafe.imports_passed_through():
         FinalizeLoopOutputInput,
         FinalizeRunInput,
         HumanMessage,
+        LoopCollected,
         LoopFailure,
         LoopPassRecord,
+        LoopStage,
         NodeStepInput,
         ParkForApprovalInput,
         PersistCrewNodeOutputInput,
@@ -63,6 +65,7 @@ from tamtree_engine.workflows._shared import (
     _HOUSEKEEPING_RETRY,
     _HOUSEKEEPING_TIMEOUT,
     _TRANSIENT_RETRY,
+    _budget_cancelled,
     _error_message,
     _failed_unless_cancelled,
     _is_tenant_fault,
@@ -226,6 +229,32 @@ def _child_run_error(message: str | None) -> RunError:
     All of those are authoring defects, so they keep their sentence.
     """
     return RunError.of("workflow.invalid_definition", message or "the run failed")
+
+
+def _skips_failed_items(node: PlanNode) -> bool:
+    """A `for_each` loop told to skip a failing pass rather than stop."""
+    return node.loop_mode == "for_each" and node.loop_on_item_error == "skip"
+
+
+def _loop_refusal(node: PlanNode, stage: LoopStage) -> str | None:
+    """Refuse a list this loop cannot finish, before it starts.
+
+    `for_each` used to stop at `max_iterations` and report success,
+    so a 240-item list quietly became a 25-item one. Counting up
+    front costs nothing (the staging activity had already loaded
+    the list to slice it) and turns silent truncation into a
+    refusal with nothing half-run."""
+    if stage.total_items is None:
+        return None
+    passes_needed = -(-stage.total_items // max(1, node.loop_batch_size))
+    if passes_needed > node.loop_max_iterations and node.loop_on_max_iterations == "fail":
+        return (
+            f"loop node {node.id!r} was given {stage.total_items} items, which"
+            f" needs {passes_needed} passes, but only {node.loop_max_iterations}"
+            " are allowed — raise Maximum passes, increase Items per pass, or set"
+            ' "When the cap is reached" to carry on with what fits'
+        )
+    return None
 
 
 def _elapsed_ms(started_at: datetime) -> int:
@@ -421,7 +450,7 @@ class PipelineWorkflow:
                 "could not finalize run %s as failed (ref=%s)", inp.run_id, err.ref, exc_info=True
             )
 
-    async def _execute(self, inp: RunInput) -> RunOutput:  # noqa: C901, PLR0912, PLR0915
+    async def _execute(self, inp: RunInput) -> RunOutput:
         plan = await workflow.execute_activity_method(
             PipelineActivities.load_execution_plan,
             inp,
@@ -440,262 +469,220 @@ class PipelineWorkflow:
         for node in plan.nodes:  # explicit, stored order — deterministic
             if not plan.should_run(node.id, results):
                 continue  # branch pruning from If/Switch port routing
-            if node.role == "wait" and not node.wait_webhook:
-                if node.wait_until:
-                    # `workflow.now()` is replay-safe, so the delay is measured
-                    # from when the Wait is *reached* — not from run start — and
-                    # a moment already past simply does not sleep.
-                    target = datetime.fromisoformat(node.wait_until)
-                    delay = (target - workflow.now()).total_seconds()
-                    if delay > 0:
-                        await workflow.sleep(delay)  # durable timer
-                elif node.wait_seconds > 0:
-                    await workflow.sleep(node.wait_seconds)  # durable timer
-                # Wait passes items through; downstream input loading resolves
-                # its edges transitively (activities), so it "emits" on main.
-                results[node.id] = StepResult(
-                    step_id=node.id, status="succeeded", emitted_ports=["main"]
-                )
-                continue
-            if node.role == "approval":  # Human gate in a pipeline
-                try:
-                    results[node.id] = await self._run_approval(inp, node, variables)
-                except ActivityError as error:
-                    if is_cancelled_exception(error):
-                        raise  # a cancel during the park, not a failed gate: `run` finalizes it
-                    # Deliberately *not* the on_error matrix. A gate's ports are
-                    # `approved`/`rejected` — there is no `main` or `error` port
-                    # for a continue/error_output item to land on, so honouring
-                    # the matrix would write items nothing downstream can read
-                    # and lose the branch in silence. The only failures here are
-                    # authoring defects (an unreadable message, a gate buried in
-                    # a sub-flow), and stopping is the honest answer to those.
-                    await self._finalize(
-                        FinalizeRunInput(
-                            run=inp,
-                            status="failed",
-                            failed_node_id=node.id,
-                            error=_run_error(error),
-                        )
-                    )
-                    await _start_error_flow(
-                        inp,
-                        plan.error_flow_id,
-                        failed_node_id=node.id,
-                        message=_error_message(error),
-                    )
-                    raise
-                if results[node.id].budget_exceeded:
-                    return await self._finalize_budget_cancel(inp)
-                continue
-            if node.role == "crew":  # crew-as-node child workflow
-                child = await self._run_crew_child(inp, plan, node)
-                if child.status == "cancelled" and child.error == "budget_exceeded":
-                    return await self._finalize_budget_cancel(inp)
-                if child.status == "failed":
-                    if node.on_error == "stop":
-                        await self._finalize(
-                            FinalizeRunInput(
-                                run=inp,
-                                status="failed",
-                                failed_node_id=node.id,
-                                error=child.run_error or _child_run_error(child.error),
-                            )
-                        )
-                        await _start_error_flow(
-                            inp,
-                            plan.error_flow_id,
-                            failed_node_id=node.id,
-                            message=child.error,
-                        )
-                        raise ApplicationError(child.error or "crew node failed")
-                    results[node.id] = await workflow.execute_activity_method(
-                        PipelineActivities.persist_error_output,
-                        PersistErrorOutputInput(
-                            run=inp,
-                            node_id=node.id,
-                            port="main" if node.on_error == "continue" else "error",
-                            code="CREW_ERROR",
-                            message=child.error or "crew node failed",
-                        ),
-                        start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                        retry_policy=_HOUSEKEEPING_RETRY,
-                    )
-                    continue
-                results[node.id] = await workflow.execute_activity_method(
-                    PipelineActivities.persist_crew_node_output,
-                    PersistCrewNodeOutputInput(
-                        run=inp,
-                        node_id=node.id,
-                        answer=child.answer or "",
-                        binary=child.binary,
-                        structured=child.structured,
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-                if results[node.id].budget_exceeded:
-                    return await self._finalize_budget_cancel(inp)
-                continue
-            if node.role == "subflow":  # Execute Sub-workflow child
-                child = await self._run_subflow_child(inp, plan, node)
-                if child.status == "cancelled" and child.error == "budget_exceeded":
-                    return await self._finalize_budget_cancel(inp)
-                if child.status == "failed":
-                    if node.on_error == "stop":
-                        await self._finalize(
-                            FinalizeRunInput(
-                                run=inp,
-                                status="failed",
-                                failed_node_id=node.id,
-                                error=child.run_error or _child_run_error(child.error),
-                            )
-                        )
-                        await _start_error_flow(
-                            inp,
-                            plan.error_flow_id,
-                            failed_node_id=node.id,
-                            message=child.error,
-                        )
-                        raise ApplicationError(child.error or "sub-workflow node failed")
-                    results[node.id] = await workflow.execute_activity_method(
-                        PipelineActivities.persist_error_output,
-                        PersistErrorOutputInput(
-                            run=inp,
-                            node_id=node.id,
-                            port="main" if node.on_error == "continue" else "error",
-                            code="SUBFLOW_ERROR",
-                            message=child.error or "sub-workflow node failed",
-                        ),
-                        start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                        retry_policy=_HOUSEKEEPING_RETRY,
-                    )
-                    continue
-                results[node.id] = await workflow.execute_activity_method(
-                    PipelineActivities.persist_subflow_node_output,
-                    PersistSubflowNodeOutputInput(
-                        run=inp,
-                        node_id=node.id,
-                        flow_id=node.subflow_flow_id or "",
-                        flow_version=node.subflow_flow_version or 0,
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-                if results[node.id].budget_exceeded:
-                    return await self._finalize_budget_cancel(inp)
-                continue
-            if node.role == "loop":  # Loop: the body flow, pass after pass
-                outcome = await self._run_loop(inp, plan, node, variables)
-                if isinstance(outcome, StepResult):
-                    results[node.id] = outcome
-                    if outcome.budget_exceeded:
-                        return await self._finalize_budget_cancel(inp)
-                    continue
-                if outcome.status == "cancelled" and outcome.error == "budget_exceeded":
-                    return await self._finalize_budget_cancel(inp)
-                if node.on_error == "stop":
-                    await self._finalize(
-                        FinalizeRunInput(
-                            run=inp,
-                            status="failed",
-                            failed_node_id=node.id,
-                            error=outcome.run_error or _child_run_error(outcome.error),
-                        )
-                    )
-                    await _start_error_flow(
-                        inp,
-                        plan.error_flow_id,
-                        failed_node_id=node.id,
-                        message=outcome.error,
-                    )
-                    raise ApplicationError(outcome.error or "loop node failed")
-                results[node.id] = await workflow.execute_activity_method(
-                    PipelineActivities.persist_error_output,
-                    PersistErrorOutputInput(
-                        run=inp,
-                        node_id=node.id,
-                        port="main" if node.on_error == "continue" else "error",
-                        code="LOOP_ERROR",
-                        message=outcome.error or "loop node failed",
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-                continue
-            step_activity = (
-                PipelineActivities.run_agent_step
-                if node.role == "agent"
-                else PipelineActivities.run_node
-            )
-            try:
-                if node.role == "wait":
-                    # "until a webhook is called" — the only Wait that
-                    # reaches here. It can fail (a timeout set to fail), so it
-                    # takes the ordinary step path and its on_error handling.
-                    results[node.id] = await self._run_webhook_wait(
-                        inp, plan, node, dict(variables)
-                    )
-                else:
-                    results[node.id] = await self._run_step(
-                        inp, plan, node, step_activity, dict(variables)
-                    )
-            except ActivityError as error:
-                if is_cancelled_exception(error):
-                    raise  # a cancel mid-step, not a failed step: `run` finalizes it
-                if node.on_error == "stop":
-                    await self._finalize(
-                        FinalizeRunInput(
-                            run=inp,
-                            status="failed",
-                            failed_node_id=node.id,
-                            error=_run_error(error),
-                        )
-                    )
-                    await _start_error_flow(
-                        inp,
-                        plan.error_flow_id,
-                        failed_node_id=node.id,
-                        message=_error_message(error),
-                    )
-                    raise
-                # continue -> error item on "main"; error_output -> "error" port
-                results[node.id] = await workflow.execute_activity_method(
-                    PipelineActivities.persist_error_output,
-                    PersistErrorOutputInput(
-                        run=inp,
-                        node_id=node.id,
-                        port="main" if node.on_error == "continue" else "error",
-                        code=_error_code(error),
-                        message=_error_message(error),
-                        findings=_step_findings(error),
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-            else:
-                # `$vars`: a step's writes land only when it
-                # succeeded — the failure paths above jump straight past this,
-                # so a node that raised leaves no half-written state behind.
-                variables.update(results[node.id].variable_updates)
-                if node.role == "agent" and results[node.id].output_ref:
-                    # Async guardrail tier: judge the agent step's
-                    # output off the hot path, after it already persisted and
-                    # streamed. Best-effort — a no-op unless a gateway and
-                    # async detectors are wired.
-                    await _run_async_guardrails(
-                        AsyncGuardrailInput(
-                            run=inp,
-                            step_id=node.id,
-                            output_ref=results[node.id].output_ref,
-                        )
-                    )
-            if results[node.id].budget_exceeded:
+            result = await self._run_plan_node(inp, plan, node, variables)
+            if result is None:  # a child run the workspace budget cancelled
+                return await self._finalize_budget_cancel(inp)
+            results[node.id] = result
+            if result.budget_exceeded:
                 # Kill-switch: the step's ledger write tipped the
                 # workspace budget — cancel at this step boundary instead of
                 # dispatching any further activity.
                 return await self._finalize_budget_cancel(inp)
         return await self._finalize(FinalizeRunInput(run=inp, status="succeeded"))
+
+    async def _run_plan_node(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
+    ) -> StepResult | None:
+        """Run one node by its role. `None` means a child run (crew, sub-flow
+        or loop) was cancelled because the workspace budget ran out; a
+        returned `StepResult` with `budget_exceeded` is the caller's to act on."""
+        if node.role == "wait" and not node.wait_webhook:
+            return await self._run_timer_wait(node)
+        if node.role == "approval":  # Human gate in a pipeline
+            return await self._run_approval_node(inp, plan, node, variables)
+        if node.role == "crew":  # crew-as-node child workflow
+            return await self._run_crew_node(inp, plan, node)
+        if node.role == "subflow":  # Execute Sub-workflow child
+            return await self._run_subflow_node(inp, plan, node)
+        if node.role == "loop":  # Loop: the body flow, pass after pass
+            return await self._run_loop_node(inp, plan, node, variables)
+        return await self._run_step_node(inp, plan, node, variables)
+
+    async def _run_timer_wait(self, node: PlanNode) -> StepResult:
+        if node.wait_until:
+            # `workflow.now()` is replay-safe, so the delay is measured
+            # from when the Wait is *reached* — not from run start — and
+            # a moment already past simply does not sleep.
+            target = datetime.fromisoformat(node.wait_until)
+            delay = (target - workflow.now()).total_seconds()
+            if delay > 0:
+                await workflow.sleep(delay)  # durable timer
+        elif node.wait_seconds > 0:
+            await workflow.sleep(node.wait_seconds)  # durable timer
+        # Wait passes items through; downstream input loading resolves
+        # its edges transitively (activities), so it "emits" on main.
+        return StepResult(step_id=node.id, status="succeeded", emitted_ports=["main"])
+
+    async def _run_approval_node(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
+    ) -> StepResult:
+        try:
+            return await self._run_approval(inp, node, variables)
+        except ActivityError as error:
+            if is_cancelled_exception(error):
+                raise  # a cancel during the park, not a failed gate: `run` finalizes it
+            # Deliberately *not* the on_error matrix. A gate's ports are
+            # `approved`/`rejected` — there is no `main` or `error` port
+            # for a continue/error_output item to land on, so honouring
+            # the matrix would write items nothing downstream can read
+            # and lose the branch in silence. The only failures here are
+            # authoring defects (an unreadable message, a gate buried in
+            # a sub-flow), and stopping is the honest answer to those.
+            await self._stop_failed(inp, plan, node.id, _run_error(error), _error_message(error))
+            raise
+
+    async def _run_crew_node(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode
+    ) -> StepResult | None:
+        child = await self._run_crew_child(inp, plan, node)
+        if _budget_cancelled(child):
+            return None
+        if child.status == "failed":
+            return await self._child_node_failed(inp, plan, node, child, "CREW_ERROR", "crew node")
+        return await workflow.execute_activity_method(
+            PipelineActivities.persist_crew_node_output,
+            PersistCrewNodeOutputInput(
+                run=inp,
+                node_id=node.id,
+                answer=child.answer or "",
+                binary=child.binary,
+                structured=child.structured,
+            ),
+            start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+            retry_policy=_HOUSEKEEPING_RETRY,
+        )
+
+    async def _run_subflow_node(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode
+    ) -> StepResult | None:
+        child = await self._run_subflow_child(inp, plan, node)
+        if _budget_cancelled(child):
+            return None
+        if child.status == "failed":
+            return await self._child_node_failed(
+                inp, plan, node, child, "SUBFLOW_ERROR", "sub-workflow node"
+            )
+        return await workflow.execute_activity_method(
+            PipelineActivities.persist_subflow_node_output,
+            PersistSubflowNodeOutputInput(
+                run=inp,
+                node_id=node.id,
+                flow_id=node.subflow_flow_id or "",
+                flow_version=node.subflow_flow_version or 0,
+            ),
+            start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+            retry_policy=_HOUSEKEEPING_RETRY,
+        )
+
+    async def _run_loop_node(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
+    ) -> StepResult | None:
+        outcome = await self._run_loop(inp, plan, node, variables)
+        if isinstance(outcome, StepResult):
+            return outcome
+        if _budget_cancelled(outcome):
+            return None
+        return await self._child_node_failed(inp, plan, node, outcome, "LOOP_ERROR", "loop node")
+
+    async def _run_step_node(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
+    ) -> StepResult:
+        step_activity = (
+            PipelineActivities.run_agent_step
+            if node.role == "agent"
+            else PipelineActivities.run_node
+        )
+        try:
+            if node.role == "wait":
+                # "until a webhook is called" — the only Wait that
+                # reaches here. It can fail (a timeout set to fail), so it
+                # takes the ordinary step path and its on_error handling.
+                result = await self._run_webhook_wait(inp, plan, node, dict(variables))
+            else:
+                result = await self._run_step(inp, plan, node, step_activity, dict(variables))
+        except ActivityError as error:
+            if is_cancelled_exception(error):
+                raise  # a cancel mid-step, not a failed step: `run` finalizes it
+            if node.on_error == "stop":
+                await self._stop_failed(
+                    inp, plan, node.id, _run_error(error), _error_message(error)
+                )
+                raise
+            # continue -> error item on "main"; error_output -> "error" port
+            return await self._persist_error_output(
+                inp, node, _error_code(error), _error_message(error), _step_findings(error)
+            )
+        # `$vars`: a step's writes land only when it
+        # succeeded — the failure path above returns before this,
+        # so a node that raised leaves no half-written state behind.
+        variables.update(result.variable_updates)
+        if node.role == "agent" and result.output_ref:
+            # Async guardrail tier: judge the agent step's
+            # output off the hot path, after it already persisted and
+            # streamed. Best-effort — a no-op unless a gateway and
+            # async detectors are wired.
+            await _run_async_guardrails(
+                AsyncGuardrailInput(run=inp, step_id=node.id, output_ref=result.output_ref)
+            )
+        return result
+
+    async def _child_node_failed(
+        self,
+        inp: RunInput,
+        plan: WorkflowPlan,
+        node: PlanNode,
+        child: RunOutput,
+        code: str,
+        what: str,
+    ) -> StepResult:
+        """A crew, sub-flow or loop node whose child run failed, through the
+        node's on_error matrix: `stop` fails the run, the others persist an
+        error item. `what` names the node in the fallback message."""
+        message = child.error or f"{what} failed"
+        if node.on_error == "stop":
+            await self._stop_failed(
+                inp, plan, node.id, child.run_error or _child_run_error(child.error), child.error
+            )
+            raise ApplicationError(message)
+        return await self._persist_error_output(inp, node, code, message)
+
+    async def _stop_failed(
+        self,
+        inp: RunInput,
+        plan: WorkflowPlan,
+        node_id: str,
+        error: RunError,
+        message: str | None,
+    ) -> None:
+        """on_error `stop`: finalize the run `failed` at this node, then start
+        the flow's error workflow. The caller raises."""
+        await self._finalize(
+            FinalizeRunInput(run=inp, status="failed", failed_node_id=node_id, error=error)
+        )
+        await _start_error_flow(inp, plan.error_flow_id, failed_node_id=node_id, message=message)
+
+    async def _persist_error_output(
+        self,
+        inp: RunInput,
+        node: PlanNode,
+        code: str,
+        message: str,
+        findings: list[dict[str, Any]] | None = None,
+    ) -> StepResult:
+        """on_error `continue` (error item on `main`) or `error_output` (the `error` port)."""
+        return await workflow.execute_activity_method(
+            PipelineActivities.persist_error_output,
+            PersistErrorOutputInput(
+                run=inp,
+                node_id=node.id,
+                port="main" if node.on_error == "continue" else "error",
+                code=code,
+                message=message,
+                findings=findings,
+            ),
+            start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+            retry_policy=_HOUSEKEEPING_RETRY,
+        )
 
     async def _run_step(
         self,
@@ -1058,7 +1045,7 @@ class PipelineWorkflow:
             retry_policy=_HOUSEKEEPING_RETRY,
         )
 
-    async def _run_loop(  # noqa: C901
+    async def _run_loop(
         self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, variables: dict[str, Any]
     ) -> StepResult | RunOutput:
         """Loop: run the body flow pass after pass.
@@ -1090,29 +1077,11 @@ class PipelineWorkflow:
         iteration = 0
         capped = True  # cleared by every exit that is not "ran out of passes"
         while iteration < node.loop_max_iterations:
-            try:
-                stage = await workflow.execute_activity_method(
-                    PipelineActivities.stage_loop_iteration,
-                    StageLoopIterationInput(
-                        run=inp,
-                        node_id=node.id,
-                        flow_id=node.loop_flow_id or "",
-                        flow_version=node.loop_flow_version or 0,
-                        iteration=iteration,
-                        mode=node.loop_mode,
-                        batch_size=node.loop_batch_size,
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-            except ActivityError as error:
-                return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
+            stage = await self._stage_loop_pass(inp, node, iteration)
+            if isinstance(stage, RunOutput):
+                return stage
             if stage.error is not None:
-                if (
-                    stage.contract_violation
-                    and node.loop_mode == "for_each"
-                    and node.loop_on_item_error == "skip"
-                ):
+                if stage.contract_violation and _skips_failed_items(node):
                     # Bad data, not a broken flow: an author who asked for
                     # failing items to be skipped meant this too. Before, one
                     # row that missed the body's input schema ended the whole
@@ -1127,175 +1096,31 @@ class PipelineWorkflow:
             if stage.exhausted:  # for_each: the input items ran out — a clean stop
                 capped = False
                 break
-            if iteration == 0 and stage.total_items is not None:
-                # Refuse a list this loop cannot finish, before it starts.
-                # `for_each` used to stop at `max_iterations` and report success,
-                # so a 240-item list quietly became a 25-item one. Counting up
-                # front costs nothing (the staging activity had already loaded
-                # the list to slice it) and turns silent truncation into a
-                # refusal with nothing half-run.
-                passes_needed = -(-stage.total_items // max(1, node.loop_batch_size))
-                if (
-                    passes_needed > node.loop_max_iterations
-                    and node.loop_on_max_iterations == "fail"
-                ):
-                    return RunOutput(
-                        run_id=inp.run_id,
-                        status="failed",
-                        error=(
-                            f"loop node {node.id!r} was given {stage.total_items} items, which"
-                            f" needs {passes_needed} passes, but only {node.loop_max_iterations}"
-                            " are allowed — raise Maximum passes, increase Items per pass, or set"
-                            ' "When the cap is reached" to carry on with what fits'
-                        ),
-                    )
-            prefix = f"{inp.step_prefix}{node.id}:{iteration}."
-            # `workflow.now()` rather than the wall clock: it is the replay-safe
-            # one, so a re-run reports the same duration it did the first time.
-            started_at = workflow.now()
-            try:
-                child = await workflow.execute_child_workflow(
-                    PipelineWorkflow.run,
-                    RunInput(
-                        run_id=inp.run_id,
-                        flow_id=node.loop_flow_id or "",
-                        flow_version=node.loop_flow_version or 0,
-                        workspace_id=inp.workspace_id,
-                        step_prefix=prefix,
-                        simulate=inp.simulate,  # The whole run tree simulates
-                    ),
-                    id=f"run-{inp.run_id}-{prefix}",
-                    task_queue=node.loop_task_queue or plan.task_queue,
-                )
-            except ChildWorkflowError as error:
-                child = _failed_unless_cancelled(inp.run_id, error, _child_error_message(error))
-            if child.status == "cancelled" and child.error == "budget_exceeded":
-                return child
-            if child.status == "failed":
-                if node.loop_mode == "for_each" and node.loop_on_item_error == "skip":
-                    # Per-pass isolation: this batch bounces to the `failed`
-                    # port and the loop carries on — "tolerate 3 out of 100",
-                    # which the connectors' own item loops cannot express.
-                    failures.append(
-                        LoopFailure(iteration=iteration, error=child.error or "loop pass failed")
-                    )
-                    passes.append(
-                        LoopPassRecord(
-                            iteration=iteration,
-                            status="failed",
-                            error=child.error or "loop pass failed",
-                            duration_ms=_elapsed_ms(started_at),
-                        )
-                    )
-                    iteration += 1
-                    continue
-                # Finalize before failing: the passes that already succeeded
-                # are real work, and returning here used to throw their output
-                # away so that "item 50 of 100 failed" left no trace of the 49.
-                # The run still fails — the operator can now see how far it got.
-                passes.append(
-                    LoopPassRecord(
-                        iteration=iteration,
-                        status="failed",
-                        error=child.error or "loop pass failed",
-                        duration_ms=_elapsed_ms(started_at),
-                    )
-                )
-                await workflow.execute_activity_method(
-                    PipelineActivities.finalize_loop_output,
-                    FinalizeLoopOutputInput(
-                        run=inp,
-                        node_id=node.id,
-                        mode=node.loop_mode,
-                        iterations=iteration,
-                        failures=failures,
-                        passes=passes,
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-                return RunOutput(
-                    run_id=inp.run_id, status="failed", error=child.error or "loop pass failed"
-                )
-            try:
-                collected = await workflow.execute_activity_method(
-                    PipelineActivities.collect_loop_iteration,
-                    CollectLoopIterationInput(
-                        run=inp,
-                        node_id=node.id,
-                        flow_id=node.loop_flow_id or "",
-                        flow_version=node.loop_flow_version or 0,
-                        iteration=iteration,
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-            except ActivityError as error:
-                return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
-            if collected.status == "failed":
-                # A body that judged its own work a failure fails its pass,
-                # routed exactly as a crash is. The alternative — a green pass
-                # carrying a sad message — would make `on_item_error` mean
-                # "crashed" rather than "did not work", and an author who wrote
-                # Return(status="failed") plainly meant the latter.
-                reason = collected.message or "the sub-workflow returned a failed status"
-                passes.append(
-                    LoopPassRecord(
-                        iteration=iteration,
-                        status="failed",
-                        error=reason,
-                        message=collected.message,
-                        duration_ms=_elapsed_ms(started_at),
-                    )
-                )
-                if node.loop_mode == "for_each" and node.loop_on_item_error == "skip":
-                    failures.append(LoopFailure(iteration=iteration, error=reason))
-                    iteration += 1
-                    continue
-                await workflow.execute_activity_method(
-                    PipelineActivities.finalize_loop_output,
-                    FinalizeLoopOutputInput(
-                        run=inp,
-                        node_id=node.id,
-                        mode=node.loop_mode,
-                        iterations=iteration,
-                        failures=failures,
-                        passes=passes,
-                    ),
-                    start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                    retry_policy=_HOUSEKEEPING_RETRY,
-                )
-                return RunOutput(run_id=inp.run_id, status="failed", error=reason)
-            passes.append(
-                LoopPassRecord(
-                    iteration=iteration,
-                    status=collected.status or "succeeded",
-                    message=collected.message,
-                    duration_ms=_elapsed_ms(started_at),
-                )
-            )
+            if iteration == 0 and (refusal := _loop_refusal(node, stage)) is not None:
+                return RunOutput(run_id=inp.run_id, status="failed", error=refusal)
+            record = await self._run_loop_pass(inp, plan, node, iteration)
+            if isinstance(record, RunOutput):
+                return record
+            passes.append(record)
+            if record.status == "failed":
+                error = record.error or "loop pass failed"
+                if not _skips_failed_items(node):
+                    # Finalize before failing: the passes that already succeeded
+                    # are real work, and returning here used to throw their output
+                    # away so that "item 50 of 100 failed" left no trace of the 49.
+                    # The run still fails — the operator can now see how far it got.
+                    await self._finalize_loop(inp, node, iteration, failures, passes)
+                    return RunOutput(run_id=inp.run_id, status="failed", error=error)
+                # Per-pass isolation: this batch bounces to the `failed`
+                # port and the loop carries on — "tolerate 3 out of 100",
+                # which the connectors' own item loops cannot express.
+                # (`skip` is `for_each` only, so no `while` condition below.)
+                failures.append(LoopFailure(iteration=iteration, error=error))
             iteration += 1
             if node.loop_mode == "while":
-                try:
-                    keep_going = await workflow.execute_activity_method(
-                        PipelineActivities.evaluate_loop_condition,
-                        EvaluateLoopConditionInput(
-                            run=inp,
-                            node_id=node.id,
-                            iteration=iteration - 1,
-                            condition=node.loop_condition,
-                            # The parent's variables are read-only in here
-                            # and frozen for the whole loop — a `Set Variable` in
-                            # the body writes the body's own scope, never this one.
-                            variables=dict(variables),
-                        ),
-                        start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
-                        retry_policy=_HOUSEKEEPING_RETRY,
-                    )
-                except ActivityError as error:
-                    # An unreadable condition leaves through on_error (an
-                    # escape once left the run row "running" forever).
-                    return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
+                keep_going = await self._loop_condition(inp, node, iteration - 1, variables)
+                if isinstance(keep_going, RunOutput):
+                    return keep_going
                 if not keep_going:
                     capped = False
                     break
@@ -1311,13 +1136,152 @@ class PipelineWorkflow:
                     " passes without its condition becoming false"
                 ),
             )
+        return await self._finalize_loop(inp, node, iteration, failures, passes)
+
+    async def _stage_loop_pass(
+        self, inp: RunInput, node: PlanNode, iteration: int
+    ) -> LoopStage | RunOutput:
+        try:
+            return await workflow.execute_activity_method(
+                PipelineActivities.stage_loop_iteration,
+                StageLoopIterationInput(
+                    run=inp,
+                    node_id=node.id,
+                    flow_id=node.loop_flow_id or "",
+                    flow_version=node.loop_flow_version or 0,
+                    iteration=iteration,
+                    mode=node.loop_mode,
+                    batch_size=node.loop_batch_size,
+                ),
+                start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+                retry_policy=_HOUSEKEEPING_RETRY,
+            )
+        except ActivityError as error:
+            return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
+
+    async def _run_loop_pass(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, iteration: int
+    ) -> LoopPassRecord | RunOutput:
+        """One pass: the body as a child run, then its collected result, as the
+        pass's record. A `RunOutput` stops the loop (a budget cancel, or an
+        activity that failed outright)."""
+        # `workflow.now()` rather than the wall clock: it is the replay-safe
+        # one, so a re-run reports the same duration it did the first time.
+        started_at = workflow.now()
+        child = await self._run_loop_child(inp, plan, node, iteration)
+        if _budget_cancelled(child):
+            return child
+        if child.status == "failed":
+            return LoopPassRecord(
+                iteration=iteration,
+                status="failed",
+                error=child.error or "loop pass failed",
+                duration_ms=_elapsed_ms(started_at),
+            )
+        collected = await self._collect_loop_pass(inp, node, iteration)
+        if isinstance(collected, RunOutput):
+            return collected
+        if collected.status == "failed":
+            # A body that judged its own work a failure fails its pass,
+            # routed exactly as a crash is. The alternative — a green pass
+            # carrying a sad message — would make `on_item_error` mean
+            # "crashed" rather than "did not work", and an author who wrote
+            # Return(status="failed") plainly meant the latter.
+            return LoopPassRecord(
+                iteration=iteration,
+                status="failed",
+                error=collected.message or "the sub-workflow returned a failed status",
+                message=collected.message,
+                duration_ms=_elapsed_ms(started_at),
+            )
+        return LoopPassRecord(
+            iteration=iteration,
+            status=collected.status or "succeeded",
+            message=collected.message,
+            duration_ms=_elapsed_ms(started_at),
+        )
+
+    async def _run_loop_child(
+        self, inp: RunInput, plan: WorkflowPlan, node: PlanNode, iteration: int
+    ) -> RunOutput:
+        """One pass of the body, as a child `PipelineWorkflow` on this run's row."""
+        prefix = f"{inp.step_prefix}{node.id}:{iteration}."
+        try:
+            return await workflow.execute_child_workflow(
+                PipelineWorkflow.run,
+                RunInput(
+                    run_id=inp.run_id,
+                    flow_id=node.loop_flow_id or "",
+                    flow_version=node.loop_flow_version or 0,
+                    workspace_id=inp.workspace_id,
+                    step_prefix=prefix,
+                    simulate=inp.simulate,  # The whole run tree simulates
+                ),
+                id=f"run-{inp.run_id}-{prefix}",
+                task_queue=node.loop_task_queue or plan.task_queue,
+            )
+        except ChildWorkflowError as error:
+            return _failed_unless_cancelled(inp.run_id, error, _child_error_message(error))
+
+    async def _collect_loop_pass(
+        self, inp: RunInput, node: PlanNode, iteration: int
+    ) -> LoopCollected | RunOutput:
+        try:
+            return await workflow.execute_activity_method(
+                PipelineActivities.collect_loop_iteration,
+                CollectLoopIterationInput(
+                    run=inp,
+                    node_id=node.id,
+                    flow_id=node.loop_flow_id or "",
+                    flow_version=node.loop_flow_version or 0,
+                    iteration=iteration,
+                ),
+                start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+                retry_policy=_HOUSEKEEPING_RETRY,
+            )
+        except ActivityError as error:
+            return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
+
+    async def _loop_condition(
+        self, inp: RunInput, node: PlanNode, iteration: int, variables: dict[str, Any]
+    ) -> bool | RunOutput:
+        """`while`: does the loop go round again after pass `iteration`?"""
+        try:
+            return await workflow.execute_activity_method(
+                PipelineActivities.evaluate_loop_condition,
+                EvaluateLoopConditionInput(
+                    run=inp,
+                    node_id=node.id,
+                    iteration=iteration,
+                    condition=node.loop_condition,
+                    # The parent's variables are read-only in here
+                    # and frozen for the whole loop — a `Set Variable` in
+                    # the body writes the body's own scope, never this one.
+                    variables=dict(variables),
+                ),
+                start_to_close_timeout=_HOUSEKEEPING_TIMEOUT,
+                retry_policy=_HOUSEKEEPING_RETRY,
+            )
+        except ActivityError as error:
+            # An unreadable condition leaves through on_error (an
+            # escape once left the run row "running" forever).
+            return _failed_unless_cancelled(inp.run_id, error, _error_message(error))
+
+    async def _finalize_loop(
+        self,
+        inp: RunInput,
+        node: PlanNode,
+        iterations: int,
+        failures: list[LoopFailure],
+        passes: list[LoopPassRecord],
+    ) -> StepResult:
         return await workflow.execute_activity_method(
             PipelineActivities.finalize_loop_output,
             FinalizeLoopOutputInput(
                 run=inp,
                 node_id=node.id,
                 mode=node.loop_mode,
-                iterations=iteration,
+                iterations=iterations,
                 failures=failures,
                 passes=passes,
             ),
