@@ -184,6 +184,13 @@ section as the GitHub Release notes (see `RELEASING.md`).
   resource (`flows.triggers_api`, `flows.versions_api`, `flows.drafts_api`,
   `flows.draft_test_api`, `flows.step_code_api`, `runs.api`,
   `runs.conversations_api`), and log under those names.
+- **Built-in node modules moved into folders.** In `tamtree_nodes`,
+  `knowledge` is now `knowledge.sources`, `knowledge_node` is
+  `knowledge.retrieve_check`, `rag`, `chunking` and `pipeline_builtins` moved
+  into `knowledge/` under their names, and `google_identity` and
+  `google_sheets` are `google.identity` and `google.sheets`. The entry points
+  follow, so run `uv sync` (or reinstall `tamtree-nodes`) after upgrading. Code
+  that imports these modules, or a log filter naming them, needs the new path.
 - **Engine workflows split into modules.** `tamtree_engine.workflows` is now a
   package: `pipeline` (`PipelineWorkflow`, `CallbackDeliveryWorkflow`), `crew`,
   `triggers`, `jobs`, `sweeps` and `evals`. Workflow type names and patch IDs

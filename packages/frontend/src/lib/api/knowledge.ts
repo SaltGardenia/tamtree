@@ -633,7 +633,7 @@ export const DOCUMENT_UPLOAD_ACCEPT_HINT =
   'PDF, Markdown, text, HTML, JSON or CSV. Up to 25 MB each — large PDFs can take a few minutes to process.';
 
 /**
- * Must stay equal to `MAX_DOCUMENT_BYTES` in `packages/nodes/tamtree_nodes/knowledge.py`,
+ * Must stay equal to `MAX_DOCUMENT_BYTES` in `packages/nodes/tamtree_nodes/knowledge/sources.py`,
  * which is the gate that actually refuses a document; this one exists so the
  * dropzone can say no without a round trip.
  *

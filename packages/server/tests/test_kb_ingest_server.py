@@ -218,7 +218,7 @@ async def test_parse_does_not_block_the_event_loop(
     deliberately slow parse still gets scheduled. Before it gets exactly
     zero ticks.
     """
-    import tamtree_nodes.chunking as chunking_module
+    import tamtree_nodes.knowledge.chunking as chunking_module
 
     real_parse = chunking_module.parse_blocks
 

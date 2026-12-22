@@ -48,7 +48,7 @@ from tamtree_server.db.tenant import set_tenant
 from tamtree_server.platform.bounded_cache import BoundedTTLCache
 
 if TYPE_CHECKING:
-    from tamtree_nodes.chunking import FieldMap
+    from tamtree_nodes.knowledge.chunking import FieldMap
 
 logger = logging.getLogger(__name__)
 
@@ -190,7 +190,7 @@ class DeclarativeKnowledgeSource:
         retrieved chunk is traced back to the record it came from, and neither is
         text worth embedding.
         """
-        from tamtree_nodes.chunking import FieldMap
+        from tamtree_nodes.knowledge.chunking import FieldMap
 
         mapping = self.spec.records
         metadata = [*mapping.metadata_keys, mapping.id_key]

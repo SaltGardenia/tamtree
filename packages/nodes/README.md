@@ -22,7 +22,10 @@ plugin would use. 21 source files, 5,996 lines.
   Google Sheets, Notion, Postgres, S3, Slack, Telegram.
 - `data.py` — Aggregate/Sort/SplitOut/SetVariable.
 - `http.py`, `media.py`, `ffmpeg.py`.
-- `knowledge.py`/`knowledge_node.py` — Retrieve/Check RAG nodes.
+- `knowledge/` — knowledge sources (`sources.py`), parse and chunk helpers
+  (`chunking.py`), the built-in parsers and chunkers (`pipeline_builtins.py`),
+  the Retrieve/Check nodes (`retrieve_check.py`) and the Knowledge
+  Search/Chunk/Upsert nodes (`rag.py`).
 - `assets.py` — Save/Load/List asset nodes.
 - `triggers.py` — `PollTriggerNode`.
 - `declarative.py`, `packages.py`, `skills.py` (`GitSkillSource`).

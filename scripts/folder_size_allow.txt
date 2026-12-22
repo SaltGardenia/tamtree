@@ -8,6 +8,7 @@
 # Flat folders
 folder packages/server/tamtree_server 3
 folder packages/ai/tamtree_ai 5
+folder packages/nodes/tamtree_nodes 26
 folder packages/frontend/src/editor 50
 folder packages/frontend/src/lib 33
 folder packages/frontend/src/pages 62

@@ -521,7 +521,7 @@ async def test_a_google_bot_connection_stores_the_workspaces_bot(
     crypto: EnvelopeCrypto,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from tamtree_nodes import google_identity
+    from tamtree_nodes.google import identity as google_identity
 
     asked: list[tuple[str, str]] = []
 

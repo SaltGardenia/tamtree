@@ -34,7 +34,7 @@ runtimes = "tamtree_nodes:TOOL_RUNTIMES"
 ffmpeg = "tamtree_nodes.ffmpeg:FfmpegBackend"
 
 [project.entry-points."tamtree.knowledge_sources"]
-knowledge = "tamtree_nodes.knowledge:KNOWLEDGE_SOURCES"
+knowledge = "tamtree_nodes.knowledge.sources:KNOWLEDGE_SOURCES"
 
 [project.entry-points."tamtree.skill_sources"]
 git = "tamtree_nodes.skills:GitSkillSource"
@@ -43,15 +43,15 @@ git = "tamtree_nodes.skills:GitSkillSource"
 core = "tamtree_nodes.functions:FUNCTION_PROVIDERS"
 
 [project.entry-points."tamtree.record_sources"]
-google_sheets = "tamtree_nodes.google_sheets:GoogleSheetsRecordSource"
+google_sheets = "tamtree_nodes.google.sheets:GoogleSheetsRecordSource"
 
 # The built-in parsers and chunkers, re-registered
 # as family members with no behaviour change.
 [project.entry-points."tamtree.document_parsers"]
-builtin = "tamtree_nodes.pipeline_builtins:DOCUMENT_PARSERS"
+builtin = "tamtree_nodes.knowledge.pipeline_builtins:DOCUMENT_PARSERS"
 
 [project.entry-points."tamtree.chunkers"]
-builtin = "tamtree_nodes.pipeline_builtins:CHUNKERS"
+builtin = "tamtree_nodes.knowledge.pipeline_builtins:CHUNKERS"
 
 [tool.uv.sources]
 tamtree-kernel = { workspace = true }

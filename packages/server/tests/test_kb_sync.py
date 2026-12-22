@@ -285,7 +285,7 @@ def test_re_syncable_defaults_to_true() -> None:
 
 
 def test_upload_source_declares_itself_unsyncable() -> None:
-    from tamtree_nodes.knowledge import UploadKnowledgeSource, UrlKnowledgeSource
+    from tamtree_nodes.knowledge.sources import UploadKnowledgeSource, UrlKnowledgeSource
 
     assert not is_re_syncable(UploadKnowledgeSource())
     assert is_re_syncable(UrlKnowledgeSource())

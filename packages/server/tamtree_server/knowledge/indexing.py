@@ -49,7 +49,7 @@ from tamtree_server.knowledge.vector_store_resolution import resolve_kb_adapter
 from tamtree_server.platform.telemetry import record_soft_failure
 
 if TYPE_CHECKING:
-    from tamtree_nodes.chunking import ChunkPiece
+    from tamtree_nodes.knowledge.chunking import ChunkPiece
     from tamtree_nodes.prep import PrepConfig, Redactor
     from tamtree_plugin_sdk.pipeline import ChunkDraft
 
@@ -370,7 +370,7 @@ class ChunkWriter:
         The values stay in the store: a key name says what can be filtered on,
         a value would be knowledge content.
         """
-        from tamtree_nodes.chunking import count_tokens
+        from tamtree_nodes.knowledge.chunking import count_tokens
 
         tokens = sum(count_tokens(chunk.text) for chunk in chunks)
         keys = sorted({key for chunk in chunks for key in chunk.metadata})
@@ -689,7 +689,7 @@ class KnowledgeIndexService:
         redacted too — a workflow can put an email address in an attribute as
         easily as in the text.
         """
-        from tamtree_nodes.chunking import Block, ChunkPiece, chunk_document
+        from tamtree_nodes.knowledge.chunking import Block, ChunkPiece, chunk_document
         from tamtree_nodes.prep import redact_metadata
 
         pieces: list[ChunkPiece] = []

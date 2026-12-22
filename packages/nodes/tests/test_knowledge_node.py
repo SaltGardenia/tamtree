@@ -10,7 +10,7 @@ import logging
 from typing import Any
 
 import pytest
-from tamtree_nodes.knowledge_node import CheckNode, RetrieveNode
+from tamtree_nodes.knowledge.retrieve_check import CheckNode, RetrieveNode
 from tamtree_plugin_sdk import Item
 from tamtree_plugin_sdk.testing import FakeExecutionContext
 

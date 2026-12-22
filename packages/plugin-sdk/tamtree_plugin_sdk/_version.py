@@ -245,7 +245,7 @@ from typing import Final
 # 1.22.0 (knowledge-rag, repair): additive — `kb_config`, the knowledge
 # base's config vocabularies (`CHUNK_STRATEGIES`, `PREP_MODES`,
 # `DEFAULT_CRAWL_PAGES` / `MAX_CRAWL_PAGES`). No new behaviour and no new
-# values: these are the same tuples `tamtree_nodes.chunking` and
+# values: these are the same tuples `tamtree_nodes.knowledge.chunking` and
 # `tamtree_nodes.prep` already exported, moved to the one package both the API
 # and the plugin may import. They had to move because the API names them to
 # build its DTO patterns, and a module-level `from tamtree_nodes import ...` on

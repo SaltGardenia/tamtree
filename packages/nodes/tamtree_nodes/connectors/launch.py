@@ -36,7 +36,7 @@ from tamtree_nodes.connectors._helpers import (
     response_port,
 )
 from tamtree_nodes.functions.aws_identity import aws_credentials_for
-from tamtree_nodes.google_sheets import GOOGLE_CONNECTIONS, sheets_token
+from tamtree_nodes.google.sheets import GOOGLE_CONNECTIONS, sheets_token
 from tamtree_nodes.targets import s3_target
 
 if TYPE_CHECKING:

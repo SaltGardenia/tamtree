@@ -769,7 +769,7 @@ class KnowledgeChunkNode(Node):
 
     @override
     async def execute(self, ctx: ExecutionContext) -> dict[str, list[Item]]:
-        from tamtree_nodes.chunking import Block, chunk_document
+        from tamtree_nodes.knowledge.chunking import Block, chunk_document
 
         results: list[Item] = []
         for item in ctx.input_items():

@@ -62,7 +62,7 @@ def fake_embedding(text: str) -> list[float]:
 def _estimate_tokens(text: str) -> int:
     """Estimated tokens, `max(words, chars/4)`.
 
-    The same heuristic as `tamtree_nodes.chunking.count_tokens`, reimplemented
+    The same heuristic as `tamtree_nodes.knowledge.chunking.count_tokens`, reimplemented
     rather than imported: **import-linter Rule 4 forbids `tamtree_ai` from
     importing `tamtree_nodes`**, and this is sizing a provider request, which is
     `packages/ai`'s own business. Do not "fix" the duplication by adding the

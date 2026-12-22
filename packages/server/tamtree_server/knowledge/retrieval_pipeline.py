@@ -930,7 +930,7 @@ def count_tokens(text: str) -> int:
     """The token estimate chunks were sized with at ingest, so a budget here
     means what a chunk size meant there. Imported per call: `tamtree_nodes` is
     a plugin, and the API must boot without paying for it."""
-    from tamtree_nodes.chunking import count_tokens as estimate
+    from tamtree_nodes.knowledge.chunking import count_tokens as estimate
 
     return estimate(text)
 
