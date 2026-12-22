@@ -54,18 +54,8 @@ runtime-client = [
     "tamtree-runtime-proto>=0.1,<1",
 ]
 
-# ⛔ REHEARSAL SCAFFOLD, 2026-08-31. `tamtree-runtime-proto` 0.1.0 is on TestPyPI
-# and not yet on PyPI, so the extra above is resolvable only from there. This
-# pins that one package to the TestPyPI index; `explicit = true` on the index
-# declaration in the workspace root means it answers for this name and nothing
-# else, so no other dependency in this repo can be substituted from an index
-# full of squatted names.
-#
-# Delete this block and the `[[tool.uv.index]]` block in the root the day the
-# proto is on PyPI. `scripts/check_publish.py` refuses to publish this package
-# to a real index while it is here.
 [tool.uv.sources]
-tamtree-runtime-proto = { index = "testpypi" }
+tamtree-runtime-proto = { workspace = true }
 tamtree-exec = { workspace = true }
 tamtree-plugin-sdk = { workspace = true }
 

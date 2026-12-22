@@ -88,6 +88,7 @@ FIRST_PARTY_DISTRIBUTIONS: frozenset[str] = frozenset(
         "tamtree-nodes",
         "tamtree-plugin-sdk",
         "tamtree-runner",
+        "tamtree-runtime-proto",
         "tamtree-kernel",
         "tamtree-server",
         "tamtree-social-publish",

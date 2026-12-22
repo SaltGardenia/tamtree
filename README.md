@@ -215,7 +215,7 @@ for anything else, email tamtreeio@gmail.com.
 | Part | License |
 |---|---|
 | Everything not listed below (engine, server, editor, AI, nodes, `deploy/`) | [FSL-1.1-ALv2](LICENSE) |
-| `packages/plugin-sdk/`, `packages/widget/`, `clients/`, `examples/`, `plugins/`, `schemas/` | Apache-2.0 (a `LICENSE` in each folder) |
+| `packages/plugin-sdk/`, `packages/runtime-proto/`, `packages/widget/`, `clients/`, `examples/`, `plugins/`, `schemas/` | Apache-2.0 (a `LICENSE` in each folder) |
 
 The name and logo are trademarks: see [TRADEMARKS.md](TRADEMARKS.md).
 Plain-language answers for companies, agencies, plugin authors and embedders:

@@ -44,6 +44,9 @@ members = [
     "packages/plugin-sdk",
     "packages/authoring",
     "packages/testkit",
+    # The runtime contract (`tamtree/runtime/v1`): the wire between the app and
+    # the code executor. Owned here since 2026-12-22 (was a TestPyPI artifact).
+    "packages/runtime-proto",
     # First-party optional integrations (plugins/README.md). Members so the repo
     # gates cover them; never in the default install.
     "plugins/tamtree-embeddings-fastembed",
@@ -56,6 +59,7 @@ members = [
 [tool.uv.sources]
 tamtree-engine = { workspace = true }
 tamtree-kernel = { workspace = true }
+tamtree-runtime-proto = { workspace = true }
 tamtree-exec = { workspace = true }
 tamtree-server = { workspace = true }
 tamtree-ai = { workspace = true }
@@ -71,19 +75,6 @@ tamtree-vectorstore-qdrant = { workspace = true }
 tamtree-vectorstore-opensearch = { workspace = true }
 tamtree-connector-minio = { workspace = true }
 tamtree-social-publish = { workspace = true }
-
-# ⛔ REHEARSAL SCAFFOLD, 2026-08-31 — deleted with the source in
-# `packages/kernel/pyproject.toml` that names it, the day `tamtree-runtime-proto`
-# is on PyPI rather than only TestPyPI.
-#
-# `explicit = true` means this index is consulted *only* for a package that
-# names it in `[tool.uv.sources]`, never as a general fallback. TestPyPI carries
-# squatted copies of real package names, and an extra-index-url pointing at it
-# would put every dependency in this repo within reach of one.
-[[tool.uv.index]]
-name = "testpypi"
-url = "https://test.pypi.org/simple/"
-explicit = true
 
 [dependency-groups]
 dev = [
@@ -132,7 +123,14 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["docs", "demo", "clients/python", "clients/typescript"]
+extend-exclude = [
+    "docs",
+    "demo",
+    "clients/python",
+    "clients/typescript",
+    # protoc output, committed as generated
+    "packages/runtime-proto/src/tamtree",
+]
 
 [tool.ruff.lint]
 # C901 / PLR0912 / PLR0915 cap a function's size. The thresholds are set above
@@ -170,6 +168,7 @@ mypy_path = [
     "plugins/tamtree-vectorstore-opensearch",
     "plugins/tamtree-connector-minio",
     "plugins/tamtree-social-publish",
+    "packages/runtime-proto/src",
 ]
 explicit_package_bases = true
 namespace_packages = true
@@ -184,6 +183,7 @@ namespace_packages = true
 # exclusion is for.
 exclude = [
     "packages/frontend/",
+    "packages/runtime-proto/src/tamtree/",  # protoc output; imports resolve to its .pyi
     "packages/widget/",
     "plugins/tamtree-connector-minio/tests/",
 ]
@@ -207,16 +207,23 @@ enable_error_code = ["explicit-override"]
 module = ["testcontainers.*"]
 ignore_missing_imports = true
 
-# The App Runtime client's optional extra (`tamtree_kernel.workspace_runtime`).
-# Both are absent from a default install — `tamtree-runtime-proto` is published
-# from the separate `tamtree-runtime` repo and its publish machinery lands in
-# batch 4 — so mypy must not read their absence as an error. The driver imports
-# both lazily and its tests skip without them; when the package is published
-# this becomes an ordinary optional dependency and the grpc entry stays, since
-# grpcio ships no stubs either.
+# grpcio and grpcio-tools ship no stubs. grpcio is the runtime client's optional
+# extra (`tamtree_kernel.workspace_runtime`), imported lazily.
 [[tool.mypy.overrides]]
-module = ["grpc.*", "tamtree_runtime_proto.*", "tamtree.runtime.*"]
+module = ["grpc.*", "grpc_tools.*"]
 ignore_missing_imports = true
+
+# The runtime contract's generated tree (`packages/runtime-proto/src/tamtree`):
+# protoc's output, committed as generated, never edited by hand. The messages
+# have a `.pyi`; the gRPC service module has none, so it reads as `Any` rather
+# than as untyped code every caller would have to excuse.
+[[tool.mypy.overrides]]
+module = ["tamtree.runtime.*"]
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = ["tamtree.runtime.v1.runtime_pb2_grpc"]
+follow_imports = "skip"
 
 # pyflakes ships no stubs. It is the Composer's static gate on generated
 # code-node bodies (`tamtree_ai.composer.agent`); the surface used is two names.

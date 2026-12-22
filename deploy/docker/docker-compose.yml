@@ -544,14 +544,9 @@ services:
   # The image is built from the `tamtree-runtime` repo (`make image`) until it is
   # published — see that repo's README. Nothing here reaches a public registry.
   #
-  # ⛔ `tamtree-runtime-proto` is on TestPyPI and not yet on PyPI while the
-  # publish chain is rehearsed; the root pyproject pins that one package to an
-  # explicit index, so the build resolves it without opening the rest of the
-  # dependency tree to that index.
-  #
   # The app image carries the gRPC client: the root project requests
   # `tamtree-kernel[runtime-client]`, so `uv sync` installs `grpcio` and the
-  # published `tamtree-runtime-proto` stubs into it. Before 2026-08-31 it did
+  # `tamtree-runtime-proto` stubs (`packages/runtime-proto`) into it. Before 2026-08-31 it did
   # not, and a Code step here failed with a refusal naming the missing extra —
   # never a silent fall back to the worker's own sandbox, which is the one
   # outcome the isolation rules forbid. That refusal is still the behaviour if the extra is

@@ -6,7 +6,7 @@
 
 COMPOSE := docker compose -f deploy/docker/docker-compose.dev.yml
 
-.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check plugins-recycle plugins-requirements-check journey eval-ask clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
+.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check proto plugins-recycle plugins-requirements-check journey eval-ask clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
 
 # A bare `make` lists the targets rather than running the first one — nobody
 # wants `make` to mean `make bootstrap` by accident. Every target's `## text`
@@ -190,6 +190,13 @@ studio-types: ## regenerate the Studio API (/api) schema snapshot and frontend t
 
 studio-types-check: studio-types ## fail if the committed Studio API schema or frontend types are stale (CI determinism gate)
 	git diff --exit-code packages/server/tests/data/openapi_studio.json packages/frontend/src/lib/api/studio-api.gen.ts
+
+PROTO_PKG = packages/runtime-proto
+proto: ## regenerate the runtime contract's committed stubs from its .proto
+	uv run python -m grpc_tools.protoc -I $(PROTO_PKG)/proto \
+		--python_out=$(PROTO_PKG)/src --pyi_out=$(PROTO_PKG)/src --grpc_python_out=$(PROTO_PKG)/src \
+		$(PROTO_PKG)/proto/tamtree/runtime/v1/runtime.proto
+	uv run pytest -q -n 0 $(PROTO_PKG)/tests
 
 schemas: ## regenerate JSON Schema for every resource kind into schemas/
 	uv run python scripts/gen_schemas.py

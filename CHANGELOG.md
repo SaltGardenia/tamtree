@@ -146,6 +146,15 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Changed
 
+- **The runtime contract is now a workspace package.** `tamtree-runtime-proto`
+  (the `tamtree/runtime/v1` gRPC contract the app and the code executor talk
+  over) lives in `packages/runtime-proto`, with its `.proto` beside the
+  committed stubs and a `make proto` target that regenerates them. It used to
+  come from TestPyPI through an explicit index; that index is gone, so `uv lock`
+  and image builds resolve from PyPI alone. The package keeps its Apache-2.0
+  licence, its name and version `0.1.0`, so `import tamtree_runtime_proto` is
+  unchanged.
+
 - **Eight `/v1` schema names changed.** The model-connection test result is now
   `tamtree_ai__providers__models__TestConnectionResult` in the OpenAPI document
   (it was `tamtree_ai__models__TestConnectionResult`), the credential test result

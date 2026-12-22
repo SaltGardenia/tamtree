@@ -6,10 +6,8 @@ and dial it through the driver, because the half of this driver worth testing
 is the wire (deadlines, status codes, the version handshake), and an in-process
 stub double would test none of it.
 
-Skipped where the optional extra is absent. `tamtree-runtime-proto` is
-published from the separate `tamtree-runtime` repo and until its publish
-machinery lands (batch 4) it is installed from a locally built wheel, so CI
-skips this file and a developer with the wheel does not.
+Skipped where the optional extra is absent. The root project requests it, so a
+workspace install (and CI) has `grpcio` and the `packages/runtime-proto` stubs.
 """
 
 import json

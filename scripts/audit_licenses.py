@@ -27,6 +27,7 @@ PERIMETER_LICENSE = "Apache-2.0"
 # The Apache-2.0 perimeter (architecture). Everything else is the core.
 PERIMETER = (
     "packages/plugin-sdk/",
+    "packages/runtime-proto/",
     "packages/widget/",
     "clients/python/",
     "clients/typescript/",
