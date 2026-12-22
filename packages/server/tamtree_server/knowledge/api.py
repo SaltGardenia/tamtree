@@ -490,7 +490,7 @@ class KbPage(BaseModel):
     items: list[KbOut]
 
 
-_SELECT = (
+_KB_SELECT = (
     "SELECT k.id, k.name, k.description, k.embed_profile, k.embed_dim,"
     " k.chunk_target_tokens, k.chunk_overlap_pct, k.chunk_strategy, k.prep,"
     " k.vector_store_connection_id, k.retriever_mode,"
@@ -571,7 +571,7 @@ def _kb_out(row: object) -> KbOut:
 
 
 async def _load(conn: AsyncConnection, kb_id: str) -> KbOut:
-    row = (await conn.execute(text(f"{_SELECT} WHERE k.id = :id"), {"id": kb_id})).first()
+    row = (await conn.execute(text(f"{_KB_SELECT} WHERE k.id = :id"), {"id": kb_id})).first()
     if row is None:
         raise ApiError(404, "not_found", f"knowledge base {kb_id} not found")
     return _kb_out(row)
@@ -580,7 +580,7 @@ async def _load(conn: AsyncConnection, kb_id: str) -> KbOut:
 @knowledge_router.get("")
 async def list_kbs(ctx: WorkspaceDep, deps: DepsDep) -> KbPage:
     async with _tx(deps, ctx.workspace_id) as conn:
-        rows = (await conn.execute(text(f"{_SELECT} ORDER BY k.name"))).all()
+        rows = (await conn.execute(text(f"{_KB_SELECT} ORDER BY k.name"))).all()
     return KbPage(items=[_kb_out(row) for row in rows])
 
 

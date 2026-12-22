@@ -38,7 +38,7 @@ CHECKPOINT_WINDOW = timedelta(minutes=5)
 KEEP_ALL = timedelta(days=30)
 KEEP_DAILY = timedelta(days=90)
 
-_COLUMNS = (
+_DRAFT_HISTORY_COLUMNS = (
     "id, workspace_id, flow_id, definition, source, author_id, summary, restored_from,"
     " created_at, updated_at"
 )
@@ -172,7 +172,7 @@ async def record_draft_revision(
     recent = (
         await conn.execute(
             text(
-                f"SELECT {_COLUMNS},"
+                f"SELECT {_DRAFT_HISTORY_COLUMNS},"
                 " (updated_at > now() - make_interval(secs => :window)) AS open"
                 " FROM flow_draft_revisions WHERE flow_id = :fid ORDER BY id DESC LIMIT 2"
             ),
@@ -187,7 +187,7 @@ async def record_draft_revision(
             recent = (
                 await conn.execute(
                     text(
-                        f"SELECT {_COLUMNS}, true AS open FROM flow_draft_revisions"
+                        f"SELECT {_DRAFT_HISTORY_COLUMNS}, true AS open FROM flow_draft_revisions"
                         " WHERE flow_id = :fid ORDER BY id DESC LIMIT 1"
                     ),
                     {"fid": flow_id},

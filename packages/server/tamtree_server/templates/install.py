@@ -79,12 +79,12 @@ async def _apply_agent_delta(
     Reached only when the installer ticked `apply_delta` on a reuse — never a
     default and never implicit, because it mutates a resource the template did
     not create. Everything else about the agent copies forward untouched
-    (`_SELECT` LEFT-JOINs its active version, so an agent with no version yet
+    (`_AGENT_SELECT` LEFT-JOINs its active version, so an agent with no version yet
     reads as the column defaults rather than failing here); attachments are
     appended in the template's order and de-duplicated, so applying the same
     delta twice is a no-op rather than a doubled skill list.
     """
-    from tamtree_server.agents.api import _SELECT, _ids, _insert_version, _tool_flag_map
+    from tamtree_server.agents.api import _AGENT_SELECT, _ids, _insert_version, _tool_flag_map
     from tamtree_server.agents.api import _VersionFields as _AgentVersionFields
 
     # Locked before the base is read, as the agent editor's save does.
@@ -92,7 +92,7 @@ async def _apply_agent_delta(
 
     base = (
         await conn.execute(
-            text(f"{_SELECT} WHERE a.id = :id AND a.workspace_id = :ws"),
+            text(f"{_AGENT_SELECT} WHERE a.id = :id AND a.workspace_id = :ws"),
             {"id": agent_id, "ws": workspace_id},
         )
     ).first()
@@ -698,8 +698,7 @@ async def _update_agent(install: _Installer, agent_id: str, fields: "_VersionFie
     are environment-bound, so the agent keeps the ones prod attached
     (and their autonomy flags) rather than losing them to a package
     that never carries any."""
-    from tamtree_server.agents.api import _SELECT as _AGENT_SELECT
-    from tamtree_server.agents.api import _insert_version, _tool_flag_map
+    from tamtree_server.agents.api import _AGENT_SELECT, _insert_version, _tool_flag_map
 
     conn = install.conn
     base = (await conn.execute(text(f"{_AGENT_SELECT} WHERE a.id = :id"), {"id": agent_id})).first()

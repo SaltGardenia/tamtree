@@ -60,7 +60,7 @@ def _aad(workspace_id: str, token_id: str) -> bytes:
     return f"resume_token:{workspace_id}:{token_id}".encode()
 
 
-_COLUMNS = (
+_RESUME_TOKEN_COLUMNS = (
     "id, workspace_id, run_id, workflow_id, node_id, step_prefix, attempt, purpose,"
     " status, state, expires_at, connection_id, event_ref"
 )
@@ -214,7 +214,7 @@ class DbResumeTokenStore:
             row = (
                 await conn.execute(
                     text(
-                        f"SELECT {_COLUMNS} FROM resume_tokens"
+                        f"SELECT {_RESUME_TOKEN_COLUMNS} FROM resume_tokens"
                         " WHERE id = :id AND workspace_id = :ws"
                     ),
                     {"id": token_id, "ws": workspace_id},

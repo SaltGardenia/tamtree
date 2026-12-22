@@ -68,7 +68,6 @@ connections_router = APIRouter(
 )
 vector_store_connections_router = connections_router
 
-_SELECT = CONNECTION_SELECT
 _UPDATE_COLUMNS = ("params", "credential_id", "name")
 
 
@@ -230,7 +229,7 @@ def validate_connection(
 async def list_connections(ctx: WorkspaceDep, deps: DepsDep) -> ConnectionPage:
     async with deps.db.begin() as conn:
         await set_tenant(conn, ctx.workspace_id)
-        rows = (await conn.execute(text(f"{_SELECT} ORDER BY name"))).all()
+        rows = (await conn.execute(text(f"{CONNECTION_SELECT} ORDER BY name"))).all()
     items = [_out(row) for row in rows]
     for item in items:
         item.health = connection_health(deps.registry, ctx.workspace_id, item.id)
@@ -265,7 +264,9 @@ async def create_connection(
             raise ApiError(
                 409, "conflict", f"a connection named {body.name!r} already exists"
             ) from error
-        row = (await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": connection_id})).first()
+        row = (
+            await conn.execute(text(f"{CONNECTION_SELECT} WHERE id = :id"), {"id": connection_id})
+        ).first()
     if row is None:
         raise ApiError(500, "internal", "connection create failed")
     return _out(row)
@@ -278,7 +279,7 @@ async def update_connection(
     async with deps.db.begin() as conn:
         await set_tenant(conn, ctx.workspace_id)
         existing = (
-            await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": connection_id})
+            await conn.execute(text(f"{CONNECTION_SELECT} WHERE id = :id"), {"id": connection_id})
         ).first()
         if existing is None:
             raise ApiError(404, "not_found", f"connection {connection_id} not found")
@@ -308,7 +309,9 @@ async def update_connection(
             )
         except IntegrityError as error:
             raise ApiError(409, "conflict", "a connection with that name already exists") from error
-        row = (await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": connection_id})).first()
+        row = (
+            await conn.execute(text(f"{CONNECTION_SELECT} WHERE id = :id"), {"id": connection_id})
+        ).first()
     if row is None:
         raise ApiError(500, "internal", "connection update failed")
     return _out(row)
@@ -365,7 +368,9 @@ async def connection_health_check(
     """
     async with deps.db.begin() as conn:
         await set_tenant(conn, ctx.workspace_id)
-        row = (await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": connection_id})).first()
+        row = (
+            await conn.execute(text(f"{CONNECTION_SELECT} WHERE id = :id"), {"id": connection_id})
+        ).first()
         if row is None:
             raise ApiError(404, "not_found", f"connection {connection_id} not found")
         try:

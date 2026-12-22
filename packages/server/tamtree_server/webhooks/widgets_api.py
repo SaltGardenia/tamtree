@@ -92,7 +92,7 @@ class WidgetOut(BaseModel):
     updated_at: datetime
 
 
-_SELECT = (
+_WIDGET_SELECT = (
     "SELECT id, name, flow_id, widget_type, allowed_origins, config, rate_limit_rpm,"
     " is_active, created_at, updated_at FROM widgets"
 )
@@ -116,7 +116,9 @@ def _widget_out(row: Any) -> WidgetOut:
 async def _load(deps: V1Deps, workspace_id: str, widget_id: str) -> WidgetOut:
     async with deps.db.begin() as conn:
         await set_tenant(conn, workspace_id)
-        row = (await conn.execute(text(f"{_SELECT} WHERE id = :id"), {"id": widget_id})).first()
+        row = (
+            await conn.execute(text(f"{_WIDGET_SELECT} WHERE id = :id"), {"id": widget_id})
+        ).first()
     if row is None:
         raise ApiError(404, "not_found", f"widget {widget_id} not found")
     return _widget_out(row)
@@ -128,7 +130,9 @@ async def list_widgets(ctx: WorkspaceDep, deps: DepsDep, authz: AuthzDep) -> lis
     async with deps.db.begin() as conn:
         await set_tenant(conn, ctx.workspace_id)
         rows = (
-            await conn.execute(text(f"{_SELECT} WHERE {scope} ORDER BY created_at DESC"), params)
+            await conn.execute(
+                text(f"{_WIDGET_SELECT} WHERE {scope} ORDER BY created_at DESC"), params
+            )
         ).all()
     return [_widget_out(row) for row in rows]
 

@@ -29,7 +29,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 from tamtree_engine.assets import (
-    _COLUMNS,
+    _ASSET_COLUMNS,
     ASSET_KINDS,
     ASSET_RETENTION_SETTING,
     KEEP_TAG,
@@ -112,7 +112,7 @@ async def update_asset(
         await conn.execute(
             text(
                 f"UPDATE assets SET {', '.join(sets)} WHERE id = :id AND {LIVE} "
-                f"RETURNING {_COLUMNS}"
+                f"RETURNING {_ASSET_COLUMNS}"
             ),
             params,
         )
@@ -174,7 +174,7 @@ async def restore_asset(
             text(
                 "UPDATE assets SET deleted_at = NULL, expires_at = NULL"
                 " WHERE id = :id AND deleted_at IS NOT NULL "
-                f"RETURNING {_COLUMNS}"
+                f"RETURNING {_ASSET_COLUMNS}"
             ),
             {"id": asset_id},
         )
@@ -457,7 +457,7 @@ async def list_asset_groups(
             text(
                 f"WITH page AS ({grouped} "
                 f"ORDER BY {page_order} LIMIT :limit OFFSET :offset) "
-                f"SELECT {', '.join('a.' + c.strip() for c in _COLUMNS.split(','))}, "
+                f"SELECT {', '.join('a.' + c.strip() for c in _ASSET_COLUMNS.split(','))}, "
                 "p.group_key, p.latest, r.flow_id, f.name AS flow_name "
                 f"FROM (SELECT * FROM assets {where}) a "
                 "JOIN page p ON p.group_key = COALESCE(a.created_by_run_id, a.id) "

@@ -115,7 +115,7 @@ class StoredErrorReport(ErrorReport):
     created_at: datetime
 
 
-_SELECT = (
+_ERROR_REPORT_SELECT = (
     "SELECT ref, code, category, workspace_id::text AS workspace_id,"
     " run_id::text AS run_id, activity, attempt, exception_class, message,"
     " traceback, context, created_at FROM error_reports"
@@ -142,7 +142,9 @@ class PostgresErrorReportReader:
 
     async def get(self, ref: str) -> StoredErrorReport | None:
         async with self._engine.connect() as conn:
-            row = (await conn.execute(text(f"{_SELECT} WHERE ref = :ref"), {"ref": ref})).first()
+            row = (
+                await conn.execute(text(f"{_ERROR_REPORT_SELECT} WHERE ref = :ref"), {"ref": ref})
+            ).first()
         return _stored(row) if row is not None else None
 
     async def for_run(self, run_id: str, *, ref: str | None = None) -> StoredErrorReport | None:
@@ -160,7 +162,7 @@ class PostgresErrorReportReader:
             row = (
                 await conn.execute(
                     text(
-                        f"{_SELECT} WHERE ref = :ref OR run_id = CAST(:run AS uuid)"
+                        f"{_ERROR_REPORT_SELECT} WHERE ref = :ref OR run_id = CAST(:run AS uuid)"
                         # `ref = :ref` is NULL — not true — when no ref was
                         # passed, so this orders an exact match first and
                         # otherwise falls through to the newest attempt.
@@ -202,7 +204,8 @@ class PostgresErrorReportReader:
         async with self._engine.connect() as conn:
             rows = (
                 await conn.execute(
-                    text(f"{_SELECT}{clause} ORDER BY created_at DESC LIMIT :limit"), params
+                    text(f"{_ERROR_REPORT_SELECT}{clause} ORDER BY created_at DESC LIMIT :limit"),
+                    params,
                 )
             ).all()
         return [_stored(row) for row in rows]

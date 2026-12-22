@@ -65,7 +65,7 @@ __all__ = [
     "sweep_asset_trash",
 ]
 
-_COLUMNS = (
+_ASSET_COLUMNS = (
     "id, workspace_id, name, kind, mime_type, size_bytes, storage_key, "
     "metadata, collection_id, created_by_run_id, content_hash, created_at, updated_at, "
     "deleted_at, last_used_at, folder, expires_at"
@@ -226,7 +226,7 @@ async def create_asset(
         existing = (
             await conn.execute(
                 text(
-                    f"SELECT {_COLUMNS} FROM assets "
+                    f"SELECT {_ASSET_COLUMNS} FROM assets "
                     f"WHERE workspace_id = :ws AND content_hash = :hash AND {LIVE} "
                     "AND expires_at IS NULL "
                     "ORDER BY created_at ASC LIMIT 1"
@@ -247,7 +247,7 @@ async def create_asset(
             # trash-aware: the row was just read live, by id.
             updated = (
                 await conn.execute(
-                    text(f"UPDATE assets SET {sets} WHERE id = :id RETURNING {_COLUMNS}"),
+                    text(f"UPDATE assets SET {sets} WHERE id = :id RETURNING {_ASSET_COLUMNS}"),
                     params,
                 )
             ).one()
@@ -263,7 +263,7 @@ async def create_asset(
                 " metadata, created_by_run_id, content_hash, folder, expires_at) "
                 "VALUES (:id, :ws, :name, :kind, :mime, :size, :key, "
                 " CAST(:meta AS jsonb), :run, :hash, :folder, :expires_at) "
-                f"RETURNING {_COLUMNS}"
+                f"RETURNING {_ASSET_COLUMNS}"
             ),
             {
                 "id": asset_id,
@@ -299,7 +299,7 @@ async def get_asset(
     live = "" if include_trashed else f" AND {LIVE}"
     row = (
         await conn.execute(
-            text(f"SELECT {_COLUMNS} FROM assets WHERE id = :id{live}"),
+            text(f"SELECT {_ASSET_COLUMNS} FROM assets WHERE id = :id{live}"),
             {"id": asset_id},
         )
     ).first()
@@ -321,7 +321,7 @@ async def resolve_asset(
         row = (
             await conn.execute(
                 text(
-                    f"SELECT {_COLUMNS} FROM assets WHERE name = :name AND {LIVE} "
+                    f"SELECT {_ASSET_COLUMNS} FROM assets WHERE name = :name AND {LIVE} "
                     "ORDER BY created_at DESC LIMIT 1"
                 ),
                 {"name": name},
@@ -426,7 +426,7 @@ async def list_assets(
     rows = (
         await conn.execute(
             text(
-                f"SELECT {_COLUMNS} FROM assets {where} "
+                f"SELECT {_ASSET_COLUMNS} FROM assets {where} "
                 f"ORDER BY {order_by} LIMIT :limit OFFSET :offset"
             ),
             {**params, "limit": limit, "offset": offset},
