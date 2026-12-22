@@ -1,0 +1,30 @@
+apiVersion: tamtree.dev/v1
+kind: Template
+metadata:
+  name: refund-approval
+  version: 1.0.0
+  description: >-
+    Pauses a refund until a person approves or rejects it, then issues the
+    refund or records why it was declined. Needs no model or credentials, and
+    ships with tests that replay both decisions.
+  catalog:
+    title: Refund approval
+    category: customer-support
+    integrations: []
+    primitives: [pipeline]
+    tags: [refunds, approval, human-in-the-loop, tests]
+    summary: >-
+      A refund request stops at an Approval step that shows the customer and
+      the amount, then either issues the refund or records the reason it was
+      declined. Needs no model or credentials, and ships with tests that replay
+      both decisions without sending money anywhere.
+    setup_minutes: 3
+spec:
+  requires:
+    plugins:
+      - name: tamtree-nodes
+        contracts:
+          plugin: "^0.1"
+  resources:
+    - flows/refund-approval.yaml
+    - evals/refund-approval-tests.yaml

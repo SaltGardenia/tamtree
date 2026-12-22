@@ -1,0 +1,73 @@
+apiVersion: tamtree.dev/v1
+kind: EvalSuite
+metadata:
+  name: refund-approval-tests
+  display_name: Refund approval tests
+spec:
+  suite_kind: flow_tests
+  flow: refund-approval
+  description: What happens after the approver says yes, and after they say no.
+  cases:
+    - name: Approval issues the refund
+      fixture:
+        v: 1
+        scope: {kind: flow}
+        trigger:
+          items:
+            - json:
+                customer: Ada Lovelace
+                amount: 240
+                currency: USD
+                reason: duplicate charge
+        mocks:
+          approve_refund:
+            port: approved
+            items:
+              - json:
+                  customer: Ada Lovelace
+                  amount: 240
+                  currency: USD
+                  reason: duplicate charge
+                  _approval:
+                    decision: approve
+                    message: Looks right
+                    decided_by: ada@example.com
+                    timed_out: false
+                    title: Refund USD 240 to Ada Lovelace?
+      assertions:
+        - {type: step_status, step: issue_refund, status: succeeded}
+        - {type: equals, step: issue_refund, path: status, value: refunded}
+        - {type: equals, step: issue_refund, path: amount, value: 240}
+        - {type: equals, step: issue_refund, path: decided_by, value: ada@example.com}
+
+    - name: Rejection records the reason and refunds nothing
+      fixture:
+        v: 1
+        scope: {kind: flow}
+        trigger:
+          items:
+            - json:
+                customer: Grace Hopper
+                amount: 80
+                currency: USD
+                reason: changed mind
+        mocks:
+          approve_refund:
+            port: rejected
+            items:
+              - json:
+                  customer: Grace Hopper
+                  amount: 80
+                  currency: USD
+                  reason: changed mind
+                  _approval:
+                    decision: reject
+                    message: Outside the 30-day refund window
+                    decided_by: ada@example.com
+                    timed_out: false
+                    title: Refund USD 80 to Grace Hopper?
+      assertions:
+        - {type: step_status, step: record_rejection, status: succeeded}
+        - {type: equals, step: record_rejection, path: status, value: rejected}
+        - {type: equals, step: record_rejection, path: reason, value: Outside the 30-day refund window}
+        - {type: equals, step: record_rejection, path: amount, value: 80}

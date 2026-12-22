@@ -1,0 +1,71 @@
+apiVersion: tamtree.dev/v1
+kind: Flow
+metadata:
+  name: refund-approval
+  display_name: Refund approval
+spec:
+  api_version: tamtree.dev/v1
+  flow_type: pipeline
+  nodes:
+    # A refund request arrives on the manual trigger, e.g.
+    #   {"customer": "Ada Lovelace", "amount": 240, "currency": "USD",
+    #    "reason": "duplicate charge"}
+    - id: refund_request
+      type: tamtree.manual_trigger
+      position: [0.0, 0.0]
+      params: {}
+
+    - id: build_refund
+      type: tamtree.set
+      position: [220.0, 0.0]
+      params:
+        keep_only_set: true
+        fields:
+          customer: "{{ $json['customer'] }}"
+          amount: "{{ $json['amount'] }}"
+          currency: "{{ $json['currency'] or 'USD' }}"
+          reason: "{{ $json['reason'] or 'customer request' }}"
+
+    # The run parks here until a person decides. The reviewer sees who is
+    # getting the money and how much before either branch runs.
+    - id: approve_refund
+      type: tamtree.approval
+      position: [440.0, 0.0]
+      params:
+        title: "Refund {{ $json['currency'] }} {{ $json['amount'] }} to {{ $json['customer'] }}?"
+        message: "{{ $json['customer'] }} asked for {{ $json['currency'] }} {{ $json['amount'] }} back. Reason: {{ $json['reason'] }}. Approving issues the refund; rejecting records the reason and sends nothing."
+        timeout_s: 86400
+        on_timeout: reject
+
+    - id: issue_refund
+      type: tamtree.set
+      position: [660.0, -100.0]
+      params:
+        keep_only_set: true
+        fields:
+          status: refunded
+          customer: "{{ $json['customer'] }}"
+          amount: "{{ $json['amount'] }}"
+          currency: "{{ $json['currency'] }}"
+          decided_by: "{{ $json['_approval']['decided_by'] }}"
+
+    - id: record_rejection
+      type: tamtree.set
+      position: [660.0, 100.0]
+      params:
+        keep_only_set: true
+        fields:
+          status: rejected
+          customer: "{{ $json['customer'] }}"
+          amount: "{{ $json['amount'] }}"
+          currency: "{{ $json['currency'] }}"
+          reason: "{{ $json['_approval']['message'] }}"
+
+  connections:
+    - {from_node: refund_request, to_node: build_refund}
+    - {from_node: build_refund, to_node: approve_refund}
+    - {from_node: approve_refund, from_port: approved, to_node: issue_refund}
+    - {from_node: approve_refund, from_port: rejected, to_node: record_rejection}
+
+  nodes_in_order:
+    [refund_request, build_refund, approve_refund, issue_refund, record_rejection]
