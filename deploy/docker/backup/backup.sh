@@ -101,6 +101,10 @@ restic snapshots >/dev/null 2>&1 || {
 
 log "backing up dumps${OBJECTS_ARG:+ and objects}"
 # --host keeps snapshots from this deployment grouped when several share a repo.
+# OBJECTS_ARG is empty when the objects live in s3, and restic would read an
+# empty argument as a bogus path, so the unquoted expansion is deliberate: it
+# either vanishes or arrives as one path.
+# shellcheck disable=SC2086
 restic backup --host "${BACKUP_HOST:-tamtree}" --tag tamtree \
   "${STAGING}" ${OBJECTS_ARG} || fail "restic backup failed"
 

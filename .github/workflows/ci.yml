@@ -59,6 +59,9 @@ jobs:
       - run: python3 scripts/check_workflow_determinism.py
       - run: python3 scripts/check_folder_size.py
       - run: python3 scripts/check_module_paths.py
+      # shellcheck reads each shebang, so deploy/install.sh is checked as sh and
+      # the bash scripts as bash. Preinstalled on the ubuntu-latest image.
+      - run: shellcheck $(git ls-files '*.sh')
 
   python-tests:
     name: pytest ${{ matrix.package }} (cov >= ${{ matrix.cov }}%)

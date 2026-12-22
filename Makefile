@@ -6,7 +6,7 @@
 
 COMPOSE := docker compose -f deploy/docker/docker-compose.dev.yml
 
-.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check sql-style-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check proto plugins-recycle plugins-requirements-check journey eval-ask clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down
+.PHONY: help bootstrap infra infra-down code-exec code-exec-down dev worker worker-runs worker-system kill-workers provision-roles migration migration-heads migration-heads-check migrations-check edition-check internal-refs-check sql-composition-check sql-style-check workflow-determinism-check folder-size-check module-paths-check gates test lint ci coverage license-audit deps-audit ci-smoke perf-seed perf-check kernel-smoke conformance security-smoke clients clients-check studio-types studio-types-check schemas schemas-check proto plugins-recycle plugins-requirements-check journey eval-ask clean monitoring-sync monitoring-sync-check wheels public-wheels-check publish-check publish-wheels setup-compose setup-helm setup-ls setup-down shellcheck
 
 # A bare `make` lists the targets rather than running the first one — nobody
 # wants `make` to mean `make bootstrap` by accident. Every target's `## text`
@@ -275,6 +275,12 @@ node-names-check: ## node type names are literal, unique and registered
 edition-check: ## the core names no extension and no hosted deployment
 	python3 scripts/check_edition_boundary.py
 
+# Shipped and CI shell scripts: the installer runs as a user's first command, so
+# a quoting mistake there is a broken install. shellcheck ships on the GitHub
+# Ubuntu runners; locally install it (e.g. `apt install shellcheck`).
+shellcheck: ## shellcheck every shell script in the repository
+	shellcheck $$(git ls-files '*.sh')
+
 # Published text says things in plain language: no spec section, task,
 # decision or review codes that a reader of this repository cannot look up.
 internal-refs-check: ## published text cites no internal codes
@@ -318,6 +324,7 @@ COV_GATES := engine:90 kernel:85 ai:85 guardrails:85 evals:85 server:80 nodes:80
 
 ci: ## every CI gate that needs no Docker: lint, per-package coverage, JS build, licenses, kernel/wheels, generated files
 	$(MAKE) --no-print-directory lint
+	$(MAKE) --no-print-directory shellcheck
 	$(MAKE) --no-print-directory coverage
 	pnpm test
 	pnpm build

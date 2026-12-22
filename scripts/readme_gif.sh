@@ -6,6 +6,9 @@
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+# Newest recording wins, so mtime ordering is the point here, and the paths come
+# from our own e2e output. find -printf is GNU-only, this script is POSIX sh.
+# shellcheck disable=SC2012
 src=${1:-$(ls -t "$root"/e2e/test-results/readme-demo-*/video.webm | head -1)}
 out="$root/.github/assets/readme/demo.gif"
 palette=$(mktemp -t readme-palette).png
