@@ -57,7 +57,7 @@ def registry() -> PluginRegistry:
     reg = PluginRegistry()
     reg.discover()
     root = AgentRootNode()
-    reg.register(GROUP_NODES, root.manifest.name, root, plugin="test-plugin")
+    reg.replace(GROUP_NODES, root.manifest.name, root, plugin="test-plugin")
     return reg
 
 
