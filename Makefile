@@ -349,6 +349,11 @@ perf-seed: ## build the tamtree_perf scratch DB with a synthetic multi-tenant da
 perf-check: ## plan-shape check of the hot queries on the perf-seed data (PERF_STRICT=1 fails on known issues too)
 	uv run python scripts/perf_check.py $(if $(PERF_STRICT),--strict,)
 
+# The prod and restore smokes need POSTGRES_PASSWORD, as CI sets it job-wide (ci.yml):
+# prod refuses the default, and without it secrets/init.sh writes `tamtree` into
+# secrets/*.txt before Compose stops, files it then never overwrites. `?=` lets
+# a value from the environment win.
+ci-smoke: export POSTGRES_PASSWORD ?= ci-postgres-password-0123456789abcdef
 ci-smoke: ## the Docker smokes: build tamtree:ci, base + prod Compose, restore, trivy if installed (run `make infra-down` first)
 	docker build -f deploy/docker/Dockerfile -t tamtree:ci .
 	TAMTREE_IMAGE=tamtree:ci scripts/compose_smoke.sh base
