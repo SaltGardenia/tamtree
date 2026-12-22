@@ -200,6 +200,13 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Changed
 
+- **The published host ports are configurable.** `docker-compose.yml` publishes
+  the app from `TAMTREE_HTTP_PORT`/`TAMTREE_WEBHOOK_PORT` (defaults 8000/8001,
+  the container side unchanged), so a second Tamtree or another dev server can
+  share a box. The installer's `--port N` writes both, plus
+  `TAMTREE_PUBLIC_URL=http://localhost:N`, into `.env` when those keys are not
+  set already, and the closing "create your account" link follows the port that
+  is actually published.
 - **The runtime contract is now a workspace package.** `tamtree-runtime-proto`
   (the `tamtree/runtime/v1` gRPC contract the app and the code executor talk
   over) lives in `packages/runtime-proto`, with its `.proto` beside the

@@ -13,6 +13,8 @@
 #   --local-ai        also run Ollama, so you can use AI models with no API key
 #   --version vX.Y.Z  install that release instead of the latest
 #   --dir PATH        where to put the `tamtree` folder (default: here)
+#   --port N          publish the app on host port N (default: 8000); webhooks
+#                     follow on N+1, so two installs can share a box
 #   --no-start        download and configure, but don't start anything
 #   -h, --help        show this help
 set -eu
@@ -22,17 +24,19 @@ version="latest"
 parent="."
 local_ai=0
 start=1
+port=""
 
 say() { printf '%s\n' "$*"; }
 usage() {
   cat <<'USAGE'
 Install and start Tamtree from the latest release, with Docker Compose.
 
-  install.sh [--local-ai] [--version vX.Y.Z] [--dir PATH] [--no-start]
+  install.sh [--local-ai] [--version vX.Y.Z] [--dir PATH] [--port N] [--no-start]
 
   --local-ai        also run Ollama, so you can use AI models with no API key
   --version vX.Y.Z  install that release instead of the latest
   --dir PATH        where to put the `tamtree` folder (default: here)
+  --port N          publish the app on host port N (default: 8000); webhooks on N+1
   --no-start        download and configure, but don't start anything
 USAGE
 }
@@ -43,6 +47,21 @@ while [ $# -gt 0 ]; do
     --local-ai) local_ai=1 ;;
     --version) [ $# -ge 2 ] || fail "--version needs a value"; version="$2"; shift ;;
     --dir) [ $# -ge 2 ] || fail "--dir needs a value"; parent="$2"; shift ;;
+    --port)
+      [ $# -ge 2 ] || fail "--port needs a value"
+      case "$2" in
+        '' | *[!0-9]*) fail "--port needs a number, got: $2" ;;
+        # A leading zero reads as octal in some shells, so refuse it here rather
+        # than let the comparison below disagree with itself.
+        0?*) fail "--port needs a number without leading zeros, got: $2" ;;
+      esac
+      # The webhook port is N+1, so N must leave room for it.
+      if [ "$2" -lt 1 ] || [ "$2" -gt 65534 ]; then
+        fail "--port must be between 1 and 65534"
+      fi
+      port="$2"
+      shift
+      ;;
     --no-start) start=0 ;;
     -h | --help) usage; exit 0 ;;
     *) fail "unknown option: $1 (try --help)" ;;
@@ -81,6 +100,21 @@ else
   say "every credential you store, and they can't be recovered without it."
 fi
 
+# Only fill in what is not already there, so an existing .env keeps its ports.
+if [ -n "$port" ]; then
+  grep -q '^TAMTREE_HTTP_PORT=' .env \
+    || printf 'TAMTREE_HTTP_PORT=%s\n' "$port" >> .env
+  grep -q '^TAMTREE_WEBHOOK_PORT=' .env \
+    || printf 'TAMTREE_WEBHOOK_PORT=%s\n' "$((port + 1))" >> .env
+  grep -q '^TAMTREE_PUBLIC_URL=' .env \
+    || printf 'TAMTREE_PUBLIC_URL=http://localhost:%s\n' "$port" >> .env
+fi
+
+# Report the port the compose file will actually publish: --port only fills in
+# what .env leaves unset, so an existing value wins over the flag.
+env_http_port=$(sed -n 's/^TAMTREE_HTTP_PORT=//p' .env | tail -1)
+http_port=${env_http_port:-8000}
+
 if [ "$local_ai" -eq 1 ] && ! grep -q '^COMPOSE_PROFILES=' .env; then
   printf 'COMPOSE_PROFILES=local-ai\n' >> .env
   say "Turned on the bundled Ollama (COMPOSE_PROFILES=local-ai in .env)."
@@ -97,7 +131,7 @@ docker compose up -d --wait
 
 say ""
 say "Tamtree is running."
-say "  1. Create your account: http://localhost:8000/register"
+say "  1. Create your account: http://localhost:$http_port/register"
 say "  2. Add a model under Set up -> Models (or skip: workflows without AI steps need none)."
 say "  3. Install a template from Library -> Templates and click Plan run."
 say ""
