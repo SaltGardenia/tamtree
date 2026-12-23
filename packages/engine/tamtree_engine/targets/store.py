@@ -209,11 +209,15 @@ async def recheck_verified(
             due = [
                 _row(row)
                 for row in await conn.execute(
+                    # The workspace filter as well as RLS: a role that
+                    # bypasses RLS (a dev superuser) would otherwise see every
+                    # workspace's Targets on each pass and check them again.
                     text(
-                        _TARGET_SELECT + " WHERE state = 'verified'"
+                        _TARGET_SELECT + " WHERE workspace_id = CAST(:ws AS uuid)"
+                        " AND state = 'verified'"
                         " ORDER BY last_checked_at NULLS FIRST LIMIT :limit"
                     ),
-                    {"limit": max_per_workspace},
+                    {"ws": workspace.id, "limit": max_per_workspace},
                 )
             ]
         for target in due:
@@ -240,11 +244,12 @@ async def recheck_verified(
                         "UPDATE targets SET state = :state, failures = :failures,"
                         " verified_at = :verified_at, last_error = :error,"
                         " last_checked_at = :now, updated_at = :now"
-                        " WHERE id = CAST(:id AS uuid) AND state = 'verified'"
-                        " AND failures = :before"
+                        " WHERE id = CAST(:id AS uuid) AND workspace_id = CAST(:ws AS uuid)"
+                        " AND state = 'verified' AND failures = :before"
                     ),
                     {
                         "id": target.id,
+                        "ws": workspace.id,
                         "state": outcome.state,
                         "failures": outcome.failures,
                         "verified_at": outcome.verified_at,

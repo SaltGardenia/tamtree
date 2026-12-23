@@ -197,3 +197,30 @@ async def test_recheck_lapses_after_two_failures(
     second = await states()
     assert second[gone] == ("lapsed", 2)
     assert second[good] == ("verified", 0)
+
+
+async def test_recheck_checks_each_target_once_even_without_rls(
+    admin_engine: AsyncEngine, app_engine: AsyncEngine
+) -> None:
+    """The owner role bypasses RLS: scoping by `app.workspace_id` alone would
+    hand every workspace's Targets to each workspace's pass."""
+    first, second = await _workspace(admin_engine), await _workspace(admin_engine)
+    await _add(app_engine, first, f"once-{first[:8]}.example.com")
+    await _add(app_engine, second, f"once-{second[:8]}.example.com")
+    seen: list[str] = []
+
+    class Counting:
+        method = "dns"
+
+        async def verify(self, kind: str, value: str, token: str) -> VerifyResult:
+            seen.append(value)
+            return VerifyResult(True)
+
+    @asynccontextmanager
+    async def connect() -> AsyncIterator[AsyncConnection]:
+        async with admin_engine.begin() as conn:
+            yield conn
+
+    await recheck_verified(connect, {"dns": Counting()}, now=NOW)  # type: ignore[dict-item]
+    for ws in (first, second):
+        assert seen.count(f"once-{ws[:8]}.example.com") == 1
