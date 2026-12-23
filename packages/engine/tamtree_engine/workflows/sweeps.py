@@ -72,6 +72,7 @@ with workflow.unsafe.imports_passed_through():
     # to decide and nothing to carry through history. The `code_run`
     # activity names TQ_DEFAULT the same way: where Code steps run.
     from tamtree_engine.runtime import TQ_HEAVY
+    from tamtree_engine.targets.models import TargetRecheckInput, TargetRecheckResult
 
 from tamtree_engine.workflows._shared import (
     _HOUSEKEEPING_RETRY,
@@ -455,6 +456,23 @@ class AssetExpiryWorkflow:
     async def run(self, inp: AssetExpiryInput) -> AssetExpiryResult:
         return await workflow.execute_activity_method(
             PipelineActivities.sweep_expired_assets,
+            inp,
+            start_to_close_timeout=_GC_TIMEOUT,
+            retry_policy=_HOUSEKEEPING_RETRY,
+        )
+
+
+@workflow.defn
+class TargetRecheckWorkflow:
+    """(tamtree-system): the daily Target re-check. Each verified Target is
+    checked again; a second failure in a row lapses it. Idempotent: a retried
+    tick checks again, and an update applies only if the Target is unchanged
+    since it was read."""
+
+    @workflow.run
+    async def run(self, inp: TargetRecheckInput) -> TargetRecheckResult:
+        return await workflow.execute_activity_method(
+            PipelineActivities.recheck_targets,
             inp,
             start_to_close_timeout=_GC_TIMEOUT,
             retry_policy=_HOUSEKEEPING_RETRY,

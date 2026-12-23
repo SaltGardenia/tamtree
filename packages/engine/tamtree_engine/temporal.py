@@ -75,6 +75,7 @@ with workflow.unsafe.imports_passed_through():
         ResumeTokenSweepWorkflow,
         SearchReconcileWorkflow,
         StrandedRunSweepWorkflow,
+        TargetRecheckWorkflow,
         TraceRetentionWorkflow,
         WorkspaceRuntimeSweepWorkflow,
     )
@@ -258,6 +259,7 @@ WORKFLOWS: list[type] = [
     SkillScanWorkflow,
     StepTestWorkflow,
     TestConnectionWorkflow,
+    TargetRecheckWorkflow,
     TraceRetentionWorkflow,
     WorkspaceRuntimeSweepWorkflow,
 ]
@@ -304,6 +306,7 @@ SYSTEM_WORKFLOWS: list[type] = [
     ResumeTokenSweepWorkflow,
     SearchReconcileWorkflow,
     SkillScanWorkflow,
+    TargetRecheckWorkflow,
     TraceRetentionWorkflow,
     WorkspaceRuntimeSweepWorkflow,
 ]
