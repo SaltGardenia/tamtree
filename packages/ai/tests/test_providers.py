@@ -884,6 +884,25 @@ def test_scripted_model_after_completed_tool_gives_final_and_echoes_effective_ar
     assert reply.content == "Done — sent. (Refund #9999 (edited))"
 
 
+def test_a_repeating_script_makes_the_same_call_until_enough_results() -> None:
+    """The dev loop guard demo: `repeat` keeps the same call coming, each
+    with its own id, until the thread holds that many results."""
+    from tamtree_ai.providers.chat_model import ScriptedToolModel
+
+    model = ScriptedToolModel.from_script(
+        {"tool_name": "check", "tool_input": {"service": "billing"}, "repeat": 3}
+    )
+    thread: list[BaseMessage] = [HumanMessage(content="is billing up?")]
+    ids = []
+    for _ in range(3):
+        reply = model.invoke(thread)
+        assert [call["name"] for call in reply.tool_calls] == ["check"]
+        ids.append(reply.tool_calls[0]["id"])
+        thread += [reply, ToolMessage(content='{"error": "down"}', tool_call_id=ids[-1])]
+    assert len(set(ids)) == 3
+    assert model.invoke(thread).tool_calls == []
+
+
 def test_scripted_model_after_rejected_tool_gives_refusal() -> None:
     model = get_chat_model(_scripted_profile())
     # A rejection injects the reject text (not a JSON tool result).

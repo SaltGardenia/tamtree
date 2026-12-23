@@ -905,8 +905,18 @@ async def _run_tool_loop(
         correction,
         mismatch_error,
     )
+    from tamtree_ai.tools.loop_guard import (
+        DEFAULT_THRESHOLD,
+        args_key,
+        loop_error,
+        parsed_arguments,
+        records_from_dicts,
+        refused_text,
+        verdict,
+    )
 
     by_id = {spec.id: spec for spec in tools}
+    side_effecting = frozenset(spec.id for spec in tools if spec.side_effecting)
     advertised = [_advertise(spec) for spec in tools]
     answer_offer = (
         [
@@ -975,13 +985,21 @@ async def _run_tool_loop(
         for call in reply.tool_calls:
             if call["name"] == ANSWER_TOOL:
                 continue
-            messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": call["id"],
-                    "content": await _call_tool(ctx, by_id, call, iteration=turn),
-                }
+            # The crew's loop guard, on this loop's own history.
+            decision, loop = verdict(
+                records_from_dicts(messages),
+                call["name"],
+                args_key(parsed_arguments(call["args"])),
+                side_effecting=side_effecting,
             )
+            if decision == "stop" and loop is not None:
+                raise loop_error(call["name"], loop)
+            content = (
+                refused_text(call["name"], loop, DEFAULT_THRESHOLD - 1)
+                if decision == "refuse" and loop is not None
+                else await _call_tool(ctx, by_id, call, iteration=turn)
+            )
+            messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
             spent += 1
 
 

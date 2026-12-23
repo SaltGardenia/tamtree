@@ -622,6 +622,28 @@ async def test_no_schema_keeps_the_text_item(monkeypatch: pytest.MonkeyPatch) ->
     assert script.offered[0] == []
 
 
+async def test_a_call_that_keeps_failing_is_refused_then_ends_the_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The crew's loop guard, on the step's own loop: two identical failures,
+    a refusal in place of the third, and the fourth ends the step."""
+    same = '{"input": {}}'
+    script = Script(
+        [[_call_fragment(call_id=f"c{n}", name="tool-read", args=same)] for n in range(4)]
+    ).install(monkeypatch)
+    runtime = RecordingToolRuntime(
+        [ToolResult(ok=False, output=None, error="upstream timed out", duration_ms=3)] * 4
+    )
+    ctx = _ctx(tools=[READ_TOOL], tool_runtime=runtime)
+
+    with pytest.raises(TamtreeRunError) as raised:
+        await AgentStepNode().execute(ctx)
+
+    assert raised.value.error.code == "workflow.tool_loop"
+    assert len(runtime.calls) == 2
+    assert '"code": "loop_guard"' in script.messages[3][-1]["content"]
+
+
 async def test_a_reply_the_safety_filter_stopped_fails_the_step(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

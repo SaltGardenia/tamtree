@@ -854,6 +854,9 @@ class ScriptedToolModel(BaseChatModel):
     final_text: str = "Done."
     reject_text: str = "I won't do that without your approval."
     chunk_chars: int = 12
+    #: How many tool results the transcript must hold before the final turn:
+    #: above 1, the same call repeats (the dev loop guard demo).
+    repeat: int = 1
     calls: list[list[BaseMessage]] = Field(default_factory=list)
 
     @classmethod
@@ -865,6 +868,7 @@ class ScriptedToolModel(BaseChatModel):
             prelude=str(script.get("prelude") or ""),
             final_text=str(script.get("final_text") or "Done."),
             reject_text=str(script.get("reject_text") or "I won't do that without your approval."),
+            repeat=max(1, int(script.get("repeat") or 1)),
         )
 
     @property
@@ -898,9 +902,9 @@ class ScriptedToolModel(BaseChatModel):
     def _reply(self, messages: list[BaseMessage]) -> AIMessage:
         self.calls.append(list(messages))
         done = sum(1 for m in messages if isinstance(m, ToolMessage))
-        if done == 0:
+        if done < self.repeat:
             text, tool_calls = (
-                self.prelude,
+                self.prelude if done == 0 else "",
                 [
                     {
                         "name": self.tool_name,
@@ -909,7 +913,7 @@ class ScriptedToolModel(BaseChatModel):
                             if self.tool_args is not None
                             else {"input": dict(self.tool_input)}
                         ),
-                        "id": f"call-{self.tool_name}",
+                        "id": f"call-{self.tool_name}" + (f"-{done}" if done else ""),
                         "type": "tool_call",
                     }
                 ],

@@ -12,6 +12,17 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Added
 
+- **Agents stop looping on a call that cannot change.** When a crew agent or
+  an Agent step calls the same tool with the same input and gets the same
+  error twice, the third call is not run: the agent is told to change course.
+  The same applies to a read that returns the same result twice with nothing
+  changed in between. If the agent repeats the call anyway, the step fails
+  with `workflow.tool_loop`, naming the tool, instead of spending tokens until
+  it hits its turn or cost limit. Nothing to configure.
+- **A stopped run says who stopped it.** The run detail header shows "Stopped
+  by" with the person's name, an API key, the budget limit, or a newer chat
+  message. Runs stopped before this upgrade show nothing. The migration adds a
+  nullable column to `runs`.
 - **A reply the provider's safety filter stops now says so.** When Anthropic,
   Gemini or OpenAI withholds a reply for safety (`finish_reason:
   content_filter`), the step or crew turn fails with

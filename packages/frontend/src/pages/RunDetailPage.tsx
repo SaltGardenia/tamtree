@@ -41,7 +41,7 @@ import { RunResult } from '../components/runs/RunResult';
 import { RunBannerStrip } from '../components/runs/runtree/RunBannerStrip';
 import { StopRunDialog } from '../components/runs/StopRunDialog';
 import { RunDetailsFold, checkCounts } from '../components/runs/RunDetailsFold';
-import { RunStatusBadge, startedByLabel } from '../components/runs/RunStatusBadge';
+import { RunStatusBadge, originItems } from '../components/runs/RunStatusBadge';
 /* The hero the phase table dropped. The words and the tiles
    are arithmetic over the run, in a module of their own, because four states of
    a sentence are cheap to unit-test and expensive to eyeball. */
@@ -1226,7 +1226,7 @@ export function RunDetailPage() {
               hasTrustBadge(run.trust_status) ? (
                 <TrustStatusBadge key="trust" status={run.trust_status} />
               ) : null,
-              `Started by ${startedByLabel(run)}`,
+              ...originItems(run),
               /* A chat turn says which, and links to the chat it is in. */
               run.conversation_id ? (
                 <TurnOfConversation
