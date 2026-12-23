@@ -13,7 +13,7 @@ TXT record.
 
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -39,11 +39,14 @@ from tamtree_engine.targets.verify import default_verifiers, verify_target
 
 from tamtree_server.audit.writer import record_audit
 from tamtree_server.auth.session import WorkspaceDep, require_workspace
+from tamtree_server.platform.api_errors import ApiError
+from tamtree_server.platform.deps import V1Deps, base_deps
 from tamtree_server.platform.deps import workspace_tx as _tx
 from tamtree_server.platform.settings import Settings
-from tamtree_server.v1.api import ApiError, DepsDep
 
 __all__ = ["targets_router"]
+
+DepsDep = Annotated[V1Deps, Depends(base_deps)]
 
 targets_router = APIRouter(prefix="/api/targets", dependencies=[Depends(require_workspace)])
 

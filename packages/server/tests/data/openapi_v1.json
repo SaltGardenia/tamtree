@@ -24691,6 +24691,235 @@
         "title": "TagOut",
         "type": "object"
       },
+      "TargetCreate": {
+        "properties": {
+          "include_subdomains": {
+            "default": false,
+            "title": "Include Subdomains",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "domain",
+              "url"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "dns",
+              "http"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "method"
+        ],
+        "title": "TargetCreate",
+        "type": "object"
+      },
+      "TargetInstructions": {
+        "description": "What the member puts in place to verify, worded for the method.",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "content"
+        ],
+        "title": "TargetInstructions",
+        "type": "object"
+      },
+      "TargetOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "include_subdomains": {
+            "title": "Include Subdomains",
+            "type": "boolean"
+          },
+          "instructions": {
+            "$ref": "#/components/schemas/TargetInstructions"
+          },
+          "intrusive": {
+            "title": "Intrusive",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "domain",
+              "url"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "method": {
+            "enum": [
+              "dns",
+              "http"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "pacing": {
+            "enum": [
+              "gentle",
+              "standard"
+            ],
+            "title": "Pacing",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "verified",
+              "lapsed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "value",
+          "include_subdomains",
+          "method",
+          "state",
+          "failures",
+          "last_error",
+          "verified_at",
+          "last_checked_at",
+          "intrusive",
+          "pacing",
+          "instructions",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TargetOut",
+        "type": "object"
+      },
+      "TargetPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TargetOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TargetPage",
+        "type": "object"
+      },
+      "TargetUpdate": {
+        "properties": {
+          "intrusive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intrusive"
+          },
+          "pacing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gentle",
+                  "standard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pacing"
+          }
+        },
+        "title": "TargetUpdate",
+        "type": "object"
+      },
       "TemplateDetailOut": {
         "properties": {
           "author": {
