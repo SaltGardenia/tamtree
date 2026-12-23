@@ -12,6 +12,16 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Added
 
+- **A reply the provider's safety filter stops now says so.** When Anthropic,
+  Gemini or OpenAI withholds a reply for safety (`finish_reason:
+  content_filter`), the step or crew turn fails with
+  `workflow.model_request_rejected`, naming the model profile. Before, it
+  arrived as an empty answer with no reason. Rephrase the request or the
+  agent's instructions, or use another profile.
+- **LLM Chat and Agent steps give up on a stalled stream.** A model call that
+  sends nothing for 120 seconds, or runs past 10 minutes, now fails as a
+  retryable provider error, as crew calls already did. Before, a provider's
+  keep-alives could hold a stalled step open indefinitely.
 - **Plugin SDK 2.16.0: `TargetDescribing`.** A node that says what a live run
   reaches (`describe_target`, shown in the editor before a run) can now
   subclass `TargetDescribing` and mark the method `@override`, so a type

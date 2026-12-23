@@ -380,6 +380,35 @@ async def test_outside_a_crew_a_call_does_not_stream(monkeypatch: pytest.MonkeyP
     assert "stream" not in seen
 
 
+async def test_a_crew_reply_the_safety_filter_stopped_is_a_refusal_not_silence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """LiteLLM maps Anthropic's `refusal` and Gemini's `SAFETY` to
+    `content_filter`. It used to arrive as an empty, completed turn."""
+    frames = [_frame(content="I", finish=None), _frame(content="", finish="content_filter")]
+    with pytest.raises(TamtreeRunError) as raised:
+        await _crew_call(_litellm_model(_fake_profile()), frames, monkeypatch)
+    assert raised.value.error.code == "workflow.model_request_rejected"
+    assert raised.value.error.model_profile == "dev"
+    assert "safety filter" in raised.value.error.message
+
+
+async def test_a_plain_call_the_safety_filter_stopped_is_a_refusal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    model = _litellm_model(_fake_profile())
+
+    async def fake_acompletion(**kwargs: Any) -> Any:
+        message = SimpleNamespace(content="", tool_calls=None)
+        choice = SimpleNamespace(message=message, finish_reason="content_filter")
+        return SimpleNamespace(choices=[choice], usage=None, model="")
+
+    monkeypatch.setattr(model.router, "acompletion", fake_acompletion)
+    with pytest.raises(TamtreeRunError) as raised:
+        await model.ainvoke([HumanMessage("ping")])
+    assert raised.value.error.code == "workflow.model_request_rejected"
+
+
 def test_shared_router_is_reused() -> None:
     """Workers build one Router from the DB and hand it to every profile."""
     profile = _fake_profile()
