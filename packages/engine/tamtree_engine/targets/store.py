@@ -40,12 +40,12 @@ __all__ = [
     "set_options",
 ]
 
-_COLUMNS: Final = (
+_TARGET_COLUMNS: Final = (
     "id::text AS id, workspace_id::text AS workspace_id, kind, value, include_subdomains,"
     " method, token, state, failures, last_error, verified_at, last_checked_at,"
     " intrusive, pacing, created_by::text AS created_by, created_at, updated_at"
 )
-_SELECT: Final = "SELECT " + _COLUMNS + " FROM targets"
+_TARGET_SELECT: Final = "SELECT " + _TARGET_COLUMNS + " FROM targets"
 
 
 @dataclass(frozen=True)
@@ -74,13 +74,15 @@ def _row(row: Any) -> TargetRow:
 
 
 async def list_targets(conn: AsyncConnection) -> list[TargetRow]:
-    rows = await conn.execute(text(_SELECT + " ORDER BY value, kind"))
+    rows = await conn.execute(text(_TARGET_SELECT + " ORDER BY value, kind"))
     return [_row(row) for row in rows]
 
 
 async def get_target(conn: AsyncConnection, target_id: str) -> TargetRow | None:
     row = (
-        await conn.execute(text(_SELECT + " WHERE id = CAST(:id AS uuid)"), {"id": target_id})
+        await conn.execute(
+            text(_TARGET_SELECT + " WHERE id = CAST(:id AS uuid)"), {"id": target_id}
+        )
     ).first()
     return _row(row) if row is not None else None
 
@@ -105,7 +107,7 @@ async def insert_target(
                 " VALUES (CAST(:ws AS uuid), :kind, :value, :method, :subs, :token,"
                 " CAST(:by AS uuid))"
                 " ON CONFLICT (workspace_id, kind, value) DO NOTHING"
-                " RETURNING " + _COLUMNS
+                " RETURNING " + _TARGET_COLUMNS
             ),
             {
                 "ws": workspace_id,
@@ -130,7 +132,7 @@ async def record_check(
                 "UPDATE targets SET state = :state, failures = :failures,"
                 " verified_at = :verified_at, last_error = :error,"
                 " last_checked_at = :now, updated_at = :now"
-                " WHERE id = CAST(:id AS uuid) RETURNING " + _COLUMNS
+                " WHERE id = CAST(:id AS uuid) RETURNING " + _TARGET_COLUMNS
             ),
             {
                 "id": target_id,
@@ -158,7 +160,7 @@ async def set_options(
             text(
                 "UPDATE targets SET intrusive = COALESCE(:intrusive, intrusive),"
                 " pacing = COALESCE(:pacing, pacing), updated_at = :now"
-                " WHERE id = CAST(:id AS uuid) RETURNING " + _COLUMNS
+                " WHERE id = CAST(:id AS uuid) RETURNING " + _TARGET_COLUMNS
             ),
             {"id": target_id, "intrusive": intrusive, "pacing": pacing, "now": now},
         )
@@ -177,7 +179,7 @@ async def find_covering_target(conn: AsyncConnection, address: str) -> TargetRow
     """The workspace's verified Target that covers `address` (a URL or a bare
     host), or `None`. What a step that probes a host must consult first: a
     pending or lapsed Target covers nothing."""
-    rows = await conn.execute(text(_SELECT + " WHERE state = 'verified' ORDER BY id"))
+    rows = await conn.execute(text(_TARGET_SELECT + " WHERE state = 'verified' ORDER BY id"))
     for row in rows:
         target = _row(row)
         if covers(target.kind, target.value, target.include_subdomains, address):
@@ -208,7 +210,7 @@ async def recheck_verified(
                 _row(row)
                 for row in await conn.execute(
                     text(
-                        _SELECT + " WHERE state = 'verified'"
+                        _TARGET_SELECT + " WHERE state = 'verified'"
                         " ORDER BY last_checked_at NULLS FIRST LIMIT :limit"
                     ),
                     {"limit": max_per_workspace},

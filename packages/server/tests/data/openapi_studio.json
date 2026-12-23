@@ -24691,6 +24691,235 @@
         "title": "TagOut",
         "type": "object"
       },
+      "TargetCreate": {
+        "properties": {
+          "include_subdomains": {
+            "default": false,
+            "title": "Include Subdomains",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "domain",
+              "url"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "dns",
+              "http"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "method"
+        ],
+        "title": "TargetCreate",
+        "type": "object"
+      },
+      "TargetInstructions": {
+        "description": "What the member puts in place to verify, worded for the method.",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "content"
+        ],
+        "title": "TargetInstructions",
+        "type": "object"
+      },
+      "TargetOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "include_subdomains": {
+            "title": "Include Subdomains",
+            "type": "boolean"
+          },
+          "instructions": {
+            "$ref": "#/components/schemas/TargetInstructions"
+          },
+          "intrusive": {
+            "title": "Intrusive",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "domain",
+              "url"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "method": {
+            "enum": [
+              "dns",
+              "http"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "pacing": {
+            "enum": [
+              "gentle",
+              "standard"
+            ],
+            "title": "Pacing",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "verified",
+              "lapsed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "value",
+          "include_subdomains",
+          "method",
+          "state",
+          "failures",
+          "last_error",
+          "verified_at",
+          "last_checked_at",
+          "intrusive",
+          "pacing",
+          "instructions",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TargetOut",
+        "type": "object"
+      },
+      "TargetPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TargetOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TargetPage",
+        "type": "object"
+      },
+      "TargetUpdate": {
+        "properties": {
+          "intrusive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intrusive"
+          },
+          "pacing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gentle",
+                  "standard"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pacing"
+          }
+        },
+        "title": "TargetUpdate",
+        "type": "object"
+      },
       "TemplateDetailOut": {
         "properties": {
           "author": {
@@ -42594,6 +42823,216 @@
           }
         },
         "summary": "Delete Tag"
+      }
+    },
+    "/api/targets": {
+      "get": {
+        "operationId": "list_workspace_targets_api_targets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Workspace Targets"
+      },
+      "post": {
+        "operationId": "create_target_api_targets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Target"
+      }
+    },
+    "/api/targets/{target_id}": {
+      "delete": {
+        "operationId": "remove_target_api_targets__target_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Target"
+      },
+      "get": {
+        "operationId": "read_target_api_targets__target_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Target"
+      },
+      "patch": {
+        "operationId": "update_target_api_targets__target_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Target"
+      }
+    },
+    "/api/targets/{target_id}/verify": {
+      "post": {
+        "description": "Check now. Verifies a pending or lapsed Target when the token is in\nplace; on a verified one it is a re-check, and a failure counts toward\nlapsing it just as the daily one does. The check runs outside any\ntransaction.",
+        "operationId": "verify_workspace_target_api_targets__target_id__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Workspace Target"
       }
     },
     "/api/templates/catalog": {

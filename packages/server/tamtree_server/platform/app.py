@@ -106,6 +106,7 @@ from tamtree_server.records.api import records_router
 from tamtree_server.runs.api import runs_router
 from tamtree_server.runs.conversations_api import conversations_router
 from tamtree_server.runs.resume_route import resume_router
+from tamtree_server.targets.api import targets_router
 from tamtree_server.v1.api import ApiError, V1Deps, extension_openapi, rate_limit_headers
 from tamtree_server.v1.api import router as v1_router
 from tamtree_server.v1.authoring import authoring_v1_router
@@ -744,6 +745,7 @@ def _include_studio_routers(app: FastAPI) -> None:
         assistant_router,  # Ask: the member's own main agent and its topics
         budgets_router,  # budgets + usage summary
         credentials_router,  # credentials store
+        targets_router,  # verified targets
         functions_router,  # Cloud Function step: function picker + AWS setup
         aws_setup_router,  # an AWS role connection's setup, per purpose (functions, bedrock)
         records_router,  # Records steps: tabs, columns and a preview of what matches

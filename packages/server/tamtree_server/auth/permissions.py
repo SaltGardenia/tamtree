@@ -260,6 +260,13 @@ _CORE: tuple[tuple[Permission, str], ...] = (
         "admin",
         "Configure guardrail detectors, drift detection and the judge.",
     ),
+    _core(
+        "write:targets",
+        "workspace",
+        "Governance",
+        "admin",
+        "Add, verify and remove the domains and URLs this workspace may scan.",
+    ),
     _core("read:audit", "workspace", "Governance", "admin", "Read the audit log."),
     _core("erase:data", "workspace", "Governance", "admin", "Erase an end user's data."),
     # -- end users ----------------------------------------------------------------

@@ -66,6 +66,7 @@ from tamtree_server.auth.session import ApiKeyAuth, require_workspace
 from tamtree_server.authz_tables import routes_templates as tpl
 from tamtree_server.authz_tables.path_params import PATH_PARAMS as PATH_PARAMS
 from tamtree_server.authz_tables.routes_ask import ASK_ROUTES
+from tamtree_server.authz_tables.routes_targets import TARGET_ROUTES
 from tamtree_server.db.tenant import set_tenant
 from tamtree_server.platform.deps import base_deps
 from tamtree_server.system_flows.guard import check_route
@@ -199,6 +200,7 @@ ROUTE_TABLE: dict[tuple[str, str], Rule] = {
     ("GET", "/api/admin/plugin-set/rollout"): Rule("write:settings"),
     # -- Ask: the member's own assistant (`authz_tables/routes_ask.py`) ------
     **{key: Rule(permission) for key, permission in ASK_ROUTES.items()},
+    **{key: Rule(permission) for key, permission in TARGET_ROUTES.items()},
     # -- agents (P-AGENTS) ----------------------------------------------------
     ("GET", "/api/agents"): Rule("read:workspace"),
     ("POST", "/api/agents"): Rule("write:agents"),

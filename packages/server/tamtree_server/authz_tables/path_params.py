@@ -27,6 +27,7 @@ PATH_PARAMS: dict[str, str | None] = {
     "skill_id": "skill",
     "kb_id": "knowledge_base",
     "credential_id": "credential",
+    "target_id": "target",
     "profile_id": "profile",
     "collection_id": "model_collection",
     "pricing_id": "model_pricing",

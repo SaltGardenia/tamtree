@@ -1,6 +1,6 @@
 /**
  * Route map: /login /dashboard /flows /flows/{id}/edit /runs /runs/{id}
- * /agents /agents/new /agents/{id} /tools /tools/servers/new /tools/servers/{id} /models /skills /skills/new /skills/{id} /personas /widgets /widgets/new /widgets/{id} /trust
+ * /agents /agents/new /agents/{id} /tools /tools/servers/new /tools/servers/{id} /models /skills /skills/new /skills/{id} /personas /targets /widgets /widgets/new /widgets/{id} /trust
  * /trust/policies/{id} /knowledge /credentials /credentials/new /credentials/{id}/edit /evals /budgets /settings/* — everything
  * except /login and /register
  * sits behind the session gate inside the studio shell. `/policies`,
@@ -102,6 +102,7 @@ const SkillNewPage = page(() => import('./pages/SkillNewPage'), 'SkillNewPage');
 const SkillsPage = page(() => import('./pages/SkillsPage'), 'SkillsPage');
 const TemplateDetailPage = page(() => import('./pages/TemplateDetailPage'), 'TemplateDetailPage');
 const TemplatesPage = page(() => import('./pages/TemplatesPage'), 'TemplatesPage');
+const TargetsPage = page(() => import('./pages/targets/TargetsPage'), 'TargetsPage');
 const TrustPage = page(() => import('./pages/TrustPage'), 'TrustPage');
 const WidgetDetailPage = page(() => import('./pages/widgets/WidgetDetailPage'), 'WidgetDetailPage');
 const WidgetNewPage = page(() => import('./pages/widgets/WidgetNewPage'), 'WidgetNewPage');
@@ -226,6 +227,7 @@ export function App() {
             <Route path="/personas/new" element={<PersonaNewPage />} />
             <Route path="/personas/:id" element={<PersonaDetailPage />} />
             <Route path="/trust" element={<TrustPage />} />
+            <Route path="/targets" element={<TargetsPage />} />
             <Route path="/trust/policies/:id" element={<PolicyDetailPage />} />
             <Route path="/policies" element={<Navigate to="/trust" replace />} />
             <Route path="/policies/:id" element={<PolicyDetailRedirect />} />

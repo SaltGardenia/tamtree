@@ -17,6 +17,7 @@ import {
   Boxes,
   Brain,
   Cpu,
+  Crosshair,
   Gauge,
   GitBranch,
   Home,
@@ -114,6 +115,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/tools', label: 'Tools & MCP', icon: Wrench },
       { to: '/credentials', label: 'Credentials', icon: KeyRound },
+      // Domains and addresses proved owned: what scanning steps may touch.
+      { to: '/targets', label: 'Targets', icon: Crosshair },
       { to: '/models', label: 'Models', icon: Cpu, alsoActive: ['/model-collections'] },
       { to: '/extensions', label: 'Extensions', icon: Boxes },
       { to: '/widgets', label: 'Widgets', icon: MessageCircle },

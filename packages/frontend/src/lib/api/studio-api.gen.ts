@@ -5933,6 +5933,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workspace Targets */
+        get: operations["list_workspace_targets_api_targets_get"];
+        put?: never;
+        /** Create Target */
+        post: operations["create_target_api_targets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/targets/{target_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Target */
+        get: operations["read_target_api_targets__target_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Target */
+        delete: operations["remove_target_api_targets__target_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Target */
+        patch: operations["update_target_api_targets__target_id__patch"];
+        trace?: never;
+    };
+    "/api/targets/{target_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Workspace Target
+         * @description Check now. Verifies a pending or lapsed Target when the token is in
+         *     place; on a verified one it is a re-check, and a failure counts toward
+         *     lapsing it just as the daily one does. The check runs outside any
+         *     transaction.
+         */
+        post: operations["verify_workspace_target_api_targets__target_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/templates/catalog": {
         parameters: {
             query?: never;
@@ -16236,6 +16296,98 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** TargetCreate */
+        TargetCreate: {
+            /**
+             * Include Subdomains
+             * @default false
+             */
+            include_subdomains: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "url";
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dns" | "http";
+            /** Value */
+            value: string;
+        };
+        /**
+         * TargetInstructions
+         * @description What the member puts in place to verify, worded for the method.
+         */
+        TargetInstructions: {
+            /** Content */
+            content: string;
+            /** Location */
+            location: string;
+        };
+        /** TargetOut */
+        TargetOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failures */
+            failures: number;
+            /** Id */
+            id: string;
+            /** Include Subdomains */
+            include_subdomains: boolean;
+            instructions: components["schemas"]["TargetInstructions"];
+            /** Intrusive */
+            intrusive: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "url";
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dns" | "http";
+            /**
+             * Pacing
+             * @enum {string}
+             */
+            pacing: "gentle" | "standard";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "verified" | "lapsed";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Value */
+            value: string;
+            /** Verified At */
+            verified_at: string | null;
+        };
+        /** TargetPage */
+        TargetPage: {
+            /** Items */
+            items: components["schemas"]["TargetOut"][];
+        };
+        /** TargetUpdate */
+        TargetUpdate: {
+            /** Intrusive */
+            intrusive?: boolean | null;
+            /** Pacing */
+            pacing?: ("gentle" | "standard") | null;
         };
         /** TemplateDetailOut */
         TemplateDetailOut: {
@@ -27678,6 +27830,185 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workspace_targets_api_targets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetPage"];
+                };
+            };
+        };
+    };
+    create_target_api_targets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_target_api_targets__target_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_target_api_targets__target_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_target_api_targets__target_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_workspace_target_api_targets__target_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetOut"];
+                };
             };
             /** @description Validation Error */
             422: {

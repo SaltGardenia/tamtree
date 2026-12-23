@@ -42,6 +42,7 @@ const ADMIN_ADDS = [
   'read:audit',
   'write:guardrails',
   'write:settings',
+  'write:targets',
   'write:tools',
 ];
 
