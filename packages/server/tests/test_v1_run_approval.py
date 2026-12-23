@@ -329,6 +329,15 @@ async def test_cancel_asks_the_runs_workflow_to_stop(
             )
         ).scalar_one()
     assert action == "run.cancel"
+    assert await _stopped_by(admin_engine, run_id) == "system:v1"  # injected mode
+
+
+async def _stopped_by(engine: AsyncEngine, run_id: str) -> str | None:
+    async with engine.begin() as conn:
+        value = (
+            await conn.execute(text("SELECT stopped_by FROM runs WHERE id = :id"), {"id": run_id})
+        ).scalar_one()
+    return None if value is None else str(value)
 
 
 async def test_cancelling_a_finished_run_is_409(
@@ -342,6 +351,7 @@ async def test_cancelling_a_finished_run_is_409(
     assert resp.status_code == 409
     assert resp.json()["error"]["code"] == "conflict"
     assert spy_temporal.cancelled == []
+    assert await _stopped_by(admin_engine, run_id) is None
 
 
 async def test_cancelling_another_workspaces_run_is_404(

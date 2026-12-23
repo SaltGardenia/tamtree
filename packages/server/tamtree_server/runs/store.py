@@ -39,6 +39,7 @@ from tamtree_server.platform import telemetry
 from tamtree_server.platform.telemetry import record_soft_failure
 from tamtree_server.runs.concurrency import concurrency_exceeded
 from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run
+from tamtree_server.runs.stops import ENGINE_STOPS
 
 __all__ = ["PostgresPluginGate", "PostgresRunStore", "write_trigger_state"]
 
@@ -272,6 +273,12 @@ class PostgresRunStore:
             if error is not None:
                 sets += ", error = CAST(:error AS jsonb)"
                 params["error"] = _as_json(error)
+            engine_stop = ENGINE_STOPS.get((error or {}).get("message", ""))
+            if status == "cancelled" and engine_stop is not None:
+                # The engine's own stops. A person's or API key's was written
+                # by the cancel route before it cancelled, and is kept.
+                sets += ", stopped_by = COALESCE(stopped_by, :stopped_by)"
+                params["stopped_by"] = engine_stop
             updated = await conn.execute(
                 text(
                     f"UPDATE runs SET {sets} WHERE id = :run_id"

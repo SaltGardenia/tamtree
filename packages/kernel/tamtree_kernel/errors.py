@@ -96,6 +96,10 @@ CODE_CATEGORIES: dict[str, ErrorCategory] = {
     # author's prompt or settings, so theirs to read. Raised by `tamtree_ai`'s
     # `provider_failure`, never matched here: the kernel cannot see LiteLLM
     "workflow.model_request_rejected": ErrorCategory.WORKFLOW,
+    # An agent repeated a tool call that kept failing the same way (or kept
+    # returning the same result) after the loop guard refused it once
+    # (`tamtree_ai.tools.loop_guard`) — a retry would loop again
+    "workflow.tool_loop": ErrorCategory.WORKFLOW,
     # referenced entities the tenant owns but that do not resolve
     "resource.agent_unresolvable": ErrorCategory.RESOURCE,
     "resource.flow_unpublished": ErrorCategory.RESOURCE,

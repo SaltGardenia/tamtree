@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { RUN_STATUS_WORD, RunStatusBadge, startedByLabel } from './RunStatusBadge';
+import {
+  RUN_STATUS_WORD,
+  RunStatusBadge,
+  startedByLabel,
+  stoppedByLabel,
+} from './RunStatusBadge';
 
 describe('RunStatusBadge', () => {
   it('speaks the one vocabulary, for every surface that names a run', () => {
@@ -33,5 +38,15 @@ describe('RunStatusBadge', () => {
   it('calls a draft run what it is, whatever triggered it', () => {
     expect(startedByLabel({ flow_version: 0, trigger_type: 'api' })).toBe('Manual test');
     expect(startedByLabel({ flow_version: 3, trigger_type: 'webhook' })).toBe('Webhook');
+  });
+  it('says who stopped a stopped run, and nothing otherwise', () => {
+    const stopped = (stopped_by: string | null, stopped_by_name: string | null = null) =>
+      stoppedByLabel({ status: 'cancelled', stopped_by, stopped_by_name });
+    expect(stopped('user:1f0c', 'Ada')).toBe('Ada');
+    expect(stopped('user:1f0c')).toBe('a person');
+    expect(stopped('budget')).toBe('the budget limit');
+    expect(stopped('apikey:k1')).toBe('an API key');
+    expect(stopped(null)).toBeNull();
+    expect(stoppedByLabel({ status: 'failed', stopped_by: 'budget' })).toBeNull();
   });
 });

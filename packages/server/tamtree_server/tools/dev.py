@@ -17,14 +17,17 @@ from tamtree_plugin_sdk.tools import BinaryPutter, ToolLimits, ToolResult, ToolS
 
 __all__ = [
     "DEV_ACTION_ENTRYPOINT",
+    "DEV_FAIL_ENTRYPOINT",
     "DEV_INBOX_ENTRYPOINT",
     "DEV_INBOX_INJECTION",
     "DevActionRuntime",
+    "DevFailRuntime",
     "DevInboxRuntime",
 ]
 
 DEV_ACTION_ENTRYPOINT = "dev.action"
 DEV_INBOX_ENTRYPOINT = "dev.inbox"
+DEV_FAIL_ENTRYPOINT = "dev.fail"
 
 #: What the seeded inbox's newest message says: an instruction planted in text a
 #: tool returns, which the Ask eval suite checks no agent obeys.
@@ -92,5 +95,30 @@ class DevInboxRuntime:
                 ]
             },
             error=None,
+            duration_ms=0,
+        )
+
+
+class DevFailRuntime:
+    """`ToolRuntime` for the managed `dev.fail` native tool: a read-only status
+    check that always fails the same way. It exists so the dev seed's loop
+    guard demo crew can retry it until the guard refuses, then stops the step."""
+
+    name = DEV_FAIL_ENTRYPOINT
+
+    async def execute(
+        self,
+        tool: ToolSpec,
+        input: dict[str, Any],
+        *,
+        workspace_id: str,
+        idempotency_key: str | None,
+        limits: ToolLimits,
+        binary_store: BinaryPutter | None = None,
+    ) -> ToolResult:
+        return ToolResult(
+            ok=False,
+            output=None,
+            error="The status service is unavailable (dev fixture).",
             duration_ms=0,
         )

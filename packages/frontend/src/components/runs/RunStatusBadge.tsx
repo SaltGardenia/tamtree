@@ -86,6 +86,34 @@ export function RunStatusBadge({
 }
 
 /** Plain-language "Started by" copy: draft test runs read as manual tests. */
+/** Who stopped a cancelled run, for the run header; null when nobody is
+ *  recorded (the run was not stopped, or ran before it was recorded). The
+ *  value is a principal (`user:<id>`, an API key's) or `budget` / `system`
+ *  for the engine's own stops. */
+export function stoppedByLabel(run: {
+  status: string;
+  stopped_by?: string | null;
+  stopped_by_name?: string | null;
+}): string | null {
+  const who = run.stopped_by;
+  if (run.status !== 'cancelled' || !who) return null;
+  if (who === 'budget') return 'the budget limit';
+  if (who === 'system') return 'a newer message';
+  if (who.startsWith('user:')) return run.stopped_by_name || 'a person';
+  if (who.startsWith('apikey:') || who.startsWith('api_key:')) return 'an API key';
+  if (who.startsWith('visitor:')) return 'a widget visitor';
+  return 'the API';
+}
+
+/** The run header's "Started by …" and, for a stopped run that recorded it,
+ *  "Stopped by …". */
+export function originItems(
+  run: Parameters<typeof startedByLabel>[0] & Parameters<typeof stoppedByLabel>[0],
+): string[] {
+  const stopped = stoppedByLabel(run);
+  return [`Started by ${startedByLabel(run)}`, ...(stopped ? [`Stopped by ${stopped}`] : [])];
+}
+
 export function startedByLabel(run: { flow_version: number; trigger_type: string }): string {
   if (run.flow_version === 0) return 'Manual test';
   const labels: Record<string, string> = {

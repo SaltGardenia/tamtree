@@ -228,6 +228,13 @@ class StudioRunOut(RunOut):
     # one. Never on `/v1`: it is a deployment-local debugging affordance, not
     # an integration surface.
     error_details: ErrorDetailsOut | None = None
+    # Who stopped a cancelled run: a principal (`user:<id>`, an API key's)
+    # or `budget` / `system` for the engine's own stops; null when nobody
+    # did, and on runs from before it was recorded. Studio-only for now: `/v1`
+    # is append-only, and the vocabulary may still change.
+    stopped_by: str | None = None
+    #: The person's display name when `stopped_by` is a user.
+    stopped_by_name: str | None = None
     # The run this one replays earlier steps from, and how
     # (`step` / `from`, at `replay_step`). Studio-only: lineage vocabulary that
     # may still change, and `/v1` is append-only.
@@ -374,6 +381,12 @@ _STUDIO_RUN_SELECT = (
     # (decision 3): a crew run's steps are its step tree's rows, stored on
     # the run when it ends; any other run's are its `run_steps` rows.
     " COALESCE(r.crew_step_count, sc.step_count) AS step_count,"
+    # Who stopped a cancelled run, and a person's name for the header. The
+    # CASE keeps every other row from paying for the lookup.
+    " r.stopped_by,"
+    " CASE WHEN r.stopped_by ~ '^user:[0-9a-f-]{36}$' THEN"
+    " (SELECT u.display_name FROM users u"
+    " WHERE u.id = CAST(substring(r.stopped_by FROM 6) AS uuid)) END AS stopped_by_name,"
     " sc.pinned_steps, sc.metered_steps, sc.unpriced_steps"
     " FROM runs r JOIN flows f ON f.id = r.flow_id"
     # One pass over the run's steps for every count the list needs. The three
@@ -405,6 +418,8 @@ def _studio_run_out(row: Any) -> StudioRunOut:
         replay_step=getattr(row, "replay_step", None),
         conversation_id=str(row.conversation_id) if row.conversation_id else None,
         turn=row.turn,
+        stopped_by=getattr(row, "stopped_by", None),
+        stopped_by_name=getattr(row, "stopped_by_name", None),
     )
 
 

@@ -15815,6 +15815,10 @@ export interface components {
             status: string;
             /** Step Count */
             step_count: number;
+            /** Stopped By */
+            stopped_by?: string | null;
+            /** Stopped By Name */
+            stopped_by_name?: string | null;
             /** Tokens In */
             tokens_in: number;
             /** Tokens Out */
@@ -16072,6 +16076,10 @@ export interface components {
             status: string;
             /** Step Count */
             step_count: number;
+            /** Stopped By */
+            stopped_by?: string | null;
+            /** Stopped By Name */
+            stopped_by_name?: string | null;
             /** Tokens In */
             tokens_in: number;
             /** Tokens Out */

@@ -38,7 +38,7 @@ from tamtree_kernel.ids import uuid7
 from tamtree_server.agents.crew_member_agents import materialize_blank_members
 from tamtree_server.auth.session import generate_api_key
 from tamtree_server.db.tenant import set_tenant
-from tamtree_server.tools.dev import DEV_ACTION_ENTRYPOINT
+from tamtree_server.tools.dev import DEV_ACTION_ENTRYPOINT, DEV_FAIL_ENTRYPOINT
 from tamtree_server.v1.api import _validate_definition
 
 __all__ = [
@@ -83,6 +83,13 @@ MEMBER_EVENTS_MEMBER_PROFILE = "Scripted member (dev)"
 WEB_FETCH_CREW_NAME = "Release Notes Reader (crew, web fetch demo)"
 WEB_FETCH_PROFILE = "Scripted web fetch (dev)"
 WEB_FETCH_FIXTURE_URL = "http://127.0.0.1:4599/release-notes.html"
+
+# A crew whose scripted lead keeps calling a status check that always fails
+# the same way (`dev.fail`): the loop guard refuses the third call and the
+# fourth ends the turn with `workflow.tool_loop`.
+LOOP_GUARD_CREW_NAME = "Status Checker (crew, loop guard demo)"
+LOOP_GUARD_PROFILE = "Scripted loop guard (dev)"
+LOOP_GUARD_TOOL_NAME = "Check status (demo)"
 
 # A pipeline whose Crew step carries an `output_schema`, and the crew it
 # runs. The crew's scripted lead answers with `final_answer`, so the Set Fields
@@ -602,6 +609,89 @@ async def _ensure_member_events_demo_crew(
     return True, profiles
 
 
+async def _ensure_loop_guard_demo_crew(
+    conn: AsyncConnection, workspace_id: str, registry: PluginRegistry
+) -> tuple[bool, bool]:
+    """Install the loop guard fixture. Returns (flow, profile) created."""
+    tool_id = await _lookup_id(conn, "tools", workspace_id, LOOP_GUARD_TOOL_NAME)
+    if tool_id is None:
+        tool_id = str(uuid7())
+        await conn.execute(
+            text(
+                "INSERT INTO tools (id, workspace_id, name, description, kind, side_effecting,"
+                " entrypoint, review_status)"
+                " VALUES (:id, :ws, :name, :desc, 'native', false, :entrypoint, 'approved')"
+            ),
+            {
+                "id": tool_id,
+                "ws": workspace_id,
+                "name": LOOP_GUARD_TOOL_NAME,
+                "desc": "Dev-only status check that always fails, for the loop guard demo.",
+                "entrypoint": DEV_FAIL_ENTRYPOINT,
+            },
+        )
+    profile_id, profile_created = await _ensure_scripted_profile(
+        conn,
+        workspace_id,
+        LOOP_GUARD_PROFILE,
+        {
+            "tool_name": tool_id,
+            "tool_input": {"service": "billing"},
+            "prelude": "Checking the billing service.",
+            "final_text": "Billing is up.",
+            "reject_text": "I couldn't check the billing service.",
+            "repeat": 6,  # past the guard's refusal, so it ends the turn
+        },
+    )
+    agent_id = await _ensure_scripted_agent(
+        conn,
+        workspace_id,
+        f"{LOOP_GUARD_CREW_NAME} lead",
+        "Check whether the billing service is up.",
+        profile_id,
+    )
+    await conn.execute(
+        text(
+            "INSERT INTO agent_tools (workspace_id, agent_version_id, tool_id, attach_order)"
+            " SELECT :ws, active_version_id, :tid, 0 FROM agents WHERE id = :aid"
+            " ON CONFLICT (agent_version_id, tool_id) DO NOTHING"
+        ),
+        {"ws": workspace_id, "tid": tool_id, "aid": agent_id},
+    )
+    if await _lookup_id(conn, "flows", workspace_id, LOOP_GUARD_CREW_NAME) is not None:
+        return False, profile_created
+    definition = FlowDefinition.model_validate(
+        {
+            "api_version": "tamtree.dev/v1",
+            "flow_type": "crew",
+            "nodes": [
+                {
+                    "id": "lead",
+                    "type": "tamtree.agent",
+                    "position": [80.0, 160.0],
+                    "params": {"agent_id": agent_id, "members": []},
+                }
+            ],
+            "connections": [],
+            "nodes_in_order": ["lead"],
+        }
+    )
+    _validate_definition(definition, registry)
+    await conn.execute(
+        text(
+            "INSERT INTO flows (workspace_id, name, flow_type, task_queue, draft_definition)"
+            " VALUES (:ws, :name, 'crew', :task_queue, CAST(:definition AS jsonb))"
+        ),
+        {
+            "ws": workspace_id,
+            "name": LOOP_GUARD_CREW_NAME,
+            "task_queue": TQ_CREW,
+            "definition": json.dumps(definition.model_dump(mode="json", by_alias=True)),
+        },
+    )
+    return True, profile_created
+
+
 async def _ensure_web_fetch_demo_crew(
     conn: AsyncConnection, workspace_id: str, registry: PluginRegistry
 ) -> tuple[bool, bool]:
@@ -1019,6 +1109,11 @@ async def seed_dev(
         flows_existing += not fetch_flow
         profiles_created += fetch_profile
         profiles_existing += not fetch_profile
+        loop_flow, loop_profile = await _ensure_loop_guard_demo_crew(conn, workspace_id, registry)
+        flows_created += loop_flow
+        flows_existing += not loop_flow
+        profiles_created += loop_profile
+        profiles_existing += not loop_profile
         shape_flows, shape_profile = await _ensure_structured_answer_demo(
             conn, workspace_id, registry
         )
