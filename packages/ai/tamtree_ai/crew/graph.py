@@ -74,6 +74,7 @@ from tamtree_ai.tools.code_run import (
     code_run_tool,
 )
 from tamtree_ai.tools.failures import ToolFailureMiddleware
+from tamtree_ai.tools.loop_guard import LoopGuardMiddleware
 from tamtree_ai.tools.untrusted import (
     UntrustedContentMiddleware,
     UntrustedLedger,
@@ -99,6 +100,12 @@ class _MemberKit:
     rates_by_profile: dict[tuple[str, str], dict[str, Any] | None]
     # Crew economy: the crew's context policy; members follow the lead's.
     budgeter: ContextBudgeter | None = None
+
+
+def _side_effecting_ids(specs: list[ToolSpec]) -> list[str]:
+    """Tools whose call can change what a later read returns: every
+    side-effecting one, `allow_autonomous` or not."""
+    return [spec.id for spec in specs if spec.side_effecting]
 
 
 def _untrusted_ids(config: CrewConfig) -> set[str]:
@@ -288,6 +295,9 @@ class _GraphRunner(_MemoryRunner):
         lead_specs = with_builtin_tools(config.tools, config.builtin_tools)
         # Before any gate, so a gate reads the arguments the tool will get.
         middleware.append(ToolArgumentsMiddleware(_envelope_specs(lead_specs)))
+        # Inside the arguments repair, ahead of every gate: a looping call is
+        # refused before anyone is asked to approve it.
+        middleware.append(LoopGuardMiddleware(_side_effecting_ids(lead_specs)))
         untrusted_ids = _untrusted_ids(config)
         ledger = UntrustedLedger()
         kit = _MemberKit(
@@ -457,6 +467,7 @@ class _GraphRunner(_MemoryRunner):
             kit.failures,
             MemberEventMiddleware(member=member.name, sink=emitter),
             ToolArgumentsMiddleware(_envelope_specs(member_specs)),
+            LoopGuardMiddleware(_side_effecting_ids(member_specs)),  # as the lead's
             *([kit.guard] if kit.guard is not None else []),
         ]
         if backend is not None:
