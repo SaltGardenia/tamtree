@@ -58,8 +58,10 @@ from tamtree_server.tools.builtin import (
 )
 from tamtree_server.tools.dev import (
     DEV_ACTION_ENTRYPOINT,
+    DEV_FAIL_ENTRYPOINT,
     DEV_INBOX_ENTRYPOINT,
     DevActionRuntime,
+    DevFailRuntime,
     DevInboxRuntime,
 )
 
@@ -278,6 +280,7 @@ def build_tool_runtime(
     if Settings().env != "prod":
         native_runtimes[DEV_ACTION_ENTRYPOINT] = DevActionRuntime()
         native_runtimes[DEV_INBOX_ENTRYPOINT] = DevInboxRuntime()
+        native_runtimes[DEV_FAIL_ENTRYPOINT] = DevFailRuntime()
     return CompositeToolRuntime(
         code_runtime=subprocess_runtime,
         app_runtime=app_runtime,
