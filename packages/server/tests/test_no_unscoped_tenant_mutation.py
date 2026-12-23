@@ -43,6 +43,9 @@ KNOWN_GOOD: frozenset[tuple[str, str]] = frozenset(
         # FORCE RLS.
         ("agents/conversation_queue.py", "conversation_messages"),
         ("agents/conversation_queue.py", "conversations"),
+        # Who stopped a run: `claim_stop` takes the cancel route's
+        # connection, which `tenant_tx` scoped first; `runs` has RLS.
+        ("runs/stops.py", "runs"),
         ("auth/crypto.py", "credentials"),
         ("auth/crypto.py", "workspace_keys"),
         ("workspaces/endusers_api.py", "end_users"),
