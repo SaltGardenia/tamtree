@@ -39,6 +39,7 @@ from tamtree_server.platform import telemetry
 from tamtree_server.platform.telemetry import record_soft_failure
 from tamtree_server.runs.concurrency import concurrency_exceeded
 from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run
+from tamtree_server.runs.stops import ENGINE_STOPS
 
 __all__ = ["PostgresPluginGate", "PostgresRunStore", "write_trigger_state"]
 
@@ -181,13 +182,6 @@ async def write_trigger_state(
     )
 
 
-#: `runs.stopped_by` for a cancel the engine made itself, keyed by the
-#: `cancel_reason` finalize writes into `runs.error.message`
-#: (`FinalizeRunInput`): the budget kill-switch or cost cap, and a chat turn a
-#: newer message superseded.
-_ENGINE_STOPS = {"budget_exceeded": "budget", "superseded": "system"}
-
-
 class PostgresRunStore:
     def __init__(self, engine: AsyncEngine) -> None:
         self._engine = engine
@@ -279,7 +273,7 @@ class PostgresRunStore:
             if error is not None:
                 sets += ", error = CAST(:error AS jsonb)"
                 params["error"] = _as_json(error)
-            engine_stop = _ENGINE_STOPS.get((error or {}).get("message", ""))
+            engine_stop = ENGINE_STOPS.get((error or {}).get("message", ""))
             if status == "cancelled" and engine_stop is not None:
                 # The engine's own stops. A person's or API key's was written
                 # by the cancel route before it cancelled, and is kept.

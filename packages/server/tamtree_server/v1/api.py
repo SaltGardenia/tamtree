@@ -96,6 +96,7 @@ from tamtree_server.runs.child_flows import unpublished_child_flows, unpublished
 from tamtree_server.runs.events import TERMINAL_EVENTS, run_sse_frames
 from tamtree_server.runs.plan import RunPlanError, resolve_run_options
 from tamtree_server.runs.run_admission import NewRun, RunAudit, admit_run, start_run
+from tamtree_server.runs.stops import claim_stop
 from tamtree_server.runs.views import (
     _RUN_SELECT,
     APPROVAL_SELECT,
@@ -2810,12 +2811,7 @@ async def cancel_run(run_id: str, deps: DepsDep, context: V1AuthDep) -> MessageA
         raise ApiError(500, "internal", "temporal is unavailable")
     audit_ctx = _audit_ctx(deps, context)
     async with _tx(deps) as conn:
-        row = (
-            await conn.execute(
-                text("SELECT id, status, conversation_id FROM runs WHERE id = :id"),
-                {"id": run_id},
-            )
-        ).first()
+        row = await claim_stop(conn, run_id, audit_ctx.principal)  # "Stopped by"
         if row is None:  # RLS already scoped the read to this workspace
             raise ApiError(404, "not_found", f"run {run_id} not found")
         if row.status in TERMINAL_STATUSES:
@@ -2832,13 +2828,6 @@ async def cancel_run(run_id: str, deps: DepsDep, context: V1AuthDep) -> MessageA
             f"conv-{row.conversation_id}-{run_id}"
             if row.conversation_id is not None
             else f"run-{run_id}"
-        )
-        # Who asked, on the run itself (the run detail's "Stopped by"). In
-        # this transaction, so a cancel that 409s below leaves no trace; the
-        # first stop wins if two arrive.
-        await conn.execute(
-            text("UPDATE runs SET stopped_by = :who WHERE id = :id AND stopped_by IS NULL"),
-            {"id": run_id, "who": audit_ctx.principal[:200]},
         )
         queued_message = None
         try:
