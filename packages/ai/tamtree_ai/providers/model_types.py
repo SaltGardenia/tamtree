@@ -21,6 +21,7 @@ from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
+from tamtree_kernel.errors import TamtreeRunError
 
 from tamtree_ai.providers.aws_role_credentials import ROLE_REFERENCE, AwsRoleReference
 
@@ -196,6 +197,25 @@ def translating(profile: str, provider: str) -> Iterator[None]:
         if failure is None:
             raise
         raise failure from error
+
+
+#: The OpenAI-shaped finish reason LiteLLM gives a reply a provider's safety
+#: filter stopped: Anthropic's `refusal`, Gemini's `SAFETY`, OpenAI's own.
+CONTENT_FILTER = "content_filter"
+
+
+def content_filtered(profile: str) -> TamtreeRunError:
+    """A reply the provider's safety filter stopped. Without this it arrived
+    as an empty, completed turn: the agent answered nothing and nobody was
+    told why. The author's prompt or profile to change, so `workflow`, the
+    code a provider's own 400 for a filtered prompt already gets."""
+    subject = f"model profile “{profile}”" if profile else "a model profile"
+    return TamtreeRunError.of(
+        "workflow.model_request_rejected",
+        f"The provider's safety filter stopped the reply from {subject}. Rephrase"
+        " the request or the agent's instructions, or use another model profile.",
+        model_profile=profile or None,
+    )
 
 
 def billed_cost(value: Any) -> Decimal | None:

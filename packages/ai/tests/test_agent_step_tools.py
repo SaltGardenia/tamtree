@@ -642,3 +642,52 @@ async def test_a_call_that_keeps_failing_is_refused_then_ends_the_step(
     assert raised.value.error.code == "workflow.tool_loop"
     assert len(runtime.calls) == 2
     assert '"code": "loop_guard"' in script.messages[3][-1]["content"]
+
+
+async def test_a_reply_the_safety_filter_stopped_fails_the_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A `content_filter` finish was an empty answer; now it says why."""
+    filtered = SimpleNamespace(
+        choices=[
+            SimpleNamespace(
+                delta=SimpleNamespace(content=None, tool_calls=None),
+                finish_reason="content_filter",
+            )
+        ],
+        usage=None,
+    )
+    Script([[filtered]]).install(monkeypatch)
+
+    with pytest.raises(TamtreeRunError) as raised:
+        await AgentStepNode().execute(_ctx())
+
+    assert raised.value.error.code == "workflow.model_request_rejected"
+    assert "safety filter" in raised.value.error.message
+
+
+async def test_a_stream_that_goes_quiet_fails_as_a_provider_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The crew's idle limit, on the pipeline's stream: keep-alives would
+    otherwise hold a stalled reply open indefinitely."""
+    import asyncio
+
+    from tamtree_ai.providers import call_clock
+
+    monkeypatch.setattr(call_clock, "CREW_CALL_IDLE_S", 0.05)
+
+    async def _completion(router: Any, **_: Any) -> Any:
+        async def stream() -> Any:
+            await asyncio.sleep(10)
+            yield _content("never")
+
+        return stream()
+
+    monkeypatch.setattr(ai_nodes, "_agent_completion", _completion)
+
+    with pytest.raises(TamtreeRunError) as raised:
+        await AgentStepNode().execute(_ctx())
+
+    assert raised.value.error.code == "transient.llm_provider"
+    assert "sent nothing for" in raised.value.error.message

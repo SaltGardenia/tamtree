@@ -13,11 +13,10 @@ reworks `_generate` breaks it. The async path (`run_cascade`/`_agenerate`) is
 the primary one; the FakeModel cascade suite is the regression net.
 """
 
-import asyncio
 import contextlib
 import json
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -38,7 +37,6 @@ from langchain_core.tools import BaseTool
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from litellm.router import Router
 from pydantic import ConfigDict, Field, PrivateAttr, field_validator
-from tamtree_kernel.errors import TamtreeRunError
 
 from tamtree_ai.crew.cascade import (
     AttemptRecord,
@@ -47,6 +45,8 @@ from tamtree_ai.crew.cascade import (
     run_cascade,
 )
 from tamtree_ai.providers.aws_role_credentials import AwsRoleCredentialError
+from tamtree_ai.providers.call_clock import CREW_CALL_DEADLINE_S, CREW_CALL_IDLE_S, CallClock
+from tamtree_ai.providers.model_types import CONTENT_FILTER, content_filtered
 from tamtree_ai.providers.models import (
     FAKE_PROVIDER,
     MissingCredentialError,
@@ -69,16 +69,6 @@ __all__ = [
     "get_cascading_chat_model",
     "get_chat_model",
 ]
-
-#: Answer delivery: how long a crew model call may send no frame at all
-#: before it fails, alone, as a retryable provider error. Under the segment's
-#: `STALL_S`: with every call streaming into progress, one hung call
-#: among working members would otherwise never be noticed.
-CREW_CALL_IDLE_S = 120.0
-#: …and how long it may run in all, however steadily it streams. A backstop
-#: well past the evidence run's longest good call (306 s); tighten it once
-#: member calls get shorter.
-CREW_CALL_DEADLINE_S = 600.0
 
 
 async def _capture(
@@ -166,6 +156,20 @@ def _tool_calls(message: Any, *, truncated: bool = False) -> list[dict[str, Any]
             {"name": call.function.name, "args": args, "id": call.id, "type": "tool_call"}
         )
     return parsed
+
+
+def _finish_of(raw: Any) -> str | None:
+    """A streamed frame's finish reason; most frames carry none."""
+    choices = getattr(raw, "choices", None) or []
+    return getattr(choices[0], "finish_reason", None) if choices else None
+
+
+def _refuse_filtered(response: Any, profile: str) -> None:
+    """A reply the provider's safety filter stopped is a classified failure,
+    never an empty turn (`model_types.content_filtered`)."""
+    choices = getattr(response, "choices", None) or []
+    if choices and getattr(choices[0], "finish_reason", None) == CONTENT_FILTER:
+        raise content_filtered(profile)
 
 
 def _to_result(response: Any) -> ChatResult:
@@ -342,6 +346,7 @@ class TamtreeChatModel(BaseChatModel):
         self._refuse_sync_if_role_backed()
         with translating(self.model, self.provider):
             response = self.router.completion(**self._request(messages, stop, **kwargs))
+        _refuse_filtered(response, self.model)
         return _to_result(response)
 
     async def _agenerate(
@@ -366,6 +371,7 @@ class TamtreeChatModel(BaseChatModel):
         except Exception as error:
             await note_refusal(self.rate_key, error)
             raise
+        _refuse_filtered(response, self.model)
         result = _to_result(response)
         reply = _reply_message(result)
         if reply is not None:
@@ -387,25 +393,9 @@ class TamtreeChatModel(BaseChatModel):
 
         kwargs.setdefault("stream_options", {"include_usage": True})
         assembly = _StreamAssembly()
-        loop = asyncio.get_running_loop()
-        deadline = loop.time() + CREW_CALL_DEADLINE_S
-
-        async def within(step: Awaitable[Any]) -> Any:
-            # No frame for `CREW_CALL_IDLE_S`, or past the deadline, fails
-            # this call alone. Frames are what count: a provider's keep-alive
-            # comments reset an httpx read timeout, so LiteLLM's would not fire.
-            left = deadline - loop.time()
-            try:
-                return await asyncio.wait_for(step, timeout=max(min(CREW_CALL_IDLE_S, left), 0))
-            except TimeoutError:
-                idle = left > CREW_CALL_IDLE_S
-                raise TamtreeRunError.of(
-                    "transient.llm_provider",
-                    f"model profile {self.model!r} sent nothing for {CREW_CALL_IDLE_S:.0f} s"
-                    if idle
-                    else f"model profile {self.model!r} did not finish within"
-                    f" {CREW_CALL_DEADLINE_S:.0f} s",
-                ) from None
+        # Read here, not as defaults: tests narrow them on this module.
+        clock = CallClock(self.model, idle_s=CREW_CALL_IDLE_S, deadline_s=CREW_CALL_DEADLINE_S)
+        within = clock.within
 
         # A stream raises on iteration as well as on the call.
         with translating(self.model, self.provider):
@@ -446,7 +436,9 @@ class TamtreeChatModel(BaseChatModel):
             response = self.router.completion(
                 **self._request(messages, stop, stream=True, **kwargs)
             )
+            finish: str | None = None
             for raw in response:
+                finish = _finish_of(raw) or finish
                 usage = _usage_metadata(getattr(raw, "usage", None))
                 if usage is not None:
                     last_usage = usage  # last-wins: at most one usage frame counted
@@ -455,6 +447,8 @@ class TamtreeChatModel(BaseChatModel):
                     yield chunk
         if last_usage is not None:
             yield _usage_chunk(last_usage)
+        if finish == CONTENT_FILTER:
+            raise content_filtered(self.model)
 
     async def _astream(
         self,
@@ -478,9 +472,11 @@ class TamtreeChatModel(BaseChatModel):
         except Exception as error:
             await note_refusal(self.rate_key, error)
             raise
+        finish: str | None = None
         with translating(self.model, self.provider):
             async for raw in response:
                 note_stream_activity()
+                finish = _finish_of(raw) or finish
                 usage = _usage_metadata(getattr(raw, "usage", None))
                 if usage is not None:
                     last_usage = usage
@@ -495,6 +491,8 @@ class TamtreeChatModel(BaseChatModel):
                     yield chunk
         if last_usage is not None:
             yield _usage_chunk(last_usage)
+        if finish == CONTENT_FILTER:
+            raise content_filtered(self.model)
         # The streamed reply reassembled — a capture consumer needs the
         # completion whole, not as deltas.
         await _capture(

@@ -36,13 +36,16 @@ from tamtree_plugin_sdk.tools import ToolSpec
 
 from tamtree_ai.crew.cascade import CascadeExhaustedError, run_cascade
 from tamtree_ai.crew.prompt import PromptAssemblyInput, assemble_system_prompt, wrap_untrusted
+from tamtree_ai.providers.call_clock import CallClock
 from tamtree_ai.providers.embeddings import FAKE_EMBED_DIMS, fake_embedding
 from tamtree_ai.providers.model_types import (
+    CONTENT_FILTER,
     FAKE_PROVIDER,
     ModelProfile,
     billed_cost,
     billed_cost_of_response,
     build_router,
+    content_filtered,
     translating,
 )
 from tamtree_ai.providers.openrouter_cost import capture_streamed_cost
@@ -286,10 +289,21 @@ async def _stream_turn(
             # The call and the stream it returns both raise provider errors;
             # a translated one still fails over below (it is an `Exception`).
             with translating(profile.name, profile.provider), capture_streamed_cost() as billed:
-                response = await _agent_completion(
-                    routers.get(profile), profile=profile, messages=messages, tools=tools or []
+                # The crew's idle limit and deadline: keep-alive comments
+                # would otherwise hold a stalled stream open indefinitely.
+                clock = CallClock(profile.name)
+                response = await clock.within(
+                    _agent_completion(
+                        routers.get(profile), profile=profile, messages=messages, tools=tools or []
+                    )
                 )
-                async for chunk in response:
+                frames = aiter(response)
+                finish: str | None = None
+                while True:
+                    try:
+                        chunk = await clock.within(anext(frames))
+                    except StopAsyncIteration:
+                        break
                     usage = getattr(chunk, "usage", None)
                     if usage is not None:
                         # last-wins: the final usage frame is authoritative, so
@@ -298,12 +312,15 @@ async def _stream_turn(
                         tokens_out = int(getattr(usage, "completion_tokens", 0) or 0)
                     if not chunk.choices:
                         continue
+                    finish = getattr(chunk.choices[0], "finish_reason", None) or finish
                     _merge_tool_call_deltas(chunk, calls)
                     delta = chunk.choices[0].delta.content or ""
                     if delta:
                         parts.append(delta)
                         emitted = True
                         await ctx.emit_event(_token_event(ctx, delta))
+                if finish == CONTENT_FILTER:
+                    raise content_filtered(profile.name)
             # The billed figure comes only from `capture_streamed_cost`, which
             # reads the provider's own frame. The `usage.cost` litellm hands a
             # streaming caller cannot be trusted as billed: 1.91.0 dropped it,
