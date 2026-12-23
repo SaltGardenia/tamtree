@@ -69,6 +69,14 @@ ADDED_AFTER_BASELINE: dict[str, list[str]] = {
     "PATCH /api/assistant/sessions/{session_id}": ["editor", "admin", "owner"],
     "POST /api/assistant/sessions/{session_id}/message": ["editor", "admin", "owner"],
     "POST /api/assistant/evals/run": ["editor", "admin", "owner"],
+    # Verified targets: any member sees them; a verified one lets a step
+    # probe a host, so adding, checking and removing is an admin's.
+    "GET /api/targets": list(FIXED_ROLES),
+    "GET /api/targets/{target_id}": list(FIXED_ROLES),
+    "POST /api/targets": ["admin", "owner"],
+    "PATCH /api/targets/{target_id}": ["admin", "owner"],
+    "DELETE /api/targets/{target_id}": ["admin", "owner"],
+    "POST /api/targets/{target_id}/verify": ["admin", "owner"],
 }
 SNAPSHOT["api"].update(ADDED_AFTER_BASELINE)
 #: `/v1` routes mounted after the baseline, with the scope each declares.

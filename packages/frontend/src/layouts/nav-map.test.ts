@@ -13,7 +13,7 @@ describe('nav-map', () => {
     const main = NAV_GROUPS[0]!.items.map((i) => i.label);
     expect(main).toEqual(['Home', 'Runs', 'Workflows', 'Agents', 'Trust', 'Assets']);
     expect(NAV_GROUPS[1]!.items[0]!.label).toBe('Templates');
-    expect(NAV_GROUPS.flatMap((g) => g.items)).toHaveLength(18);
+    expect(NAV_GROUPS.flatMap((g) => g.items)).toHaveLength(19);
     expect(navIconFor('/templates')).not.toBeNull();
   });
 

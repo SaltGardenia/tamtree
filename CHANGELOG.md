@@ -12,6 +12,18 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Added
 
+- **Targets: the domains and addresses a workspace has proved it owns.** A
+  new **Targets** page (under Set up) lets an admin add a domain or a web
+  address and prove it with a DNS TXT record or a file at
+  `/.well-known/tamtree-verify.txt`. Tamtree checks each verified target again
+  every day; one that fails twice in a row lapses until it is verified again.
+  Scanning steps that arrive later will act only on a verified target. Every
+  member can see the list; adding, checking and removing one needs the new
+  `write:targets` permission, which admins and owners hold. Turning on
+  intrusive scans for a target is recorded in the audit log. The migration
+  adds a `targets` table; the API process and workers now make outbound DNS
+  lookups and HTTPS requests to the hosts admins add, under the same egress
+  rules as other outbound calls.
 - **Agents stop looping on a call that cannot change.** When a crew agent or
   an Agent step calls the same tool with the same input and gets the same
   error twice, the third call is not run: the agent is told to change course.

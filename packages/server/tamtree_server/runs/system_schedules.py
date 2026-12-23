@@ -32,6 +32,7 @@ from tamtree_engine import (
     StrandedRunSweepInput,
     TraceRetentionInput,
 )
+from tamtree_engine.targets import TargetRecheckInput
 from tamtree_engine.workflows.evals import OnlineEvalWorkflow
 from tamtree_engine.workflows.sweeps import (
     AppBuildSweepWorkflow,
@@ -47,6 +48,7 @@ from tamtree_engine.workflows.sweeps import (
     ResumeTokenSweepWorkflow,
     SearchReconcileWorkflow,
     StrandedRunSweepWorkflow,
+    TargetRecheckWorkflow,
     TraceRetentionWorkflow,
     WorkspaceRuntimeSweepWorkflow,
 )
@@ -81,6 +83,7 @@ __all__ = [
     "PARTITION_MAINTENANCE_SCHEDULE_ID",
     "RESUME_TOKEN_SWEEP_SCHEDULE_ID",
     "SEARCH_RECONCILE_SCHEDULE_ID",
+    "TARGET_RECHECK_SCHEDULE_ID",
     "TRACE_RETENTION_SCHEDULE_ID",
     "ensure_app_build_schedule",
     "ensure_app_image_gc_schedule",
@@ -97,6 +100,7 @@ __all__ = [
     "ensure_resume_token_sweep_schedule",
     "ensure_search_reconcile_schedule",
     "ensure_stranded_run_sweep_schedule",
+    "ensure_target_recheck_schedule",
     "ensure_trace_retention_schedule",
     "remove_schedule",
     "sync_app_build_schedule",
@@ -399,6 +403,29 @@ async def ensure_asset_trash_purge_schedule(client: Client) -> None:
             spec=ScheduleSpec(
                 intervals=[ScheduleIntervalSpec(every=timedelta(hours=_GC_INTERVAL_HOURS))]
             ),
+            policy=SchedulePolicy(overlap=ScheduleOverlapPolicy.SKIP),
+        ),
+    )
+
+
+TARGET_RECHECK_SCHEDULE_ID = "tamtree-target-recheck"
+
+
+async def ensure_target_recheck_schedule(client: Client) -> None:
+    """Create the daily verified-Target re-check Schedule if it does not exist
+    yet. Daily, so a Target whose token is gone lapses on the second day.
+    Overlap SKIP, like the other sweeps."""
+    await _ensure_schedule(
+        client,
+        TARGET_RECHECK_SCHEDULE_ID,
+        Schedule(
+            action=ScheduleActionStartWorkflow(
+                TargetRecheckWorkflow.run,
+                TargetRecheckInput(),
+                id="target-recheck",
+                task_queue=TQ_DEFAULT,
+            ),
+            spec=ScheduleSpec(intervals=[ScheduleIntervalSpec(every=timedelta(days=1))]),
             policy=SchedulePolicy(overlap=ScheduleOverlapPolicy.SKIP),
         ),
     )

@@ -1,5 +1,5 @@
 """System sweeps: orphan binaries, asset trash and expiry, trace
-retention, resume tokens, partitions, the search index.
+retention, resume tokens, partitions, the search index, Target re-checks.
 """
 
 import functools
@@ -36,6 +36,9 @@ from tamtree_engine.models import (
 from tamtree_engine.stores import (
     gc_orphan_objects,
 )
+from tamtree_engine.targets.models import TargetRecheckInput, TargetRecheckResult
+from tamtree_engine.targets.store import recheck_verified
+from tamtree_engine.targets.verify import default_verifiers
 
 # Expired idempotency keys the daily maintenance tick deletes at most. A
 # backlog past this clears over the following days rather than in one long
@@ -108,6 +111,22 @@ class MaintenanceActivities(_PipelineBase):
             max_per_workspace=inp.max_per_workspace,
         )
         return AssetExpiryResult(expired=expired)
+
+    @activity.defn
+    @run_error_boundary
+    async def recheck_targets(self, inp: TargetRecheckInput) -> TargetRecheckResult:
+        """Check every verified Target again; one that fails twice in a row
+        lapses, and steps refuse it until a member verifies it again. A worker
+        with no DB handle has no Targets and reports zero."""
+        if self._ctx.asset_db is None:
+            return TargetRecheckResult()
+        checked, lapsed = await recheck_verified(
+            self._ctx.asset_db,
+            default_verifiers(block_private=self._ctx.settings.egress_block_private),
+            now=datetime.now(UTC),
+            max_per_workspace=inp.max_per_workspace,
+        )
+        return TargetRecheckResult(checked=checked, lapsed=lapsed)
 
     @activity.defn
     @run_error_boundary

@@ -75,6 +75,7 @@ with workflow.unsafe.imports_passed_through():
         ResumeTokenSweepWorkflow,
         SearchReconcileWorkflow,
         StrandedRunSweepWorkflow,
+        TargetRecheckWorkflow,
         TraceRetentionWorkflow,
         WorkspaceRuntimeSweepWorkflow,
     )
@@ -258,6 +259,7 @@ WORKFLOWS: list[type] = [
     SkillScanWorkflow,
     StepTestWorkflow,
     TestConnectionWorkflow,
+    TargetRecheckWorkflow,
     TraceRetentionWorkflow,
     WorkspaceRuntimeSweepWorkflow,
 ]
@@ -304,6 +306,7 @@ SYSTEM_WORKFLOWS: list[type] = [
     ResumeTokenSweepWorkflow,
     SearchReconcileWorkflow,
     SkillScanWorkflow,
+    TargetRecheckWorkflow,
     TraceRetentionWorkflow,
     WorkspaceRuntimeSweepWorkflow,
 ]
@@ -394,6 +397,7 @@ SYSTEM_ACTIVITIES: frozenset[str] = frozenset(
         "PipelineActivities.ensure_partitions",
         "PipelineActivities.purge_asset_trash",
         "PipelineActivities.purge_expired_traces",
+        "PipelineActivities.recheck_targets",
         "PipelineActivities.reconcile_search_index",
         "PipelineActivities.sweep_expired_assets",
         "PipelineActivities.sweep_orphan_binaries",
@@ -499,6 +503,7 @@ def worker_activities(
         pipeline.sweep_orphan_binaries,
         pipeline.purge_asset_trash,
         pipeline.sweep_expired_assets,
+        pipeline.recheck_targets,
         pipeline.purge_expired_traces,
         pipeline.sweep_resume_tokens,
         pipeline.ensure_partitions,

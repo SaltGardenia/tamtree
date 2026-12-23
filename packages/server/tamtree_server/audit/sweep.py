@@ -132,6 +132,11 @@ HANDLER_OWNED: frozenset[tuple[str, str]] = frozenset(
         # 1.6: the handler records `step.test` itself, naming the step, the
         # mode and every step that ran live, which a generic row cannot.
         ("POST", "/api/flows/{flow_id}/nodes/{node_id}/test-step"),
+        # Verified targets: the handlers record the target's value with the
+        # change, and the intrusive-scans flag under its own action names.
+        ("POST", "/api/targets"),
+        ("PATCH", "/api/targets/{target_id}"),
+        ("DELETE", "/api/targets/{target_id}"),
     }
 )
 
@@ -179,6 +184,8 @@ ACTION_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
     ("POST", "/api/runs/{run_id}/human"): ("run.approval", "run"),
     ("POST", "/api/workspaces/invites"): ("invite.create", "invite"),
     ("POST", "/api/workspaces/members"): ("member.add", "member"),
+    # A check changes a target's state; it creates nothing.
+    ("POST", "/api/targets/{target_id}/verify"): ("target.verify", "target"),
     # Ordering *is* the configuration change here — position 0 is the
     # collection's default model. It is a change to the collection, not to
     # a `model_collection_member` resource with a life of its own, which is

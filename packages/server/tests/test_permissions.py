@@ -42,8 +42,9 @@ def test_any_member_is_not_a_permission() -> None:
 
 
 def test_catalogue_size_and_kinds() -> None:
-    """The review settled 34 names, eight of them project kind."""
-    assert len(CATALOGUE) == 34
+    """The review settled 34 names, eight of them project kind; verified
+    targets added `write:targets` (workspace kind)."""
+    assert len(CATALOGUE) == 35
     project = {name for name, perm in CATALOGUE.items() if perm.kind == "project"}
     assert project == {
         "read:workspace",

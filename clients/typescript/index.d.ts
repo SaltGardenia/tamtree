@@ -11077,6 +11077,98 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** TargetCreate */
+        TargetCreate: {
+            /**
+             * Include Subdomains
+             * @default false
+             */
+            include_subdomains: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "url";
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dns" | "http";
+            /** Value */
+            value: string;
+        };
+        /**
+         * TargetInstructions
+         * @description What the member puts in place to verify, worded for the method.
+         */
+        TargetInstructions: {
+            /** Content */
+            content: string;
+            /** Location */
+            location: string;
+        };
+        /** TargetOut */
+        TargetOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failures */
+            failures: number;
+            /** Id */
+            id: string;
+            /** Include Subdomains */
+            include_subdomains: boolean;
+            instructions: components["schemas"]["TargetInstructions"];
+            /** Intrusive */
+            intrusive: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "url";
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dns" | "http";
+            /**
+             * Pacing
+             * @enum {string}
+             */
+            pacing: "gentle" | "standard";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "verified" | "lapsed";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Value */
+            value: string;
+            /** Verified At */
+            verified_at: string | null;
+        };
+        /** TargetPage */
+        TargetPage: {
+            /** Items */
+            items: components["schemas"]["TargetOut"][];
+        };
+        /** TargetUpdate */
+        TargetUpdate: {
+            /** Intrusive */
+            intrusive?: boolean | null;
+            /** Pacing */
+            pacing?: ("gentle" | "standard") | null;
+        };
         /** TemplateDetailOut */
         TemplateDetailOut: {
             author: components["schemas"]["CatalogAuthorOut"];

@@ -835,6 +835,18 @@ from .sync_result import SyncResult
 from .tag_in import TagIn
 from .tag_list import TagList
 from .tag_out import TagOut
+from .target_create import TargetCreate
+from .target_create_kind import TargetCreateKind
+from .target_create_method import TargetCreateMethod
+from .target_instructions import TargetInstructions
+from .target_out import TargetOut
+from .target_out_kind import TargetOutKind
+from .target_out_method import TargetOutMethod
+from .target_out_pacing import TargetOutPacing
+from .target_out_state import TargetOutState
+from .target_page import TargetPage
+from .target_update import TargetUpdate
+from .target_update_pacing_type_0 import TargetUpdatePacingType0
 from .template_detail_out import TemplateDetailOut
 from .template_entry_out import TemplateEntryOut
 from .template_install_in import TemplateInstallIn
@@ -1765,6 +1777,18 @@ __all__ = (
     "TagIn",
     "TagList",
     "TagOut",
+    "TargetCreate",
+    "TargetCreateKind",
+    "TargetCreateMethod",
+    "TargetInstructions",
+    "TargetOut",
+    "TargetOutKind",
+    "TargetOutMethod",
+    "TargetOutPacing",
+    "TargetOutState",
+    "TargetPage",
+    "TargetUpdate",
+    "TargetUpdatePacingType0",
     "TemplateDetailOut",
     "TemplateEntryOut",
     "TemplateInstallIn",
