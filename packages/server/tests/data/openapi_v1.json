@@ -23561,6 +23561,28 @@
             "title": "Step Count",
             "type": "integer"
           },
+          "stopped_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped By"
+          },
+          "stopped_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped By Name"
+          },
           "tokens_in": {
             "title": "Tokens In",
             "type": "integer"
@@ -24273,6 +24295,28 @@
           "step_count": {
             "title": "Step Count",
             "type": "integer"
+          },
+          "stopped_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped By"
+          },
+          "stopped_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped By Name"
           },
           "tokens_in": {
             "title": "Tokens In",

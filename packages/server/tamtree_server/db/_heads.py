@@ -4,4 +4,4 @@ The head revision(s) of `tamtree_server/migrations`, read by the boot preflight
 without importing alembic. `test_migration_heads_are_current` keeps it honest.
 """
 
-HEADS: tuple[str, ...] = ("1796200000",)
+HEADS: tuple[str, ...] = ("1796300000",)

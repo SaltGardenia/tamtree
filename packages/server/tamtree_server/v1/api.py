@@ -2833,6 +2833,13 @@ async def cancel_run(run_id: str, deps: DepsDep, context: V1AuthDep) -> MessageA
             if row.conversation_id is not None
             else f"run-{run_id}"
         )
+        # Who asked, on the run itself (the run detail's "Stopped by"). In
+        # this transaction, so a cancel that 409s below leaves no trace; the
+        # first stop wins if two arrive.
+        await conn.execute(
+            text("UPDATE runs SET stopped_by = :who WHERE id = :id AND stopped_by IS NULL"),
+            {"id": run_id, "who": audit_ctx.principal[:200]},
+        )
         queued_message = None
         try:
             await deps.temporal.get_workflow_handle(workflow_id).cancel()

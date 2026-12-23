@@ -70,6 +70,37 @@ async def test_legal_lifecycle_updates_timestamps(
     assert row["error"] == {"message": "boom", "node_id": "n1"}
 
 
+async def test_an_engine_stop_says_who_stopped_the_run(
+    store: PostgresRunStore, seeded_run: tuple[str, str], admin_engine: AsyncEngine
+) -> None:
+    ws_id, run_id = seeded_run
+    await store.transition_run(ws_id, run_id, "running")
+    await store.transition_run(
+        ws_id, run_id, "cancelled", error={"message": "budget_exceeded", "node_id": ""}
+    )
+    assert (await _run_row(admin_engine, run_id))["stopped_by"] == "budget"
+
+
+async def test_a_persons_stop_is_kept_and_a_plain_cancel_adds_nobody(
+    store: PostgresRunStore, seeded_run: tuple[str, str], admin_engine: AsyncEngine
+) -> None:
+    """The cancel route writes the person first; finalize must not
+    overwrite them, and a cancel with no engine reason invents nobody."""
+    ws_id, run_id = seeded_run
+    await store.transition_run(ws_id, run_id, "running")
+    await store.transition_run(ws_id, run_id, "cancelled")
+    assert (await _run_row(admin_engine, run_id))["stopped_by"] is None
+    async with admin_engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE runs SET stopped_by = 'user:abc', status = 'running' WHERE id = :id"),
+            {"id": run_id},
+        )
+    await store.transition_run(
+        ws_id, run_id, "cancelled", error={"message": "superseded", "node_id": ""}
+    )
+    assert (await _run_row(admin_engine, run_id))["stopped_by"] == "user:abc"
+
+
 async def test_illegal_jump_rejected_at_the_row(
     store: PostgresRunStore, seeded_run: tuple[str, str], admin_engine: AsyncEngine
 ) -> None:

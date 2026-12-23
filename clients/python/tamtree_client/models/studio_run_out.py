@@ -54,6 +54,8 @@ class StudioRunOut:
             replay_of_run_id (Union[None, Unset, str]):
             replay_scope (Union[None, Unset, str]):
             replay_step (Union[None, Unset, str]):
+            stopped_by (Union[None, Unset, str]):
+            stopped_by_name (Union[None, Unset, str]):
             turn (Union[None, Unset, int]):
             unpriced_steps (Union[Unset, int]):  Default: 0.
     """
@@ -85,6 +87,8 @@ class StudioRunOut:
     replay_of_run_id: Union[None, Unset, str] = UNSET
     replay_scope: Union[None, Unset, str] = UNSET
     replay_step: Union[None, Unset, str] = UNSET
+    stopped_by: Union[None, Unset, str] = UNSET
+    stopped_by_name: Union[None, Unset, str] = UNSET
     turn: Union[None, Unset, int] = UNSET
     unpriced_steps: Union[Unset, int] = 0
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -196,6 +200,18 @@ class StudioRunOut:
         else:
             replay_step = self.replay_step
 
+        stopped_by: Union[None, Unset, str]
+        if isinstance(self.stopped_by, Unset):
+            stopped_by = UNSET
+        else:
+            stopped_by = self.stopped_by
+
+        stopped_by_name: Union[None, Unset, str]
+        if isinstance(self.stopped_by_name, Unset):
+            stopped_by_name = UNSET
+        else:
+            stopped_by_name = self.stopped_by_name
+
         turn: Union[None, Unset, int]
         if isinstance(self.turn, Unset):
             turn = UNSET
@@ -248,6 +264,10 @@ class StudioRunOut:
             field_dict["replay_scope"] = replay_scope
         if replay_step is not UNSET:
             field_dict["replay_step"] = replay_step
+        if stopped_by is not UNSET:
+            field_dict["stopped_by"] = stopped_by
+        if stopped_by_name is not UNSET:
+            field_dict["stopped_by_name"] = stopped_by_name
         if turn is not UNSET:
             field_dict["turn"] = turn
         if unpriced_steps is not UNSET:
@@ -428,6 +448,24 @@ class StudioRunOut:
 
         replay_step = _parse_replay_step(d.pop("replay_step", UNSET))
 
+        def _parse_stopped_by(data: object) -> Union[None, Unset, str]:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(Union[None, Unset, str], data)
+
+        stopped_by = _parse_stopped_by(d.pop("stopped_by", UNSET))
+
+        def _parse_stopped_by_name(data: object) -> Union[None, Unset, str]:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(Union[None, Unset, str], data)
+
+        stopped_by_name = _parse_stopped_by_name(d.pop("stopped_by_name", UNSET))
+
         def _parse_turn(data: object) -> Union[None, Unset, int]:
             if data is None:
                 return data
@@ -467,6 +505,8 @@ class StudioRunOut:
             replay_of_run_id=replay_of_run_id,
             replay_scope=replay_scope,
             replay_step=replay_step,
+            stopped_by=stopped_by,
+            stopped_by_name=stopped_by_name,
             turn=turn,
             unpriced_steps=unpriced_steps,
         )
