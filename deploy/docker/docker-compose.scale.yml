@@ -118,7 +118,7 @@ services:
     environment: *app-env
     command: ["worker", "--queues", "tq-default,tq-crew,tq-heavy,tq-io,tq-tool"]
     depends_on: *app-deps
-    networks: [default, code-exec]
+    networks: [default, code-exec, toolbox]
     volumes:
       - objects:/data/objects
       - pkgcache:/var/lib/tamtree/packages

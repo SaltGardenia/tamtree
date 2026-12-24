@@ -65,6 +65,7 @@ from tamtree_plugin_sdk.groups import (
     GROUP_SEARCH_PROVIDERS,
     GROUP_SKILL_SOURCES,
     GROUP_TELEMETRY_EXPORTERS,
+    GROUP_TOOLBOX_IMAGES,
     GROUP_TOOLS,
     GROUP_VECTOR_STORES,
 )
@@ -138,6 +139,9 @@ SUPPORTED_TIERS: Final[dict[str, frozenset[ExtensionTier]]] = {
     # mapping, already as small as a declarative spec would be, and it reads a
     # credential, which only code is handed.
     GROUP_SEARCH_PROVIDERS: frozenset({"code"}),
+    # Code-only: an image ships a pure parser for its own output, and the
+    # params model that bounds its arguments is code by nature.
+    GROUP_TOOLBOX_IMAGES: frozenset({"code"}),
     # Code-only, and only the computed half (credential setup steps). A
     # credential type's setup steps and their static guidance are data on
     # `CredentialTypeSpec.setup`, so the declarative tier already has them

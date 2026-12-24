@@ -195,6 +195,19 @@ async def check_egress_host(
     _check_resolved(host, addresses, block_private=block_private)
 
 
+async def resolve_public_address(host: str, port: int, *, block_private: bool = True) -> str:
+    """Resolve `host` and return the address to connect to, refusing the host
+    when **any** of its addresses is private, loopback, link-local or
+    metadata (2.17.0). For a caller that dials the socket itself (the Toolbox
+    egress proxy): connecting to the returned address, rather than resolving
+    again, is what keeps a DNS change between check and connect from getting
+    around the check. Raises `EgressPolicyError`."""
+    if not host:
+        raise EgressPolicyError("host must not be empty")
+    addresses = await _resolve_host(host, port)
+    return _check_resolved(host, addresses, block_private=block_private)
+
+
 class PinnedEgressTransport(httpx.AsyncBaseTransport):
     """`SafeHttpClient`'s per-request policy as an httpx transport.
 

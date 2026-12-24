@@ -604,6 +604,9 @@ class StepActivities(WaitActivities, _Pricing):
             # `ctx.run_tool`: the Agent step's tool loop runs on the same
             # runtime the crew harness does.
             tool_runtime=self._ctx.tool_runtime,
+            # `ctx.run_toolbox` (capability packs B1): admission against this
+            # workspace's verified Targets, then the Toolbox agent.
+            toolbox=self._toolbox_gateway(inp.run, node.id),
             publish=self._run_publisher(inp.run),
             credential_provider=self._credential_provider(),
             # The workspace Asset Library seam (`ctx.assets`).

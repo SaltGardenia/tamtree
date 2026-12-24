@@ -4,6 +4,7 @@ step helpers, and `_PipelineBase`.
 
 import asyncio
 import contextvars
+import hashlib
 import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import UTC, datetime
@@ -53,6 +54,7 @@ from tamtree_engine.stores import (
     run_options_key,
     step_output_key,
 )
+from tamtree_engine.targets.toolbox import ToolboxGateway
 
 if TYPE_CHECKING:
     from tamtree_kernel.events import RunEvent
@@ -517,6 +519,24 @@ class _PipelineBase:
     def _credential_provider(self) -> CredentialProvider | None:
         providers = self._ctx.registry.credential_providers()
         return providers.get("envelope")
+
+    def _toolbox_gateway(self, run: RunInput, node_id: str) -> ToolboxGateway:
+        """`ctx.run_toolbox` for this step. The step key is unique per
+        attempt and safe as a Docker or Kubernetes name, because the agent
+        names the step's network and pods after it."""
+        try:
+            attempt = activity.info().attempt
+        except RuntimeError:  # outside an activity (tests, the local runner)
+            attempt = 1
+        digest = hashlib.sha256(f"{run.run_id}/{node_id}/{attempt}".encode()).hexdigest()
+        return ToolboxGateway(
+            images=self._ctx.registry.toolbox_images(),
+            agent=self._ctx.toolbox,
+            db=self._ctx.asset_db,
+            workspace_id=run.workspace_id,
+            run_id=run.run_id,
+            step_key=f"tt-{digest[:16]}",
+        )
 
     def _asset_store(self, ws_store: WorkspaceObjectStore, run: RunInput) -> AssetStore | None:
         """Bind the Asset Library seam to this run: a `DbAssetStore` over the

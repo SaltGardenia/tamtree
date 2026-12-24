@@ -19,6 +19,7 @@ from tamtree_plugin_sdk.manifest import NodeManifest
 from tamtree_plugin_sdk.records import RecordSource
 from tamtree_plugin_sdk.retrieval import Retriever
 from tamtree_plugin_sdk.suspension import CallbackWait, PollWait, ResumeHandle
+from tamtree_plugin_sdk.toolbox import ToolboxResult
 from tamtree_plugin_sdk.tools import ToolResult, ToolSpec
 
 if TYPE_CHECKING:
@@ -218,6 +219,22 @@ class ExecutionContext(Protocol):
     # carries `allow_autonomous`; without that flag it is refused
     # here, because a pipeline step has no approval seam to park on.
     # Raises when the worker was booted without a tool runtime.
+
+    async def run_toolbox(
+        self, image: str, params: dict[str, Any], targets: list[str]
+    ) -> ToolboxResult: ...
+
+    # 2.17.0: the only path a step runs a Toolbox image through
+    # (`tamtree.toolbox_images`), kept on the engine's side for the reason
+    # `run_tool` is: the choke point decides once. The engine resolves `image`
+    # among the registered images, validates `params` against its
+    # `params_model`, and refuses any address in `targets` (URLs or bare hosts)
+    # that no verified Target of this workspace covers, or that is not marked
+    # intrusive when the image is. Only then does the Toolbox agent run it,
+    # behind an egress proxy that allows exactly those Targets' hosts. Admission
+    # failures raise `NodeConfigurationError`; a tool that ran and failed is
+    # a `ToolboxResult` with `ok=False`. Raises when the worker has no Toolbox
+    # agent configured.
 
     async def skill_versions(self, skill_version_ids: list[str]) -> list[dict[str, Any]]: ...
 

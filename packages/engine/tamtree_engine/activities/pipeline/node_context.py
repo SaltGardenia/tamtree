@@ -37,6 +37,7 @@ from tamtree_plugin_sdk.suspension import (
     ResumeHandle,
     raise_suspended,
 )
+from tamtree_plugin_sdk.toolbox import ToolboxResult
 from tamtree_plugin_sdk.tools import ToolLimits, ToolResult, ToolRuntime, ToolSpec
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
@@ -73,6 +74,7 @@ if TYPE_CHECKING:
     from tamtree_kernel.events import RunEvent
 
     from tamtree_engine.stores import ResumeTokenStore
+    from tamtree_engine.targets.toolbox import ToolboxGateway
 
 
 #: Refusal, one wording for both ends. `tamtree_ai`'s `nodes.py`
@@ -129,6 +131,7 @@ class _NodeExecutionContext:
         agents: AgentSource | None = None,
         skills: SkillSource | None = None,
         tool_runtime: ToolRuntime | None = None,
+        toolbox: "ToolboxGateway | None" = None,
         publish: Callable[["RunEvent"], Awaitable[None]] | None = None,
         credential_provider: CredentialProvider | None = None,
         assets: AssetStore | None = None,
@@ -185,6 +188,7 @@ class _NodeExecutionContext:
         self._agents = agents
         self._skills = skills
         self._tool_runtime = tool_runtime
+        self._toolbox = toolbox
         self._publish = publish
         self._credential_provider = credential_provider
         self._assets = assets
@@ -770,6 +774,19 @@ class _NodeExecutionContext:
                 detector_error=result["detector_error"],
             )
         )
+
+    async def run_toolbox(
+        self, image: str, params: dict[str, Any], targets: list[str]
+    ) -> ToolboxResult:
+        """A Toolbox image, admitted by `ToolboxGateway` (registered image,
+        valid params, every address covered by a verified Target) and run by
+        the Toolbox agent. Refusals are `NodeConfigurationError`s."""
+        if self._toolbox is None:
+            raise NodeConfigurationError(
+                "The Toolbox runtime is not installed on this deployment, so Run tool steps"
+                " cannot run here."
+            )
+        return await self._toolbox.run(image, params, targets)
 
     async def run_tool(self, tool: ToolSpec, input: dict[str, Any]) -> ToolResult:
         """Tool execution for a node, through the same `ToolRuntime` the

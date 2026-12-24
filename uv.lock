@@ -4292,11 +4292,21 @@ name = "tamtree-runner"
 version = "0.1.0.dev0"
 source = { editable = "packages/runner" }
 dependencies = [
+    { name = "httpx" },
+    { name = "starlette" },
     { name = "tamtree-kernel" },
+    { name = "tamtree-plugin-sdk" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "tamtree-kernel", editable = "packages/kernel" }]
+requires-dist = [
+    { name = "httpx" },
+    { name = "starlette" },
+    { name = "tamtree-kernel", editable = "packages/kernel" },
+    { name = "tamtree-plugin-sdk", editable = "packages/plugin-sdk" },
+    { name = "uvicorn" },
+]
 
 [[package]]
 name = "tamtree-runtime-proto"

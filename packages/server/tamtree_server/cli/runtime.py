@@ -219,6 +219,16 @@ def _composer_runner(
     )
 
 
+def _toolbox_agent(settings: "Settings") -> Any:
+    """The worker's client for the Toolbox agent, or `None` when none is
+    configured. `tamtree_runner` is imported only then."""
+    if not settings.toolbox_url:
+        return None
+    from tamtree_runner.toolbox.client import HttpToolboxAgent
+
+    return HttpToolboxAgent(settings.toolbox_url, token=settings.toolbox_token or None)
+
+
 def _register_s3_sources() -> None:
     # An attachment that names an S3 object is read with the AWS
     # code in `tamtree_nodes`, which the engine may not import; boot has both.
@@ -370,6 +380,8 @@ def build_runtime_context(queues: list[str], namespace: str | None) -> "RuntimeC
         # …and `ctx.run_tool`: the very runtime handed to the crew harness
         # above, so a tool executes identically whichever end calls it.
         tool_runtime=tool_runtime,
+        # `ctx.run_toolbox`: the Toolbox agent, when this deployment runs one.
+        toolbox=_toolbox_agent(settings),
         composer=composer,
         # It deletes a document's original once ingest is terminal.
         knowledge=PostgresKbStore(db_engine, object_store),

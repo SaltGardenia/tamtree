@@ -12,6 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel
 from tamtree_kernel import PluginRegistry
+from tamtree_kernel.toolbox import ToolboxAgent
 from tamtree_plugin_sdk.assets import AssetStore
 from tamtree_plugin_sdk.tools import ToolRuntime
 
@@ -152,6 +153,9 @@ class RuntimeContext:
     # crew harness's tool shim runs on, so a tool behaves identically under a
     # crew and under a pipeline Agent step. None ⇒ `ctx.run_tool` fails loudly.
     tool_runtime: ToolRuntime | None = None
+    # Capability packs B1: the Toolbox agent (`ctx.run_toolbox`). None ⇒ this
+    # deployment runs no Toolbox images, and a Run tool step says so.
+    toolbox: ToolboxAgent | None = None
     composer: ComposerRunner | None = None  # Workflow-composer agent seam
     plugins: PluginGate | None = None  # Per-workspace plugin enablement
     #  the workspace's declarative nodes. None ⇒ registry-only dispatch,

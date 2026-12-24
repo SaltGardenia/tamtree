@@ -27,6 +27,7 @@ from tamtree_plugin_sdk.items import BinaryRef, Item
 from tamtree_plugin_sdk.records import RecordSource
 from tamtree_plugin_sdk.retrieval import RetrievalPayload, RetrievalUsed, RetrievedChunk
 from tamtree_plugin_sdk.suspension import CallbackWait, PollWait, ResumeHandle, raise_suspended
+from tamtree_plugin_sdk.toolbox import ToolboxResult
 from tamtree_plugin_sdk.tools import ToolLimits, ToolResult, ToolRuntime, ToolSpec
 
 if TYPE_CHECKING:
@@ -481,6 +482,7 @@ class FakeExecutionContext:
         detectors: dict[str, dict[str, Any]] | None = None,
         function_providers: dict[str, FunctionProvider] | None = None,
         record_sources: dict[str, RecordSource] | None = None,
+        toolbox_results: dict[str, ToolboxResult] | None = None,
         run_url: str | None = None,
         run_mode: Literal["live", "test"] = "live",
         state: dict[str, Any] | None = None,
@@ -529,6 +531,10 @@ class FakeExecutionContext:
         self._detectors = detectors or {}
         self._function_providers = function_providers or {}
         self._record_sources = record_sources or {}
+        # 2.17.0: image name -> what `run_toolbox` returns, and every call it
+        # accepted as `(image, params, targets)`.
+        self._toolbox_results = dict(toolbox_results or {})
+        self.toolbox_calls: list[tuple[str, dict[str, Any], list[str]]] = []
         self._run_url = run_url
         self._run_mode: Literal["live", "test"] = run_mode
         # What `state()` answers — the dict a node suspended with, set
@@ -826,6 +832,17 @@ class FakeExecutionContext:
             "confidence": float(verdict.get("confidence", 1.0)),
             "detector_error": bool(verdict.get("detector_error", False)),
         }
+
+    async def run_toolbox(
+        self, image: str, params: dict[str, Any], targets: list[str]
+    ) -> ToolboxResult:
+        """The `toolbox_results` entry for `image`, recording the call. Target
+        admission is the engine's and is not imitated here: a node test asserts
+        what the node asked for, and the engine's own tests cover the refusals."""
+        if image not in self._toolbox_results:
+            raise RuntimeError("the Toolbox runtime is not configured on this worker")
+        self.toolbox_calls.append((image, dict(params), list(targets)))
+        return self._toolbox_results[image]
 
     async def run_tool(self, tool: ToolSpec, input: dict[str, Any]) -> ToolResult:
         """Through a `tool_runtime` handed in at construction. Gates a

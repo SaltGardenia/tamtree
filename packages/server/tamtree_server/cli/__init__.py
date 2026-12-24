@@ -54,7 +54,12 @@ from tamtree_server.cli.runs import _chat, _run
 from tamtree_server.cli.serve import _run_api, _run_webhook
 from tamtree_server.cli.supervisor import _run_all
 from tamtree_server.cli.templates import _template
-from tamtree_server.cli.worker import _run_code_executor, _run_worker
+from tamtree_server.cli.worker import (
+    _run_code_executor,
+    _run_toolbox_agent,
+    _run_toolbox_proxy,
+    _run_worker,
+)
 
 # Each group adds its own sub-parsers, in the order `--help` lists them.
 _REGISTRARS = (
@@ -110,6 +115,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912
         return _run_all()
     elif args.command == "code-executor":
         _run_code_executor(args.address)
+    elif args.command == "toolbox-agent":
+        _run_toolbox_agent(args.address)
+    elif args.command == "toolbox-proxy":
+        _run_toolbox_proxy()
     elif args.command == "worker":
         _run_worker(
             [q.strip() for q in args.queues.split(",") if q.strip()],

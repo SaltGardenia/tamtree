@@ -75,6 +75,9 @@ GROUP_CREDENTIAL_SETUP: Final = "tamtree.credential_setup"
 # The web search behind the built-in `web_search` tool.
 # Tavily is core; a self-hoster adds Brave, SearXNG or an internal index here.
 GROUP_SEARCH_PROVIDERS: Final = "tamtree.search_providers"
+# capability packs B1 (2.17.0): vetted tool images a Run tool step names, run by
+# the Toolbox agent behind a per-step egress proxy. See `toolbox.py`.
+GROUP_TOOLBOX_IMAGES: Final = "tamtree.toolbox_images"
 GROUP_MODEL_PROVIDERS: Final = "tamtree.model_providers"  # RESERVED — not implemented in v1
 GROUP_PLUGINS: Final = "tamtree.plugins"  # ee/ hook implementations
 
@@ -97,6 +100,7 @@ ENTRY_POINT_GROUPS: Final[frozenset[str]] = frozenset(
         GROUP_TELEMETRY_EXPORTERS,
         GROUP_FUNCTION_PROVIDERS,
         GROUP_RECORD_SOURCES,
+        GROUP_TOOLBOX_IMAGES,
         GROUP_KNOWLEDGE_PROVIDERS,
         GROUP_DOCUMENT_PARSERS,
         GROUP_CHUNKERS,
