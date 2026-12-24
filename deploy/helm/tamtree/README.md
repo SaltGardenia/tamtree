@@ -108,6 +108,29 @@ enforced if your CNI implements it.** Calico, Cilium and Antrea do; the kind def
 still render and still appear in `kubectl get networkpolicy` — you get the paperwork of a
 network boundary with none of the enforcement. Confirm enforcement before relying on it.
 
+## Toolbox (Run tool steps)
+
+`toolbox.enabled` (with `toolbox.token`) deploys the Toolbox agent, which runs vetted,
+digest-pinned tool images for Run tool steps, and creates the namespace those steps run in
+(`<release namespace>-toolbox`, Pod Security `restricted`). Per step the agent creates a tool
+pod, an egress proxy pod and two NetworkPolicies, and deletes them when the step ends. The tool's
+only way out is its own proxy, which lets it reach the step's verified Targets and nothing else.
+
+- **Your CNI must enforce NetworkPolicy.** The Toolbox namespace's policies render whether or not
+  `networkPolicy.enabled` is set, because they are the step's isolation; on a CNI that ignores
+  them, a tool pod can reach anything its node can. The proxy still refuses private and metadata
+  addresses on its own, but that is then the only control.
+- **Shared clusters:** set `toolbox.runtimeClassName` to a sandboxed runtime (gVisor, Kata).
+  Containers alone are not a boundary between tenants you do not trust.
+- **One agent.** The Deployment runs one replica, because the agent removes any Toolbox pod it
+  finds at start. Raise `toolbox.maxConcurrent` for more steps at once.
+- **Private registry:** tool and proxy pods use the Toolbox namespace's `default` service account,
+  so add your pull secret to that service account.
+- **No per-step pid limit.** Kubernetes sets pid limits per node (the kubelet's `podPidsLimit`),
+  not per pod. Set it on nodes that run Toolbox pods.
+- With `networkPolicy.enabled`, set `toolbox.apiServerCidrs` to your API server endpoints so the
+  agent can reach nothing else.
+
 ## Monitoring
 
 `metrics.serviceMonitor.enabled` and `metrics.prometheusRule.enabled` integrate with

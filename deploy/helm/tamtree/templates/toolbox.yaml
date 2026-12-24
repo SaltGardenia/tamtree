@@ -1,0 +1,340 @@
+{{/* The Toolbox agent and the namespace its steps run in (capability packs B1).
+
+     Off by default. A Run tool step asks the agent to run a vetted,
+     digest-pinned tool image against the workspace's verified Targets. The
+     agent is the only Tamtree pod with any Kubernetes API access, and that
+     access is a Role in the Toolbox namespace: pods, pod logs and
+     NetworkPolicies, nothing else, nowhere else.
+
+     Each step is a proxy pod and a tool pod in that namespace, with two
+     NetworkPolicies of its own (tool → its proxy, and nothing more). The
+     standing policies below deny everything else there, in both directions,
+     and let proxy pods reach DNS and the internet except the blocked ranges.
+     These are rendered whenever the Toolbox is on, not only under
+     `networkPolicy.enabled`: they are the step's isolation, not a hardening
+     extra. They bind only where the CNI enforces NetworkPolicy. */}}
+{{- if .Values.toolbox.enabled }}
+{{- $tb := .Values.toolbox }}
+{{- $ns := include "tamtree.toolboxNamespace" . }}
+{{- $name := printf "%s-toolbox" (include "tamtree.fullname" .) }}
+{{- if $tb.createNamespace }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+    # Every Toolbox pod already meets `restricted`; this refuses one that does not.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+    app.kubernetes.io/component: toolbox
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["create", "get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+    app.kubernetes.io/component: toolbox
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "tamtree.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: toolbox
+  ports:
+    - name: http
+      port: {{ $tb.port }}
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+    app.kubernetes.io/component: toolbox
+spec:
+  # One agent. At start it removes every labelled pod and policy in the
+  # Toolbox namespace (a crashed agent's leftovers), which a second replica
+  # would take for its own. Concurrency is `maxConcurrent`, not replicas.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "tamtree.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: toolbox
+  template:
+    metadata:
+      labels:
+        {{- include "tamtree.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: toolbox
+      annotations:
+        {{- include "tamtree.podAnnotations" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      # The only Tamtree pod that mounts a token: it is how the agent reaches
+      # the API server, and its Role reaches only the Toolbox namespace.
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "tamtree.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: toolbox
+          image: {{ include "tamtree.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["toolbox-agent"]
+          securityContext:
+            {{- include "tamtree.containerSecurityContext" . | nindent 12 }}
+          # Not the app's envFrom: the agent needs no database, key or
+          # provider secret, so it is given only its own settings.
+          env:
+            - name: TAMTREE_LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+            - name: TAMTREE_TOOLBOX_ADDRESS
+              value: "0.0.0.0:{{ $tb.port }}"
+            - name: TAMTREE_TOOLBOX_SUBSTRATE
+              value: kubernetes
+            - name: TAMTREE_TOOLBOX_NAMESPACE
+              value: {{ $ns | quote }}
+            # The proxy runs from the Tamtree image itself (`tamtree toolbox-proxy`).
+            - name: TAMTREE_TOOLBOX_PROXY_IMAGE
+              value: {{ include "tamtree.image" . | quote }}
+            - name: TAMTREE_TOOLBOX_RUNTIME_CLASS
+              value: {{ $tb.runtimeClassName | quote }}
+            - name: TAMTREE_TOOLBOX_MAX_CONCURRENT
+              value: {{ $tb.maxConcurrent | quote }}
+            - name: TAMTREE_TOOLBOX_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tamtree.secretName" . }}
+                  key: TAMTREE_TOOLBOX_TOKEN
+          ports:
+            - name: http
+              containerPort: {{ $tb.port }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          resources:
+            {{- toYaml $tb.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: {{ .Values.ephemeral.tmpSizeLimit }}
+      {{- with $tb.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $tb.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $tb.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+# Toolbox namespace 1. Default-deny, both directions, for every pod in it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: toolbox-default-deny
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# Toolbox namespace 2. Proxy pods, and only proxy pods, reach DNS and the
+# internet minus the blocked ranges. The proxy refuses those ranges itself as
+# well (it resolves, checks and connects to the same address); this rule is the
+# second control, not the only one. Tool pods match no rule here: their one way
+# out is their own proxy, through the step's policy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: toolbox-proxy-egress
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      io.tamtree.toolbox: proxy
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- toYaml $tb.proxyBlockedCidrs | nindent 14 }}
+{{- if .Values.networkPolicy.enabled }}
+---
+# Release namespace (under networkPolicy.enabled). The one exception to "no
+# east-west HTTP": workers call the agent, and nothing else may.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-ingress
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "tamtree.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: toolbox
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values:
+                  {{- range $pool, $_ := .Values.workers }}
+                  - worker-{{ $pool }}
+                  {{- end }}
+            matchLabels:
+              {{- include "tamtree.selectorLabels" . | nindent 14 }}
+      ports:
+        - port: {{ $tb.port }}
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-from-workers
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values:
+          {{- range $pool, $_ := .Values.workers }}
+          - worker-{{ $pool }}
+          {{- end }}
+    matchLabels:
+      {{- include "tamtree.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "tamtree.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: toolbox
+      ports:
+        - port: {{ $tb.port }}
+          protocol: TCP
+---
+# The agent's only way out: the Kubernetes API server. Most CNIs see the
+# endpoint address, not the `kubernetes` Service IP, so name it in
+# `toolbox.apiServerCidrs` (`kubectl get endpoints kubernetes`). Left empty,
+# the agent may reach any address on 443 and 6443.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-api-server
+  labels:
+    {{- include "tamtree.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "tamtree.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: toolbox
+  policyTypes:
+    - Egress
+  egress:
+    - {{- with $tb.apiServerCidrs }}
+      to:
+        {{- range . }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      {{- end }}
+      ports:
+        - port: 443
+          protocol: TCP
+        - port: 6443
+          protocol: TCP
+{{- end }}
+{{- end }}

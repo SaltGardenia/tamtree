@@ -447,6 +447,54 @@ keda:
   # KEDA temporal scaler `queueTypes` (workflow and/or activity backlog).
   queueTypes: "workflow,activity"
 
+# -- Toolbox (capability packs: Run tool steps) ------------------------------
+# Off by default. The Toolbox agent runs vetted, digest-pinned tool images (the
+# first is httpx) against a workspace's verified Targets. Each step is a tool
+# pod and its own egress proxy pod in `namespace`; the tool's only way out is
+# that proxy, which allows only the step's Targets. The agent is the only pod
+# with Kubernetes API access, limited to that namespace.
+#
+# Needs a CNI that enforces NetworkPolicy (see README): on one that does not,
+# a tool pod is not confined to its proxy. Turning this on also sets
+# TAMTREE_TOOLBOX_URL for the workers.
+toolbox:
+  enabled: false
+  # Shared bearer token between the workers and the agent; the agent refuses to
+  # start without one. With secrets.existingSecret, put it there as
+  # TAMTREE_TOOLBOX_TOKEN instead.
+  token: ""
+  # Where steps run. Empty: `<release namespace>-toolbox`.
+  namespace: ""
+  # Create that namespace (labelled Pod Security `restricted`). Set false to
+  # bring your own; the chart still renders its Role and policies into it.
+  createNamespace: true
+  # A sandboxed runtime for tool and proxy pods, e.g. `gvisor`. Set this on any
+  # cluster shared by tenants you do not trust: plain containers are not a
+  # boundary between hostile tenants.
+  runtimeClassName: ""
+  # Steps one agent runs at once; more wait their turn.
+  maxConcurrent: 4
+  port: 50071
+  # Where proxy pods may not connect, whatever the Target resolves to. Add your
+  # cluster's pod and service ranges if they are outside these.
+  proxyBlockedCidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 127.0.0.0/8
+    - 0.0.0.0/8
+  # Under networkPolicy.enabled: the API server endpoints the agent may reach
+  # (`kubectl get endpoints kubernetes`). Empty: any address on 443/6443.
+  apiServerCidrs: []
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
 # -- Ingress (TLS required) ------------------------------------------
 ingress:
   enabled: false

@@ -11,7 +11,13 @@ The **Toolbox runtime**: what runs a Run tool step's vetted container image
 - **`docker`**: the Docker substrate. One internal network, one proxy container
   and one tool container per step, each under a fixed floor (read-only root,
   no capabilities, `no-new-privileges`, `nobody`, limits, no mounts), all
-  removed when the step ends. The Kubernetes substrate follows.
+  removed when the step ends.
+- **`kubernetes`**: the Kubernetes substrate, over the API server's REST API
+  with the agent's in-cluster token (no client library). Per step: a proxy pod,
+  a tool pod under the same floor (plus no service account token and DNS
+  pointed at nothing; it reaches the proxy through a host alias), and two
+  NetworkPolicies confining the tool to its proxy, all deleted when the step
+  ends. The chart's `toolbox` values deploy the agent and the namespace.
 - **`proxy`**: `tamtree toolbox-proxy`, the per-step egress proxy. It is the
   step network's only way out, allows only the step's verified Targets,
   refuses private and metadata addresses, and connects to the address it

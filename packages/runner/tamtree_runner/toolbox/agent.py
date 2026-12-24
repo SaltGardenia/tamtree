@@ -216,6 +216,24 @@ def build_substrate(env: Mapping[str, str]) -> Substrate:
             proxy_image=proxy_image,
             egress_network=env.get("TAMTREE_TOOLBOX_EGRESS_NETWORK", "tamtree-toolbox-egress"),
         )
+    if kind == "kubernetes":
+        from tamtree_runner.toolbox.kubernetes import KubernetesSubstrate, in_cluster_client
+
+        if not env.get("TAMTREE_TOOLBOX_TOKEN"):
+            # On Docker the agent sits on a network only the app shares; in a
+            # cluster, anything that can reach the pod could otherwise run steps.
+            raise SystemExit("TAMTREE_TOOLBOX_TOKEN is required on the Kubernetes substrate")
+        namespace = env.get("TAMTREE_TOOLBOX_NAMESPACE", "")
+        if not namespace:
+            raise SystemExit(
+                "TAMTREE_TOOLBOX_NAMESPACE is not set (the namespace Toolbox steps run in)"
+            )
+        return KubernetesSubstrate(
+            in_cluster_client(env),
+            namespace=namespace,
+            proxy_image=proxy_image,
+            runtime_class=env.get("TAMTREE_TOOLBOX_RUNTIME_CLASS") or None,
+        )
     raise SystemExit(f"TAMTREE_TOOLBOX_SUBSTRATE={kind!r} is not supported")
 
 

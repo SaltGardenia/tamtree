@@ -27,6 +27,10 @@ data:
   # Run Code endpoint, curated Media, and the plugin-set surface.
   TAMTREE_DEPLOYMENT_PROFILE: {{ .Values.config.deploymentProfile | quote }}
   TAMTREE_LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  {{- if .Values.toolbox.enabled }}
+  # Run tool steps go to the Toolbox agent (templates/toolbox.yaml).
+  TAMTREE_TOOLBOX_URL: {{ printf "http://%s-toolbox:%v" (include "tamtree.fullname" .) .Values.toolbox.port | quote }}
+  {{- end }}
   # 0 = off. The worker has no HTTP server of its own, so this is what makes it
   # serve /metrics at all; the api serves them regardless.
   TAMTREE_METRICS_PORT: {{ .Values.config.metricsPort | quote }}
