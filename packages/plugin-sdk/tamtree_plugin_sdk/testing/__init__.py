@@ -49,6 +49,7 @@ from tamtree_plugin_sdk.testing.node_test_kit import (
 from tamtree_plugin_sdk.testing.pipeline import FakePipelineContext
 from tamtree_plugin_sdk.testing.records import InMemoryRecordSource
 from tamtree_plugin_sdk.testing.registrar import RecordingRegistrar, Registration
+from tamtree_plugin_sdk.testing.toolbox import ToolboxImageContract
 
 __all__ = [
     "Cassette",
@@ -88,5 +89,6 @@ __all__ = [
     "SkillSourceContract",
     "TelemetryExporterContract",
     "ToolRuntimeContract",
+    "ToolboxImageContract",
     "VectorStoreAdapterContract",
 ]

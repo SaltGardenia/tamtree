@@ -28,7 +28,7 @@ from tamtree_nodes.records import (
     TakeNextRecordNode,
     UpdateRecordNode,
 )
-from tamtree_nodes.toolbox_node import RunToolNode
+from tamtree_nodes.toolbox.node import RunToolNode
 from tamtree_nodes.triggers import DigestTriggerNode, PollTriggerNode
 from tamtree_nodes.utility import (
     ApprovalNode,

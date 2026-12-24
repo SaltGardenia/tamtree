@@ -5,10 +5,10 @@ import json
 import pytest
 from pydantic import ValidationError
 from tamtree_nodes import RunToolNode
-from tamtree_nodes.toolbox_images import TOOLBOX_IMAGES, HttpxImage, HttpxParams
-from tamtree_nodes.toolbox_node import parse_targets
+from tamtree_nodes.toolbox.images import TOOLBOX_IMAGES, HttpxImage, HttpxParams
+from tamtree_nodes.toolbox.node import parse_targets
 from tamtree_plugin_sdk.context import NodeConfigurationError, StepExecutionError
-from tamtree_plugin_sdk.testing import NodeContract
+from tamtree_plugin_sdk.testing import NodeContract, ToolboxImageContract
 from tamtree_plugin_sdk.testing.fakes import FakeExecutionContext
 from tamtree_plugin_sdk.toolbox import (
     EgressRecord,
@@ -148,3 +148,14 @@ async def test_settings_must_be_a_json_object(settings: str) -> None:
     )
     with pytest.raises(NodeConfigurationError, match="JSON object"):
         await RunToolNode().execute(ctx)
+
+
+class TestHttpxImageContract(ToolboxImageContract):
+    def make_image(self) -> ToolboxImage:
+        return HttpxImage()
+
+    def sample_output(self) -> str:
+        return (
+            '{"url": "https://example.com", "input": "example.com", "status_code": 200,'
+            ' "title": "Example Domain", "webserver": "ECS", "a": ["93.184.215.14"]}\n'
+        )

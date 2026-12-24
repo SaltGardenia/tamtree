@@ -34,7 +34,7 @@ class _Image:
     network: Literal["none", "targets"] = "targets"
     intrusive = False
     limits = ToolboxLimits(timeout_s=60, memory_mb=256, cpus=0.5, pids=100, requests_per_s=5.0)
-    params_model = _Params
+    params_model: type[BaseModel] = _Params
 
     def command(self, *, params: BaseModel, hosts: Sequence[str]) -> list[str]:
         assert isinstance(params, _Params)

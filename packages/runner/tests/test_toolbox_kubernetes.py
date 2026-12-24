@@ -67,7 +67,7 @@ class _ApiServer:
     async def handler(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         self.calls.append((request.method, path))
-        body = json.loads(request.content) if request.content else None
+        body: Any = json.loads(request.content) if request.content else None
         if request.method == "POST" and path == PODS:
             self.created_pods[body["metadata"]["name"]] = body
             return httpx.Response(201, json=body)

@@ -191,6 +191,7 @@ def test_every_utility_node_declares_a_valid_manifest() -> None:
         "tamtree.retrieve",
         "tamtree.check",
         "tamtree.respond_to_webhook",
+        "tamtree.toolbox",
     }
     for node in UTILITY_NODES:
         # The registry keys a node by `manifest.name` and refuses one whose

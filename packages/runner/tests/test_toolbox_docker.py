@@ -39,7 +39,7 @@ class _Engine:
 
     async def handler(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path.removeprefix("/v1.43")
-        body = json.loads(request.content) if request.content else None
+        body: Any = json.loads(request.content) if request.content else None
         self.calls.append((request.method, path, body))
         if path in _STATIC or (path.startswith("/images/") and path.endswith("/json")):
             return httpx.Response(200, json=_STATIC.get(path, {}))
@@ -172,7 +172,7 @@ async def test_a_step_without_network_gets_none() -> None:
 
 async def test_a_step_past_its_deadline_is_killed_and_cleaned_up() -> None:
     engine = _Engine(wait_forever=True)
-    outcome = await _substrate(engine).run_step(_spec(timeout_s=0))  # type: ignore[arg-type]
+    outcome = await _substrate(engine).run_step(_spec(timeout_s=0))
     assert outcome.timed_out
     assert engine.killed == ["/containers/tt-0011223344556677-tool/kill"]
     assert sorted(engine.removed) == sorted(engine.created)

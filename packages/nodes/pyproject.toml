@@ -43,7 +43,7 @@ git = "tamtree_nodes.skills:GitSkillSource"
 core = "tamtree_nodes.functions:FUNCTION_PROVIDERS"
 
 [project.entry-points."tamtree.toolbox_images"]
-core = "tamtree_nodes.toolbox_images:TOOLBOX_IMAGES"
+core = "tamtree_nodes.toolbox.images:TOOLBOX_IMAGES"
 
 [project.entry-points."tamtree.record_sources"]
 google_sheets = "tamtree_nodes.google.sheets:GoogleSheetsRecordSource"

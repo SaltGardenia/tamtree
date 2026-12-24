@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from typing import Any, ClassVar, Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from tamtree_plugin_sdk.toolbox import ToolboxLimits
@@ -52,16 +52,16 @@ class HttpxParams(BaseModel):
 
 
 class HttpxImage:
-    name: ClassVar[str] = "httpx"
-    image: ClassVar[str] = (
+    name: str = "httpx"
+    image: str = (
         # projectdiscovery/httpx v1.13.1, multi-arch index digest.
         "projectdiscovery/httpx@sha256:2dece1996bc88c191c0ec179c9fb4c8d04e3df5abb69584ee13a907ff0200360"
     )
-    license: ClassVar[str] = "MIT"
-    network: ClassVar[Literal["none", "targets"]] = "targets"
-    intrusive: ClassVar[bool] = False
-    limits: ClassVar[ToolboxLimits] = ToolboxLimits(timeout_s=300, memory_mb=256, cpus=1.0)
-    params_model: ClassVar[type[BaseModel]] = HttpxParams
+    license: str = "MIT"
+    network: Literal["none", "targets"] = "targets"
+    intrusive: bool = False
+    limits: ToolboxLimits = ToolboxLimits(timeout_s=300, memory_mb=256, cpus=1.0)
+    params_model: type[BaseModel] = HttpxParams
 
     def command(self, *, params: BaseModel, hosts: Sequence[str]) -> list[str]:
         assert isinstance(params, HttpxParams)
