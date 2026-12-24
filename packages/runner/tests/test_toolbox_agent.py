@@ -126,6 +126,8 @@ def test_failures_are_sentences(overrides: dict[str, Any], message: str) -> None
 class _Substrate:
     name = "fake"
 
+    reaped = 0
+
     def __init__(self, fail: bool = False) -> None:
         self.specs: list[StepSpec] = []
         self.fail = fail
@@ -137,6 +139,7 @@ class _Substrate:
         return _outcome()
 
     async def reap(self) -> int:
+        self.reaped += 1
         return 0
 
     async def health(self) -> dict[str, object]:
@@ -197,3 +200,16 @@ def test_a_substrate_failure_is_a_503() -> None:
         "/v1/runs", json=_request().to_dict()
     )
     assert response.status_code == 503
+
+
+def test_the_agent_reaps_once_on_its_own_event_loop_at_start() -> None:
+    """Reaping before the server's loop exists leaves the substrate's client
+    holding a connection from a closed loop, and the first request fails."""
+    substrate = _Substrate()
+    service = ToolboxAgentService(substrate=substrate, images={"probe": _Image()}, token="t")
+    with TestClient(service.app(reap_on_start=True)) as client:
+        assert client.get("/healthz").status_code == 200
+    assert substrate.reaped == 1
+    with TestClient(service.app()) as client:
+        client.get("/healthz")
+    assert substrate.reaped == 1

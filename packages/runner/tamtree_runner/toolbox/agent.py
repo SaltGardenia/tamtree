@@ -21,12 +21,13 @@ and not a container that can reach the host.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hmac
 import importlib.metadata
 import logging
 import os
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import AsyncIterator, Iterable, Mapping
 from typing import Any
 
 from pydantic import ValidationError
@@ -172,7 +173,21 @@ class ToolboxAgentService:
             outcome = await self._substrate.run_step(spec)
         return result_of(image, outcome, int((time.monotonic() - started) * 1000))
 
-    def app(self) -> Starlette:
+    async def reap(self) -> None:
+        """Remove what an earlier agent left behind. Run on the server's own
+        event loop: a substrate's client pools connections bound to the loop
+        that opened them."""
+        removed = await self._substrate.reap()
+        if removed:
+            logger.warning("removed %d Toolbox objects left by an earlier agent", removed)
+
+    def app(self, *, reap_on_start: bool = False) -> Starlette:
+        @contextlib.asynccontextmanager
+        async def lifespan(app: Starlette) -> AsyncIterator[None]:
+            if reap_on_start:
+                await self.reap()
+            yield
+
         async def runs(request: Request) -> JSONResponse:
             if not self.authorized(request.headers.get("authorization")):
                 return JSONResponse({"error": "unauthorized"}, status_code=401)
@@ -197,7 +212,8 @@ class ToolboxAgentService:
             return JSONResponse({"ok": True, "images": sorted(self._images), **report})
 
         return Starlette(
-            routes=[Route("/v1/runs", runs, methods=["POST"]), Route("/healthz", healthz)]
+            routes=[Route("/v1/runs", runs, methods=["POST"]), Route("/healthz", healthz)],
+            lifespan=lifespan,
         )
 
 
@@ -249,10 +265,9 @@ def main(address: str | None = None, env: Mapping[str, str] | None = None) -> No
         token=environ.get("TAMTREE_TOOLBOX_TOKEN"),
         max_concurrent=int(environ.get("TAMTREE_TOOLBOX_MAX_CONCURRENT", DEFAULT_MAX_CONCURRENT)),
     )
-    removed = asyncio.run(substrate.reap())
-    if removed:
-        logger.warning("removed %d Toolbox objects left by an earlier agent", removed)
     host, _, port = (
         address or environ.get("TAMTREE_TOOLBOX_ADDRESS") or "0.0.0.0:50071"
     ).rpartition(":")
-    uvicorn.run(service.app(), host=host or "0.0.0.0", port=int(port), log_level="info")
+    uvicorn.run(
+        service.app(reap_on_start=True), host=host or "0.0.0.0", port=int(port), log_level="info"
+    )
