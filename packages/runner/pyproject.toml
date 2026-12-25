@@ -1,13 +1,20 @@
 [project]
 name = "tamtree-runner"
 version = "0.1.0.dev0"
-description = "Tamtree sandboxed code and tool execution (ToolRuntime implementations)"
+description = "Tamtree Toolbox runtime: the agent, its container substrates and the per-step egress proxy"
 requires-python = ">=3.12"
 license = "FSL-1.1-ALv2"
-dependencies = ["tamtree-kernel"]
+dependencies = [
+    "tamtree-kernel",
+    "tamtree-plugin-sdk",
+    "httpx",
+    "starlette",
+    "uvicorn",
+]
 
 [tool.uv.sources]
 tamtree-kernel = { workspace = true }
+tamtree-plugin-sdk = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

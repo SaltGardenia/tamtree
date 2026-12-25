@@ -61,6 +61,7 @@ from tamtree_plugin_sdk.groups import (
     GROUP_SEARCH_PROVIDERS,
     GROUP_SKILL_SOURCES,
     GROUP_TELEMETRY_EXPORTERS,
+    GROUP_TOOLBOX_IMAGES,
     GROUP_TOOLS,
     GROUP_VECTOR_STORES,
     RESERVED_ENTRY_POINT_GROUPS,
@@ -74,6 +75,7 @@ from tamtree_plugin_sdk.registrar import PluginRegistrar
 from tamtree_plugin_sdk.reranker import Reranker
 from tamtree_plugin_sdk.search import SearchProvider
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS
+from tamtree_plugin_sdk.toolbox import ToolboxImage, pinned_image_problem
 from tamtree_plugin_sdk.vectorstore import VectorStoreAdapter
 
 from tamtree_kernel.hooks import (
@@ -132,6 +134,7 @@ _FAMILY_PROTOCOLS: dict[str, type] = {
     GROUP_QUERY_TRANSFORMS: QueryTransform,
     GROUP_SEARCH_PROVIDERS: SearchProvider,
     GROUP_CREDENTIAL_SETUP: CredentialSetupProvider,
+    GROUP_TOOLBOX_IMAGES: ToolboxImage,
 }
 
 _GROUPS_REQUIRING_SECRETS = frozenset({GROUP_CREDENTIAL_PROVIDERS})
@@ -595,6 +598,11 @@ class PluginRegistry:
                 f"{protocol.__name__} contract for group {group!r}"
                 f"{_missing_members(protocol, implementation)}"
             )
+        if group == GROUP_TOOLBOX_IMAGES:
+            # A tag can be moved after the image was vetted; a digest cannot.
+            problem = pinned_image_problem(str(getattr(implementation, "image", "")))
+            if problem is not None:
+                raise PluginRefusedError(f"plugin {plugin!r}: toolbox image {name!r}: {problem}")
         if group == GROUP_NODES:
             node_name = getattr(getattr(implementation, "manifest", None), "name", name)
             if node_name != name:
@@ -842,6 +850,11 @@ class PluginRegistry:
         """The web search behind the built-in `web_search` tool, by
         `name`. Tavily is core (`tamtree_ai`); empty on a kernel-only boot."""
         return cast(dict[str, SearchProvider], dict(self._families[GROUP_SEARCH_PROVIDERS]))
+
+    def toolbox_images(self) -> dict[str, ToolboxImage]:
+        """Vetted tool images a Run tool step may name, by `name` (2.17.0).
+        Each is pinned by digest; `register` refuses one that is not."""
+        return cast(dict[str, ToolboxImage], dict(self._families[GROUP_TOOLBOX_IMAGES]))
 
     def curated_backends(self) -> dict[str, CuratedBackend]:
         """Contributed curated-tool backends, by `ToolSpec.entrypoint`.

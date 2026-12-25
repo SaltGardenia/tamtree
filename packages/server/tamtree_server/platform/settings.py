@@ -658,6 +658,14 @@ class Settings(BaseSettings):
         default=None, validation_alias="TAMTREE_CODE_EXECUTOR_URL"
     )
 
+    # The Toolbox agent (`tamtree toolbox-agent`, the `toolbox` service;
+    # capability packs B1). Unset, Run tool steps fail with a sentence saying
+    # the Toolbox runtime is not installed: there is no in-process fallback,
+    # because the agent is the only process allowed a container substrate. The
+    # token is the agent's bearer secret; set it on both sides.
+    toolbox_url: str | None = Field(default=None, validation_alias="TAMTREE_TOOLBOX_URL")
+    toolbox_token: str = Field(default="", validation_alias="TAMTREE_TOOLBOX_TOKEN", repr=False)
+
     # Edge ⑦'s client identity (external-runtime batch 3). All three or
     # none: the platform CA that signs runtime pods, and this process's own
     # certificate and key, which the pod's mTLS sidecar requires. A hosted

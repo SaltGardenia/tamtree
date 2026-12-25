@@ -12,6 +12,17 @@ section as the GitHub Release notes (see `RELEASING.md`).
 
 ### Added
 
+- **Run tool: vetted security tools against your verified Targets.** A new
+  **Run tool** step runs a tool image shipped with Tamtree (httpx, which
+  probes web hosts) and turns each result into an item. Every address it is
+  pointed at must be covered by a verified Target, and the tool can reach only
+  those Targets: each step runs in its own container behind its own egress
+  proxy, which also refuses private, loopback and cloud metadata addresses.
+  Self-hosters turn it on with the new `toolbox` Compose profile, whose agent
+  is the only service given the Docker socket; on Kubernetes, the Helm chart's
+  `toolbox` values run each step as pods in a namespace of their own, confined
+  by NetworkPolicy (with an optional sandboxed runtime class). Plugins can add images through
+  the new `tamtree.toolbox_images` entry-point group (contracts 2.17.0).
 - **Targets: the domains and addresses a workspace has proved it owns.** A
   new **Targets** page (under Set up) lets an admin add a domain or a web
   address and prove it with a DNS TXT record or a file at

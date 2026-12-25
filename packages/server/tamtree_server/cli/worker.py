@@ -35,6 +35,23 @@ def _run_code_executor(address: str | None) -> None:
     serve(address or os.environ.get("TAMTREE_CODE_EXECUTOR_ADDRESS") or DEFAULT_ADDRESS)
 
 
+def _run_toolbox_agent(address: str | None) -> None:
+    """`tamtree toolbox-agent`: the one process given a container substrate
+    (capability packs B1). Like the code executor it boots nothing of the
+    app's: no database, no settings beyond its own environment variables."""
+    from tamtree_runner.toolbox.agent import main
+
+    main(address)
+
+
+def _run_toolbox_proxy() -> None:
+    """`tamtree toolbox-proxy`: a Toolbox step's egress proxy, started by the
+    agent inside the step's proxy container. Not for running by hand."""
+    from tamtree_runner.toolbox.proxy import main
+
+    main()
+
+
 def _run_worker(queues: list[str], namespace: str | None, debug: bool = False) -> None:
     import asyncio
 
@@ -128,6 +145,20 @@ def add_parsers(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]
         "--address",
         default=None,
         help="host:port to serve on (default: TAMTREE_CODE_EXECUTOR_ADDRESS or 0.0.0.0:50061)",
+    )
+
+    toolbox_agent = subparsers.add_parser(
+        "toolbox-agent",
+        help="run the Toolbox agent: runs vetted tool images for Run tool steps",
+    )
+    toolbox_agent.add_argument(
+        "--address",
+        default=None,
+        help="host:port to serve on (default: TAMTREE_TOOLBOX_ADDRESS or 0.0.0.0:50071)",
+    )
+    subparsers.add_parser(
+        "toolbox-proxy",
+        help="a Toolbox step's egress proxy (started by the Toolbox agent, not by hand)",
     )
 
     worker = subparsers.add_parser("worker", help="run a Temporal worker")

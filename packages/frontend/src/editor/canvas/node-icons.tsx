@@ -48,6 +48,7 @@ import {
   Clock,
   Code,
   Combine,
+  Crosshair,
   Database,
   DatabaseZap,
   Download,
@@ -168,6 +169,9 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   // without opening a panel, which is the entire reason it is a second node
   // type rather than a checkbox on the first.
   'tamtree.app': Package,
+  // Run tool: the Targets page's mark, because a Toolbox step only ever
+  // reaches the workspace's verified Targets.
+  'tamtree.toolbox': Crosshair,
   'tamtree.http_request': Globe,
   'tamtree.respond_to_webhook': Reply,
 };

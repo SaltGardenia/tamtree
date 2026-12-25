@@ -28,6 +28,7 @@ from tamtree_nodes.records import (
     TakeNextRecordNode,
     UpdateRecordNode,
 )
+from tamtree_nodes.toolbox.node import RunToolNode
 from tamtree_nodes.triggers import DigestTriggerNode, PollTriggerNode
 from tamtree_nodes.utility import (
     ApprovalNode,
@@ -99,6 +100,7 @@ UTILITY_NODES: list[Node] = [
     UpdateRecordNode(),
     AddRecordNode(),
     RecordTriggerNode(),
+    RunToolNode(),
     *CONNECTOR_NODES,
 ]
 
@@ -143,6 +145,7 @@ __all__ = [
     "RespondToWebhookNode",
     "RetrieveNode",
     "ReturnNode",
+    "RunToolNode",
     "SaveAssetNode",
     "ScheduleTriggerNode",
     "SetNode",

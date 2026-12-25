@@ -1,30 +1,36 @@
 # `packages/runner` (`tamtree_runner`)
 
-**An unimplemented placeholder, not a working package.** `pyproject.toml`
-describes it as "Tamtree sandboxed code and tool execution (`ToolRuntime`
-implementations)," but the entire source tree is `__init__.py` — a docstring
-and `__version__ = "0.1.0.dev0"` — and its one test asserts that version
-string. No CLI, no classes, no logic.
+The **Toolbox runtime**: what runs a Run tool step's vetted container image
+(capability packs B1). Three parts, all in `tamtree_runner.toolbox`:
 
-**Don't confuse this with the real sandboxed-execution code**, which already
-ships and lives elsewhere: `packages/nodes/tamtree_nodes/code.py`
-(`SubprocessToolRuntime`) and `packages/exec/tamtree_exec/sandbox.py` (UID drop,
-rlimits, network-namespace isolation, per § — moved into the SDK by so
-the out-of-repo App Runtime agent installs the same controls rather than forking
-them). Anything you came here looking for — Code-node execution, tool
-sandboxing — is there instead.
+- **`agent`**: `tamtree toolbox-agent`, the one process given a container
+  substrate. Workers call it over an internal network (`POST /v1/runs`) with a
+  bearer token. It resolves the image by name among the images registered on
+  its own side (`tamtree.toolbox_images`), builds the argv with the image's own
+  `command`, caps the limits at the image's, and runs the step.
+- **`docker`**: the Docker substrate. One internal network, one proxy container
+  and one tool container per step, each under a fixed floor (read-only root,
+  no capabilities, `no-new-privileges`, `nobody`, limits, no mounts), all
+  removed when the step ends.
+- **`kubernetes`**: the Kubernetes substrate, over the API server's REST API
+  with the agent's in-cluster token (no client library). Per step: a proxy pod,
+  a tool pod under the same floor (plus no service account token and DNS
+  pointed at nothing; it reaches the proxy through a host alias), and two
+  NetworkPolicies confining the tool to its proxy, all deleted when the step
+  ends. The chart's `toolbox` values deploy the agent and the namespace.
+- **`proxy`**: `tamtree toolbox-proxy`, the per-step egress proxy. It is the
+  step network's only way out, allows only the step's verified Targets,
+  refuses private and metadata addresses, and connects to the address it
+  checked.
+- **`client`**: `HttpToolboxAgent`, the worker's side.
+
+Admission (which Targets a step may reach) is the engine's, in
+`tamtree_engine.targets.toolbox`, before any request reaches the agent.
 
 ## Depends on / depended on by
 
-Declares `tamtree-kernel` as a dependency but doesn't use it. Depended on by
-nothing — no other package or plugin imports `tamtree_runner`.
-
-## Why it's still in the tree
-
-It's a reserved package name and slot in `root_packages`
-(import-linter, layers Rule 1) — the boundary is drawn even though nothing
-fills it yet. **What it was reserved for has since been settled, in the negative:** the
-out-of-process runtime ships from the separate `tamtree-runtime` repo, not from
-here, and the sandbox primitives went up into the SDK rather than sideways into
-this package. Nothing is now planned to fill it; retiring it is a
-loose end.
+Depends on `tamtree-kernel` (the `ToolboxRunRequest` wire type and the
+registry) and `tamtree-plugin-sdk` (the `ToolboxImage` contract and the egress
+checks), plus `httpx`, `starlette` and `uvicorn`. The server imports it only to
+start the agent or the proxy and to build the worker's client; the engine
+never imports it (import-linter Rule 4).

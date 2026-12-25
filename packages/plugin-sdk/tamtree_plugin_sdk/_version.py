@@ -826,4 +826,11 @@ from typing import Final
 # differs; `NodeContract.test_name_is_the_manifest_name` says so first. A node
 # with a matching `name`, or none, loads as before, so `^2.0` pins load
 # unchanged; a mismatched one never resolved the type its manifest declared.
-CONTRACTS_VERSION: Final = "2.16.0"
+#
+# 2.17.0 (capability packs B1): additive — the `tamtree.toolbox_images`
+# group and its `ToolboxImage` Protocol (`toolbox.py`, with `ToolboxLimits`,
+# `ToolboxResult`, `AllowedHost`, `host_allowed`), and
+# `ExecutionContext.run_toolbox()`, the one path a step runs a Toolbox image
+# through. A registered image must be pinned by digest. `^2.0` pins load
+# unchanged.
+CONTRACTS_VERSION: Final = "2.17.0"

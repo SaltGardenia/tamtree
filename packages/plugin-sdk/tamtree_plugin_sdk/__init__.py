@@ -253,6 +253,7 @@ from tamtree_plugin_sdk.suspension import (
 )
 from tamtree_plugin_sdk.templating import TemplateError, render_template, validate_template
 from tamtree_plugin_sdk.tiers import SUPPORTED_TIERS, ExtensionTier
+from tamtree_plugin_sdk.toolbox import ToolboxImage, ToolboxLimits
 from tamtree_plugin_sdk.tools import (
     BinaryPutter,
     BinaryStore,
@@ -495,6 +496,8 @@ __all__ = [
     "ToolResult",
     "ToolRuntime",
     "ToolSpec",
+    "ToolboxImage",
+    "ToolboxLimits",
     "UrlSource",
     "UsageEntry",
     "ValueBlock",

@@ -126,6 +126,12 @@ x-app-env: &app-env
   # only a dev install (TAMTREE_ENV=dev) or a host granting the app
   # CAP_SYS_ADMIN can use.
   TAMTREE_CODE_EXECUTOR_URL: ${TAMTREE_CODE_EXECUTOR_URL-code-exec:50061}
+  # The Toolbox agent, for Run tool steps (profile `toolbox`). Empty means
+  # none: Run tool steps then fail saying the Toolbox runtime is not installed.
+  # With the profile on, set TAMTREE_TOOLBOX_URL=http://toolbox:50071 and the
+  # same TAMTREE_TOOLBOX_TOKEN here and on the agent.
+  TAMTREE_TOOLBOX_URL: ${TAMTREE_TOOLBOX_URL:-}
+  TAMTREE_TOOLBOX_TOKEN: ${TAMTREE_TOOLBOX_TOKEN:-}
   # Code-node package cache. Sized per node, not per workspace: up to
   # TAMTREE_CODE_PKG_SET_MAX_MB per package set (https://docs.tamtree.io/self-hosting/size-and-cost/sizing/).
   # A named volume (`pkgcache`) the app builds into and `code-exec` reads
@@ -363,7 +369,7 @@ services:
     ports:
       - "8000:8000" # api + studio SPA
       - "8001:8001" # webhook ingress
-    networks: [default, code-exec]
+    networks: [default, code-exec, toolbox]
     volumes:
       - objects:/data/objects
       - pkgcache:/var/lib/tamtree/packages
@@ -440,6 +446,52 @@ services:
       interval: 30s
       timeout: 5s
       start_period: 10s
+      retries: 3
+
+  # ---- profile: toolbox — Run tool steps (vetted security tool images) ------
+  # The only service given the Docker socket, which is root on this host: the
+  # app and the workers never get it. It runs images registered by packs and
+  # pinned by digest, never one a request names, each under a fixed floor (no
+  # capabilities, read-only root, `nobody`, limits). Every step gets its own
+  # internal network whose only other member is an egress proxy that lets the
+  # tool reach the step's verified Targets and nothing else, including nothing
+  # on this host or its private networks.
+  #
+  # Docker isolation is not a boundary between hostile tenants: a host shared
+  # by several tenants needs the Kubernetes substrate with a sandboxed runtime
+  # class instead.
+  toolbox:
+    <<: *app-build
+    profiles: ["toolbox"]
+    command: ["toolbox-agent"]
+    user: root
+    environment:
+      TAMTREE_LOG_LEVEL: ${TAMTREE_LOG_LEVEL:-info}
+      TAMTREE_TOOLBOX_ADDRESS: 0.0.0.0:50071
+      TAMTREE_TOOLBOX_SUBSTRATE: docker
+      TAMTREE_TOOLBOX_TOKEN: ${TAMTREE_TOOLBOX_TOKEN:-}
+      # The proxy runs from the Tamtree image itself (`tamtree toolbox-proxy`).
+      TAMTREE_TOOLBOX_PROXY_IMAGE: ${TAMTREE_IMAGE:-tamtree:local}
+      TAMTREE_TOOLBOX_EGRESS_NETWORK: tamtree-toolbox-egress
+      TAMTREE_TOOLBOX_MAX_CONCURRENT: ${TAMTREE_TOOLBOX_MAX_CONCURRENT:-4}
+    networks: [toolbox]
+    expose:
+      - "50071"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:50071/healthz',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
       retries: 3
 
   # ---- profile: local-ai — Ollama pre-wired as a local model backend --------
@@ -606,6 +658,13 @@ networks:
     internal: true
   # The code executor's way out, for network-enabled Code steps only.
   code-egress: {}
+  # App <-> Toolbox agent, and nothing else.
+  toolbox:
+    internal: true
+  # The Toolbox step proxies' way out. Named, because the agent attaches each
+  # step's proxy to it by this name. Only proxies join it.
+  toolbox-egress:
+    name: tamtree-toolbox-egress
 
 volumes:
   pkgcache:

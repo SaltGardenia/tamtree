@@ -402,3 +402,9 @@ env:
 {{- toYaml . | nindent 2 }}
 {{- end }}
 {{- end -}}
+
+{{/* The namespace Toolbox steps run in: `toolbox.namespace`, else
+     `<release namespace>-toolbox`. */}}
+{{- define "tamtree.toolboxNamespace" -}}
+{{- default (printf "%s-toolbox" .Release.Namespace) .Values.toolbox.namespace | trunc 63 | trimSuffix "-" -}}
+{{- end -}}

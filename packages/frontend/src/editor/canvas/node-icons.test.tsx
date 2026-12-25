@@ -58,6 +58,7 @@ const REGISTERED_TYPES = [
   'tamtree.subworkflow',
   'tamtree.code',
   'tamtree.app',
+  'tamtree.toolbox',
   'tamtree.http_request',
   'tamtree.respond_to_webhook',
 ];
